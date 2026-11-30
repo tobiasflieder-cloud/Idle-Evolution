@@ -189,6 +189,7 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 23. **Pop-up bei besiegten Wellen streichen:** Die Meldung nach jeder besiegten Welle fällt weg. **Entschieden.**
 24. **Meilenstein-Boni bei Upgrades (wie in CIFI):** Upgrades laufen in Blöcken, z. B. 10 Stufen: Die ersten 9 geben einen kleinen Bonus, die 10. einen großen (z. B. ×2 auf den Wert). Vor allem für die Kampf-Merkmale; löst nebenbei das Problem, dass Merkmale mit steigender Stufe schwach werden. Anzeige: Fortschritt bis zum nächsten Meilenstein (z. B. „7/10 · bei 10: ×2 Schaden“), der Meilenstein-Kauf optisch hervorgehoben. *Offen: ob es auch für Strukturen (Anzahl) und Effizienz-Level gelten soll, und Blockgröße/Bonushöhe (Balancing).*
 25. **Rundungsfehler bei Prozentangaben:** Plasmide zeigen „+15.000000000000002 % Produktion“ (Gleitkomma-Fehler, außerdem Punkt statt Komma). Alle Zahlen im Spiel durch die zentrale Formatierung (fmt) schicken, auch Prozentwerte bei Plasmiden und Nukleoid. Kurz alle Anzeigen auf weitere unformatierte Zahlen prüfen.
+26. **Protease und Nuklease zu günstig:** Aktuell Amylase 700, Protease 80, Nuklease 250 Proteine. Protease und Nuklease kommen später (nach Welle 1 bzw. 3) und sollen deshalb nicht billiger sein als die Amylase. Vorschlag als Startwert: Protease ca. 1.000–1.500, Nuklease ca. 2.000–3.000 Proteine; mit der Simulation gegen die Balancing-Ziele prüfen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
