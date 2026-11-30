@@ -191,6 +191,14 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 25. **Rundungsfehler bei Prozentangaben:** Plasmide zeigen „+15.000000000000002 % Produktion“ (Gleitkomma-Fehler, außerdem Punkt statt Komma). Alle Zahlen im Spiel durch die zentrale Formatierung (fmt) schicken, auch Prozentwerte bei Plasmiden und Nukleoid. Kurz alle Anzeigen auf weitere unformatierte Zahlen prüfen.
 26. **Protease und Nuklease zu günstig:** Aktuell Amylase 700, Protease 80, Nuklease 250 Proteine. Protease und Nuklease kommen später (nach Welle 1 bzw. 3) und sollen deshalb nicht billiger sein als die Amylase. Vorschlag als Startwert: Protease ca. 1.000–1.500, Nuklease ca. 2.000–3.000 Proteine; mit der Simulation gegen die Balancing-Ziele prüfen.
 27. **Zahlenformat für große Zahlen:** Statt „Tsd.“ die Kurzformen **k** (Tausend), **M** (Million), **G** (Milliarde), danach wissenschaftliche Schreibweise mit **e** (z. B. 1,23e12). Gilt überall (Ressourcenleiste, Kosten, Effekte). Biomasse behält ihre Masseneinheiten (pg, ng, µg …). Komma als Dezimaltrennzeichen bleibt.
+28. **Benannte biologische Meilensteine für Strukturen (Test):** Anders als im Kampf (gleichmäßig alle 10 Stufen ×2) gibt es bei Strukturen benannte Meilensteine bei wachsenden Anzahl-Schwellen, jeder mit eigenem Effekt und kurzer Biologie-Erklärung. Auf der Karte: „Polysomen bei 25 Ribosomen (18/25)“, beim Erreichen ein kurzer Hinweis. Erster Entwurf (Schwellen und Werte legt das Balancing fest):
+    - **Zytoplasma** 10: Glykolyse-Enzymkomplexe (Biomasse ×1,5) · 25: Metabolon, Enzyme arbeiten im Verbund (Aminosäure-Bildung ×1,5) · 50: Biomasse und Aminosäuren ×2
+    - **Zellmembran** 10: Porine, Kanalproteine (Zuckeraufnahme ×1,5) · 25: ABC-Transporter (Zuckeraufnahme ×2)
+    - **Ribosomen** 25: Polysomen, mehrere Ribosomen an einer mRNA (Proteinsynthese ×2) · 50: Gekoppelte Transkription und Translation (Proteinsynthese ×1,5)
+    - **Geißel** 5: Chemorezeptoren (Nahrungsangebot ×1,5) · 15: Schwärmen (Nahrungsangebot ×2)
+    - **Plasmide** 3: Konjugation (Plasmid-Bonus ×2)
+    - **Nukleoid** 3: Nukleoid-assoziierte Proteine (DNA-Bonus der Nukleoide ×1,5)
+    *Status: wird getestet. Tobi prüft die Biologie der Namen.*
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
