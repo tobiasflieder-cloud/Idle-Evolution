@@ -136,6 +136,7 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 2. **Strukturen per Klick freischalten statt automatisch:** Ribosomen, Geißel und Plasmide erscheinen bisher von selbst, sobald die maximale Biomasse eine Schwelle erreicht (Ribosomen 200 pg, Geißel 500 pg, Plasmide 800 pg; Nukleoid 2500 pg). Gewünscht: Der Spieler schaltet sie bewusst durch Anklicken frei. **Entschieden:** Das Freischalten kostet Biomasse, und zwar genau die bisherigen Schwellen (Ribosomen 200 pg, Geißel 500 pg, Plasmide 800 pg, Nukleoid 2500 pg). Gilt auch fürs Nukleoid.
 3. **Ressourcen-Menü oben rechts:** ein Ausklappmenü, das alle Ressourcen mit aktuellem Stand (und ggf. Rate) zeigt.
 4. **Aminosäuren deutlicher als Ressource zeigen:** Aktuell ist nicht klar erkennbar, dass Aminosäuren eine eigene Ressource sind (hängt mit Punkt 3 zusammen).
+5. **Der Anfang ist zu schnell:** Entweder die automatische Produktion schwächer machen oder die Upgrades teurer. Claudes Empfehlung: eher die Kosten anheben (Grundkosten und/oder Kostenanstieg der ersten Strukturen), weil sich schwächere Produktion schnell zäh anfühlt. Vorher ein Ziel-Tempo festlegen, z. B. nach wie vielen Minuten Ribosomen, Amylase und der erste Kampf erreichbar sein sollen. *Entscheidung offen.*
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
