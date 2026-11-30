@@ -197,7 +197,8 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 36. **Kräftigere Farben und anderer Hintergrund:** Die Farben insgesamt etwas kräftiger (Ressourcen-Farben, Knöpfe, Akzente, Zellansicht), der Lehrbuch-Stil bleibt aber erhalten. Der Hintergrund soll sich vom jetzigen hellen Beige-Papier unterscheiden.
     - **Entschieden (Test): Dunkelfeld/Fluoreszenz-Look.** Hintergrund dunkles Petrol bis Nachtblau, die kräftigeren Farben leuchten darauf wie in einem Fluoreszenzbild. Dafür alle Flächen, Karten, Texte und Kästchen auf dunklen Grund umstellen (helle Schrift, ausreichender Kontrast, auch im Sonnenlicht am Handy lesbar). Die Zellansicht passend anpassen (z. B. leicht leuchtende Organellen).
     - Das helle Papier-Design als Option in den Einstellungen behalten („Hell/Dunkel“), damit man vergleichen und zurückwechseln kann.
-    - In GAME_DESIGN.md beim Abschnitt Optik den Stil entsprechend nachtragen. Plasmide und Nukleoid (teuer, wenige Stück) bekommen eine eigene, kürzere Kette mit kleineren Schwellen.
+    - In GAME_DESIGN.md beim Abschnitt Optik den Stil entsprechend nachtragen.
+37. **Versionsanzeige und Änderungsprotokoll:** Eine sichtbare Versionsnummer (z. B. „v0.5.0“ plus Build-Datum bzw. kurzer Commit), in den Optionen und klein am Rand. Nach einem Update einmalig „Was ist neu“ mit den wichtigsten Änderungen dieser Version (kurz, in Spielersprache). Die Versionsnummer bei jedem Bauauftrag hochzählen und die Änderungen in einer CHANGELOG.md im Repo pflegen. Hilft auch beim Testen: Tobi sieht sofort, ob das Handy schon die neue Version geladen hat (PWA-Cache). Plasmide und Nukleoid (teuer, wenige Stück) bekommen eine eigene, kürzere Kette mit kleineren Schwellen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
