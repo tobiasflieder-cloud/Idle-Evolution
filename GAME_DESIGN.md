@@ -160,6 +160,13 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
     7. **Kampf freigeschaltet:** Jägerzellen kämpfen automatisch gegen Wellen. Beute liefert Baustoffe, die es sonst nicht gibt.
     8. **Generationswechsel möglich:** Alles wird zurückgesetzt außer der DNA. Gene machen die nächste Generation stärker.
     *Offen: Abstimmung der Texte mit Tobi.*
+14. **DNA-Bonus beim Generationswechsel aktiv verstärken:** Bisher zählt nur, was man hat bzw. erreicht hat (max. Biomasse, höchste Welle, Nukleotid-Vorrat, Nukleoide). Gewünscht: Ressourcen bewusst ausgeben, um mehr DNA zu bekommen. Ideen:
+    - **DNA-Polymerase** als Enzym mit Stufen: kostet Proteine, jede Stufe gibt mehr DNA beim Wechsel.
+    - **Replikation vorbereiten:** Nukleotide werden aktiv investiert statt nur gezählt.
+    - **Aufschlüsselung im Generations-Tab:** welcher Faktor wie viel DNA bringt.
+    *Grundsätzlich entschieden (ja); welche der Ideen bzw. ob beide, ist offen.*
+15. **Merkmale ohne Ausrüsten:** Das Ausrüsten mit Slots im Kampf fällt weg. Alle entwickelten Merkmale wirken immer. Slots, „Ausrüsten/Ablegen“ und die Slot-Anzeige entfernen; Vorher/Nachher-Anzeige beim Verbessern bleibt. **Entschieden.**
+16. **Ressourcenleiste springt:** Wenn sich Zahlen ändern, ändert sich die Breite der Kästchen, und das letzte Kästchen springt zwischen den Zeilen hin und her. Lösung: feste Breiten bzw. ein festes Raster (z. B. gleich breite Spalten), sodass das Layout stabil bleibt, egal wie die Zahlen aussehen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
