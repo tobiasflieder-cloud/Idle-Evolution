@@ -206,7 +206,7 @@ Noch nicht bauen. Hier wird das Design gesammelt, bis Tobi „bauen bitte“ sag
 **Entschieden**
 - **Der Übergang ist eine echte Evolution und dauerhaft:** Ist der Eukaryot einmal erreicht, startet jede neue Generation direkt als Eukaryot. Die Prokaryoten-Stufe spielt man also nur einmal.
 - **Late-Late-Game (Idee für später):** Eventuell gibt es irgendwann eine noch höhere Ebene, bei der man wieder ganz von vorne anfangen muss (eine Prestige-Ebene über den Generationen).
-- **Umbau statt neuer Systeme:** Die Prokaryoten-Strukturen werden zu ihren eukaryotischen Gegenstücken umgebaut, die Grundmechanik (Anzahl kaufen, Upgrade-Pfade, Meilensteine, Spezialisierung, ATP, Aminosäuren/Proteine) bleibt erhalten. Kein extra Bonus beim Übergang, weil er eine Art Neustart ist.
+- **Umbau statt neuer Systeme:** Die Prokaryoten-Strukturen werden zu ihren eukaryotischen Gegenstücken umgebaut, die Grundmechanik (Anzahl kaufen, Upgrade-Pfade, Meilensteine, Spezialisierung, ATP, Aminosäuren/Proteine) bleibt erhalten. Kein extra Bonus beim Übergang, weil er eine Art Neustart ist. **Beim Übergang fallen alle Anzahlen auf 0** (wie bei einem Generationswechsel), danach kauft man die eukaryotischen Strukturen neu.
   - Nukleoid → Zellkern · Ribosomen → 80S-Ribosomen mit rauem ER · Zellmembran → Plasmamembran plus Endomembransystem · Geißel → eukaryotische Geißel bzw. Zilien · Plasmide: fallen weg oder werden zu etwas anderem (offen)
 - **Neue Gegner im Kampf:** Mit dem Eukaryoten ändern sich die Gegner, es soll etwas Neues zu sehen geben (z. B. Amöben als Räuber, Wimpertierchen, später Viren).
 
@@ -216,7 +216,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 **Ebenfalls hier geplant:** Zellmasse und Zellteilung (siehe erledigter Feedback-Punkt 1).
 
 **Offen**
-- Was genau beim Übergang zurückgesetzt wird (Anzahlen auf 0 wie bei einer Generation?) und wann/wie er ausgelöst wird (Voraussetzungen, Kosten)
+- Wann/wie der Übergang ausgelöst wird (Voraussetzungen, Kosten). Er soll eine Weile dauern, also nicht schon nach wenigen Generationen.
 - Was aus den Plasmiden wird
 - Neue Kreaturen und Merkmale auf eukaryotischer Seite (z. B. Phagozytose)
 - Mitochondrium-Event im Detail
