@@ -200,6 +200,27 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 **Aktuelle Rückmeldung von Tobi (30.11.)**
 - Fühlt sich insgesamt noch sehr schnell an. Allerdings waren die Testläufe bisher kurz. Deshalb auch längere Läufe simulieren und prüfen.
 
+## Stufe 2: Eukaryot (in Planung)
+Noch nicht bauen. Hier wird das Design gesammelt, bis Tobi „bauen bitte“ sagt.
+
+**Entschieden**
+- **Der Übergang ist eine echte Evolution und dauerhaft:** Ist der Eukaryot einmal erreicht, startet jede neue Generation direkt als Eukaryot. Die Prokaryoten-Stufe spielt man also nur einmal.
+- **Late-Late-Game (Idee für später):** Eventuell gibt es irgendwann eine noch höhere Ebene, bei der man wieder ganz von vorne anfangen muss (eine Prestige-Ebene über den Generationen).
+- **Umbau statt neuer Systeme:** Die Prokaryoten-Strukturen werden zu ihren eukaryotischen Gegenstücken umgebaut, die Grundmechanik (Anzahl kaufen, Upgrade-Pfade, Meilensteine, Spezialisierung, ATP, Aminosäuren/Proteine) bleibt erhalten. Kein extra Bonus beim Übergang, weil er eine Art Neustart ist.
+  - Nukleoid → Zellkern · Ribosomen → 80S-Ribosomen mit rauem ER · Zellmembran → Plasmamembran plus Endomembransystem · Geißel → eukaryotische Geißel bzw. Zilien · Plasmide: fallen weg oder werden zu etwas anderem (offen)
+- **Neue Gegner im Kampf:** Mit dem Eukaryoten ändern sich die Gegner, es soll etwas Neues zu sehen geben (z. B. Amöben als Räuber, Wimpertierchen, später Viren).
+
+**Geplante Reihenfolge der neuen Organellen**
+Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als großes Event) → später als Weggabelung der Chloroplast. Biologisch ist umstritten, ob das Mitochondrium vor oder nach dem Zellkern kam; fürs Spiel kommt es als Höhepunkt später.
+
+**Ebenfalls hier geplant:** Zellmasse und Zellteilung (siehe erledigter Feedback-Punkt 1).
+
+**Offen**
+- Was genau beim Übergang zurückgesetzt wird (Anzahlen auf 0 wie bei einer Generation?) und wann/wie er ausgelöst wird (Voraussetzungen, Kosten)
+- Was aus den Plasmiden wird
+- Neue Kreaturen und Merkmale auf eukaryotischer Seite (z. B. Phagozytose)
+- Mitochondrium-Event im Detail
+
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
