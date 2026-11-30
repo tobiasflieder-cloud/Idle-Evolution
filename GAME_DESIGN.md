@@ -218,7 +218,8 @@ Noch nicht bauen. Hier wird das Design gesammelt, bis Tobi „bauen bitte“ sag
 - **Late-Late-Game (Idee für später):** Eventuell gibt es irgendwann eine noch höhere Ebene, bei der man wieder ganz von vorne anfangen muss (eine Prestige-Ebene über den Generationen).
 - **Umbau statt neuer Systeme:** Die Prokaryoten-Strukturen werden zu ihren eukaryotischen Gegenstücken umgebaut, die Grundmechanik (Anzahl kaufen, Upgrade-Pfade, Meilensteine, Spezialisierung, ATP, Aminosäuren/Proteine) bleibt erhalten. Kein extra Bonus beim Übergang, weil er eine Art Neustart ist. **Beim Übergang fallen alle Anzahlen auf 0** (wie bei einem Generationswechsel), danach kauft man die eukaryotischen Strukturen neu.
   - Nukleoid → Zellkern · Ribosomen → 80S-Ribosomen mit rauem ER · Zellmembran → Plasmamembran plus Endomembransystem · Geißel → eukaryotische Geißel bzw. Zilien · **Plasmide fallen weg** (keine besondere Fähigkeit)
-- **Freischaltung über ein teures Gen „Kernhülle“** (mit DNA kaufen). Erreichbar im Schnitt nach **10–15 Generationen**. Das in die Balancing-Ziele übernehmen.
+- **Freischaltung über ein teures Gen „Kernhülle“** (mit DNA kaufen). Erreichbar im Schnitt nach **10–15 Generationen**. Das in die Balancing-Ziele übernehmen. **Keine weitere Bedingung im Lauf:** Der Schritt zum Eukaryoten ist einfach ein Upgrade, das man mit genug DNA kauft. Dafür wird er **prominent dargestellt** (eigener, auffälliger Bereich im Generations-Tab mit Fortschritt in DNA und kurzer Vorschau, was einen erwartet).
+- **Phagozytose:** Eukaryotische Jägerzellen können Gegner direkt verschlingen (neue Angriffsart bzw. neues Merkmal).
 - **Neue Gegner im Kampf:** Mit dem Eukaryoten ändern sich die Gegner: eine Reihe **neuer Bakterien** (andere als in der Prokaryoten-Stufe) und **Viren**. Ideen: Streptokokken (Ketten), Staphylokokken (Trauben), Spirochäten (schnell, schraubig), Myxobakterien (jagen im Rudel), Bdellovibrio (Räuberbakterium, das andere Bakterien befällt); bei den Viren z. B. Riesenviren wie das Mimivirus, die Einzeller befallen. Viren könnten eine eigene Mechanik bekommen (befallen die Zelle statt direkt zu kämpfen, z. B. Produktion sinkt, bis die Infektion abgewehrt ist).
 
 **Geplante Reihenfolge der neuen Organellen**
@@ -235,9 +236,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 **Ebenfalls hier geplant:** Zellmasse und Zellteilung (siehe erledigter Feedback-Punkt 1).
 
 **Offen**
-- Ob zusätzlich zum Gen eine Leistung im Lauf nötig ist (Vorschlag: z. B. 10 Nukleoide und Welle 30).
-- Neue Kreaturen und Merkmale auf eukaryotischer Seite (z. B. Phagozytose)
-- Mitochondrium-Event im Detail
+- Weitere neue Kreaturen und Merkmale auf eukaryotischer Seite
 
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
