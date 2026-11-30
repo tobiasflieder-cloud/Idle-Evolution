@@ -1,7 +1,7 @@
 import { D } from './num';
 import {
-  PROD, STRUCTURES, SINKS, CREATURE, TRAIT, PRESTIGE, UNLOCK, GENE, wave,
-  type SinkId, type TraitId,
+  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, PRESTIGE, UNLOCK, GENE, wave,
+  type SinkId, type TraitId, type StructureId, type BoostKind,
 } from './data';
 import type { GameState } from './state';
 
@@ -21,8 +21,29 @@ export function genomeMult(s: GameState): number {
   return genomeMultFor(s.prestige.genome.toNumber());
 }
 
+export function plasmidBonus(s: GameState): number {
+  return PROD.plasmidBonus * s.run.structures.plasmid.count * structMult(s, 'plasmid', 'plasmid');
+}
+
 export function globalMult(s: GameState): number {
-  return genomeMult(s) * (1 + PROD.plasmidBonus * s.run.structures.plasmid.count);
+  return genomeMult(s) * (1 + plasmidBonus(s));
+}
+
+/** Boost einer Struktur für eine Wirkung: Meilensteine, Spezialisierung und Spezial-Pfad. */
+export function structMult(s: GameState, id: StructureId, kind: BoostKind, count = s.run.structures[id].count): number {
+  const d = STRUCT[id];
+  const st = s.run.structures[id];
+  let m = 1;
+  for (const ms of d.milestones ?? []) if (count >= ms.at && ms.boosts[kind]) m *= ms.boosts[kind]!;
+  if (st.spec && d.spec?.boosts[kind]) m *= d.spec.boosts[kind]!;
+  if (d.special?.kind === kind) m *= Math.pow(d.special.mult, st.eff2 ?? 0);
+  return m;
+}
+
+/** ATP-Bedarf pro Stück nach dem Pfad „Sparsamkeit“ */
+export function atpPerUnit(s: GameState, id: StructureId): number {
+  const d = STRUCT[id];
+  return (d.atp ?? 0) * (d.eco ? Math.pow(d.eco.mult, s.run.structures[id].eco ?? 0) : 1);
 }
 
 const effMult = (s: GameState, id: keyof GameState['run']['structures']) => {
@@ -30,20 +51,14 @@ const effMult = (s: GameState, id: keyof GameState['run']['structures']) => {
   return def.eff ? Math.pow(def.eff.mult, s.run.structures[id].eff) : 1;
 };
 
-/** Zweiter Effizienz-Pfad am Zytoplasma: nur Aminosäuren */
-export function aminoSynthMult(s: GameState): number {
-  const e2 = STRUCTURES[0].eff2;
-  return e2 ? Math.pow(e2.mult, s.run.structures.zytoplasma.eff2 ?? 0) : 1;
-}
-
 export function transportCap(s: GameState): number {
-  return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * Math.pow(GENE.ptsG.mult, s.prestige.genes.ptsG);
+  return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * Math.pow(GENE.ptsG.mult, s.prestige.genes.ptsG) * structMult(s, 'membran', 'uptake');
 }
 
 export function envSupply(s: GameState, moveEff: number): number {
   const base = PROD.envGlucose + (s.run.enzymes.amylase ? PROD.envStarch : 0);
   const g = s.run.structures.geissel.count;
-  return base * (1 + PROD.geisselEnv * g * effMult(s, 'geissel') * moveEff);
+  return base * (1 + PROD.geisselEnv * g * effMult(s, 'geissel') * moveEff) * structMult(s, 'membran', 'env') * structMult(s, 'geissel', 'env');
 }
 
 // ---------- Kampfwerte ----------
@@ -57,11 +72,16 @@ export interface CreatureStats {
 
 /** Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche). */
 export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>): CreatureStats {
-  const m = (t: TraitId) => Math.pow(TRAIT[t].mult, traits[t]);
+  const m = (t: TraitId) => traitMult(t, traits[t]);
   const hp = CREATURE.hp * m('zellwand') * Math.pow(GENE.mur.mult, s.prestige.genes.mur);
   const dps = CREATURE.dps * m('geissel') * m('toxin') * Math.pow(GENE.bacteriocin.mult, s.prestige.genes.bacteriocin);
   const taken = 1 / m('kapsel');
   return { hp, dps, taken };
+}
+
+/** Merkmal-Wirkung: kleiner Bonus pro Stufe, alle 10 Stufen ein großer Meilenstein-Bonus. */
+export function traitMult(t: TraitId, level: number): number {
+  return Math.pow(TRAIT[t].mult, level) * Math.pow(TRAIT_BLOCK.mult, Math.floor(level / TRAIT_BLOCK.size));
 }
 
 export function creatureStats(s: GameState): CreatureStats {
@@ -74,6 +94,23 @@ export function creatureStats(s: GameState): CreatureStats {
  */
 export function squadStrength(s: GameState, cs: CreatureStats = creatureStats(s), creatures = s.run.creatures): number {
   return Math.sqrt(creatures * (cs.hp / cs.taken) * creatures * cs.dps);
+}
+
+/** Beutereste einer Welle (inkl. Spezial-Pfad der Geißel) */
+export function waveLoot(s: GameState, n: number): number {
+  return wave(n).loot * structMult(s, 'geissel', 'loot');
+}
+
+/**
+ * Biomasse-Belohnung einer Welle: so viele Sekunden der eigenen Produktion, wie die Welle hoch ist (mind. 20 s),
+ * aber mindestens der Grundwert. So bleibt der Kampf lohnend, ohne die Wirtschaft zu überholen.
+ */
+export function waveBiomass(s: GameState, n: number) {
+  const w = wave(n);
+  const secs = Math.max(20, 2 * n) * (w.boss ? 3 : 1);
+  const fromRate = s.live.biomassRate.mul(secs);
+  const base = D(15 * (w.boss ? 3 : 1) * genomeMult(s));
+  return fromRate.gt(base) ? fromRate : base;
 }
 
 export function waveStrength(n: number): number {
@@ -109,28 +146,28 @@ export function tick(s: GameState, dt: number): GameEvent[] {
 
   // Bedarf
   const zytoMult = effMult(s, 'zytoplasma');
-  const aminoPot = st.zytoplasma.count * PROD.zytoAmino * zytoMult * aminoSynthMult(s) * gm;
-  const riboMax = st.ribosom.count * PROD.riboAmino * effMult(s, 'ribosom') * Math.pow(GENE.rrn.mult, s.prestige.genes.rrn);
+  const aminoPot = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * gm;
+  const riboMax = st.ribosom.count * PROD.riboAmino * effMult(s, 'ribosom') * Math.pow(GENE.rrn.mult, s.prestige.genes.rrn) * structMult(s, 'ribosom', 'ribo');
   const aminoAvail = r.amino.toNumber() / dt + aminoPot;
   const riboLoad = riboMax > 0 ? Math.min(1, aminoAvail / riboMax) : 0;
 
   const fightingNow = r.battle.active && r.battle.cooldown <= 0;
   const demand: Record<SinkId, number> = {
-    wachstum: st.zytoplasma.count * STRUCTURES[0].atp!,
-    protein: st.ribosom.count * 2 * riboLoad,
-    bewegung: st.geissel.count * 3,
+    wachstum: st.zytoplasma.count * atpPerUnit(s, 'zytoplasma'),
+    protein: st.ribosom.count * atpPerUnit(s, 'ribosom') * riboLoad,
+    bewegung: st.geissel.count * atpPerUnit(s, 'geissel'),
     kampf: fightingNow ? r.creatures * CREATURE.atp : 0,
   };
   const eff = allocate(supply, demand);
 
   // Produktion
   const nukBio = 1 + PROD.nukleoidBiomass * st.nukleoid.count;
-  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * gm * nukBio * eff.wachstum);
+  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum);
   const aminoProd = aminoPot * eff.wachstum;
   let amino = r.amino.toNumber() + aminoProd * dt;
   const aminoUse = Math.min(riboMax * riboLoad * eff.protein, amino / dt);
   amino -= aminoUse * dt;
-  const proteinRate = (aminoUse / PROD.aminoPerProtein) * (1 + PROD.plasmidBonus * st.plasmid.count);
+  const proteinRate = (aminoUse / PROD.aminoPerProtein) * structMult(s, 'ribosom', 'protOut') * (1 + plasmidBonus(s));
 
   // Beutereste verdauen
   let lootDigest = 0;
@@ -231,8 +268,8 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
 
     if (b.enemyHp <= 0) {
       const first = b.wave > r.highestWave;
-      r.loot = r.loot.add(w.loot);
-      r.biomass = r.biomass.add(D(w.biomass * genomeMult(s)));
+      r.loot = r.loot.add(waveLoot(s, b.wave));
+      r.biomass = r.biomass.add(waveBiomass(s, b.wave));
       if (first) r.highestWave = b.wave;
       ev.push({ type: 'win', wave: b.wave, name: w.name, firstTime: first });
       if (s.settings.autoAdvance) {

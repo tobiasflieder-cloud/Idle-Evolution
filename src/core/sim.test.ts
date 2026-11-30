@@ -8,7 +8,7 @@ import {
   quoteStructure, buyStructure, quoteEff, buyEff, buyEnzyme, enzymeAvailable,
   quoteCreature, buyCreature, quoteTrait, buyTrait, dnaGain, prestige, buyGene, geneCost,
   structureVisible, structureUnlocked, unlockStructure, combatUnlocked, tap,
-  quoteDnaBoost, buyDnaBoost, quoteEff2, buyEff2,
+  quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
 } from './actions';
 import { STRUCTURES, ENZYMES, TRAITS, GENES, type StructureId } from './data';
 import { fmtMass, fmtTime } from './num';
@@ -66,8 +66,15 @@ function bot(s: GameState, tr: Tracker): void {
       if (q && r.structures[d.id].count > 0) opts.push({ cost: q.cost.toNumber(), buy: () => buyEff(s, d.id) });
     }
     // Aminosäure-Synthese, wenn die Ribosomen auf Aminosäuren warten
-    const q2 = quoteEff2(s, 'zytoplasma');
-    if (q2 && r.structures.ribosom.count > 0 && L.riboLimit === 'amino') opts.push({ cost: q2.cost.toNumber() * 0.7, buy: () => buyEff2(s, 'zytoplasma') });
+    // Sparsamkeit und Spezial (per Gen freigeschaltet)
+    for (const d of STRUCTURES) {
+      if (r.structures[d.id].count === 0) continue;
+      for (const p of ['eco', 'special'] as const) {
+        if (!pathUnlocked(s, d.id, p)) continue;
+        const q = quotePath(s, d.id, p);
+        if (q) opts.push({ cost: q.cost.toNumber() * (p === 'special' && d.id === 'zytoplasma' && L.riboLimit === 'amino' ? 0.7 : 1.2), buy: () => buyPath(s, d.id, p) });
+      }
+    }
     if (r.creatures > 0) for (const tr2 of TRAITS) {
       opts.push({ cost: quoteTrait(s, tr2.id).cost.toNumber() * 0.8, buy: () => buyTrait(s, tr2.id), what: r.traits[tr2.id] === 0 ? tr2.name : undefined });
     }
@@ -78,6 +85,10 @@ function bot(s: GameState, tr: Tracker): void {
     if (o.what) news(`Merkmal ${o.what}`);
   }
   while (buy(buyDnaBoost(s, 'replikation')));
+  // Spezialisierung, sobald möglich und höchstens die halbe Biomasse kostet
+  for (const d of STRUCTURES) {
+    if (d.spec && canSpecialize(s, d.id).ok && r.biomass.mul(0.5).gte(d.spec.biomass) && buy(specialize(s, d.id))) news(d.spec.name);
+  }
   // Zusätzliche Käufe zählen nur einmal pro Zug (ein „Kaufmoment“)
   const last = tr.buys.length;
   if (last > 1) {
@@ -156,7 +167,7 @@ function playGeneration(s: GameState, label: string): GenResult {
   log.push(`  Wechsel nach ${fmtTime(r.time)}: max ${fmtMass(r.maxBiomass)}, Welle ${r.highestWave}, ` +
     `Zyto ${r.structures.zytoplasma.count}, Mem ${r.structures.membran.count}, Ribo ${r.structures.ribosom.count}, ` +
     `Geißel ${r.structures.geissel.count}, Plasm ${r.structures.plasmid.count}, Nuk ${r.structures.nukleoid.count}, ` +
-    `Jäger ${r.creatures}, AS-Synthese ${r.structures.zytoplasma.eff2}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation} → DNA ${dnaGain(s)}`);
+    `Jäger ${r.creatures}, Spez ${STRUCTURES.filter((d) => r.structures[d.id].spec).map((d) => d.id).join('/') || '–'}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation} → DNA ${dnaGain(s)}`);
   if (label.endsWith(' 1')) log.push('  Neues: ' + tr.news.filter((n) => active(n.t)).map((n) => `${fmtTime(n.t)} ${n.what}`).join(', '));
   return { seconds: r.time, dna: dnaGain(s), log };
 }

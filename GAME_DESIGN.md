@@ -116,13 +116,13 @@ Ein vollständiger Loop auf **Stufe 1 (Prokaryot)**:
 Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und kann geändert werden. Die Zahlen stehen zentral in `src/core/data.ts`.
 
 - **Start durch Tippen:** Die Zelle beginnt ohne Zytoplasma. Tippen auf die Zelle = „Nahrung aufnehmen“: Glukose kommt herein und wird sofort zu Biomasse (1 pg pro Tipp). Glukose bleibt dabei ein Fluss, kein Vorrat. Das erste Zytoplasma kostet einmalig 150 pg (ca. 2–3 Minuten Tippen), danach läuft die Biomasse automatisch. Tippen bleibt nützlich: ein Tipp bringt so viel wie 1 Sekunde Produktion (mindestens 1 pg). Weitere Strukturen erscheinen erst, wenn der Stoffwechsel läuft.
-- **Strukturen freischalten:** Ribosomen, Geißel, Plasmide und Nukleoid werden per Klick freigeschaltet und kosten dafür Biomasse: 200 pg / 500 pg / 800 pg / 20 ng (Nukleoid später angehoben, damit zwischen Amylase und erstem Kampf etwas Neues kommt). Zytoplasma und Membran sind von Anfang an da.
+- **Strukturen freischalten:** Ribosomen, Geißel, Plasmide und Nukleoid werden per Klick freigeschaltet und kosten dafür Biomasse: 200 pg / 500 pg / 800 pg / 20 ng. Das Freischalten gibt direkt das erste Stück (Feedback 30). Zytoplasma und Membran sind von Anfang an da.
 - **Kampf-Freischaltung:** erst nach der Amylase („Die Stärkequelle lockt Konkurrenten an“), ab der 2. Generation sofort. Proteasen und Nukleasen kommen dadurch ebenfalls später.
 - **Energie:** Zucker wird aufgenommen, begrenzt durch Transportkapazität (Membran) und Nahrungsangebot (Glukose, nach Amylase auch Stärke; Geißeln erhöhen das Angebot). Glykolyse liefert netto 2 ATP pro Glukose. Das ATP wird **automatisch und anteilig** auf Wachstum, Proteinsynthese, Bewegung und Kampf verteilt. Reicht es nicht, laufen alle Prozesse gleichmäßig langsamer. Eine Engpass-Anzeige im Stoffwechsel sagt, woran es liegt (Membran-Transport oder Nahrungsangebot) und was hilft.
 - **Geißel und ATP:** Der Geißelmotor läuft biologisch über den Protonengradienten. Unter Gärung baut die ATP-Synthase diesen Gradienten aus ATP auf, deshalb kostet Bewegung im Spiel ATP (im Infotext erklärt).
 - **Strukturen Stufe 1:** Zytoplasma (Biomasse + Aminosäuren), Zellmembran (Zuckertransport), Ribosomen (Aminosäuren → Proteine, 5 : 1), Geißel (Nahrungsangebot), Plasmide (+5 % Produktion), Nukleoid (+10 % Biomasse, +25 % DNA-Ausbeute). Effizienz-Level kosten Proteine.
-- **Enzyme:** Amylase (Stärke, 700 Proteine), Proteasen (Beutereste → Aminosäuren, ab Welle 1, 80 Proteine), Nukleasen (Beutereste → Nukleotide, ab Welle 3, 250 Proteine). Jedes Enzym zeigt seine Wirkung als Vorher/Nachher (z. B. Zuckerangebot, Zuckeraufnahme, ATP; Aminosäuren bzw. Nukleotide pro Sekunde).
-- **Kampf:** Kreatur „Jägerzelle“. Merkmale ohne Slots, alle entwickelten wirken immer (alte Spielstände: die frühere Ausrüstung wird ignoriert). Merkmale wirken **multiplikativ** pro Stufe: Geißel ×1,2 Tempo, Zellwand ×1,3 Lebenspunkte, Bakteriozin ×1,3 Schaden, Kapsel Schaden ÷1,2. Kosten ×1,6 pro Stufe (vorher ×1,8 bei nur additiver Wirkung). Keine Taktik-Einstellung. Feste Wellen, alle 5 Wellen ein Boss (z. B. Bdellovibrio, Myxobakterien, Streptomyces, Phage T4). Nach einer Niederlage kämpft der Schwarm 10 Siege lang auf der Welle davor und versucht es dann erneut.
+- **Enzyme:** Amylase (Stärke, 1.500 Proteine), Proteasen (Beutereste → Aminosäuren, ab Welle 1, 1.200 Proteine), Nukleasen (Beutereste → Nukleotide, ab Welle 3, 2.500 Proteine). Jedes Enzym zeigt seine Wirkung als Vorher/Nachher.
+- **Kampf:** Kreatur „Jägerzelle“ (erste kostet 120 ng). Merkmale ohne Slots, alle entwickelten wirken immer. Kleiner Bonus pro Stufe (Geißel ×1,1 Tempo, Zellwand ×1,15 Lebenspunkte, Bakteriozin ×1,15 Schaden, Kapsel Schaden ÷1,1) und **alle 10 Stufen ein Meilenstein ×2** (Feedback 24). Anzeige „Meilenstein 7/10 · bei Stufe 10: ×2 Schaden“, der Meilenstein-Kauf ist hervorgehoben. Kosten ×1,6 pro Stufe. Keine Taktik-Einstellung. Feste Wellen, alle 5 Wellen ein Boss. Kein Pop-up mehr nach besiegten Wellen (Feedback 23). Nach einer Niederlage kämpft der Schwarm 10 Siege lang auf der Welle davor.
 - **Kampfstärke:** Stärke = √(Gesamt-Lebenspunkte × Gesamt-Schaden). Im Kampfmodell (Lanchester) gewinnt die Seite mit dem größeren Produkt. Angezeigt wird die Stärke des Schwarms gegen die der aktuellen Welle, und jedes Merkmal zeigt Vorher/Nachher für seinen Wert (LP, Schaden/s, Schutz) und für die Gesamtstärke.
 - **Ressourcenleiste:** Alle freigeschalteten Ressourcen farbcodiert oben im festen Raster (4 gleich breite Spalten, Biomasse über 2), damit nichts springt. Antippen zeigt Details; bei Aminosäuren getrennt: im Zytoplasma gebildet, aus Beute, von Ribosomen verbraucht.
 - **Genutzt statt Obergrenze:** Karten zeigen, was tatsächlich passiert: Zytoplasma „X von Y/s möglich“, Zellmembran „X von Y Glukose/s genutzt · Transportkapazität“ (mit Hinweis, wenn Nahrung der Engpass ist), Ribosomen „X von Y Aminosäuren/s verarbeitet · Z % ausgelastet“ (mit Hinweis, ob Aminosäuren oder ATP fehlen), Geißel aktuelle Wirkung bei der verfügbaren Energie.
@@ -132,17 +132,24 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
   - Ribosomen: „Könnten [x/s] verarbeiten, bekommen aber nur [y/s] Aminosäuren.“ (oder „… schaffen wegen ATP-Mangel nur …“), sonst „Arbeiten voll: [x/s] Aminosäuren → [y/s] Proteine“.
   - Energie im Stoffwechsel: „Erzeugt“ und „Benötigt“ als zwei Zeilen, darunter „Deckung 90 %: alle Prozesse laufen langsamer“ bzw. „Überschuss +5 ATP/s: ungenutzt, du kannst mehr Prozesse betreiben“. Das ATP-Kästchen oben zeigt die Deckung in %.
   - Ressourcen-Details beim Antippen: Gebildet, Bedarf der Verbraucher, Verbraucht und die Bilanz („Es fehlen X/s“ bzw. „Überschuss +X/s, wird gelagert“). Bei ATP ist ein Überschuss ungenutzt, weil ATP nicht gelagert wird.
-- **Aminosäure-Synthese (Feedback 18):** Zweiter Effizienz-Pfad am Zytoplasma, kostet Proteine (15 × 1,9^Stufe), ×1,3 pro Stufe nur auf die Aminosäure-Bildung. Erscheint, sobald es Ribosomen gibt. Biologisch: Enzyme der Aminosäure-Biosynthese (z. B. Transaminasen).
+- **Upgrade-Pfade pro Struktur (Feedback 31):** Antippen einer Struktur öffnet eine Detailansicht; auf der Karte bleiben Wirkung, nächster Meilenstein und der Kauf-Knopf.
+  - **Ertrag** (bisherige Effizienz, ab Beginn): Zytoplasma, Membran, Ribosomen, Geißel.
+  - **Sparsamkeit** (ATP-Bedarf ×0,85 pro Stufe): Zytoplasma, Ribosomen, Geißel. Freischaltung per Gen *relA* (Stringente Antwort, 40 DNA).
+  - **Spezial**, Freischaltung per Gen „Genduplikation“ (Paraloge Gene, 150 DNA): Zytoplasma: Aminosäure-Synthese (Aminosäuren ×1,3/Stufe) · Membran: Bindeproteine (Nahrungsangebot ×1,2/Stufe) · Ribosomen: Genauere Translation (Proteine pro Aminosäure ×1,15/Stufe) · Geißel: Beute-Chemotaxis (Beutereste ×1,25/Stufe).
+  - Alle Pfade kosten Proteine. In der Simulation sind *relA* nach Generation 1 und die Genduplikation nach Generation 2 erreichbar.
+- **Benannte Meilensteine (Feedback 28):** wie im Entwurf, plus großer Boost bei 100 Stück (Zytoplasma: Aminosäuren ×3, Membran: Zuckeraufnahme ×3, Ribosomen: Proteine pro Aminosäure ×3, Geißel: Nahrungsangebot ×3). Zytoplasma 50 wurde auf ×1,5 (statt ×2) gesetzt, Nukleoid-Meilenstein ×1,5. Die Karte zeigt „Nächster Meilenstein: Polysomen bei 25 (18/25)“, beim Erreichen erscheint ein kurzer Hinweis.
+- **Spezialisierung (Feedback 29):** Dichtes Zytoplasma (ab 50, 3 µg + 4.000 Proteine, Biomasse ×2), Doppelmembran (ab 25, 1,5 µg + 2.500 Proteine, Zuckeraufnahme ×2), Bindungsbooster (ab 25, 2 µg + 3.000 Proteine, Proteinsynthese ×2), Peritriche Begeißelung (ab 15, 2 µg + 3.000 Proteine, Nahrungsangebot ×2). Gilt nur bis zum Generationswechsel. Neues Aussehen in der Zelle: dichteres, gesprenkeltes Zytoplasma, gestrichelte äußere Membran, leuchtende Ribosomen, Geißeln rundum.
 - **Population:** In Stufe 1 wird keine Zellzahl angezeigt (sie wäre nur Biomasse ÷ 1 pg). Zellmasse und Zellteilung kommen als eigene Mechanik beim Eukaryoten bzw. Vielzeller.
-- **Generationswechsel:** ab 100 ng maximaler Biomasse. DNA = Basis × Faktoren, im Generations-Reiter aufgeschlüsselt:
-  - Basis = 2 × (max. Biomasse ÷ 100 ng)^⅓ (100 ng → 2, 100 µg → 20, 100 mg → 200). Potenz statt Logarithmus, damit sich längeres Spielen lohnt.
-  - × (1 + 10 % je besiegter Welle) × (1 + 25 % je Nukleoid)
-  - × **DNA-Polymerase** (Enzym mit Stufen, kostet Proteine: 150 × 2,5^Stufe, je Stufe ×1,12)
-  - × **Replikation vorbereiten** (Nukleotide investieren: 25 × 2,6^Stufe, je Stufe ×1,12). Der Nukleotid-Vorrat allein zählt nicht mehr.
+- **Generationswechsel:** ab 3 µg maximaler Biomasse (Feedback 32, vorher 100 ng). DNA = Basis × Faktoren, im Generations-Reiter aufgeschlüsselt:
+  - Basis = 10 × (max. Biomasse ÷ 3 µg)^⅓ (3 µg → 10, 3 mg → 100). Potenz statt Logarithmus, damit sich längeres Spielen lohnt.
+  - × (1 + 5 % je besiegter Welle) × (1 + 10 % je Nukleoid, mit Meilenstein ×1,5)
+  - × **DNA-Polymerase** (Enzym mit Stufen, kostet Proteine: 150 × 3^Stufe, je Stufe ×1,08)
+  - × **Replikation vorbereiten** (Nukleotide investieren: 25 × 3^Stufe, je Stufe ×1,08). Der Nukleotid-Vorrat allein zählt nicht.
   - Beide Investitionen gelten nur für die laufende Generation und sind kein Muss für den ersten Wechsel.
-- **Genomgröße** = gesamte jemals gewonnene DNA in kbp. Bonus auf alles: 1 + 0,1 × kbp^0,6 (z. B. 40 kbp → ×1,9; 400 kbp → ×4,6; 4000 kbp → ×15). Bewusst unterlinear, damit die Generationen nicht explodieren.
+- **Genomgröße** = gesamte jemals gewonnene DNA in kbp. Bonus auf alles: 1 + 0,1 × √kbp (z. B. 85 kbp → ×1,9; 2.000 kbp → ×5,5). Bewusst unterlinear, damit die Generationen nicht explodieren.
 - **Gene (erste Liste):** *ptsG* (Zuckeraufnahme ×1,25/Stufe), *rrn*-Operons (Proteinsynthese ×1,5/Stufe, max. 7 wie bei E. coli), *amyE* (Amylase von Beginn an), Bakteriozin-Cluster (Schaden ×1,25/Stufe), *mur*-Gene (Lebenspunkte ×1,25/Stufe), *spo0A* (Sporulation: +4 h Offline-Fortschritt). Kosten ×2,5 pro Stufe.
-- **Wellen-Belohnung:** Biomasse ×1,35 und Beutereste ×1,3 pro Welle (vorher ×1,6 / ×1,4). Sonst wächst der Kampf schneller als die Gegner und füttert sich selbst.
+- **Wellen-Belohnung:** Beutereste wachsen nur polynomial (3 × Welle^1,5), Biomasse = so viele Sekunden der eigenen Produktion wie die Welle hoch ist (mind. 20 s, Boss ×3). Vorher wuchsen beide exponentiell; dadurch hat sich der Kampf selbst hochgeschaukelt (mehr Beute → mehr Proteine → stärkere Merkmale → mehr Wellen).
+- **Zahlenformat (Feedback 25, 27):** Alle Zahlen laufen über die zentrale Formatierung: bis 999 normal, dann k, M, G, danach wissenschaftlich (1,23e12), Komma als Dezimaltrennzeichen. Biomasse behält ihre Masseneinheiten. Prozentwerte (Plasmide, Nukleoid) sind gerundet; die Geißel zeigt ihre Wirkung als Faktor („Nahrungsangebot ×12“).
 - **Offline:** bis 8 h (+ *spo0A*), in groben Schritten nachgerechnet, Kämpfe inklusive.
 - **Mini-Tutorial:** Kurze Hinweise als Vesikel über der Navigation, je genau einmal, wegtippbar („Verstanden“). Das betroffene Element pulsiert kurz. Fortschritt im Spielstand (übersteht Generationswechsel); in den Optionen „Tipps anzeigen“ und „Tipps zurücksetzen“. Texte zum Prüfen für Tobi:
   1. *Start:* die vorhandene Karte „Tippe auf die Zelle“ (kein extra Vesikel).
@@ -154,14 +161,12 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
   7. *Kampf freigeschaltet:* „Die Stärkequelle lockt Konkurrenten an. Jägerzellen kämpfen automatisch gegen Wellen. Ihre Beute liefert Baustoffe, die es sonst nicht gibt.“
   8. *Generationswechsel möglich:* „Ein Generationswechsel ist möglich. Alles wird zurückgesetzt außer der DNA. Mit ihr kaufst du Gene, die jede neue Generation stärker machen.“
 - **Tempo (Startwerte):** Strukturen, Effizienz-Level, Enzyme, Jägerzellen und Merkmale sind teurer geworden, die Produktion ist gleich geblieben. Ziel: Ribosomen nach ca. 5 min, Amylase nach 20–30 min, erster Kampf nach ca. 1 h.
-- **Balancing-Stand** (Bot-Simulation `npm run sim`, 5 Generationen). Der Bot spielt die ersten 2 h jeder Generation aktiv (in der ersten halben Stunde 1 Tipp/s), danach schaut er nur alle 30 min rein. Er wechselt, wenn die DNA-Ausbeute in 30 min um weniger als 40 % steigt.
-  - **Generation 1:** Ribosomen 4,5 min, Amylase 21 min, Nukleoid 51 min, erster Kampf 1 h 12 min, Welle 10 nach 1 h 23 min, Wechsel möglich ab 1 h. DNA bei Wechsel nach 2 h: 38 (Genom-Bonus ×1,9), nach 3 h: 133. Der Bot wechselt nach 3 h 30 min mit 159 DNA.
-  - **Generation 2–5:** Wechsel nach 2–3 h mit 382 / 961 / 2 243 / 13 870 DNA. Max. Biomasse 7 µg → 27 µg → 97 µg → 2,4 mg, Welle 28 → 39. Gesamtspielzeit für 5 Generationen ca. 12,5 h.
-  - **Kauf-Abstände (aktive Phase):** Ø 25–40 s, längste Lücke 3–4 min, keine Lücke über 5 min. ✔ Ziel „alle 2–5 Minuten ein Kauf“.
-  - **Etwas Neues (aktive Phase):** Ø 2–5 min, längste Lücke ca. 30 min (in Generation 4 einmal 42 min). ✔ Ziel „alle 15–30 Minuten“, knapp.
-  - Mit der Aminosäure-Synthese (Stand Feedback 18): erster Kampf in Generation 1 nach ca. 1 h 04 min statt 1 h 12 min, DNA nach 2 h: 52 (vorher 38). Kauf-Abstände max. 3–4,5 min, keine Lücke über 5 min; längste Lücke ohne Neues meist unter 30 min (in Generation 3 einmal 37 min).
-  - **Offen:** Die erste Generation lohnt sich für den Bot länger als 1–2 h, weil Wellen ab 1 h 12 min viel DNA bringen. Wer nach 1–2 h wechselt, bekommt einen spürbaren, aber kleineren Sprung. Tobis Rückmeldung abwarten.
-
+- **Balancing-Stand** (Bot-Simulation `npm run sim`, 5 Generationen, Stand Feedback 23–32). Der Bot spielt die ersten 2 h jeder Generation aktiv (erste halbe Stunde 1 Tipp/s), danach schaut er alle 30 min rein, kauft Pfade, Spezialisierungen und Gene und wechselt, wenn die DNA-Ausbeute in 30 min um weniger als 40 % steigt.
+  - **Generation 1:** Ribosomen 3,9 min, Amylase 23 min, Nukleoid ca. 28 min, erster Kampf 1 h 0 min, Welle 10 nach 1 h 9 min, **Wechsel möglich ab 1 h 39 min**. DNA bei Wechsel nach 2 h: 85 (Genom-Bonus ×1,9), nach 3 h: 305. Der Aminosäure-Engpass löst sich ohne Spezial-Pfad (mehr Zytoplasma, Ertrag, Meilensteine, Proteasen); Spezialisierungen von Zytoplasma und Ribosomen werden schon in Generation 1 erreicht.
+  - **Generation 2–5:** DNA beim Wechsel 1.905 / 40.505 / 200.855 / 125.338, max. Biomasse 2,3 mg → 176 mg → 4,1 g → 1,4 g, Welle 32 → 62. Der Sprung von Generation 2 auf 3 (×21) ist groß, weil dann die Spezial-Pfade dazukommen. Gesamtspielzeit 5 Generationen ca. 14 h.
+  - **Kauf-Abstände (aktive Phase):** Ø 11–30 s, längste Lücke ca. 3 min, keine Lücke über 5 min. ✔
+  - **Etwas Neues (aktive Phase):** Ø 1,5–4 min, längste Lücke meist 15–30 min (einzelne bis 38 min). ✔ knapp.
+  - **Offen:** Tobis Rückmeldung abwarten, ob Generation 1 sich jetzt richtig anfühlt und ob der Sprung zu Generation 3 zu groß ist.
 ## Balancing-Ziele
 Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude Code stellt die Werte so ein, dass die Bot-Simulation (`npm run sim`) diese Ziele trifft. Danach testet Tobi und gibt Rückmeldung („zäh“ / „zu schnell“). Die Werte sind Startwerte und dürfen angepasst werden.
 
@@ -186,37 +191,7 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
-23. **Pop-up bei besiegten Wellen streichen:** Die Meldung nach jeder besiegten Welle fällt weg. **Entschieden.**
-24. **Meilenstein-Boni bei Upgrades (wie in CIFI):** Upgrades laufen in Blöcken, z. B. 10 Stufen: Die ersten 9 geben einen kleinen Bonus, die 10. einen großen (z. B. ×2 auf den Wert). Vor allem für die Kampf-Merkmale; löst nebenbei das Problem, dass Merkmale mit steigender Stufe schwach werden. Anzeige: Fortschritt bis zum nächsten Meilenstein (z. B. „7/10 · bei 10: ×2 Schaden“), der Meilenstein-Kauf optisch hervorgehoben. **Entschieden:** vorerst nur für den Kampf (Merkmale). Strukturen und Effizienz-Level bleiben ohne Meilensteine. Blockgröße und Bonushöhe legt das Balancing fest (Startwert 10 Stufen, ×2).
-25. **Rundungsfehler bei Prozentangaben:** Plasmide zeigen „+15.000000000000002 % Produktion“ (Gleitkomma-Fehler, außerdem Punkt statt Komma). Alle Zahlen im Spiel durch die zentrale Formatierung (fmt) schicken, auch Prozentwerte bei Plasmiden und Nukleoid. Kurz alle Anzeigen auf weitere unformatierte Zahlen prüfen.
-26. **Protease und Nuklease zu günstig:** Aktuell Amylase 700, Protease 80, Nuklease 250 Proteine. Protease und Nuklease kommen später (nach Welle 1 bzw. 3) und sollen deshalb nicht billiger sein als die Amylase. Vorschlag als Startwert: Protease ca. 1.000–1.500, Nuklease ca. 2.000–3.000 Proteine; mit der Simulation gegen die Balancing-Ziele prüfen.
-27. **Zahlenformat für große Zahlen:** Statt „Tsd.“ die Kurzformen **k** (Tausend), **M** (Million), **G** (Milliarde), danach wissenschaftliche Schreibweise mit **e** (z. B. 1,23e12). Gilt überall (Ressourcenleiste, Kosten, Effekte). Biomasse behält ihre Masseneinheiten (pg, ng, µg …). Komma als Dezimaltrennzeichen bleibt.
-28. **Benannte biologische Meilensteine für Strukturen (Test):** Anders als im Kampf (gleichmäßig alle 10 Stufen ×2) gibt es bei Strukturen benannte Meilensteine bei wachsenden Anzahl-Schwellen, jeder mit eigenem Effekt und kurzer Biologie-Erklärung. Auf der Karte: „Polysomen bei 25 Ribosomen (18/25)“, beim Erreichen ein kurzer Hinweis. Erster Entwurf (Schwellen und Werte legt das Balancing fest):
-    - **Zytoplasma** 10: Glykolyse-Enzymkomplexe (Biomasse ×1,5) · 25: Metabolon, Enzyme arbeiten im Verbund (Aminosäure-Bildung ×1,5) · 50: Biomasse und Aminosäuren ×2
-    - **Zellmembran** 10: Porine, Kanalproteine (Zuckeraufnahme ×1,5) · 25: ABC-Transporter (Zuckeraufnahme ×2)
-    - **Ribosomen** 25: Polysomen, mehrere Ribosomen an einer mRNA (Proteinsynthese ×2) · 50: Gekoppelte Transkription und Translation (Proteinsynthese ×1,5)
-    - **Geißel** 5: Chemorezeptoren (Nahrungsangebot ×1,5) · 15: Schwärmen (Nahrungsangebot ×2)
-    - **Plasmide** 3: Konjugation (Plasmid-Bonus ×2)
-    - **Nukleoid** 3: Nukleoid-assoziierte Proteine (DNA-Bonus der Nukleoide ×1,5)
-    *Status: Entwurf von Tobi so übernommen, wird im Spiel getestet.*
-    - **Großer Boost bei 100 Stück:** Zusätzlich zu den benannten Meilensteinen gibt es bei 100 Stück einen großen Boost für eine bestimmte Ressource (Startwert ×3), z. B. Zytoplasma 100: Aminosäuren ×3 · Ribosomen 100: Proteine ×3 · Zellmembran 100: Zuckeraufnahme ×3. Das ist das große Ziel pro Struktur.
-29. **Spezialisierung von Strukturen (Arbeitstitel):** Hat eine Struktur eine Schwelle erreicht, kann sie sich zu einer höheren Form umbauen (wie die Schiff-Evolutionen in CIFI). Kostet viel (z. B. Proteine plus Biomasse), gibt danach einen dauerhaften großen Multiplikator, und die Struktur sieht in der Zelle anders aus (neue Animation). Gilt **innerhalb einer Generation** und wird beim Generationswechsel zurückgesetzt. Darf deshalb **nicht „Evolution“** heißen. Vorbilder:
-    - Zellmembran → Doppelmembran (gramnegativ)
-    - Geißel → peritriche Begeißelung
-    - Zytoplasma → Dichtes Zytoplasma (makromolekulares Crowding: Reaktionen laufen schneller)
-    - Ribosomen → Bindungsbooster (Arbeitsname; z. B. Elongationsfaktoren beschleunigen die Peptidbindung)
-    - weitere nach Bedarf (keine, die den späteren Eukaryoten-Übergang vorwegnehmen, also nicht 80S-Ribosomen oder Zellkern)
-    *Offen: endgültiger Name, Schwellen, Kosten (Balancing).*
-30. **Freischalten gibt direkt 1 Stück:** Wer eine Struktur freischaltet (z. B. Ribosomen), hat sofort 1 davon. Der nächste Kauf kostet dann den normalen Preis für das 2. Stück. **Entschieden.**
-31. **Unterpunkte pro Struktur (wie die Schiff-Upgrades in CIFI):** Jede Struktur bekommt mehrere Upgrade-Pfade mit eigenen Stufen:
-    - **Ertrag:** mehr Leistung (die bisherige Effizienz), von Anfang an verfügbar
-    - **Sparsamkeit:** weniger ATP-Bedarf
-    - **Spezial:** eigener Effekt pro Struktur, z. B. Zytoplasma: Aminosäure-Synthese (gibt es schon) · Zellmembran: mehr Nahrungsangebot · Ribosomen: weniger Aminosäuren pro Protein · Geißel: mehr Beutereste
-    - **Freischaltung über Generationen:** Sparsamkeit und Spezial gibt es erst ab einer späteren Generation, im Schnitt in der 2. oder 3. Generation (z. B. als Gen, das mit DNA gekauft wird, oder automatisch ab Generation X).
-    - **Handy-UI:** Antippen der Struktur öffnet eine Detailansicht mit allen Unterpunkten; auf der Karte bleibt nur der Kauf-Button.
-    - **Entschieden:** Freischaltung per **Gen**, das mit DNA gekauft wird. Die Gene stehen bei den Upgrades im Generations-Tab. Kosten so wählen, dass sie im Schnitt in der 2. oder 3. Generation erreichbar sind.
-    - **Entschieden:** Auch die schon gebaute Aminosäure-Synthese (Spezial-Pfad des Zytoplasmas) gibt es erst per Gen mit DNA, nicht mehr ab Generation 1. Balancing prüfen: In Generation 1 muss sich der Aminosäure-Engpass weiterhin über mehr Zytoplasma, Ertrag und Proteasen lösen lassen.
-32. **Generationswechsel teurer:** Die Schwelle liegt bei 100 ng maximaler Biomasse und ist zu niedrig. Anheben, sodass die erste Generation die Balancing-Ziele trifft (ca. 1–2 Stunden). Startwert-Vorschlag: im Bereich 1–10 µg, mit der Simulation festlegen. Die DNA-Formel so anpassen, dass sich der erste Wechsel trotzdem lohnt.
+*Zurzeit keine offenen Punkte.*
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
@@ -269,3 +244,34 @@ Umgesetzte Punkte aus der Feedback-Liste (Details zur Umsetzung oben unter „Um
 21. ✅ **„X von Y“ im farbigen Kästchen ist missverständlich:** Auf der Ribosomen-Karte steht „[Aminosäuren-Kästchen] 10,1 von 19,8/s verarbeitet“. Das liest sich, als hätte man genug Aminosäuren, dabei ist der Vorrat 0 und genau das ist der Engpass. Regel: Ein farbiges Ressourcen-Kästchen enthält immer nur **eine** Menge, nie „X von Y“. Stattdessen getrennte, klar beschriftete Angaben, z. B. Ribosomen: „**Nachschub:** [10,1/s] · **Kapazität:** 19,8/s · 51 % ausgelastet“, darunter der rote Hinweis. Genauso bei der Zellmembran („Aufgenommen: [12/s] · Kapazität: 51,6/s“). Passt zu Punkt 19 (Energie).
     - **Wort „Auslastung“ vermeiden** (klingt komisch). Stattdessen in einem Satz, was passiert: „Könnten [19,8/s] verarbeiten, bekommen aber nur [10,1/s] Aminosäuren.“ Darunter der Hinweis, was hilft. Ist genug Nachschub da: „Arbeiten voll: [19,8/s] Aminosäuren → Proteine.“
 22. ✅ **Bedarf in den Ressourcen-Details zeigen:** Beim Antippen einer Ressource (z. B. Aminosäuren) steht bisher Bildung, Verbrauch und netto. Es fehlt der aktuelle **Bedarf**, also wie viel die Verbraucher gern hätten. Beispiel Aminosäuren: „Gebildet: [11,7/s] · Bedarf der Ribosomen: [19,8/s] · Es fehlen 8,1/s“. Ist mehr da als gebraucht wird: „Überschuss +X/s, wird gelagert“. Gleiches Muster wie Energie (Punkt 19) und für alle Ressourcen mit Verbrauchern.
+23. ✅ **Pop-up bei besiegten Wellen streichen:** Die Meldung nach jeder besiegten Welle fällt weg. **Entschieden.**
+24. ✅ **Meilenstein-Boni bei Upgrades (wie in CIFI):** Upgrades laufen in Blöcken, z. B. 10 Stufen: Die ersten 9 geben einen kleinen Bonus, die 10. einen großen (z. B. ×2 auf den Wert). Vor allem für die Kampf-Merkmale; löst nebenbei das Problem, dass Merkmale mit steigender Stufe schwach werden. Anzeige: Fortschritt bis zum nächsten Meilenstein (z. B. „7/10 · bei 10: ×2 Schaden“), der Meilenstein-Kauf optisch hervorgehoben. **Entschieden:** vorerst nur für den Kampf (Merkmale). Strukturen und Effizienz-Level bleiben ohne Meilensteine. Blockgröße und Bonushöhe legt das Balancing fest (Startwert 10 Stufen, ×2).
+25. ✅ **Rundungsfehler bei Prozentangaben:** Plasmide zeigen „+15.000000000000002 % Produktion“ (Gleitkomma-Fehler, außerdem Punkt statt Komma). Alle Zahlen im Spiel durch die zentrale Formatierung (fmt) schicken, auch Prozentwerte bei Plasmiden und Nukleoid. Kurz alle Anzeigen auf weitere unformatierte Zahlen prüfen.
+26. ✅ **Protease und Nuklease zu günstig:** Aktuell Amylase 700, Protease 80, Nuklease 250 Proteine. Protease und Nuklease kommen später (nach Welle 1 bzw. 3) und sollen deshalb nicht billiger sein als die Amylase. Vorschlag als Startwert: Protease ca. 1.000–1.500, Nuklease ca. 2.000–3.000 Proteine; mit der Simulation gegen die Balancing-Ziele prüfen.
+27. ✅ **Zahlenformat für große Zahlen:** Statt „Tsd.“ die Kurzformen **k** (Tausend), **M** (Million), **G** (Milliarde), danach wissenschaftliche Schreibweise mit **e** (z. B. 1,23e12). Gilt überall (Ressourcenleiste, Kosten, Effekte). Biomasse behält ihre Masseneinheiten (pg, ng, µg …). Komma als Dezimaltrennzeichen bleibt.
+28. ✅ **Benannte biologische Meilensteine für Strukturen (Test):** Anders als im Kampf (gleichmäßig alle 10 Stufen ×2) gibt es bei Strukturen benannte Meilensteine bei wachsenden Anzahl-Schwellen, jeder mit eigenem Effekt und kurzer Biologie-Erklärung. Auf der Karte: „Polysomen bei 25 Ribosomen (18/25)“, beim Erreichen ein kurzer Hinweis. Erster Entwurf (Schwellen und Werte legt das Balancing fest):
+    - **Zytoplasma** 10: Glykolyse-Enzymkomplexe (Biomasse ×1,5) · 25: Metabolon, Enzyme arbeiten im Verbund (Aminosäure-Bildung ×1,5) · 50: Biomasse und Aminosäuren ×2
+    - **Zellmembran** 10: Porine, Kanalproteine (Zuckeraufnahme ×1,5) · 25: ABC-Transporter (Zuckeraufnahme ×2)
+    - **Ribosomen** 25: Polysomen, mehrere Ribosomen an einer mRNA (Proteinsynthese ×2) · 50: Gekoppelte Transkription und Translation (Proteinsynthese ×1,5)
+    - **Geißel** 5: Chemorezeptoren (Nahrungsangebot ×1,5) · 15: Schwärmen (Nahrungsangebot ×2)
+    - **Plasmide** 3: Konjugation (Plasmid-Bonus ×2)
+    - **Nukleoid** 3: Nukleoid-assoziierte Proteine (DNA-Bonus der Nukleoide ×1,5)
+    *Status: Entwurf von Tobi so übernommen, wird im Spiel getestet.*
+    - **Großer Boost bei 100 Stück:** Zusätzlich zu den benannten Meilensteinen gibt es bei 100 Stück einen großen Boost für eine bestimmte Ressource (Startwert ×3), z. B. Zytoplasma 100: Aminosäuren ×3 · Ribosomen 100: Proteine ×3 · Zellmembran 100: Zuckeraufnahme ×3. Das ist das große Ziel pro Struktur.
+29. ✅ **Spezialisierung von Strukturen (Arbeitstitel):** Hat eine Struktur eine Schwelle erreicht, kann sie sich zu einer höheren Form umbauen (wie die Schiff-Evolutionen in CIFI). Kostet viel (z. B. Proteine plus Biomasse), gibt danach einen dauerhaften großen Multiplikator, und die Struktur sieht in der Zelle anders aus (neue Animation). Gilt **innerhalb einer Generation** und wird beim Generationswechsel zurückgesetzt. Darf deshalb **nicht „Evolution“** heißen. Vorbilder:
+    - Zellmembran → Doppelmembran (gramnegativ)
+    - Geißel → peritriche Begeißelung
+    - Zytoplasma → Dichtes Zytoplasma (makromolekulares Crowding: Reaktionen laufen schneller)
+    - Ribosomen → Bindungsbooster (Arbeitsname; z. B. Elongationsfaktoren beschleunigen die Peptidbindung)
+    - weitere nach Bedarf (keine, die den späteren Eukaryoten-Übergang vorwegnehmen, also nicht 80S-Ribosomen oder Zellkern)
+    *Offen: endgültiger Name, Schwellen, Kosten (Balancing).*
+30. ✅ **Freischalten gibt direkt 1 Stück:** Wer eine Struktur freischaltet (z. B. Ribosomen), hat sofort 1 davon. Der nächste Kauf kostet dann den normalen Preis für das 2. Stück. **Entschieden.**
+31. ✅ **Unterpunkte pro Struktur (wie die Schiff-Upgrades in CIFI):** Jede Struktur bekommt mehrere Upgrade-Pfade mit eigenen Stufen:
+    - **Ertrag:** mehr Leistung (die bisherige Effizienz), von Anfang an verfügbar
+    - **Sparsamkeit:** weniger ATP-Bedarf
+    - **Spezial:** eigener Effekt pro Struktur, z. B. Zytoplasma: Aminosäure-Synthese (gibt es schon) · Zellmembran: mehr Nahrungsangebot · Ribosomen: weniger Aminosäuren pro Protein · Geißel: mehr Beutereste
+    - **Freischaltung über Generationen:** Sparsamkeit und Spezial gibt es erst ab einer späteren Generation, im Schnitt in der 2. oder 3. Generation (z. B. als Gen, das mit DNA gekauft wird, oder automatisch ab Generation X).
+    - **Handy-UI:** Antippen der Struktur öffnet eine Detailansicht mit allen Unterpunkten; auf der Karte bleibt nur der Kauf-Button.
+    - **Entschieden:** Freischaltung per **Gen**, das mit DNA gekauft wird. Die Gene stehen bei den Upgrades im Generations-Tab. Kosten so wählen, dass sie im Schnitt in der 2. oder 3. Generation erreichbar sind.
+    - **Entschieden:** Auch die schon gebaute Aminosäure-Synthese (Spezial-Pfad des Zytoplasmas) gibt es erst per Gen mit DNA, nicht mehr ab Generation 1. Balancing prüfen: In Generation 1 muss sich der Aminosäure-Engpass weiterhin über mehr Zytoplasma, Ertrag und Proteasen lösen lassen.
+32. ✅ **Generationswechsel teurer:** Die Schwelle liegt bei 100 ng maximaler Biomasse und ist zu niedrig. Anheben, sodass die erste Generation die Balancing-Ziele trifft (ca. 1–2 Stunden). Startwert-Vorschlag: im Bereich 1–10 µg, mit der Simulation festlegen. Die DNA-Formel so anpassen, dass sich der erste Wechsel trotzdem lohnt.

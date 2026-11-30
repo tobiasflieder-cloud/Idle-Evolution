@@ -19,6 +19,11 @@
   const plasmids = $derived(
     Array.from({ length: Math.min(6, st.plasmid.count) }, (_, i) => ({ x: 95 + i * 32 + rand(i + 7) * 10, y: i % 2 ? 66 : 124 })),
   );
+  const crowd = Array.from({ length: 90 }, (_, i) => {
+    const a = rand(i + 300) * Math.PI * 2;
+    const r = Math.sqrt(rand(i + 500));
+    return { x: 165 + Math.cos(a) * r * 122, y: 95 + Math.sin(a) * r * 48 };
+  });
   const flagella = $derived(Math.min(6, st.geissel.count));
   const nukLoops = $derived(Math.min(4, 1 + st.nukleoid.count));
   const eff = $derived(store.s.live.sinkEff.wachstum);
@@ -85,12 +90,27 @@
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" />
       <feDisplacementMap in="SourceGraphic" scale="6" />
     </filter>
+    <radialGradient id="plasma-dicht" cx="45%" cy="40%" r="65%">
+      <stop offset="0" stop-color="#c9d6b4" />
+      <stop offset="0.7" stop-color="#a7bb8f" />
+      <stop offset="1" stop-color="#8ba476" />
+    </radialGradient>
     <radialGradient id="plasma" cx="45%" cy="40%" r="65%">
       <stop offset="0" stop-color="#dfe6cf" />
       <stop offset="0.7" stop-color="#c3d1b1" />
       <stop offset="1" stop-color="#a9bc95" />
     </radialGradient>
   </defs>
+
+  <!-- Peritriche Begeißelung: Geißeln rundum -->
+  {#if st.geissel.spec}
+    <g stroke="var(--ink)" stroke-width="1.3" fill="none" stroke-linecap="round" opacity="0.85">
+      {#each Array(8) as _, i}
+        {@const x = 70 + i * 28}
+        <g transform="rotate({i % 2 ? 180 : 0} {x} 95)"><path class="flag" style:animation-delay="{i * -0.2}s" d="M{x} 30 c -5 -6 5 -10 0 -14 s 5 -10 0 -14" /></g>
+      {/each}
+    </g>
+  {/if}
 
   <!-- Geißeln -->
   <g class="flagella" stroke="var(--ink)" stroke-width="1.6" fill="none" stroke-linecap="round">
@@ -103,9 +123,17 @@
 
   <g class="body">
     <!-- Zellwand + Membran (doppelte Kontur) -->
+    {#if st.membran.spec}
+      <!-- Doppelmembran: äußere Membran mit Periplasma-Raum -->
+      <rect x="14" y="22" width="302" height="146" rx="73" fill="#efe4c8" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="5 2" opacity="0.9" />
+    {/if}
     <rect x="22" y="30" width="286" height="130" rx="65" fill="#e8dcc0" filter="url(#aquarell)" opacity="0.8" />
     <rect x="22" y="30" width="286" height="130" rx="65" fill="none" stroke="var(--ink)" stroke-width="1.8" />
-    <rect x="30" y="38" width="270" height="114" rx="57" fill="url(#plasma)" stroke="var(--ink)" stroke-width="1.2" opacity="0.95" />
+    <rect x="30" y="38" width="270" height="114" rx="57" fill={st.zytoplasma.spec ? 'url(#plasma-dicht)' : 'url(#plasma)'} stroke="var(--ink)" stroke-width="1.2" opacity="0.95" />
+    {#if st.zytoplasma.spec}
+      <!-- Dichtes Zytoplasma: viele Makromoleküle -->
+      {#each crowd as c}<circle cx={c.x} cy={c.y} r="1.3" fill="#5f7a4d" opacity="0.45" />{/each}
+    {/if}
     {#if st.membran.count > 1}
       {#each Array(Math.min(12, st.membran.count)) as _, i}
         <circle cx={60 + i * 20} cy={i % 2 ? 38.5 : 151.5} r="2.6" fill="var(--ochre)" stroke="var(--ink)" stroke-width="0.8" />
@@ -126,6 +154,9 @@
 
     <!-- Ribosomen -->
     {#each ribos as r}
+      {#if st.ribosom.spec}
+        <circle cx={r.x} cy={r.y} r="4.2" fill="#e3b08a" opacity="0.45" class="glow" />
+      {/if}
       <circle cx={r.x} cy={r.y} r="2.2" fill="#a5604f" opacity="0.75" />
     {/each}
   </g>
@@ -188,6 +219,8 @@
     0%, 100% { transform: scale(1, 1); }
     50% { transform: scale(1.012, 0.985); }
   }
+  .glow { animation: glow 1.6s ease-in-out infinite; }
+  @keyframes glow { 50% { opacity: 0.15; } }
   @keyframes wiggle {
     from { transform: skewY(-6deg); }
     to { transform: skewY(6deg); }

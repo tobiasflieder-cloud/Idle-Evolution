@@ -1,8 +1,8 @@
 <script lang="ts">
   import { store } from '../game.svelte';
-  import { TRAITS, TRAIT, CREATURE, wave, type TraitId } from '../../core/data';
+  import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, wave, type TraitId } from '../../core/data';
   import { quoteCreature, buyCreature, quoteTrait, buyTrait } from '../../core/actions';
-  import { creatureStats, creatureStatsFor, squadStrength, waveStrength, type CreatureStats } from '../../core/tick';
+  import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveBiomass, type CreatureStats } from '../../core/tick';
   import { fmt, fmtMass } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -96,7 +96,7 @@
     <div class="small">Gegner <span class="num faint">{fmt(Math.max(0, b.enemyHp))}/{fmt(w.hp)}</span></div>
     <Bar value={b.enemyMaxHp > 0 ? b.enemyHp / b.enemyMaxHp : 1} color="var(--rose)" />
   </div>
-  <div class="status small"><b>{status}</b> · Beute: <Amt res="beutereste" value={fmt(w.loot)} /> <Amt res="biomasse" value={fmtMass(w.biomass * s.live.globalMult)} /></div>
+  <div class="status small"><b>{status}</b> · Beute: <Amt res="beutereste" value={fmt(waveLoot(s, b.wave))} /> <Amt res="biomasse" value={fmtMass(waveBiomass(s, b.wave))} /></div>
   {#if s.live.sinkEff.kampf < 1 && b.active && b.cooldown <= 0}
     <div class="small warn">Zu wenig ATP für den Kampf: {fmt(s.live.sinkEff.kampf * 100, 0)} % Schlagkraft</div>
   {/if}
@@ -143,6 +143,8 @@
   {@const lvl = r.traits[t.id]}
   {@const qt = quoteTrait(s, t.id)}
   {@const up = afterUpgrade(t.id)}
+  {@const inBlock = lvl % TRAIT_BLOCK.size}
+  {@const nextIsMilestone = (lvl + 1) % TRAIT_BLOCK.size === 0}
   <Membrane tint={lvl > 0 ? 'violet' : 'paper'}>
     <div class="cr">
       <Icon id={traitIcon[t.id]} size={36} />
@@ -151,13 +153,17 @@
         <div class="small muted">{t.info} {t.id === 'kapsel' ? `Jede Stufe: Schaden ÷ ${fmt(TRAIT[t.id].mult)}.` : `Jede Stufe: ×${fmt(TRAIT[t.id].mult)}.`}</div>
       </div>
     </div>
+    <div class="small block">
+      <div>Meilenstein <span class="num">{inBlock}/{TRAIT_BLOCK.size}</span> · bei Stufe {Math.floor(lvl / TRAIT_BLOCK.size) * TRAIT_BLOCK.size + TRAIT_BLOCK.size}: <b>×{fmt(TRAIT_BLOCK.mult)} {t.role}</b></div>
+      <Bar value={inBlock / TRAIT_BLOCK.size} color="var(--violet)" height={5} />
+    </div>
     <div class="small delta">
       <div>{lvl === 0 ? 'Entwickeln' : 'Nächste Stufe'}: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, up)}</b></span>
         {#if r.creatures > 0} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}</div>
     </div>
     <div class="actions">
-      <button class="btn violet" disabled={!qt.ok} onclick={() => buyTrait(s, t.id)}>
-        {lvl === 0 ? 'Entwickeln' : 'Verbessern'} · <Amt res="protein" value={fmt(qt.cost)} />
+      <button class="btn violet" class:milestone={nextIsMilestone} disabled={!qt.ok} onclick={() => buyTrait(s, t.id)}>
+        {nextIsMilestone ? `★ Meilenstein ×${fmt(TRAIT_BLOCK.mult)}` : lvl === 0 ? 'Entwickeln' : 'Verbessern'} · <Amt res="protein" value={fmt(qt.cost)} />
       </button>
     </div>
   </Membrane>
@@ -165,6 +171,8 @@
 
 <style>
   .wavehead { display: flex; align-items: center; gap: 8px; }
+  .block { margin: 0 0 8px; display: grid; gap: 3px; }
+  .btn.milestone:not(:disabled) { background: var(--ochre-soft); border-width: 2px; box-shadow: 0 0 0 3px rgba(201, 154, 75, 0.35), 0 2px 0 rgba(58, 49, 39, 0.25); }
   .wt { flex: 1; text-align: center; }
   .arrow { width: 44px; height: 44px; min-height: 44px; font-size: 1.5rem; padding: 0; display: grid; place-items: center; line-height: 1; }
   .arena { width: 100%; height: auto; margin: 6px 0; }

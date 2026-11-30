@@ -6,6 +6,8 @@ import { fromJSON, serialize } from './save';
 import { simulateOffline } from './offline';
 import { D, fmt, fmtMass } from './num';
 import { STRUCT, ENZ } from './data';
+import { pathUnlocked, buyPath, specialize } from './actions';
+import { atpPerUnit, structMult, traitMult } from './tick';
 
 describe('Energieverteilung', () => {
   it('bei Mangel laufen alle Prozesse gleichmäßig langsamer', () => {
@@ -75,7 +77,39 @@ describe('Strukturen freischalten', () => {
     expect(unlockStructure(s, 'ribosom')).toBe(true);
     expect(s.run.biomass.toNumber()).toBe(9800);
     expect(structureUnlocked(s, 'ribosom')).toBe(true);
+    expect(s.run.structures.ribosom.count).toBe(1);
     expect(buyStructure(s, 'ribosom')).toBe(true);
+    expect(s.run.structures.ribosom.count).toBe(2);
+  });
+  it('Sparsamkeit und Spezial erst mit Gen', () => {
+    const s = newGame(0);
+    s.run.structures.zytoplasma.count = 5;
+    s.run.proteins = D(1e6);
+    expect(pathUnlocked(s, 'zytoplasma', 'eco')).toBe(false);
+    expect(buyPath(s, 'zytoplasma', 'eco')).toBe(false);
+    s.prestige.genes.relA = 1;
+    expect(buyPath(s, 'zytoplasma', 'eco')).toBe(true);
+    expect(atpPerUnit(s, 'zytoplasma')).toBeCloseTo(0.85);
+    expect(pathUnlocked(s, 'zytoplasma', 'special')).toBe(false);
+    s.prestige.genes.paralog = 1;
+    expect(buyPath(s, 'zytoplasma', 'special')).toBe(true);
+    expect(structMult(s, 'zytoplasma', 'amino')).toBeCloseTo(1.3);
+  });
+  it('Meilensteine und Spezialisierung', () => {
+    const s = newGame(0);
+    s.run.structures.ribosom.count = 24;
+    expect(structMult(s, 'ribosom', 'ribo')).toBe(1);
+    s.run.structures.ribosom.count = 25;
+    expect(structMult(s, 'ribosom', 'ribo')).toBe(2);
+    s.run.biomass = D(1e9);
+    s.run.proteins = D(1e6);
+    expect(specialize(s, 'ribosom')).toBe(true);
+    expect(structMult(s, 'ribosom', 'ribo')).toBe(4);
+    prestige(Object.assign(s, { run: { ...s.run, maxBiomass: D(1e7) } }));
+    expect(s.run.structures.ribosom.spec).toBe(false);
+  });
+  it('Merkmale: alle 10 Stufen ×2', () => {
+    expect(traitMult('zellwand', 10) / traitMult('zellwand', 9)).toBeCloseTo(1.15 * 2);
   });
 });
 
@@ -120,6 +154,12 @@ describe('Formatierung', () => {
   it('Massen und Zahlen', () => {
     expect(fmtMass(D(1500))).toBe('1,5 ng');
     expect(fmtMass(D(3e12))).toBe('3 g');
-    expect(fmt(D(1234567))).toBe('1,23 Mio.');
+    expect(fmt(D(1234567))).toBe('1,23 M');
+    expect(fmt(D(999))).toBe('999');
+    expect(fmt(D(4512))).toBe('4,51 k');
+    expect(fmt(D(7.8e9))).toBe('7,8 G');
+    expect(fmt(D(1.234e12))).toBe('1,23e12');
+    expect(fmt(15.000000000000002)).toBe('15');
+    expect(fmt(999999)).toBe('1 M');
   });
 });

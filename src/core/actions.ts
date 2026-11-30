@@ -1,10 +1,10 @@
-import { D, costSeries, affordable, fmtMass, type Num } from './num';
+import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
 import {
-  STRUCT, ENZ, TRAIT, GENE, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
+  STRUCT, ENZ, TRAIT, GENE, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId,
 } from './data';
 import { newRun, type GameState } from './state';
-import { genomeMult, envSupply, transportCap } from './tick';
+import { genomeMult, envSupply, transportCap, structMult } from './tick';
 
 export interface Quote {
   n: number; // wie viele Käufe
@@ -51,6 +51,8 @@ export function unlockStructure(s: GameState, id: StructureId): boolean {
   if (s.run.biomass.lt(c)) return false;
   s.run.biomass = s.run.biomass.sub(c);
   s.run.unlocked[id] = true;
+  // Freischalten gibt direkt das erste Stück
+  if (s.run.structures[id].count === 0) s.run.structures[id].count = 1;
   return true;
 }
 
@@ -77,31 +79,73 @@ export function buyStructure(s: GameState, id: StructureId): boolean {
   return true;
 }
 
-export function quoteEff(s: GameState, id: StructureId): Quote | null {
-  const e = STRUCT[id].eff;
-  if (!e) return null;
-  return quote(s.run.proteins, e.baseCost, e.ratio, s.run.structures[id].eff, 1);
+// ---------- Upgrade-Pfade pro Struktur ----------
+
+/** Ertrag (Effizienz), Sparsamkeit (weniger ATP) und Spezial (eigener Effekt) */
+export type PathId = 'eff' | 'eco' | 'special';
+
+/** Stand eines Pfads im Spielstand (Spezial nutzt das alte Feld eff2) */
+const pathField = (p: PathId) => (p === 'special' ? 'eff2' : p) as 'eff' | 'eco' | 'eff2';
+
+export function pathLevel(s: GameState, id: StructureId, p: PathId): number {
+  return s.run.structures[id][pathField(p)] ?? 0;
 }
 
-export function buyEff(s: GameState, id: StructureId): boolean {
-  const q = quoteEff(s, id);
-  if (!q || !q.ok) return false;
-  s.run.proteins = s.run.proteins.sub(q.cost);
-  s.run.structures[id].eff += q.n;
+/** Pfad vorhanden und (für Sparsamkeit/Spezial) per Gen freigeschaltet? */
+export function pathUnlocked(s: GameState, id: StructureId, p: PathId): boolean {
+  if (!STRUCT[id][p]) return false;
+  if (p === 'eco') return s.prestige.genes.relA > 0;
+  if (p === 'special') return s.prestige.genes.paralog > 0;
   return true;
 }
 
-export function quoteEff2(s: GameState, id: StructureId): Quote | null {
-  const e = STRUCT[id].eff2;
+export function quotePath(s: GameState, id: StructureId, p: PathId): Quote | null {
+  const e = STRUCT[id][p];
   if (!e) return null;
-  return quote(s.run.proteins, e.baseCost, e.ratio, s.run.structures[id].eff2, 1);
+  return quote(s.run.proteins, e.baseCost, e.ratio, pathLevel(s, id, p), 1);
 }
 
-export function buyEff2(s: GameState, id: StructureId): boolean {
-  const q = quoteEff2(s, id);
+export function buyPath(s: GameState, id: StructureId, p: PathId): boolean {
+  if (!pathUnlocked(s, id, p)) return false;
+  const q = quotePath(s, id, p);
   if (!q || !q.ok) return false;
   s.run.proteins = s.run.proteins.sub(q.cost);
-  s.run.structures[id].eff2 += q.n;
+  s.run.structures[id][pathField(p)] = pathLevel(s, id, p) + q.n;
+  return true;
+}
+
+// Bisherige Namen, damit Aufrufer einfach bleiben
+export const quoteEff = (s: GameState, id: StructureId) => quotePath(s, id, 'eff');
+export const buyEff = (s: GameState, id: StructureId) => buyPath(s, id, 'eff');
+
+// ---------- Meilensteine und Spezialisierung ----------
+
+/** Nächster benannter Meilenstein einer Struktur (oder null, wenn alle erreicht) */
+export function nextMilestone(id: StructureId, count: number): Milestone | null {
+  return (STRUCT[id].milestones ?? []).find((m) => count < m.at) ?? null;
+}
+
+/** Meilensteine, die zwischen zwei Anzahlen erreicht wurden (für Hinweise nach dem Kauf) */
+export function milestonesBetween(id: StructureId, before: number, after: number): Milestone[] {
+  return (STRUCT[id].milestones ?? []).filter((m) => before < m.at && after >= m.at);
+}
+
+export function canSpecialize(s: GameState, id: StructureId): { ok: boolean; reason?: string } {
+  const sp = STRUCT[id].spec;
+  const st = s.run.structures[id];
+  if (!sp) return { ok: false, reason: 'Keine Spezialisierung' };
+  if (st.spec) return { ok: false, reason: 'Schon spezialisiert' };
+  if (st.count < sp.at) return { ok: false, reason: `Ab ${sp.at} Stück möglich` };
+  if (s.run.biomass.lt(sp.biomass) || s.run.proteins.lt(sp.proteins)) return { ok: false, reason: 'Zu wenig Biomasse oder Proteine' };
+  return { ok: true };
+}
+
+export function specialize(s: GameState, id: StructureId): boolean {
+  if (!canSpecialize(s, id).ok) return false;
+  const sp = STRUCT[id].spec!;
+  s.run.biomass = s.run.biomass.sub(sp.biomass);
+  s.run.proteins = s.run.proteins.sub(sp.proteins);
+  s.run.structures[id].spec = true;
   return true;
 }
 
@@ -164,8 +208,8 @@ export function dnaBreakdown(s: GameState): { total: number; raw: number; factor
   const base = r.maxBiomass.lt(PRESTIGE.minBiomass) ? 0 : PRESTIGE.dnaBase * Math.pow(r.maxBiomass.div(PRESTIGE.minBiomass).toNumber(), PRESTIGE.dnaExp);
   const factors: DnaFactor[] = [
     { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: `Basis aus ${fmtMassShort(r.maxBiomass)}` },
-    { id: 'wellen', label: 'Besiegte Wellen', value: 1 + 0.1 * r.highestWave, detail: `Welle ${r.highestWave}: +10 % je Welle` },
-    { id: 'nukleoid', label: 'Nukleoide', value: 1 + PROD.nukleoidDna * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +25 %` },
+    { id: 'wellen', label: 'Besiegte Wellen', value: 1 + 0.05 * r.highestWave, detail: `Welle ${r.highestWave}: +5 % je Welle` },
+    { id: 'nukleoid', label: 'Nukleoide', value: 1 + PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * 100)} %` },
     { id: 'polymerase', label: DNA_BOOST.polymerase.name, value: Math.pow(DNA_BOOST.polymerase.mult, r.dnaBoost.polymerase), detail: `Stufe ${r.dnaBoost.polymerase}` },
     { id: 'replikation', label: DNA_BOOST.replikation.name, value: Math.pow(DNA_BOOST.replikation.mult, r.dnaBoost.replikation), detail: `Stufe ${r.dnaBoost.replikation}` },
   ];

@@ -37,7 +37,6 @@ export function toast(text: string, kind: 'good' | 'bad' | 'info' = 'info') {
 function handle(events: GameEvent[]) {
   for (const e of events) {
     if (e.type === 'unlock') toast(e.text, 'info');
-    else if (e.type === 'win' && (e.firstTime || e.wave % 5 === 0)) toast(`Welle ${e.wave} besiegt: ${e.name}`, 'good');
     else if (e.type === 'loss' && store.tab === 'kampf') toast(`Niederlage gegen Welle ${e.wave}`, 'bad');
   }
 }
