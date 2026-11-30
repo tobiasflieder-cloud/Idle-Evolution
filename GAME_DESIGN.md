@@ -133,6 +133,9 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
    - **Zellteilung als Mechanik:** Teilung kostet ATP und braucht eine Mindestmasse. Wachstum und Teilung konkurrieren ums Energiebudget.
    - Claudes Empfehlung: beides kombinieren. Einfachste Alternative: Zellzahl in Stufe 1 ausblenden, Population erst ab Vielzellern.
    - *Entscheidung offen.*
+2. **Strukturen per Klick freischalten statt automatisch:** Ribosomen, Geißel und Plasmide erscheinen bisher von selbst, sobald die maximale Biomasse eine Schwelle erreicht (Ribosomen 200 pg, Geißel 500 pg, Plasmide 800 pg; Nukleoid 2500 pg). Gewünscht: Der Spieler schaltet sie bewusst durch Anklicken frei. *Offen: ob das Freischalten etwas kostet und ob es auch fürs Nukleoid gilt.*
+3. **Ressourcen-Menü oben rechts:** ein Ausklappmenü, das alle Ressourcen mit aktuellem Stand (und ggf. Rate) zeigt.
+4. **Aminosäuren deutlicher als Ressource zeigen:** Aktuell ist nicht klar erkennbar, dass Aminosäuren eine eigene Ressource sind (hängt mit Punkt 3 zusammen).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
