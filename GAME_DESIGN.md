@@ -250,6 +250,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - Hinweise (z. B. „Es fehlen Aminosäuren“) nur, wenn sie zutreffen, als kleine rote Zeile
     - Alles Weitere (Erklärung, Upgrade-Knöpfe, Spezialisierung, alle Meilensteine) hinter „Upgrades“. Damit wird Punkt 33 (Upgrade-Knöpfe direkt auf der Karte) zugunsten der schlanken Zeile umgedreht: die Pfade stehen mit Stufe auf der Karte, gekauft wird in der Upgrades-Ansicht. Die Upgrades-Ansicht dafür kurz und übersichtlich halten.
 41. **Markierung am Upgrades-Knopf:** Der Knopf „Upgrades“ an einer Strukturkarte bekommt eine auffällige Markierung (z. B. kleiner leuchtender Punkt oder Zahl), sobald dahinter etwas freigeschaltet oder verbessert werden kann, also wenn ein Upgrade-Pfad, eine Spezialisierung o. Ä. bezahlbar ist. Verschwindet wieder, wenn nichts mehr bezahlbar ist.
+42. **Kampf-Status nach einer Niederlage verständlicher:** „Sammelt Kraft (noch 6 Siege bis zum nächsten Versuch)“ ist unklar. Besser z. B.: „**Welle 2 verloren.** Sammelt auf Welle 1 Beute, neuer Versuch in 6 Siegen.“ plus kleiner Hinweis „› für sofortigen Versuch“. Die verlorene Welle beim Namen nennen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
