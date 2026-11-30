@@ -7,6 +7,7 @@
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Vesicle from '../components/Vesicle.svelte';
+  import Amt from '../components/Amt.svelte';
 
   const s = $derived(store.s);
   const p = $derived(s.prestige);
@@ -44,13 +45,13 @@
     Die Ausbeute hängt ab von maximaler Biomasse, besiegten Wellen, Nukleotiden und Nukleoiden.
   </p>
   <ul class="small stats">
-    <li>Max. Biomasse: <b class="num">{fmtMass(s.run.maxBiomass)}</b> <span class="faint">(ab {fmtMass(PRESTIGE.minBiomass)})</span></li>
+    <li>Max. Biomasse: <Amt res="biomasse" value={fmtMass(s.run.maxBiomass)} strong /> <span class="faint">(ab {fmtMass(PRESTIGE.minBiomass)})</span></li>
     <li>Höchste Welle: <b class="num">{s.run.highestWave}</b></li>
-    <li>Nukleotide: <b class="num">{fmt(s.run.nucleotides)}</b></li>
+    <li>Nukleotide: <Amt res="nukleotid" value={fmt(s.run.nucleotides)} strong /></li>
     <li>Dauer dieser Generation: <b>{fmtTime(s.run.time)}</b></li>
   </ul>
   <button class="btn violet big" disabled={gain <= 0} onclick={() => (confirm = true)}>
-    {gain > 0 ? `Neue Generation · +${fmt(gain)} DNA` : `Noch nicht möglich`}
+    {#if gain > 0}Neue Generation · <Amt res="dna" value="+{fmt(gain)}" />{:else}Noch nicht möglich{/if}
   </button>
   {#if gain > 0}<div class="small muted">Danach: ×{fmt(nextMult)} statt ×{fmt(genomeMult(s))}</div>{/if}
 </Membrane>
@@ -71,7 +72,7 @@
     </div>
     {#if !maxed}
       <button class="btn violet" disabled={p.dna.lt(c)} onclick={() => buyGene(s, g.id)}>
-        {lvl === 0 ? 'Erwerben' : 'Verstärken'} · <span class="num">{fmt(c)}</span> DNA
+        {lvl === 0 ? 'Erwerben' : 'Verstärken'} · <Amt res="dna" value={fmt(c)} />
       </button>
     {/if}
   </Membrane>
@@ -80,7 +81,7 @@
 {#if confirm}
   <Vesicle onclose={() => (confirm = false)}>
     <h2>Neue Generation?</h2>
-    <p>Du erhältst <b>{fmt(gain)} DNA</b>. Biomasse, Strukturen, Enzyme, Proteine und Jägerzellen gehen verloren.</p>
+    <p>Du erhältst <Amt res="dna" value={fmt(gain)} strong />. Biomasse, Strukturen, Enzyme, Proteine und Jägerzellen gehen verloren.</p>
     <div class="row">
       <button class="btn violet" onclick={doPrestige}>Ja, teilen</button>
       <button class="btn ghost" onclick={() => (confirm = false)}>Abbrechen</button>
@@ -91,7 +92,7 @@
 <style>
   .head { display: flex; gap: 12px; align-items: center; }
   .h { margin: 16px 2px 10px; }
-  .stats { padding-left: 18px; margin: 8px 0 12px; line-height: 1.6; }
+  .stats { padding-left: 18px; margin: 8px 0 12px; line-height: 1.9; }
   .big { width: 100%; }
   .gene { display: flex; gap: 10px; margin-bottom: 10px; }
   .grow { flex: 1; min-width: 0; }

@@ -8,6 +8,7 @@
   import Icon from '../components/Icon.svelte';
   import Bar from '../components/Bar.svelte';
   import BuyAmount from '../components/BuyAmount.svelte';
+  import Amt from '../components/Amt.svelte';
 
   const s = $derived(store.s);
   const r = $derived(s.run);
@@ -106,7 +107,7 @@
     <div class="small">Gegner <span class="num faint">{fmt(Math.max(0, b.enemyHp))}/{fmt(w.hp)}</span></div>
     <Bar value={b.enemyMaxHp > 0 ? b.enemyHp / b.enemyMaxHp : 1} color="var(--rose)" />
   </div>
-  <div class="status small"><b>{status}</b> · Beute: <span class="num">{fmt(w.loot)}</span> Beutereste, <span class="num">{fmtMass(w.biomass * s.live.globalMult)}</span></div>
+  <div class="status small"><b>{status}</b> · Beute: <Amt res="beutereste" value={fmt(w.loot)} /> <Amt res="biomasse" value={fmtMass(w.biomass * s.live.globalMult)} /></div>
   {#if s.live.sinkEff.kampf < 1 && b.active && b.cooldown <= 0}
     <div class="small warn">Zu wenig ATP für den Kampf: {fmt(s.live.sinkEff.kampf * 100, 0)} % Schlagkraft</div>
   {/if}
@@ -138,10 +139,11 @@
     <Icon id="jaeger" size={44} />
     <div class="grow">
       <h3>{r.creatures} × {CREATURE.name}</h3>
-      <div class="small muted num">je {fmt(cs.hp)} LP · {fmt(cs.dps)} Schaden/s{cs.taken < 1 ? ` · ${fmt((1 - cs.taken) * 100, 0)} % Schutz` : ''} · {fmt(CREATURE.atp)} ATP/s im Kampf</div>
+      <div class="small muted num">je {fmt(cs.hp)} LP · {fmt(cs.dps)} Schaden/s{cs.taken < 1 ? ` · ${fmt((1 - cs.taken) * 100, 0)} % Schutz` : ''} </div>
+      <div class="small muted">im Kampf je <Amt res="atp" value="{fmt(CREATURE.atp)}/s" /></div>
     </div>
   </div>
-  <button class="btn green" disabled={!q.ok} onclick={() => buyCreature(s)}>+{q.n || 1} · <span class="num">{fmtMass(q.cost)}</span></button>
+  <button class="btn green" disabled={!q.ok} onclick={() => buyCreature(s)}>+{q.n || 1} · <Amt res="biomasse" value={fmtMass(q.cost)} /></button>
   {#if q.n > 0}
     <div class="small muted delta">Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(cs, r.creatures + q.n))}</b></span></div>
   {/if}
@@ -183,7 +185,7 @@
     </div>
     <div class="actions">
       <button class="btn violet" disabled={!qt.ok} onclick={() => buyTrait(s, t.id)}>
-        {lvl === 0 ? 'Entwickeln' : 'Verbessern'} · <span class="num">{fmt(qt.cost)}</span> <Icon id="protein" size={18} />
+        {lvl === 0 ? 'Entwickeln' : 'Verbessern'} · <Amt res="protein" value={fmt(qt.cost)} />
       </button>
       {#if lvl > 0}
         <button class="btn ghost" disabled={!eq && r.equipped.length >= slots(s)} onclick={() => toggleEquip(s, t.id)}>
@@ -203,7 +205,7 @@
   .foe { animation: bob 3s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(3px); } }
   .bars { display: grid; gap: 4px; }
-  .status { margin-top: 8px; }
+  .status { margin-top: 8px; line-height: 1.9; }
   .warn { color: var(--bad); margin-top: 4px; }
   .toggles { display: flex; gap: 16px; margin: 10px 0 8px; flex-wrap: wrap; }
   .toggles label { display: flex; align-items: center; gap: 6px; min-height: 36px; }

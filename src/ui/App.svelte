@@ -5,7 +5,7 @@
   import { fmt, fmtMass, fmtTime } from '../core/num';
   import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
-  import ResourceMenu from './components/ResourceMenu.svelte';
+  import ResourceBar from './components/ResourceBar.svelte';
   import Vesicle from './components/Vesicle.svelte';
   import CellTab from './tabs/CellTab.svelte';
   import MetabolismTab from './tabs/MetabolismTab.svelte';
@@ -38,14 +38,7 @@
 
 <div class="app">
   <header>
-    <div class="bio">
-      <Icon id="biomasse" size={34} />
-      <div>
-        <div class="mass num">{fmtMass(s.run.biomass)}</div>
-        <div class="small muted num">+{fmtMass(s.live.biomassRate)}/s</div>
-      </div>
-    </div>
-    <ResourceMenu />
+    <ResourceBar />
   </header>
 
   <main bind:this={main}>
@@ -102,8 +95,6 @@
     background: var(--paper);
     flex-wrap: wrap;
   }
-  .bio { display: flex; gap: 8px; align-items: center; min-width: 0; }
-  .mass { font-family: var(--serif); font-size: 1.55rem; font-weight: 700; line-height: 1.1; }
   main {
     flex: 1;
     overflow-y: auto;

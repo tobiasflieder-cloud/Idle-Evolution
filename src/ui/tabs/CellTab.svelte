@@ -10,6 +10,8 @@
   import CellView from '../components/CellView.svelte';
   import BuyAmount from '../components/BuyAmount.svelte';
   import Vesicle from '../components/Vesicle.svelte';
+  import Amt from '../components/Amt.svelte';
+  import type { ResId } from '../resources';
 
   const s = $derived(store.s);
   const visible = $derived(STRUCTURES.filter((d) => structureVisible(s, d.id)));
@@ -26,16 +28,17 @@
   }
   let info = $state<StructureDef | null>(null);
 
-  function effect(d: StructureDef): string {
+  /** Effekt als farbcodierter Wert (res) plus Beschriftung. */
+  function effect(d: StructureDef): { res?: ResId; value: string; label: string } {
     const st = s.run.structures[d.id];
     const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
     switch (d.id) {
-      case 'zytoplasma': return `${fmtMass(st.count * PROD.zytoBiomass * em * s.live.globalMult)}/s bei voller Energie`;
-      case 'membran': return `${fmt(s.live.transportCap)} Glukose/s Aufnahme`;
-      case 'ribosom': return `${fmt(st.count * PROD.riboAmino * em)} Aminosäuren/s max.`;
-      case 'geissel': return `+${fmt(st.count * PROD.geisselEnv * em * 100, 0)} % Nahrungsangebot`;
-      case 'plasmid': return `+${st.count * PROD.plasmidBonus * 100} % Produktion`;
-      case 'nukleoid': return `+${st.count * PROD.nukleoidBiomass * 100} % Biomasse, +${st.count * PROD.nukleoidDna * 100} % DNA`;
+      case 'zytoplasma': return { res: 'biomasse', value: `${fmtMass(st.count * PROD.zytoBiomass * em * s.live.globalMult)}/s`, label: 'bei voller Energie' };
+      case 'membran': return { res: 'glukose', value: `${fmt(s.live.transportCap)}/s`, label: 'Glukose-Aufnahme' };
+      case 'ribosom': return { res: 'aminosaeure', value: `${fmt(st.count * PROD.riboAmino * em)}/s`, label: 'Aminosäuren werden max. zu Proteinen verknüpft' };
+      case 'geissel': return { value: `+${fmt(st.count * PROD.geisselEnv * em * 100, 0)} %`, label: 'Nahrungsangebot' };
+      case 'plasmid': return { value: `+${st.count * PROD.plasmidBonus * 100} %`, label: 'Produktion' };
+      case 'nukleoid': return { value: `+${st.count * PROD.nukleoidBiomass * 100} % Biomasse, +${st.count * PROD.nukleoidDna * 100} % DNA`, label: '' };
     }
   }
 </script>
@@ -50,7 +53,7 @@
       läuft der Stoffwechsel von selbst.
     </p>
     <Bar value={s.run.biomass.toNumber() / firstCost} color="var(--ochre)" height={10} />
-    <div class="small muted num prog">{fmtMass(s.run.biomass)} / {fmtMass(firstCost)}</div>
+    <div class="small muted num prog"><Amt res="biomasse" value="{fmtMass(s.run.biomass)} / {fmtMass(firstCost)}" /></div>
   </Membrane>
 {/if}
 
@@ -73,7 +76,7 @@
         </div>
       </div>
       <button class="btn" disabled={s.run.biomass.lt(d.unlockCost)} onclick={() => unlock(d)}>
-        Freischalten · <span class="num">{fmtMass(d.unlockCost)}</span>
+        Freischalten · <Amt res="biomasse" value={fmtMass(d.unlockCost)} />
       </button>
     </Membrane>
   {:else}
@@ -87,17 +90,19 @@
         </span>
       </button>
     </div>
+    {@const ef = effect(d)}
     <div class="small effect">
-      {effect(d)}
-      {#if d.atp}<span class="faint"> · {fmt(d.atp * st.count)} ATP/s</span>{/if}
+      {#if ef.res}<Amt res={ef.res} value={ef.value} />{:else}<b class="num">{ef.value}</b>{/if}
+      {#if ef.label}<span> {ef.label}</span>{/if}
+      {#if d.atp}<span class="faint"> · verbraucht&nbsp;</span><Amt res="atp" value="{fmt(d.atp * st.count)}/s" />{/if}
     </div>
     <div class="actions">
       <button class="btn green" disabled={!q.ok} onclick={() => buy(d.id)}>
-        +{q.n || 1} · <span class="num">{fmtMass(q.cost)}</span>
+        +{q.n || 1} · <Amt res="biomasse" value={fmtMass(q.cost)} />
       </button>
       {#if d.eff && qe && st.count > 0 && (s.run.structures.ribosom.count > 0 || s.run.proteins.gt(0))}
         <button class="btn rose" disabled={!qe.ok} onclick={() => buyEff(s, d.id)} title={d.eff.label}>
-          Effizienz {st.eff} → {st.eff + 1} · <span class="num">{fmt(qe.cost)}</span> <Icon id="protein" size={18} />
+          Effizienz {st.eff} → {st.eff + 1} · <Amt res="protein" value={fmt(qe.cost)} />
         </button>
       {/if}
     </div>
@@ -143,7 +148,7 @@
     margin-left: 4px;
     vertical-align: 2px;
   }
-  .effect { margin: 8px 0 10px 48px; }
+  .effect { margin: 8px 0 10px 48px; line-height: 1.9; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .actions .btn { display: inline-flex; align-items: center; gap: 4px; }
   .vhead { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }

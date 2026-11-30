@@ -6,6 +6,10 @@
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Bar from '../components/Bar.svelte';
+  import Amt from '../components/Amt.svelte';
+  import type { ResId } from '../resources';
+
+  const unitRes: Record<string, ResId> = { 'Glukose/s': 'glukose', 'ATP/s': 'atp', 'Aminosäuren/s': 'aminosaeure', 'Nukleotide/s': 'nukleotid' };
 
   const s = $derived(store.s);
   const L = $derived(s.live);
@@ -38,7 +42,7 @@
     Die Glykolyse liefert netto 2 ATP pro Glukose.
   </p>
   <div class="small flow">
-    <span>Zuckeraufnahme <b class="num">{fmt(L.sugarUptake)} Glukose/s</b></span>
+    <span>Zuckeraufnahme <Amt res="glukose" value="{fmt(L.sugarUptake)}/s" strong /></span>
     <span class:limit={membraneLimited} class="faint">Membran-Transport {fmt(L.transportCap)}/s</span>
     <span class:limit={!membraneLimited} class="faint">Nahrungsangebot {fmt(L.envSupply)}/s</span>
   </div>
@@ -66,7 +70,7 @@
     {@const share = L.atpDemand > 0 ? L.sinkDemand[k.id] / L.atpDemand : 0}
     <div class="sink">
       <div class="sname">
-        <div class="line"><b>{k.name}</b><span class="small muted num">{fmt(L.sinkDemand[k.id])} ATP/s · {fmt(share * 100, 0)} %</span></div>
+        <div class="line"><b>{k.name}</b><span class="small muted num"><Amt res="atp" value="{fmt(L.sinkDemand[k.id])}/s" /> · {fmt(share * 100, 0)} %</span></div>
         <span class="small faint">{k.info}</span>
         <Bar value={share} color="var(--ochre)" height={7} />
       </div>
@@ -77,13 +81,13 @@
 <h3 class="h">Baustoffe</h3>
 <Membrane tint="rose">
   <div class="res">
-    <div><Icon id="aminosaeure" size={26} /> Aminosäuren <b class="num">{fmt(s.run.amino)}</b> <span class="small muted num">{L.aminoRate >= 0 ? '+' : ''}{fmt(L.aminoRate)}/s</span></div>
-    <div><Icon id="protein" size={26} /> Proteine <b class="num">{fmt(s.run.proteins)}</b> <span class="small muted num">+{fmt(L.proteinRate)}/s</span></div>
+    <div><Amt res="aminosaeure" value={fmt(s.run.amino)} size="md" strong /> Aminosäuren <span class="small muted num">{L.aminoRate >= 0 ? '+' : ''}{fmt(L.aminoRate)}/s</span></div>
+    <div><Amt res="protein" value={fmt(s.run.proteins)} size="md" strong /> Proteine <span class="small muted num">+{fmt(L.proteinRate)}/s</span></div>
     {#if s.run.highestWave > 0}
-      <div><Icon id="beutereste" size={26} /> Beutereste <b class="num">{fmt(s.run.loot)}</b> {#if L.lootDigest > 0}<span class="small muted num">−{fmt(L.lootDigest)}/s verdaut</span>{/if}</div>
+      <div><Amt res="beutereste" value={fmt(s.run.loot)} size="md" strong /> Beutereste {#if L.lootDigest > 0}<span class="small muted num">−{fmt(L.lootDigest)}/s verdaut</span>{/if}</div>
     {/if}
     {#if s.run.enzymes.nuklease}
-      <div><Icon id="nukleotid" size={26} /> Nukleotide <b class="num">{fmt(s.run.nucleotides)}</b></div>
+      <div><Amt res="nukleotid" value={fmt(s.run.nucleotides)} size="md" strong /> Nukleotide</div>
     {/if}
   </div>
   <p class="small muted">{PROD.aminoPerProtein} Aminosäuren ergeben eine Einheit Protein.</p>
@@ -107,7 +111,13 @@
         {#each pv.lines as l}
           <div class="eline">
             <span>{l.label}</span>
-            {#if has}
+            {#if unitRes[l.unit]}
+              {#if has}
+                <Amt res={unitRes[l.unit]} value="{fmt(l.after)}/s" strong />
+              {:else}
+                <span class="num"><span class="faint">{fmt(l.before)}/s</span> → <Amt res={unitRes[l.unit]} value="{fmt(l.after)}/s" strong /></span>
+              {/if}
+            {:else if has}
               <b class="num">{fmt(l.after)} {l.unit}</b>
             {:else}
               <span class="num"><span class="faint">{fmt(l.before)}</span> → <b class:gain={l.after > l.before}>{fmt(l.after)}</b> {l.unit}</span>
@@ -119,7 +129,7 @@
     {/if}
     {#if !has && avail}
       <button class="btn rose" disabled={s.run.proteins.lt(e.cost)} onclick={() => enzyme(e.id)}>
-        Bilden · <span class="num">{fmt(e.cost)}</span> <Icon id="protein" size={18} />
+        Bilden · <Amt res="protein" value={fmt(e.cost)} />
       </button>
     {/if}
   </Membrane>
