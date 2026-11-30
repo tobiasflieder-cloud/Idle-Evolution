@@ -204,7 +204,7 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 Jede Stufe bringt eine neue Ebene dazu (wie die Ebenen in CIFI), nicht nur mehr vom Gleichen.
 1. **Prokaryot:** eine Zelle, Strukturen kaufen (umgesetzt)
 2. **Eukaryot:** Organellen, Endosymbiose, Zellteilung (in Planung)
-3. **Vielzeller:** Zellen arbeiten zusammen und spezialisieren sich (z. B. Fresszellen, Fortpflanzungszellen, Schutzzellen). Neue Ebene: Zelltypen verteilen. Vorbild Volvox.
+3. **Vielzeller:** Zellen arbeiten zusammen und spezialisieren sich (z. B. Fresszellen, Fortpflanzungszellen, Schutzzellen). Neue Ebene: Zelltypen verteilen. Vorbild Volvox. Hier kommen auch **Zellmasse und Zellteilung** dazu (wenige große, starke Zellen oder viele kleine; siehe erledigter Feedback-Punkt 1).
 4. **Organismus:** Gewebe und Organe als neue „Gebäude“ (Darm, Muskeln, Nervensystem)
 5. **Ökosystem:** mehrere Arten, Nahrungsnetz, Konkurrenz
 6. **Planet:** Besiedlung als echtes Ende, danach ein endloses Ziel
@@ -233,7 +233,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - **Wirkung:** Schaltet die **Zellatmung** frei, eine Glukose liefert dann rund 30 statt 2 ATP (riesiger Energiesprung, ATP ist danach eine Weile kein Engpass). Zusätzlich ein **Bonus auf Biomasse**, weil sie die Kernressource ist (Höhe per Balancing).
 - Welle des Bosses: per Test und Simulation festlegen.
 
-**Ebenfalls hier geplant:** Zellmasse und Zellteilung (siehe erledigter Feedback-Punkt 1).
+**Zellmasse und Zellteilung** sind auf Stufe 3 (Vielzeller) verschoben: Dort ist die Zellzahl wirklich wichtig. Der Eukaryot bleibt eine einzelne Zelle.
 
 **Offen**
 - Weitere neue Kreaturen und Merkmale auf eukaryotischer Seite
