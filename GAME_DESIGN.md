@@ -140,6 +140,7 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 6. **Kampf-Upgrades am Anfang zu billig:** Die ersten Kampf-Upgrades kosten nur wenige pg, damit schafft man sofort sehr viel. Teurer machen (passt zu Punkt 5).
 7. **Kampfausrichtung streichen:** Der Kampf läuft komplett automatisch ab, ohne Taktik-Einstellung. Der Spieler beeinflusst ihn nur über Kreaturen und Merkmale. **Entschieden.**
 8. **ATP-Verteilung stresst:** Ständig abwägen zu müssen, wie die Energie gewichtet wird, fühlt sich nicht gut an. Claudes Vorschlag: ATP bleibt eine Leistung pro Sekunde, wird aber **automatisch verteilt** (z. B. anteilig auf alle laufenden Prozesse). Reicht sie nicht, läuft alles gleichmäßig langsamer, und die Anzeige zeigt klar den Engpass. Der Spieler kümmert sich nur darum, mehr ATP zu erzeugen. **Entschieden:** automatische Verteilung wie beschrieben, keine manuelle Gewichtung und vorerst auch kein „Bevorzugen“.
+9. **Merkmale („Ausrüstung“) im Kampf: Wirkung direkter zeigen:** Beim Ausrüsten und beim Stufen-Upgrade muss sofort erkennbar sein, was sich verbessert. Vorschlag: Vorher/Nachher-Werte direkt am Button bzw. an der Karte (z. B. „Angriff 12 → 15“, „Verteidigung +20 %“), dazu die Auswirkung auf die Gesamtstärke der Kreaturen im Vergleich zur aktuellen Welle.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
