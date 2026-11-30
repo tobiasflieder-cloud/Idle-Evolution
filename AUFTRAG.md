@@ -8,7 +8,7 @@ Umsetzung der Punkte aus der Feedback-Liste in GAME_DESIGN.md.
 - **Punkt 7:** Kampfausrichtung/Taktik komplett entfernen, der Kampf läuft automatisch.
 - **Punkt 8:** ATP wird automatisch und anteilig auf alle Prozesse verteilt, keine manuelle Gewichtung. Bei Mangel läuft alles gleichmäßig langsamer, und eine klare Anzeige zeigt den Engpass.
 - **Punkte 9 + 10:** Merkmale und Enzyme (Amylase, Nuklease, Protease) zeigen ihren Effekt direkt mit Vorher/Nachher-Werten. Bei den Merkmalen zusätzlich die Gesamtstärke im Vergleich zur aktuellen Welle.
-- **Punkt 1 (Zellzahl) bleibt offen**, da noch nichts ändern.
+- **Punkt 1:** Die Zellzahl in Stufe 1 ausblenden. Zellmasse/Zellteilung kommen erst beim Eukaryoten bzw. Vielzeller, jetzt noch nicht bauen.
 
 ## Danach
 - Umgesetzte Punkte in der Feedback-Liste als erledigt markieren.
