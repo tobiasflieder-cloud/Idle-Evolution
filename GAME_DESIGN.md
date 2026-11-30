@@ -208,6 +208,13 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
     - weitere nach Bedarf (keine, die den späteren Eukaryoten-Übergang vorwegnehmen, also nicht 80S-Ribosomen oder Zellkern)
     *Offen: endgültiger Name, Schwellen, Kosten (Balancing).*
 30. **Freischalten gibt direkt 1 Stück:** Wer eine Struktur freischaltet (z. B. Ribosomen), hat sofort 1 davon. Der nächste Kauf kostet dann den normalen Preis für das 2. Stück. **Entschieden.**
+31. **Unterpunkte pro Struktur (wie die Schiff-Upgrades in CIFI):** Jede Struktur bekommt mehrere Upgrade-Pfade mit eigenen Stufen:
+    - **Ertrag:** mehr Leistung (die bisherige Effizienz), von Anfang an verfügbar
+    - **Sparsamkeit:** weniger ATP-Bedarf
+    - **Spezial:** eigener Effekt pro Struktur, z. B. Zytoplasma: Aminosäure-Synthese (gibt es schon) · Zellmembran: mehr Nahrungsangebot · Ribosomen: weniger Aminosäuren pro Protein · Geißel: mehr Beutereste
+    - **Freischaltung über Generationen:** Sparsamkeit und Spezial gibt es erst ab einer späteren Generation, im Schnitt in der 2. oder 3. Generation (z. B. als Gen, das mit DNA gekauft wird, oder automatisch ab Generation X).
+    - **Handy-UI:** Antippen der Struktur öffnet eine Detailansicht mit allen Unterpunkten; auf der Karte bleibt nur der Kauf-Button.
+    *Offen: Freischaltung per Gen oder automatisch; ob die schon gebaute Aminosäure-Synthese ab Generation 1 bleibt.*
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
