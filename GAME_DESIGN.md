@@ -216,6 +216,7 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
     - **Handy-UI:** Antippen der Struktur öffnet eine Detailansicht mit allen Unterpunkten; auf der Karte bleibt nur der Kauf-Button.
     - **Entschieden:** Freischaltung per **Gen**, das mit DNA gekauft wird. Die Gene stehen bei den Upgrades im Generations-Tab. Kosten so wählen, dass sie im Schnitt in der 2. oder 3. Generation erreichbar sind.
     - **Entschieden:** Auch die schon gebaute Aminosäure-Synthese (Spezial-Pfad des Zytoplasmas) gibt es erst per Gen mit DNA, nicht mehr ab Generation 1. Balancing prüfen: In Generation 1 muss sich der Aminosäure-Engpass weiterhin über mehr Zytoplasma, Ertrag und Proteasen lösen lassen.
+32. **Generationswechsel teurer:** Die Schwelle liegt bei 100 ng maximaler Biomasse und ist zu niedrig. Anheben, sodass die erste Generation die Balancing-Ziele trifft (ca. 1–2 Stunden). Startwert-Vorschlag: im Bereich 1–10 µg, mit der Simulation festlegen. Die DNA-Formel so anpassen, dass sich der erste Wechsel trotzdem lohnt.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)

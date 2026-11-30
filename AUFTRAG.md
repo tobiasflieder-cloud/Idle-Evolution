@@ -1,6 +1,6 @@
 # Aktueller Bauauftrag
 
-Umsetzung der offenen Punkte 23–31 aus der Feedback-Liste in GAME_DESIGN.md (Details stehen dort).
+Umsetzung der offenen Punkte 23–32 aus der Feedback-Liste in GAME_DESIGN.md (Details stehen dort).
 
 ## 1. Kleinigkeiten
 - **23:** Pop-up nach besiegten Wellen streichen.
@@ -34,7 +34,10 @@ Umsetzung der offenen Punkte 23–31 aus der Feedback-Liste in GAME_DESIGN.md (D
 - Handy-UI: Antippen der Struktur öffnet eine Detailansicht mit allen Unterpunkten, Spezialisierung und Meilensteinen; auf der Karte bleibt nur der Kauf-Button.
 - Alte Spielstände sauber übernehmen.
 
-## 7. Balancing
+## 7. Generationswechsel teurer (32)
+- Schwelle von 100 ng maximaler Biomasse anheben, sodass die erste Generation ca. 1–2 Stunden dauert (Startwert-Vorschlag 1–10 µg, per Simulation festlegen). DNA-Formel so anpassen, dass sich der erste Wechsel trotzdem lohnt.
+
+## 8. Balancing
 - Alles gegen die Balancing-Ziele prüfen, mit Simulation über mehrere Generationen.
 - Wichtig: In Generation 1 muss sich der Aminosäure-Engpass ohne Aminosäure-Synthese lösen lassen (mehr Zytoplasma, Ertrag, Proteasen).
 - Ergebnisse im Balancing-Stand dokumentieren.
