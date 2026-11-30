@@ -199,6 +199,12 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
     - **Plasmide** 3: Konjugation (Plasmid-Bonus ×2)
     - **Nukleoid** 3: Nukleoid-assoziierte Proteine (DNA-Bonus der Nukleoide ×1,5)
     *Status: Entwurf von Tobi so übernommen, wird im Spiel getestet.*
+    - **Großer Boost bei 100 Stück:** Zusätzlich zu den benannten Meilensteinen gibt es bei 100 Stück einen großen Boost für eine bestimmte Ressource (Startwert ×3), z. B. Zytoplasma 100: Aminosäuren ×3 · Ribosomen 100: Proteine ×3 · Zellmembran 100: Zuckeraufnahme ×3. Das ist das große Ziel pro Struktur.
+29. **Spezialisierung von Strukturen (Arbeitstitel):** Hat eine Struktur eine Schwelle erreicht, kann sie sich zu einer höheren Form umbauen (wie die Schiff-Evolutionen in CIFI). Kostet viel (z. B. Proteine plus Biomasse), gibt danach einen dauerhaften großen Multiplikator, und die Struktur sieht in der Zelle anders aus (neue Animation). Gilt **innerhalb einer Generation** und wird beim Generationswechsel zurückgesetzt. Darf deshalb **nicht „Evolution“** heißen. Vorbilder:
+    - Zellmembran → Doppelmembran (gramnegativ)
+    - Geißel → peritriche Begeißelung
+    - weitere nach Bedarf (keine, die den späteren Eukaryoten-Übergang vorwegnehmen, also nicht 80S-Ribosomen oder Zellkern)
+    *Offen: endgültiger Name, Schwellen, Kosten (Balancing).*
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
