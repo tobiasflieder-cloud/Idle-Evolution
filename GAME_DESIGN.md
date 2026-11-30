@@ -217,9 +217,9 @@ Noch nicht bauen. Hier wird das Design gesammelt, bis Tobi „bauen bitte“ sag
 - **Der Übergang ist eine echte Evolution und dauerhaft:** Ist der Eukaryot einmal erreicht, startet jede neue Generation direkt als Eukaryot. Die Prokaryoten-Stufe spielt man also nur einmal.
 - **Late-Late-Game (Idee für später):** Eventuell gibt es irgendwann eine noch höhere Ebene, bei der man wieder ganz von vorne anfangen muss (eine Prestige-Ebene über den Generationen).
 - **Umbau statt neuer Systeme:** Die Prokaryoten-Strukturen werden zu ihren eukaryotischen Gegenstücken umgebaut, die Grundmechanik (Anzahl kaufen, Upgrade-Pfade, Meilensteine, Spezialisierung, ATP, Aminosäuren/Proteine) bleibt erhalten. Kein extra Bonus beim Übergang, weil er eine Art Neustart ist. **Beim Übergang fallen alle Anzahlen auf 0** (wie bei einem Generationswechsel), danach kauft man die eukaryotischen Strukturen neu.
-  - Nukleoid → Zellkern · Ribosomen → 80S-Ribosomen mit rauem ER · Zellmembran → Plasmamembran plus Endomembransystem · Geißel → eukaryotische Geißel bzw. Zilien · Plasmide: fallen weg oder werden zu etwas anderem (offen)
+  - Nukleoid → Zellkern · Ribosomen → 80S-Ribosomen mit rauem ER · Zellmembran → Plasmamembran plus Endomembransystem · Geißel → eukaryotische Geißel bzw. Zilien · **Plasmide fallen weg** (keine besondere Fähigkeit)
 - **Freischaltung über ein teures Gen „Kernhülle“** (mit DNA kaufen). Erreichbar im Schnitt nach **10–15 Generationen**. Das in die Balancing-Ziele übernehmen.
-- **Neue Gegner im Kampf:** Mit dem Eukaryoten ändern sich die Gegner, es soll etwas Neues zu sehen geben (z. B. Amöben als Räuber, Wimpertierchen, später Viren).
+- **Neue Gegner im Kampf:** Mit dem Eukaryoten ändern sich die Gegner: eine Reihe **neuer Bakterien** (andere als in der Prokaryoten-Stufe) und **Viren**. Ideen: Streptokokken (Ketten), Staphylokokken (Trauben), Spirochäten (schnell, schraubig), Myxobakterien (jagen im Rudel), Bdellovibrio (Räuberbakterium, das andere Bakterien befällt); bei den Viren z. B. Riesenviren wie das Mimivirus, die Einzeller befallen. Viren könnten eine eigene Mechanik bekommen (befallen die Zelle statt direkt zu kämpfen, z. B. Produktion sinkt, bis die Infektion abgewehrt ist).
 
 **Geplante Reihenfolge der neuen Organellen**
 Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als großes Event) → später als Weggabelung der Chloroplast. Biologisch ist umstritten, ob das Mitochondrium vor oder nach dem Zellkern kam; fürs Spiel kommt es als Höhepunkt später.
@@ -230,13 +230,12 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - Gleiches Muster später für den **Chloroplasten**: Boss **Cyanobakterium**.
 - **Dauerhaft:** Das Mitochondrium bleibt nach dem Boss-Sieg für immer (auch über Generationswechsel), wie der Eukaryot selbst. Gilt sinngemäß auch für den Chloroplasten.
 - **Wirkung:** Schaltet die **Zellatmung** frei, eine Glukose liefert dann rund 30 statt 2 ATP (riesiger Energiesprung, ATP ist danach eine Weile kein Engpass). Zusätzlich ein **Bonus auf Biomasse**, weil sie die Kernressource ist (Höhe per Balancing).
-- *Offen: Welle des Bosses.*
+- Welle des Bosses: per Test und Simulation festlegen.
 
 **Ebenfalls hier geplant:** Zellmasse und Zellteilung (siehe erledigter Feedback-Punkt 1).
 
 **Offen**
 - Ob zusätzlich zum Gen eine Leistung im Lauf nötig ist (Vorschlag: z. B. 10 Nukleoide und Welle 30).
-- Was aus den Plasmiden wird
 - Neue Kreaturen und Merkmale auf eukaryotischer Seite (z. B. Phagozytose)
 - Mitochondrium-Event im Detail
 
