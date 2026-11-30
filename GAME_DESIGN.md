@@ -175,7 +175,10 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 - Fühlt sich insgesamt noch sehr schnell an. Allerdings waren die Testläufe bisher kurz. Deshalb auch längere Läufe simulieren und prüfen.
 
 ## Feedback-Liste (offen)
-*Zurzeit keine offenen Punkte. Erledigtes steht ganz unten unter „Erledigt“.*
+*Erledigtes steht ganz unten unter „Erledigt“.*
+
+17. **Zytoplasma-Karte zeigt auch Aminosäuren:** Bisher steht dort nur Biomasse/s. Dass Zytoplasma (und dessen Effizienz) die Hauptquelle für Aminosäuren ist, sieht man nicht. Karte zeigt beides farbcodiert: Biomasse/s und Aminosäuren/s.
+18. **Eigener Hebel für Aminosäuren:** Ein zweiter Effizienz-Pfad am Zytoplasma, z. B. „Aminosäure-Synthese-Enzyme“, der nur die Aminosäure-Bildung verstärkt (kostet Proteine). So kann man gezielt Aminosäuren fördern, ohne nur in Biomasse zu investieren. In die Balancing-Ziele einpassen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
