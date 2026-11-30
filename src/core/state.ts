@@ -1,0 +1,138 @@
+import { D, type Num } from './num';
+import {
+  STRUCTURES, ENZYMES, TRAITS, GENES,
+  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type Tactic,
+} from './data';
+
+export const SAVE_VERSION = 1;
+
+export interface StructureState {
+  count: number;
+  eff: number;
+}
+
+export interface BattleState {
+  active: boolean;
+  wave: number; // aktuell bekämpfte Welle
+  enemyHp: number;
+  enemyMaxHp: number;
+  squadHp: number;
+  squadMaxHp: number;
+  /** Pause in Sekunden (nach Sieg / Niederlage) */
+  cooldown: number;
+  /** Nach einer Niederlage: so viele Siege auf der leichteren Welle, bevor es erneut weitergeht */
+  farm: number;
+}
+
+/** Alles, was ein Generationswechsel zurücksetzt */
+export interface RunState {
+  biomass: Num;
+  amino: Num;
+  proteins: Num;
+  loot: Num;
+  nucleotides: Num;
+  structures: Record<StructureId, StructureState>;
+  enzymes: Record<EnzymeId, boolean>;
+  creatures: number;
+  traits: Record<TraitId, number>;
+  equipped: TraitId[];
+  highestWave: number;
+  battle: BattleState;
+  maxBiomass: Num;
+  time: number; // s im Run
+}
+
+export interface PrestigeState {
+  dna: Num;
+  genome: Num; // kbp, steigt nur
+  genes: Record<GeneId, number>;
+  generation: number;
+}
+
+export interface Settings {
+  priorities: Record<SinkId, number>; // 0..5
+  tactic: Tactic;
+  autoAdvance: boolean;
+  fighting: boolean;
+  buyAmount: 1 | 10 | 'max';
+}
+
+export interface GameState {
+  version: number;
+  lastSaved: number; // ms
+  run: RunState;
+  prestige: PrestigeState;
+  settings: Settings;
+  /** Live-Werte aus dem letzten Tick, werden nicht gespeichert */
+  live: LiveStats;
+}
+
+export interface LiveStats {
+  sugarUptake: number; // Glukose/s
+  transportCap: number;
+  envSupply: number;
+  atpSupply: number;
+  atpDemand: number;
+  sinkDemand: Record<SinkId, number>;
+  sinkEff: Record<SinkId, number>;
+  biomassRate: Num;
+  aminoRate: number; // netto
+  proteinRate: number;
+  lootDigest: number;
+  globalMult: number;
+}
+
+export function emptyLive(): LiveStats {
+  const z = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0 };
+  return {
+    sugarUptake: 0, transportCap: 0, envSupply: 0, atpSupply: 0, atpDemand: 0,
+    sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1 },
+    biomassRate: D(0), aminoRate: 0, proteinRate: 0, lootDigest: 0, globalMult: 1,
+  };
+}
+
+function rec<K extends string, V>(keys: readonly { id: K }[], v: () => V): Record<K, V> {
+  return Object.fromEntries(keys.map((k) => [k.id, v()])) as Record<K, V>;
+}
+
+export function newRun(prestige?: PrestigeState): RunState {
+  const structures = rec(STRUCTURES, () => ({ count: 0, eff: 0 }));
+  structures.zytoplasma.count = 1;
+  structures.membran.count = 1;
+  const enzymes = rec(ENZYMES, () => false);
+  if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
+  return {
+    biomass: D(5),
+    amino: D(0),
+    proteins: D(0),
+    loot: D(0),
+    nucleotides: D(0),
+    structures,
+    enzymes,
+    creatures: 0,
+    traits: rec(TRAITS, () => 0),
+    equipped: [],
+    highestWave: 0,
+    battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0 },
+    maxBiomass: D(5),
+    time: 0,
+  };
+}
+
+export function newGame(now = Date.now()): GameState {
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1 };
+  return {
+    version: SAVE_VERSION,
+    lastSaved: now,
+    run: newRun(prestige),
+    prestige,
+    settings: {
+      priorities: { wachstum: 3, protein: 2, bewegung: 2, kampf: 2 },
+      tactic: 'ausgewogen',
+      autoAdvance: true,
+      fighting: true,
+      buyAmount: 1,
+    },
+    live: emptyLive(),
+  };
+}

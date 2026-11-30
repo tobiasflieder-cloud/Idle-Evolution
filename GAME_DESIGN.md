@@ -111,8 +111,22 @@ Ein vollständiger Loop auf **Stufe 1 (Prokaryot)**:
 5. Erster Generationswechsel mit DNA, Genomgröße und ein paar Genen
 6. Offline-Fortschritt und Speicherstand
 
+## Umsetzung Meilenstein 1 (Stand Prototyp)
+Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und kann geändert werden. Die Zahlen stehen zentral in `src/core/data.ts`.
+
+- **Energie:** Zucker wird aufgenommen, begrenzt durch Transportkapazität (Membran) und Nahrungsangebot (Glukose, nach Amylase auch Stärke; Geißeln erhöhen das Angebot). Glykolyse liefert netto 2 ATP pro Glukose. Das ATP-Budget wird nach **Prioritäten** (aus, sehr niedrig … sehr hoch) auf Wachstum, Proteinsynthese, Bewegung und Kampf verteilt; was ein Bereich nicht braucht, fließt an die anderen weiter.
+- **Geißel und ATP:** Der Geißelmotor läuft biologisch über den Protonengradienten. Unter Gärung baut die ATP-Synthase diesen Gradienten aus ATP auf, deshalb kostet Bewegung im Spiel ATP (im Infotext erklärt).
+- **Strukturen Stufe 1:** Zytoplasma (Biomasse + Aminosäuren), Zellmembran (Zuckertransport), Ribosomen (Aminosäuren → Proteine, 5 : 1), Geißel (Nahrungsangebot), Plasmide (+5 % Produktion), Nukleoid (+10 % Biomasse, +25 % DNA-Ausbeute). Effizienz-Level kosten Proteine.
+- **Enzyme:** Amylase (Stärke), Proteasen (Beutereste → Aminosäuren, ab Welle 1), Nukleasen (Beutereste → Nukleotide, ab Welle 3).
+- **Kampf:** Kreatur „Jägerzelle“ mit 2 Merkmal-Slots (3. Slot ab Welle 8). Merkmale: Geißel (Tempo), Zellwand (Lebenspunkte), Bakteriozin (Schaden), Kapsel (Schutz). Taktik: Angriff / Ausgewogen / Verteidigung. Feste Wellen, alle 5 Wellen ein Boss (z. B. Bdellovibrio, Myxobakterien, Streptomyces, Phage T4). Nach einer Niederlage kämpft der Schwarm 10 Siege lang auf der Welle davor und versucht es dann erneut.
+- **Population:** Anzeige ≈ Biomasse / 1 pg (Masse einer E.-coli-Zelle).
+- **Generationswechsel:** ab 100 ng maximaler Biomasse. DNA-Ausbeute aus max. Biomasse (log), höchster Welle, Nukleotiden und Nukleoiden. **Genomgröße** = gesamte jemals gewonnene DNA in kbp, gibt +2 % auf alles pro kbp.
+- **Gene (erste Liste):** *ptsG* (Zuckeraufnahme), *rrn*-Operons (Proteinsynthese, max. 7 wie bei E. coli), *amyE* (Amylase von Beginn an), Bakteriozin-Cluster (Schaden), *mur*-Gene (Lebenspunkte), *spo0A* (Sporulation: +4 h Offline-Fortschritt).
+- **Offline:** bis 8 h (+ *spo0A*), in groben Schritten nachgerechnet, Kämpfe inklusive.
+- **Balancing-Stand** (Bot-Simulation, `npm run sim`): erster Generationswechsel möglich nach ca. 20–30 min, sinnvoll nach 1–2 h; die nächsten Generationen laufen deutlich schneller. Muss mit Tobi abgestimmt werden.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
-- Balancing und Zahlenkurven
+- Balancing und Zahlenkurven (erste Version steht, siehe oben)
 - Details zu Kampf und Taktik
 - Name des Spiels (Arbeitstitel: Idle Evolution)
