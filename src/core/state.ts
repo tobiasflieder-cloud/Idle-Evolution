@@ -9,6 +9,8 @@ export const SAVE_VERSION = 1;
 export interface StructureState {
   count: number;
   eff: number;
+  /** Zweiter Effizienz-Pfad (Zytoplasma: Aminosäure-Synthese) */
+  eff2: number;
 }
 
 export interface BattleState {
@@ -106,7 +108,7 @@ function rec<K extends string, V>(keys: readonly { id: K }[], v: () => V): Recor
 }
 
 export function newRun(prestige?: PrestigeState): RunState {
-  const structures = rec(STRUCTURES, () => ({ count: 0, eff: 0 }));
+  const structures = rec(STRUCTURES, () => ({ count: 0, eff: 0, eff2: 0 }));
   structures.membran.count = 1;
   const enzymes = rec(ENZYMES, () => false);
   if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;

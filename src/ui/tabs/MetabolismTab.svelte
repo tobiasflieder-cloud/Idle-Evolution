@@ -33,8 +33,20 @@
   <div class="atp">
     <Icon id="atp" size={40} />
     <div class="grow">
-      <div class="big num">{fmt(L.atpSupply)} <span class="small muted">von {fmt(L.atpDemand)} ATP/s benötigt</span></div>
-      <Bar value={ratio} color={ratio >= 1 ? 'var(--sage)' : 'var(--ochre)'} height={12} />
+      <div class="erow"><span>Erzeugt</span><Amt res="atp" value="{fmt(L.atpSupply)}/s" size="md" strong /></div>
+      <div class="erow"><span>Benötigt</span><Amt res="atp" value="{fmt(L.atpDemand)}/s" size="md" /></div>
+      <Bar value={L.atpDemand > 0 ? Math.min(1, ratio) : 1} color={ratio >= 1 ? 'var(--sage)' : 'var(--ochre)'} height={12} />
+      <div class="status small">
+        {#if L.atpDemand <= 0}
+          Noch kein Verbrauch.
+        {:else if ratio < 0.995}
+          <b class="warn">Deckung {fmt(ratio * 100, 0)} %:</b> alle Prozesse laufen langsamer. Es fehlen {fmt(L.atpDemand - L.atpSupply)} ATP/s.
+        {:else if L.atpSupply - L.atpDemand > 0.05}
+          <b class="ok">Überschuss +{fmt(L.atpSupply - L.atpDemand)} ATP/s:</b> ungenutzt, du kannst mehr Prozesse betreiben.
+        {:else}
+          <b class="ok">Genau gedeckt:</b> alle Prozesse laufen voll.
+        {/if}
+      </div>
     </div>
   </div>
   <p class="small muted">
@@ -42,9 +54,9 @@
     Die Glykolyse liefert netto 2 ATP pro Glukose.
   </p>
   <div class="small flow">
-    <span>Zuckeraufnahme <Amt res="glukose" value="{fmt(L.sugarUptake)}/s" strong /></span>
-    <span class:limit={membraneLimited} class="faint">Membran-Transport {fmt(L.transportCap)}/s</span>
-    <span class:limit={!membraneLimited} class="faint">Nahrungsangebot {fmt(L.envSupply)}/s</span>
+    <span>Zucker aufgenommen: <Amt res="glukose" value="{fmt(L.sugarUptake)}/s" strong /></span>
+    <span class:limit={ratio < 0.995 && membraneLimited} class="faint">Kapazität der Membran: {fmt(L.transportCap)}/s</span>
+    <span class:limit={ratio < 0.995 && !membraneLimited} class="faint">Nahrungsangebot: {fmt(L.envSupply)}/s</span>
   </div>
 </Membrane>
 
@@ -52,9 +64,9 @@
   <Membrane tint="rose">
     <h3 class="warn">Engpass: zu wenig ATP</h3>
     <p class="small">
-      Alle Prozesse laufen nur mit <b class="num">{fmt(ratio * 100, 0)} %</b>.
+      Deckung <b class="num">{fmt(ratio * 100, 0)} %</b>: Alle Prozesse laufen langsamer.
       {#if membraneLimited}
-        Die <b>Zellmembran</b> kann nicht genug Zucker aufnehmen ({fmt(L.transportCap)} von {fmt(L.envSupply)} Glukose/s möglich).
+        Die <b>Zellmembran</b> kann nicht genug Zucker aufnehmen: Kapazität {fmt(L.transportCap)} Glukose/s, Angebot wäre {fmt(L.envSupply)}/s.
         → Mehr <b>Zellmembran</b> kaufen oder ihre Effizienz steigern.
       {:else}
         Es gibt nicht genug <b>Nahrung</b> in der Umgebung ({fmt(L.envSupply)} Glukose/s).
@@ -149,7 +161,8 @@
   .h { margin: 14px 2px 10px; }
   .atp { display: flex; gap: 12px; align-items: center; }
   .grow { flex: 1; min-width: 0; }
-  .big { font-size: 1.3rem; font-weight: 700; margin-bottom: 6px; }
+  .erow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-weight: 600; }
+  .status { margin-top: 6px; }
   .warn { color: var(--bad); }
   .flow { display: flex; flex-direction: column; gap: 2px; }
   .limit { color: var(--bad); font-weight: 600; }

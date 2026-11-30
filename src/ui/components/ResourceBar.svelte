@@ -12,33 +12,72 @@
   const atpRatio = $derived(L.atpDemand > 0 ? Math.min(1, L.atpSupply / L.atpDemand) : 1);
   const running = $derived(s.run.structures.zytoplasma.count > 0);
 
-  const sign = (x: number) => (x > 0.0005 ? '+' : x < -0.0005 ? '−' : '±');
-  const rate = (x: number) => `${sign(x)}${fmt(Math.abs(x))}/s`;
 
-  interface Chip { id: ResId; short: string; amount: string; rate?: string; parts?: string[]; hint?: string; low?: boolean; show: boolean }
+  interface Row { label: string; value: string }
+  interface Chip {
+    id: ResId;
+    short: string;
+    amount: string;
+    /** Gebildet / Bedarf / Verbraucht … */
+    rows?: Row[];
+    /** Bilanz in Worten: was fehlt oder übrig ist */
+    balance?: { text: string; bad: boolean };
+    hint?: string;
+    low?: boolean;
+    show: boolean;
+  }
+  const per = (x: number) => `${fmt(x)}/s`;
+  const aminoIn = $derived(L.aminoProd + L.aminoFromLoot);
+  const hasRibo = $derived(s.run.structures.ribosom.count > 0);
   const chips = $derived<Chip[]>([
-    { id: 'biomasse', short: fmtMass(s.run.biomass), amount: fmtMass(s.run.biomass), rate: `+${fmtMass(L.biomassRate)}/s`, show: true },
     {
-      id: 'atp', short: `${fmt(L.atpSupply)}/s`, amount: `${fmt(L.atpSupply)} von ${fmt(L.atpDemand)} ATP/s`,
-      hint: atpRatio < 1
-        ? `Nur ${fmt(atpRatio * 100, 0)} % des Bedarfs gedeckt: Alle Prozesse laufen langsamer. Details im Stoffwechsel.`
-        : 'Bedarf voll gedeckt. ATP ist eine Leistung pro Sekunde und wird nicht gelagert.',
+      id: 'biomasse', short: fmtMass(s.run.biomass), amount: fmtMass(s.run.biomass),
+      rows: [{ label: 'Gebildet', value: `${fmtMass(L.biomassRate)}/s` }],
+      hint: 'Hauptwährung: Damit kaufst du Strukturen und Jägerzellen.',
+      show: true,
+    },
+    {
+      id: 'atp', short: `${fmt(atpRatio * 100, 0)} %`, amount: `Deckung ${fmt(atpRatio * 100, 0)} %`,
+      rows: [{ label: 'Erzeugt', value: per(L.atpSupply) }, { label: 'Bedarf aller Prozesse', value: per(L.atpDemand) }],
+      balance: L.atpSupply < L.atpDemand * 0.995
+        ? { text: `Es fehlen ${per(L.atpDemand - L.atpSupply)}: Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft (Details im Stoffwechsel).`, bad: true }
+        : { text: `Überschuss +${per(L.atpSupply - L.atpDemand)}: ungenutzt, denn ATP wird nicht gelagert. Du kannst mehr Prozesse betreiben.`, bad: false },
       low: atpRatio < 1,
       show: running,
     },
     {
-      id: 'aminosaeure', short: fmt(s.run.amino), amount: fmt(s.run.amino), rate: `netto ${rate(L.aminoRate)}`,
-      parts: [
-        `+${fmt(L.aminoProd)}/s im Zytoplasma gebildet`,
-        ...(L.aminoFromLoot > 0 ? [`+${fmt(L.aminoFromLoot)}/s aus Beute (Proteasen)`] : []),
-        ...(s.run.structures.ribosom.count > 0 ? [`−${fmt(L.aminoUse)}/s von Ribosomen zu Proteinen verknüpft`] : []),
+      id: 'aminosaeure', short: fmt(s.run.amino), amount: `Vorrat ${fmt(s.run.amino)}`,
+      rows: [
+        { label: 'Gebildet im Zytoplasma', value: per(L.aminoProd) },
+        ...(L.aminoFromLoot > 0 ? [{ label: 'Aus Beute (Proteasen)', value: per(L.aminoFromLoot) }] : []),
+        ...(hasRibo ? [{ label: 'Bedarf der Ribosomen', value: per(L.riboMax) }, { label: 'Verbraucht', value: per(L.aminoUse) }] : []),
       ],
-      hint: 'Eigene Ressource und Baustoff: Ribosomen verknüpfen Aminosäuren zu Proteinen. Ein leerer Vorrat ist normal, wenn die Ribosomen alles sofort verbrauchen.',
+      balance: !hasRibo
+        ? { text: `Überschuss +${per(aminoIn)}, wird gelagert (noch keine Ribosomen).`, bad: false }
+        : aminoIn < L.riboMax * 0.995
+          ? { text: `Es fehlen ${per(L.riboMax - aminoIn)}: Die Ribosomen warten auf Nachschub. Hilft: mehr Zytoplasma, Aminosäure-Synthese oder Proteasen.`, bad: true }
+          : { text: `Überschuss +${per(aminoIn - L.riboMax)}, wird gelagert.`, bad: false },
+      hint: 'Baustoff: Ribosomen verknüpfen Aminosäuren zu Proteinen (5 : 1).',
       show: running,
     },
-    { id: 'protein', short: fmt(s.run.proteins), amount: fmt(s.run.proteins), rate: rate(L.proteinRate), hint: 'Für Effizienz-Level, Enzyme und Merkmale.', show: s.run.structures.ribosom.count > 0 || s.run.proteins.gt(0) },
-    { id: 'beutereste', short: fmt(s.run.loot), amount: fmt(s.run.loot), rate: L.lootDigest > 0 ? rate(-L.lootDigest) : undefined, hint: 'Aus besiegten Wellen, werden von Proteasen und Nukleasen verdaut.', show: s.run.highestWave > 0 || s.run.loot.gt(0) },
-    { id: 'nukleotid', short: fmt(s.run.nucleotides), amount: fmt(s.run.nucleotides), rate: rate(L.nucleotideRate), hint: 'Erhöhen die DNA-Ausbeute beim Generationswechsel.', show: s.run.enzymes.nuklease || s.run.nucleotides.gt(0) },
+    {
+      id: 'protein', short: fmt(s.run.proteins), amount: fmt(s.run.proteins),
+      rows: [{ label: 'Gebildet', value: per(L.proteinRate) }],
+      hint: 'Für Effizienz-Level, Enzyme und Merkmale.',
+      show: hasRibo || s.run.proteins.gt(0),
+    },
+    {
+      id: 'beutereste', short: fmt(s.run.loot), amount: fmt(s.run.loot),
+      rows: L.lootDigest > 0 ? [{ label: 'Verdaut', value: per(L.lootDigest) }] : [],
+      hint: 'Kommen von besiegten Wellen. Proteasen und Nukleasen verdauen sie zu Aminosäuren und Nukleotiden.',
+      show: s.run.highestWave > 0 || s.run.loot.gt(0),
+    },
+    {
+      id: 'nukleotid', short: fmt(s.run.nucleotides), amount: fmt(s.run.nucleotides),
+      rows: [{ label: 'Gebildet', value: per(L.nucleotideRate) }],
+      hint: 'Investiere sie im Generations-Reiter („Replikation vorbereiten“) für mehr DNA.',
+      show: s.run.enzymes.nuklease || s.run.nucleotides.gt(0),
+    },
     { id: 'dna', short: fmt(s.prestige.dna), amount: `${fmt(s.prestige.dna)} DNA`, hint: 'Bleibt beim Generationswechsel erhalten. Damit kaufst du Gene.', show: s.prestige.generation > 1 || s.prestige.dna.gt(0) },
   ]);
   const visible = $derived(chips.filter((c) => c.show));
@@ -77,8 +116,8 @@
       <Icon id={d.icon} size={30} />
       <div class="grow">
         <div class="line"><b>{d.name}</b><b class="num">{detail.amount}</b></div>
-        {#if detail.rate}<div class="small muted num">{detail.rate}</div>{/if}
-        {#each detail.parts ?? [] as p}<div class="small num">{p}</div>{/each}
+        {#each detail.rows ?? [] as r}<div class="line small"><span>{r.label}</span><span class="num">{r.value}</span></div>{/each}
+        {#if detail.balance}<div class="small bal" class:bad={detail.balance.bad}>{detail.balance.text}</div>{/if}
         {#if detail.hint}<div class="small muted">{detail.hint}</div>{/if}
       </div>
     </div>
@@ -121,5 +160,7 @@
     border-radius: 18px 22px 19px 23px / 21px 18px 22px 19px;
   }
   .grow { flex: 1; min-width: 0; }
+  .bal { margin-top: 4px; font-weight: 600; color: #4d6a3f; }
+  .bal.bad { color: var(--bad); }
   .line { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 </style>

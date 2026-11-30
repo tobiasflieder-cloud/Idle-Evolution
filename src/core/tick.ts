@@ -30,6 +30,12 @@ const effMult = (s: GameState, id: keyof GameState['run']['structures']) => {
   return def.eff ? Math.pow(def.eff.mult, s.run.structures[id].eff) : 1;
 };
 
+/** Zweiter Effizienz-Pfad am Zytoplasma: nur Aminosäuren */
+export function aminoSynthMult(s: GameState): number {
+  const e2 = STRUCTURES[0].eff2;
+  return e2 ? Math.pow(e2.mult, s.run.structures.zytoplasma.eff2 ?? 0) : 1;
+}
+
 export function transportCap(s: GameState): number {
   return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * Math.pow(GENE.ptsG.mult, s.prestige.genes.ptsG);
 }
@@ -103,7 +109,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
 
   // Bedarf
   const zytoMult = effMult(s, 'zytoplasma');
-  const aminoPot = st.zytoplasma.count * PROD.zytoAmino * zytoMult * gm;
+  const aminoPot = st.zytoplasma.count * PROD.zytoAmino * zytoMult * aminoSynthMult(s) * gm;
   const riboMax = st.ribosom.count * PROD.riboAmino * effMult(s, 'ribosom') * Math.pow(GENE.rrn.mult, s.prestige.genes.rrn);
   const aminoAvail = r.amino.toNumber() / dt + aminoPot;
   const riboLoad = riboMax > 0 ? Math.min(1, aminoAvail / riboMax) : 0;

@@ -8,7 +8,7 @@ import {
   quoteStructure, buyStructure, quoteEff, buyEff, buyEnzyme, enzymeAvailable,
   quoteCreature, buyCreature, quoteTrait, buyTrait, dnaGain, prestige, buyGene, geneCost,
   structureVisible, structureUnlocked, unlockStructure, combatUnlocked, tap,
-  quoteDnaBoost, buyDnaBoost,
+  quoteDnaBoost, buyDnaBoost, quoteEff2, buyEff2,
 } from './actions';
 import { STRUCTURES, ENZYMES, TRAITS, GENES, type StructureId } from './data';
 import { fmtMass, fmtTime } from './num';
@@ -65,6 +65,9 @@ function bot(s: GameState, tr: Tracker): void {
       const q = quoteEff(s, d.id);
       if (q && r.structures[d.id].count > 0) opts.push({ cost: q.cost.toNumber(), buy: () => buyEff(s, d.id) });
     }
+    // Aminosäure-Synthese, wenn die Ribosomen auf Aminosäuren warten
+    const q2 = quoteEff2(s, 'zytoplasma');
+    if (q2 && r.structures.ribosom.count > 0 && L.riboLimit === 'amino') opts.push({ cost: q2.cost.toNumber() * 0.7, buy: () => buyEff2(s, 'zytoplasma') });
     if (r.creatures > 0) for (const tr2 of TRAITS) {
       opts.push({ cost: quoteTrait(s, tr2.id).cost.toNumber() * 0.8, buy: () => buyTrait(s, tr2.id), what: r.traits[tr2.id] === 0 ? tr2.name : undefined });
     }
@@ -153,7 +156,7 @@ function playGeneration(s: GameState, label: string): GenResult {
   log.push(`  Wechsel nach ${fmtTime(r.time)}: max ${fmtMass(r.maxBiomass)}, Welle ${r.highestWave}, ` +
     `Zyto ${r.structures.zytoplasma.count}, Mem ${r.structures.membran.count}, Ribo ${r.structures.ribosom.count}, ` +
     `Geißel ${r.structures.geissel.count}, Plasm ${r.structures.plasmid.count}, Nuk ${r.structures.nukleoid.count}, ` +
-    `Jäger ${r.creatures}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation} → DNA ${dnaGain(s)}`);
+    `Jäger ${r.creatures}, AS-Synthese ${r.structures.zytoplasma.eff2}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation} → DNA ${dnaGain(s)}`);
   if (label.endsWith(' 1')) log.push('  Neues: ' + tr.news.filter((n) => active(n.t)).map((n) => `${fmtTime(n.t)} ${n.what}`).join(', '));
   return { seconds: r.time, dna: dnaGain(s), log };
 }

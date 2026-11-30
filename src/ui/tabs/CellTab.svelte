@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store } from '../game.svelte';
   import { STRUCTURES, PROD, type StructureDef } from '../../core/data';
-  import { quoteStructure, buyStructure, quoteEff, buyEff, structureVisible, structureUnlocked, unlockStructure } from '../../core/actions';
+  import { quoteStructure, buyStructure, quoteEff, buyEff, quoteEff2, buyEff2, structureVisible, structureUnlocked, unlockStructure } from '../../core/actions';
   import { toast } from '../game.svelte';
   import Bar from '../components/Bar.svelte';
   import { fmt, fmtMass } from '../../core/num';
@@ -28,8 +28,12 @@
   }
   let info = $state<StructureDef | null>(null);
 
-  /** Effekt als farbcodierter Wert (res) plus Beschriftung. Zeigt, was tatsächlich genutzt wird, nicht nur die Obergrenze. */
-  function effect(d: StructureDef): { res?: ResId; value: string; label: string; hint?: string } {
+  type Seg = string | { res: ResId; value: string };
+  /**
+   * Was die Struktur gerade tut, als Satz aus Text und farbigen Kästchen.
+   * Regel: ein Kästchen enthält immer nur eine Menge; Kapazitäten stehen als Text daneben.
+   */
+  function effect(d: StructureDef): { segs: Seg[]; hint?: string } {
     const st = s.run.structures[d.id];
     const L = s.live;
     const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
@@ -38,36 +42,42 @@
         const full = st.count * PROD.zytoBiomass * em * L.globalMult * (1 + PROD.nukleoidBiomass * s.run.structures.nukleoid.count);
         const short = L.sinkEff.wachstum < 0.99;
         return {
-          res: 'biomasse', value: `${fmtMass(L.biomassRate)}/s`,
-          label: short ? `von ${fmtMass(full)}/s möglich` : 'Biomasse',
-          hint: short ? 'Zu wenig ATP: Das Zytoplasma läuft nicht voll. Details im Stoffwechsel.' : undefined,
+          segs: ['Bildet ', { res: 'biomasse', value: `${fmtMass(L.biomassRate)}/s` }, ' und ', { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }],
+          hint: short ? `Es fehlt ATP: Bei voller Energie wären es ${fmtMass(full)}/s Biomasse. Details im Stoffwechsel.` : undefined,
         };
       }
       case 'membran': {
         const foodShort = L.envSupply < L.transportCap;
         return {
-          res: 'glukose', value: `${fmt(L.sugarUptake)} von ${fmt(L.transportCap)}/s`, label: 'genutzt · Transportkapazität',
+          segs: ['Aufgenommen: ', { res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }, ` · Kapazität: ${fmt(L.transportCap)}/s`],
           hint: foodShort
             ? `Mehr Membran bringt gerade nichts, es fehlt Nahrung: ${s.run.enzymes.amylase ? 'Geißeln bauen' : 'Amylase bilden oder Geißeln bauen'}.`
             : undefined,
         };
       }
       case 'ribosom': {
-        const util = L.riboMax > 0 ? L.aminoUse / L.riboMax : 0;
-        return {
-          res: 'aminosaeure', value: `${fmt(L.aminoUse)} von ${fmt(L.riboMax)}/s`, label: `verarbeitet · ${fmt(util * 100, 0)} % ausgelastet`,
-          hint: L.riboLimit === 'amino'
-            ? 'Es fehlen Aminosäuren: Mehr Ribosomen bringen gerade nichts, mehr Zytoplasma (oder Proteasen) schon.'
-            : L.riboLimit === 'atp' ? 'Zu wenig ATP: Die Ribosomen laufen langsamer. Details im Stoffwechsel.' : undefined,
+        const cap = { res: 'aminosaeure' as ResId, value: `${fmt(L.riboMax)}/s` };
+        const got = { res: 'aminosaeure' as ResId, value: `${fmt(L.aminoUse)}/s` };
+        if (L.riboLimit === 'amino') return {
+          segs: ['Könnten ', cap, ' verarbeiten, bekommen aber nur ', got, ' Aminosäuren.'],
+          hint: 'Mehr Ribosomen bringen gerade nichts. Hilft: mehr Zytoplasma, Aminosäure-Synthese oder Proteasen.',
         };
+        if (L.riboLimit === 'atp') return {
+          segs: ['Könnten ', cap, ' verarbeiten, schaffen wegen ATP-Mangel nur ', got, '.'],
+          hint: 'Hilft: mehr ATP erzeugen (Details im Stoffwechsel).',
+        };
+        return { segs: ['Arbeiten voll: ', got, ' Aminosäuren → ', { res: 'protein', value: `${fmt(L.proteinRate)}/s` }, ' Proteine'] };
       }
       case 'geissel': {
         const full = st.count * PROD.geisselEnv * em * 100;
         const now = full * L.sinkEff.bewegung;
-        return { value: `+${fmt(now, 0)} %`, label: L.sinkEff.bewegung < 0.99 ? `Nahrungsangebot (von +${fmt(full, 0)} % bei voller Energie)` : 'Nahrungsangebot' };
+        return {
+          segs: [`+${fmt(now, 0)} % Nahrungsangebot`],
+          hint: L.sinkEff.bewegung < 0.99 ? `Es fehlt ATP: Bei voller Energie wären es +${fmt(full, 0)} %.` : undefined,
+        };
       }
-      case 'plasmid': return { value: `+${st.count * PROD.plasmidBonus * 100} %`, label: 'Produktion' };
-      case 'nukleoid': return { value: `+${st.count * PROD.nukleoidBiomass * 100} % Biomasse, +${st.count * PROD.nukleoidDna * 100} % DNA`, label: '' };
+      case 'plasmid': return { segs: [`+${st.count * PROD.plasmidBonus * 100} % Produktion`] };
+      case 'nukleoid': return { segs: [`+${st.count * PROD.nukleoidBiomass * 100} % Biomasse, +${st.count * PROD.nukleoidDna * 100} % DNA beim Generationswechsel`] };
     }
   }
 </script>
@@ -82,7 +92,7 @@
       läuft der Stoffwechsel von selbst.
     </p>
     <Bar value={s.run.biomass.toNumber() / firstCost} color="var(--ochre)" height={10} />
-    <div class="small muted num prog"><Amt res="biomasse" value="{fmtMass(s.run.biomass)} / {fmtMass(firstCost)}" /></div>
+    <div class="small muted num prog"><Amt res="biomasse" value={fmtMass(s.run.biomass)} /> von {fmtMass(firstCost)} für das erste Zytoplasma</div>
   </Membrane>
 {/if}
 
@@ -95,6 +105,7 @@
   {@const st = s.run.structures[d.id]}
   {@const q = quoteStructure(s, d.id)}
   {@const qe = quoteEff(s, d.id)}
+  {@const qe2 = quoteEff2(s, d.id)}
   {#if !structureUnlocked(s, d.id)}
     <Membrane dim={s.run.biomass.lt(d.unlockCost)}>
       <div class="locked">
@@ -121,9 +132,8 @@
     </div>
     {@const ef = effect(d)}
     <div class="small effect">
-      {#if ef.res}<Amt res={ef.res} value={ef.value} />{:else}<b class="num">{ef.value}</b>{/if}
-      {#if ef.label}<span> {ef.label}</span>{/if}
-      {#if d.atp}<span class="faint"> · verbraucht&nbsp;</span><Amt res="atp" value="{fmt(d.atp * st.count)}/s" />{/if}
+      {#each ef.segs as g}{#if typeof g === 'string'}<span>{g}</span>{:else}<Amt res={g.res} value={g.value} />{/if}{/each}
+      {#if d.atp && st.count > 0}<div class="faint">Bedarf: <Amt res="atp" value="{fmt(s.live.sinkDemand[d.sink ?? 'wachstum'])}/s" /></div>{/if}
       {#if ef.hint}<div class="hint">{ef.hint}</div>{/if}
     </div>
     <div class="actions">
@@ -132,7 +142,12 @@
       </button>
       {#if d.eff && qe && st.count > 0 && (s.run.structures.ribosom.count > 0 || s.run.proteins.gt(0))}
         <button class="btn rose" disabled={!qe.ok} onclick={() => buyEff(s, d.id)} title={d.eff.label}>
-          Effizienz {st.eff} → {st.eff + 1} · <Amt res="protein" value={fmt(qe.cost)} />
+          {d.eff.label} {st.eff} → {st.eff + 1} · <Amt res="protein" value={fmt(qe.cost)} />
+        </button>
+      {/if}
+      {#if d.eff2 && qe2 && st.count > 0 && s.run.structures.ribosom.count > 0}
+        <button class="btn blue" disabled={!qe2.ok} onclick={() => buyEff2(s, d.id)} title={d.eff2.info}>
+          {d.eff2.label} {st.eff2} → {st.eff2 + 1} · <Amt res="protein" value={fmt(qe2.cost)} />
         </button>
       {/if}
     </div>
@@ -146,6 +161,9 @@
     <p>{info.info}</p>
     {#if info.eff}
       <p class="small muted">Effizienz-Level ({info.eff.label}): ×{info.eff.mult} pro Stufe, kostet Proteine.</p>
+    {/if}
+    {#if info.eff2}
+      <p class="small muted">{info.eff2.label}: {info.eff2.info} ×{info.eff2.mult} pro Stufe, kostet Proteine.</p>
     {/if}
     {#if info.atp}<p class="small muted">Verbraucht {info.atp} ATP/s pro Stück.</p>{/if}
     <button class="btn" onclick={() => (info = null)}>Schließen</button>

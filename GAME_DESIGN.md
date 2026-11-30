@@ -26,13 +26,14 @@ Ein Idle/Incremental Game über Evolution: von der ersten Zelle in der Ursuppe b
 | **Population** | Keine Währung, sondern Anzeige oder Multiplikator (mehr Individuen erzeugen mehr Biomasse). |
 
 ### Freischaltung der Nährstoffe (jeweils über ein Enzym)
-1. **Glukose**: sofort nutzbar, wenig ATP (nur Glykolyse)
+✅ = im Spiel umgesetzt; die übrigen kommen in späteren Stufen.
+1. ✅ **Glukose**: sofort nutzbar, wenig ATP (nur Glykolyse)
 2. ✅ **Stärke**: reichlich vorhanden, braucht **Amylase** (erstes großes Upgrade)
 3. ✅ **Beutereste** von besiegten Wellen: **Proteasen** liefern Aminosäuren, **Nukleasen** liefern Nukleotide
-4. ✅ **Lipide**: über **Lipase**, sehr viel ATP (β-Oxidation) plus Membranbaustoff (Kapazität/Zellgröße)
-5. ✅ **Sauerstoff** (Sauerstoffkatastrophe): Multiplikator auf die ATP-Ausbeute, anfangs giftig
-6. ✅ **Licht**: über Chloroplasten, passive Glukose
-7. ✅ **Spurenelemente** (Eisen, Magnesium): knapp, für spezielle Proteine
+4. **Lipide**: über **Lipase**, sehr viel ATP (β-Oxidation) plus Membranbaustoff (Kapazität/Zellgröße)
+5. **Sauerstoff** (Sauerstoffkatastrophe): Multiplikator auf die ATP-Ausbeute, anfangs giftig
+6. **Licht**: über Chloroplasten, passive Glukose
+7. **Spurenelemente** (Eisen, Magnesium): knapp, für spezielle Proteine
 
 ## Evolutionsstufen
 Jede Stufe schaltet neue Systeme frei (wie neue Schiffe in CIFI):
@@ -125,6 +126,13 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Kampfstärke:** Stärke = √(Gesamt-Lebenspunkte × Gesamt-Schaden). Im Kampfmodell (Lanchester) gewinnt die Seite mit dem größeren Produkt. Angezeigt wird die Stärke des Schwarms gegen die der aktuellen Welle, und jedes Merkmal zeigt Vorher/Nachher für seinen Wert (LP, Schaden/s, Schutz) und für die Gesamtstärke.
 - **Ressourcenleiste:** Alle freigeschalteten Ressourcen farbcodiert oben im festen Raster (4 gleich breite Spalten, Biomasse über 2), damit nichts springt. Antippen zeigt Details; bei Aminosäuren getrennt: im Zytoplasma gebildet, aus Beute, von Ribosomen verbraucht.
 - **Genutzt statt Obergrenze:** Karten zeigen, was tatsächlich passiert: Zytoplasma „X von Y/s möglich“, Zellmembran „X von Y Glukose/s genutzt · Transportkapazität“ (mit Hinweis, wenn Nahrung der Engpass ist), Ribosomen „X von Y Aminosäuren/s verarbeitet · Z % ausgelastet“ (mit Hinweis, ob Aminosäuren oder ATP fehlen), Geißel aktuelle Wirkung bei der verfügbaren Energie.
+- **Anzeige-Regeln (Feedback 19, 21, 22):** Ein farbiges Ressourcen-Kästchen enthält immer nur **eine** Menge, nie „X von Y“. Werte sind klar beschriftet (Erzeugt/Gebildet, Bedarf, Kapazität), der Status steht in Worten, das Wort „Auslastung“ wird vermieden, und es steht immer dabei, was fehlt oder übrig ist und was hilft.
+  - Zytoplasma: „Bildet [Biomasse/s] und [Aminosäuren/s]“.
+  - Zellmembran: „Aufgenommen: [Glukose/s] · Kapazität: …/s“, Hinweis bei Nahrungsmangel.
+  - Ribosomen: „Könnten [x/s] verarbeiten, bekommen aber nur [y/s] Aminosäuren.“ (oder „… schaffen wegen ATP-Mangel nur …“), sonst „Arbeiten voll: [x/s] Aminosäuren → [y/s] Proteine“.
+  - Energie im Stoffwechsel: „Erzeugt“ und „Benötigt“ als zwei Zeilen, darunter „Deckung 90 %: alle Prozesse laufen langsamer“ bzw. „Überschuss +5 ATP/s: ungenutzt, du kannst mehr Prozesse betreiben“. Das ATP-Kästchen oben zeigt die Deckung in %.
+  - Ressourcen-Details beim Antippen: Gebildet, Bedarf der Verbraucher, Verbraucht und die Bilanz („Es fehlen X/s“ bzw. „Überschuss +X/s, wird gelagert“). Bei ATP ist ein Überschuss ungenutzt, weil ATP nicht gelagert wird.
+- **Aminosäure-Synthese (Feedback 18):** Zweiter Effizienz-Pfad am Zytoplasma, kostet Proteine (15 × 1,9^Stufe), ×1,3 pro Stufe nur auf die Aminosäure-Bildung. Erscheint, sobald es Ribosomen gibt. Biologisch: Enzyme der Aminosäure-Biosynthese (z. B. Transaminasen).
 - **Population:** In Stufe 1 wird keine Zellzahl angezeigt (sie wäre nur Biomasse ÷ 1 pg). Zellmasse und Zellteilung kommen als eigene Mechanik beim Eukaryoten bzw. Vielzeller.
 - **Generationswechsel:** ab 100 ng maximaler Biomasse. DNA = Basis × Faktoren, im Generations-Reiter aufgeschlüsselt:
   - Basis = 2 × (max. Biomasse ÷ 100 ng)^⅓ (100 ng → 2, 100 µg → 20, 100 mg → 200). Potenz statt Logarithmus, damit sich längeres Spielen lohnt.
@@ -151,6 +159,7 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
   - **Generation 2–5:** Wechsel nach 2–3 h mit 382 / 961 / 2 243 / 13 870 DNA. Max. Biomasse 7 µg → 27 µg → 97 µg → 2,4 mg, Welle 28 → 39. Gesamtspielzeit für 5 Generationen ca. 12,5 h.
   - **Kauf-Abstände (aktive Phase):** Ø 25–40 s, längste Lücke 3–4 min, keine Lücke über 5 min. ✔ Ziel „alle 2–5 Minuten ein Kauf“.
   - **Etwas Neues (aktive Phase):** Ø 2–5 min, längste Lücke ca. 30 min (in Generation 4 einmal 42 min). ✔ Ziel „alle 15–30 Minuten“, knapp.
+  - Mit der Aminosäure-Synthese (Stand Feedback 18): erster Kampf in Generation 1 nach ca. 1 h 04 min statt 1 h 12 min, DNA nach 2 h: 52 (vorher 38). Kauf-Abstände max. 3–4,5 min, keine Lücke über 5 min; längste Lücke ohne Neues meist unter 30 min (in Generation 3 einmal 37 min).
   - **Offen:** Die erste Generation lohnt sich für den Bot länger als 1–2 h, weil Wellen ab 1 h 12 min viel DNA bringen. Wer nach 1–2 h wechselt, bekommt einen spürbaren, aber kleineren Sprung. Tobis Rückmeldung abwarten.
 
 ## Balancing-Ziele
@@ -177,13 +186,7 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
-17. **Zytoplasma-Karte zeigt auch Aminosäuren:** Bisher steht dort nur Biomasse/s. Dass Zytoplasma (und dessen Effizienz) die Hauptquelle für Aminosäuren ist, sieht man nicht. Karte zeigt beides farbcodiert: Biomasse/s und Aminosäuren/s.
-18. **Eigener Hebel für Aminosäuren:** Ein zweiter Effizienz-Pfad am Zytoplasma, z. B. „Aminosäure-Synthese-Enzyme“, der nur die Aminosäure-Bildung verstärkt (kostet Proteine). So kann man gezielt Aminosäuren fördern, ohne nur in Biomasse zu investieren. In die Balancing-Ziele einpassen.
-19. **Energie-Anzeige verständlicher:** „24 von 26,7 ATP/s benötigt“ ist irreführend, man versteht nicht, was erzeugt und was gebraucht wird. Vorschlag: zwei klar beschriftete Zeilen, „**Erzeugt:** 24 ATP/s“ und „**Benötigt:** 26,7 ATP/s“, darunter der Status in Worten: „Deckung 90 %: alle Prozesse laufen langsamer“ bzw. „Überschuss +5 ATP/s: ungenutzt, du kannst mehr Prozesse betreiben“. Balken: Erzeugung im Verhältnis zum Bedarf. Das ATP-Kästchen in der Ressourcenleiste zeigt am besten die Deckung in % statt nur der Erzeugung.
-20. **Design-Dokument korrigieren:** Beim Aufräumen wurde im Abschnitt „Freischaltung der Nährstoffe“ alles ab Stärke abgehakt, auch Lipide, Sauerstoff, Licht und Spurenelemente. Die gibt es noch nicht (spätere Stufen). Häkchen nur dort setzen, wo es wirklich umgesetzt ist.
-21. **„X von Y“ im farbigen Kästchen ist missverständlich:** Auf der Ribosomen-Karte steht „[Aminosäuren-Kästchen] 10,1 von 19,8/s verarbeitet“. Das liest sich, als hätte man genug Aminosäuren, dabei ist der Vorrat 0 und genau das ist der Engpass. Regel: Ein farbiges Ressourcen-Kästchen enthält immer nur **eine** Menge, nie „X von Y“. Stattdessen getrennte, klar beschriftete Angaben, z. B. Ribosomen: „**Nachschub:** [10,1/s] · **Kapazität:** 19,8/s · 51 % ausgelastet“, darunter der rote Hinweis. Genauso bei der Zellmembran („Aufgenommen: [12/s] · Kapazität: 51,6/s“). Passt zu Punkt 19 (Energie).
-    - **Wort „Auslastung“ vermeiden** (klingt komisch). Stattdessen in einem Satz, was passiert: „Könnten [19,8/s] verarbeiten, bekommen aber nur [10,1/s] Aminosäuren.“ Darunter der Hinweis, was hilft. Ist genug Nachschub da: „Arbeiten voll: [19,8/s] Aminosäuren → Proteine.“
-22. **Bedarf in den Ressourcen-Details zeigen:** Beim Antippen einer Ressource (z. B. Aminosäuren) steht bisher Bildung, Verbrauch und netto. Es fehlt der aktuelle **Bedarf**, also wie viel die Verbraucher gern hätten. Beispiel Aminosäuren: „Gebildet: [11,7/s] · Bedarf der Ribosomen: [19,8/s] · Es fehlen 8,1/s“. Ist mehr da als gebraucht wird: „Überschuss +X/s, wird gelagert“. Gleiches Muster wie Energie (Punkt 19) und für alle Ressourcen mit Verbrauchern.
+*Zurzeit keine offenen Punkte.*
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
@@ -229,3 +232,10 @@ Umgesetzte Punkte aus der Feedback-Liste (Details zur Umsetzung oben unter „Um
     *Grundsätzlich entschieden (ja). Umgesetzt: alle drei (Polymerase, Replikation, Aufschlüsselung).*
 15. ✅ **Merkmale ohne Ausrüsten:** Das Ausrüsten mit Slots im Kampf fällt weg. Alle entwickelten Merkmale wirken immer. Slots, „Ausrüsten/Ablegen“ und die Slot-Anzeige entfernen; Vorher/Nachher-Anzeige beim Verbessern bleibt. **Entschieden.**
 16. ✅ **Ressourcenleiste springt:** Wenn sich Zahlen ändern, ändert sich die Breite der Kästchen, und das letzte Kästchen springt zwischen den Zeilen hin und her. Lösung: feste Breiten bzw. ein festes Raster (z. B. gleich breite Spalten), sodass das Layout stabil bleibt, egal wie die Zahlen aussehen.
+17. ✅ **Zytoplasma-Karte zeigt auch Aminosäuren:** Bisher steht dort nur Biomasse/s. Dass Zytoplasma (und dessen Effizienz) die Hauptquelle für Aminosäuren ist, sieht man nicht. Karte zeigt beides farbcodiert: Biomasse/s und Aminosäuren/s.
+18. ✅ **Eigener Hebel für Aminosäuren:** Ein zweiter Effizienz-Pfad am Zytoplasma, z. B. „Aminosäure-Synthese-Enzyme“, der nur die Aminosäure-Bildung verstärkt (kostet Proteine). So kann man gezielt Aminosäuren fördern, ohne nur in Biomasse zu investieren. In die Balancing-Ziele einpassen.
+19. ✅ **Energie-Anzeige verständlicher:** „24 von 26,7 ATP/s benötigt“ ist irreführend, man versteht nicht, was erzeugt und was gebraucht wird. Vorschlag: zwei klar beschriftete Zeilen, „**Erzeugt:** 24 ATP/s“ und „**Benötigt:** 26,7 ATP/s“, darunter der Status in Worten: „Deckung 90 %: alle Prozesse laufen langsamer“ bzw. „Überschuss +5 ATP/s: ungenutzt, du kannst mehr Prozesse betreiben“. Balken: Erzeugung im Verhältnis zum Bedarf. Das ATP-Kästchen in der Ressourcenleiste zeigt am besten die Deckung in % statt nur der Erzeugung.
+20. ✅ **Design-Dokument korrigieren:** Beim Aufräumen wurde im Abschnitt „Freischaltung der Nährstoffe“ alles ab Stärke abgehakt, auch Lipide, Sauerstoff, Licht und Spurenelemente. Die gibt es noch nicht (spätere Stufen). Häkchen nur dort setzen, wo es wirklich umgesetzt ist.
+21. ✅ **„X von Y“ im farbigen Kästchen ist missverständlich:** Auf der Ribosomen-Karte steht „[Aminosäuren-Kästchen] 10,1 von 19,8/s verarbeitet“. Das liest sich, als hätte man genug Aminosäuren, dabei ist der Vorrat 0 und genau das ist der Engpass. Regel: Ein farbiges Ressourcen-Kästchen enthält immer nur **eine** Menge, nie „X von Y“. Stattdessen getrennte, klar beschriftete Angaben, z. B. Ribosomen: „**Nachschub:** [10,1/s] · **Kapazität:** 19,8/s · 51 % ausgelastet“, darunter der rote Hinweis. Genauso bei der Zellmembran („Aufgenommen: [12/s] · Kapazität: 51,6/s“). Passt zu Punkt 19 (Energie).
+    - **Wort „Auslastung“ vermeiden** (klingt komisch). Stattdessen in einem Satz, was passiert: „Könnten [19,8/s] verarbeiten, bekommen aber nur [10,1/s] Aminosäuren.“ Darunter der Hinweis, was hilft. Ist genug Nachschub da: „Arbeiten voll: [19,8/s] Aminosäuren → Proteine.“
+22. ✅ **Bedarf in den Ressourcen-Details zeigen:** Beim Antippen einer Ressource (z. B. Aminosäuren) steht bisher Bildung, Verbrauch und netto. Es fehlt der aktuelle **Bedarf**, also wie viel die Verbraucher gern hätten. Beispiel Aminosäuren: „Gebildet: [11,7/s] · Bedarf der Ribosomen: [19,8/s] · Es fehlen 8,1/s“. Ist mehr da als gebraucht wird: „Überschuss +X/s, wird gelagert“. Gleiches Muster wie Energie (Punkt 19) und für alle Ressourcen mit Verbrauchern.

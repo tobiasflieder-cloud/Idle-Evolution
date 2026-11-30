@@ -91,6 +91,20 @@ export function buyEff(s: GameState, id: StructureId): boolean {
   return true;
 }
 
+export function quoteEff2(s: GameState, id: StructureId): Quote | null {
+  const e = STRUCT[id].eff2;
+  if (!e) return null;
+  return quote(s.run.proteins, e.baseCost, e.ratio, s.run.structures[id].eff2, 1);
+}
+
+export function buyEff2(s: GameState, id: StructureId): boolean {
+  const q = quoteEff2(s, id);
+  if (!q || !q.ok) return false;
+  s.run.proteins = s.run.proteins.sub(q.cost);
+  s.run.structures[id].eff2 += q.n;
+  return true;
+}
+
 // ---------- Enzyme ----------
 
 export function enzymeAvailable(s: GameState, id: EnzymeId): boolean {

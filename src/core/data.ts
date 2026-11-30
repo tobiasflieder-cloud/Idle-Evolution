@@ -17,6 +17,8 @@ export interface StructureDef {
   firstCost?: number;
   /** Effizienz-Level möglich? (kostet Proteine) */
   eff?: { baseCost: number; ratio: number; mult: number; label: string };
+  /** Zweiter Effizienz-Pfad (nur Zytoplasma: verstärkt nur die Aminosäure-Bildung) */
+  eff2?: { baseCost: number; ratio: number; mult: number; label: string; info: string };
   sink?: SinkId;
   /** ATP/s Bedarf pro Stück (wenn sink gesetzt) */
   atp?: number;
@@ -33,6 +35,13 @@ export const STRUCTURES: StructureDef[] = [
     unlockCost: 0,
     firstCost: 150,
     eff: { baseCost: 10, ratio: 1.9, mult: 1.25, label: 'Stoffwechsel-Enzyme' },
+    eff2: {
+      baseCost: 15,
+      ratio: 1.9,
+      mult: 1.3,
+      label: 'Aminosäure-Synthese',
+      info: 'Enzyme der Aminosäure-Biosynthese (z. B. Transaminasen). Verstärken nur die Bildung von Aminosäuren, nicht die Biomasse.',
+    },
     sink: 'wachstum',
     atp: 1,
   },
