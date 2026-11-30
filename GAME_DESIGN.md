@@ -179,6 +179,8 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 
 17. **Zytoplasma-Karte zeigt auch Aminosäuren:** Bisher steht dort nur Biomasse/s. Dass Zytoplasma (und dessen Effizienz) die Hauptquelle für Aminosäuren ist, sieht man nicht. Karte zeigt beides farbcodiert: Biomasse/s und Aminosäuren/s.
 18. **Eigener Hebel für Aminosäuren:** Ein zweiter Effizienz-Pfad am Zytoplasma, z. B. „Aminosäure-Synthese-Enzyme“, der nur die Aminosäure-Bildung verstärkt (kostet Proteine). So kann man gezielt Aminosäuren fördern, ohne nur in Biomasse zu investieren. In die Balancing-Ziele einpassen.
+19. **Energie-Anzeige verständlicher:** „24 von 26,7 ATP/s benötigt“ ist irreführend, man versteht nicht, was erzeugt und was gebraucht wird. Vorschlag: zwei klar beschriftete Zeilen, „**Erzeugt:** 24 ATP/s“ und „**Benötigt:** 26,7 ATP/s“, darunter der Status in Worten: „Deckung 90 %: alle Prozesse laufen langsamer“ bzw. „Überschuss +5 ATP/s: ungenutzt, du kannst mehr Prozesse betreiben“. Balken: Erzeugung im Verhältnis zum Bedarf. Das ATP-Kästchen in der Ressourcenleiste zeigt am besten die Deckung in % statt nur der Erzeugung.
+20. **Design-Dokument korrigieren:** Beim Aufräumen wurde im Abschnitt „Freischaltung der Nährstoffe“ alles ab Stärke abgehakt, auch Lipide, Sauerstoff, Licht und Spurenelemente. Die gibt es noch nicht (spätere Stufen). Häkchen nur dort setzen, wo es wirklich umgesetzt ist.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
