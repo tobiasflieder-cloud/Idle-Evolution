@@ -215,7 +215,7 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
     - **Freischaltung über Generationen:** Sparsamkeit und Spezial gibt es erst ab einer späteren Generation, im Schnitt in der 2. oder 3. Generation (z. B. als Gen, das mit DNA gekauft wird, oder automatisch ab Generation X).
     - **Handy-UI:** Antippen der Struktur öffnet eine Detailansicht mit allen Unterpunkten; auf der Karte bleibt nur der Kauf-Button.
     - **Entschieden:** Freischaltung per **Gen**, das mit DNA gekauft wird. Die Gene stehen bei den Upgrades im Generations-Tab. Kosten so wählen, dass sie im Schnitt in der 2. oder 3. Generation erreichbar sind.
-    *Offen: ob die schon gebaute Aminosäure-Synthese ab Generation 1 bleibt.*
+    - **Entschieden:** Auch die schon gebaute Aminosäure-Synthese (Spezial-Pfad des Zytoplasmas) gibt es erst per Gen mit DNA, nicht mehr ab Generation 1. Balancing prüfen: In Generation 1 muss sich der Aminosäure-Engpass weiterhin über mehr Zytoplasma, Ertrag und Proteasen lösen lassen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
