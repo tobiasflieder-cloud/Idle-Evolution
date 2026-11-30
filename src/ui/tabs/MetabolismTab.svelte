@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store, toast } from '../game.svelte';
-  import { SINKS, ENZYMES, PROD, type SinkId } from '../../core/data';
-  import { buyEnzyme, enzymeAvailable } from '../../core/actions';
+  import { SINKS, ENZYMES, PROD, type SinkId, type EnzymeId } from '../../core/data';
+  import { buyEnzyme, enzymeAvailable, enzymePreview } from '../../core/actions';
   import { fmt } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -10,7 +10,7 @@
   const s = $derived(store.s);
   const L = $derived(s.live);
   const ratio = $derived(L.atpDemand > 0 ? L.atpSupply / L.atpDemand : 1);
-  const bottleneck = $derived(L.envSupply < L.transportCap ? 'Nahrungsangebot (mehr Geißeln oder Amylase)' : 'Transportkapazität (mehr Membran)');
+  const membraneLimited = $derived(L.transportCap < L.envSupply);
 
   const sinkVisible = (id: SinkId) =>
     id === 'wachstum' ||
@@ -18,15 +18,9 @@
     (id === 'bewegung' && s.run.structures.geissel.count > 0) ||
     (id === 'kampf' && s.run.creatures > 0);
 
-  const prioLabel = ['aus', 'sehr niedrig', 'niedrig', 'mittel', 'hoch', 'sehr hoch'];
-  function enzyme(id: (typeof ENZYMES)[number]['id']) {
+  function enzyme(id: EnzymeId) {
     const firstCombat = id === 'amylase' && s.prestige.generation === 1;
     if (buyEnzyme(s, id) && firstCombat) toast('Die Stärkequelle lockt Konkurrenten an! Neu: Kampf', 'info');
-  }
-
-  function setPrio(id: SinkId, d: number) {
-    const p = s.settings.priorities;
-    p[id] = Math.max(0, Math.min(5, p[id] + d));
   }
 </script>
 
@@ -40,29 +34,41 @@
     </div>
   </div>
   <p class="small muted">
-    ATP wird nicht gelagert: Es ist eine Leistung pro Sekunde. Die Glykolyse liefert netto 2 ATP pro Glukose.
-    {#if ratio < 1}<br /><b class="warn">Zu wenig Energie, Prozesse laufen langsamer.</b> Engpass: {bottleneck}.{/if}
+    ATP wird nicht gelagert: Es ist eine Leistung pro Sekunde und wird automatisch auf alle laufenden Prozesse verteilt.
+    Die Glykolyse liefert netto 2 ATP pro Glukose.
   </p>
   <div class="small flow">
-    <span>Zuckeraufnahme <b class="num">{fmt(L.sugarUptake)}/s</b></span>
-    <span class="faint">Transport {fmt(L.transportCap)}/s · Angebot {fmt(L.envSupply)}/s</span>
+    <span>Zuckeraufnahme <b class="num">{fmt(L.sugarUptake)} Glukose/s</b></span>
+    <span class:limit={membraneLimited} class="faint">Membran-Transport {fmt(L.transportCap)}/s</span>
+    <span class:limit={!membraneLimited} class="faint">Nahrungsangebot {fmt(L.envSupply)}/s</span>
   </div>
 </Membrane>
 
-<h3 class="h">Verteilung nach Priorität</h3>
+{#if ratio < 1}
+  <Membrane tint="rose">
+    <h3 class="warn">Engpass: zu wenig ATP</h3>
+    <p class="small">
+      Alle Prozesse laufen nur mit <b class="num">{fmt(ratio * 100, 0)} %</b>.
+      {#if membraneLimited}
+        Die <b>Zellmembran</b> kann nicht genug Zucker aufnehmen ({fmt(L.transportCap)} von {fmt(L.envSupply)} Glukose/s möglich).
+        → Mehr <b>Zellmembran</b> kaufen oder ihre Effizienz steigern.
+      {:else}
+        Es gibt nicht genug <b>Nahrung</b> in der Umgebung ({fmt(L.envSupply)} Glukose/s).
+        → {s.run.enzymes.amylase ? 'Mehr Geißeln, um neue Nahrungsquellen zu erreichen.' : 'Amylase bilden (erschließt Stärke) oder Geißeln bauen.'}
+      {/if}
+    </p>
+  </Membrane>
+{/if}
+
+<h3 class="h">Verbrauch</h3>
 <Membrane>
   {#each SINKS.filter((x) => sinkVisible(x.id)) as k (k.id)}
+    {@const share = L.atpDemand > 0 ? L.sinkDemand[k.id] / L.atpDemand : 0}
     <div class="sink">
       <div class="sname">
-        <b>{k.name}</b>
+        <div class="line"><b>{k.name}</b><span class="small muted num">{fmt(L.sinkDemand[k.id])} ATP/s · {fmt(share * 100, 0)} %</span></div>
         <span class="small faint">{k.info}</span>
-        <Bar value={L.sinkEff[k.id]} color={L.sinkEff[k.id] >= 1 ? 'var(--sage)' : 'var(--ochre)'} height={7} />
-        <span class="small muted num">{fmt(L.sinkDemand[k.id] * L.sinkEff[k.id])} / {fmt(L.sinkDemand[k.id])} ATP/s</span>
-      </div>
-      <div class="stepper">
-        <button class="btn ghost" aria-label="weniger" onclick={() => setPrio(k.id, -1)}>−</button>
-        <span class="prio small">{prioLabel[s.settings.priorities[k.id]]}</span>
-        <button class="btn ghost" aria-label="mehr" onclick={() => setPrio(k.id, 1)}>+</button>
+        <Bar value={share} color="var(--ochre)" height={7} />
       </div>
     </div>
   {/each}
@@ -95,6 +101,22 @@
         <p class="small muted">{avail ? e.info : `Braucht Beutereste: erst Welle ${e.requiresWave} besiegen.`}</p>
       </div>
     </div>
+    {#if avail}
+      {@const pv = enzymePreview(s, e.id)}
+      <div class="effect small">
+        {#each pv.lines as l}
+          <div class="eline">
+            <span>{l.label}</span>
+            {#if has}
+              <b class="num">{fmt(l.after)} {l.unit}</b>
+            {:else}
+              <span class="num"><span class="faint">{fmt(l.before)}</span> → <b class:gain={l.after > l.before}>{fmt(l.after)}</b> {l.unit}</span>
+            {/if}
+          </div>
+        {/each}
+        {#if pv.note}<div class="faint">{pv.note}</div>{/if}
+      </div>
+    {/if}
     {#if !has && avail}
       <button class="btn rose" disabled={s.run.proteins.lt(e.cost)} onclick={() => enzyme(e.id)}>
         Bilden · <span class="num">{fmt(e.cost)}</span> <Icon id="protein" size={18} />
@@ -120,12 +142,14 @@
   .big { font-size: 1.3rem; font-weight: 700; margin-bottom: 6px; }
   .warn { color: var(--bad); }
   .flow { display: flex; flex-direction: column; gap: 2px; }
+  .limit { color: var(--bad); font-weight: 600; }
+  .line { display: flex; justify-content: space-between; gap: 8px; }
+  .effect { background: var(--paper); border: 1px dashed var(--ink-3); border-radius: 14px; padding: 8px 10px; margin: 0 0 10px; display: grid; gap: 4px; }
+  .eline { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .gain { color: #4d6a3f; }
   .sink { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
   .sink + .sink { border-top: 1px dashed var(--ink-3); }
   .sname { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .stepper { display: flex; align-items: center; }
-  .stepper .btn { min-width: 40px; padding: 4px 8px; font-size: 1.2rem; }
-  .prio { width: 72px; text-align: center; }
   .res { display: flex; flex-direction: column; gap: 8px; }
   .res > div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .enz { display: flex; gap: 10px; }

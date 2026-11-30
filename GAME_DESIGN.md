@@ -18,7 +18,7 @@ Ein Idle/Incremental Game über Evolution: von der ersten Zelle in der Ursuppe b
 | Ressource | Rolle |
 |---|---|
 | **Biomasse** | Hauptwährung (wie Cells in CIFI). Wächst ständig, kauft Organellen und Level. Einheiten von Pikogramm bis Gigatonnen. |
-| **ATP** | **Leistungsbudget pro Sekunde**, keine Lagerware. Jeder laufende Prozess verbraucht dauerhaft ATP (Synthese, Bewegung, Kreaturen im Kampf). Reicht die Leistung nicht, läuft alles langsamer. Der Spieler verteilt sie. |
+| **ATP** | **Leistungsbudget pro Sekunde**, keine Lagerware. Jeder laufende Prozess verbraucht dauerhaft ATP (Synthese, Bewegung, Kreaturen im Kampf). Reicht die Leistung nicht, läuft alles gleichmäßig langsamer. Die Verteilung läuft automatisch; der Spieler kümmert sich nur darum, mehr ATP zu erzeugen. |
 | **Nährstoffe** | Input aus der Umgebung, Basis für ATP. |
 | **Aminosäuren → Proteine** | Baustoff. Proteine sind die Spezialwährung für Effizienz-Level, Enzyme, Kreaturen und Merkmale. |
 | **Nukleotide** | Aus Beuteresten. Erhöhen die DNA-Ausbeute beim Generationswechsel. |
@@ -27,12 +27,12 @@ Ein Idle/Incremental Game über Evolution: von der ersten Zelle in der Ursuppe b
 
 ### Freischaltung der Nährstoffe (jeweils über ein Enzym)
 1. **Glukose**: sofort nutzbar, wenig ATP (nur Glykolyse)
-2. **Stärke**: reichlich vorhanden, braucht **Amylase** (erstes großes Upgrade)
-3. **Beutereste** von besiegten Wellen: **Proteasen** liefern Aminosäuren, **Nukleasen** liefern Nukleotide
-4. **Lipide**: über **Lipase**, sehr viel ATP (β-Oxidation) plus Membranbaustoff (Kapazität/Zellgröße)
-5. **Sauerstoff** (Sauerstoffkatastrophe): Multiplikator auf die ATP-Ausbeute, anfangs giftig
-6. **Licht**: über Chloroplasten, passive Glukose
-7. **Spurenelemente** (Eisen, Magnesium): knapp, für spezielle Proteine
+2. ✅ **Stärke**: reichlich vorhanden, braucht **Amylase** (erstes großes Upgrade)
+3. ✅ **Beutereste** von besiegten Wellen: **Proteasen** liefern Aminosäuren, **Nukleasen** liefern Nukleotide
+4. ✅ **Lipide**: über **Lipase**, sehr viel ATP (β-Oxidation) plus Membranbaustoff (Kapazität/Zellgröße)
+5. ✅ **Sauerstoff** (Sauerstoffkatastrophe): Multiplikator auf die ATP-Ausbeute, anfangs giftig
+6. ✅ **Licht**: über Chloroplasten, passive Glukose
+7. ✅ **Spurenelemente** (Eisen, Magnesium): knapp, für spezielle Proteine
 
 ## Evolutionsstufen
 Jede Stufe schaltet neue Systeme frei (wie neue Schiffe in CIFI):
@@ -62,7 +62,7 @@ Zytoplasma (Grundproduktion, Aminosäuren), Ribosomen (Proteinsynthese), Zellmem
 - Beginnt **früh** (Stufe 1). Thema: Fressen und Gefressenwerden, Konkurrenz um Nährstoffe.
 - **Feste Gegnerwellen.**
 - **Kreaturen aus Merkmalen:** Jede Kreatur hat Slots für Merkmale wie Geißel (Tempo), Zellwand (Verteidigung), Toxin (Schaden) oder Photosynthese (Einkommen). Neue Merkmale werden über Mutationen freigeschaltet. Später gibt es spezialisierte Linien (Räuber, Pflanzenfresser, Symbionten). Es soll viele Kreaturen und viele Möglichkeiten geben.
-- **Auto-Battle:** Der Spieler stellt nur Zusammensetzung und Taktik ein.
+- **Auto-Battle:** Der Kampf läuft komplett automatisch, ohne Taktik-Einstellung. Der Spieler beeinflusst ihn nur über Kreaturen und Merkmale.
 - **Beute liefert Baustoffe, die es sonst nicht gibt** (Aminosäuren, Nukleotide, später Lipide). Damit hängt der Kampf direkt an der Wirtschaft.
 
 ## Prestige: Generationswechsel
@@ -115,19 +115,23 @@ Ein vollständiger Loop auf **Stufe 1 (Prokaryot)**:
 Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und kann geändert werden. Die Zahlen stehen zentral in `src/core/data.ts`.
 
 - **Start durch Tippen:** Die Zelle beginnt ohne Zytoplasma. Tippen auf die Zelle = „Nahrung aufnehmen“: Glukose kommt herein und wird sofort zu Biomasse (1 pg pro Tipp). Glukose bleibt dabei ein Fluss, kein Vorrat. Das erste Zytoplasma kostet einmalig 150 pg (ca. 2–3 Minuten Tippen), danach läuft die Biomasse automatisch. Tippen bleibt nützlich: ein Tipp bringt so viel wie 1 Sekunde Produktion (mindestens 1 pg). Weitere Strukturen erscheinen erst, wenn der Stoffwechsel läuft.
+- **Strukturen freischalten:** Ribosomen, Geißel, Plasmide und Nukleoid werden per Klick freigeschaltet und kosten dafür Biomasse: 200 pg / 500 pg / 800 pg / 2,5 ng. Zytoplasma und Membran sind von Anfang an da.
 - **Kampf-Freischaltung:** erst nach der Amylase („Die Stärkequelle lockt Konkurrenten an“), ab der 2. Generation sofort. Proteasen und Nukleasen kommen dadurch ebenfalls später.
-- **Energie:** Zucker wird aufgenommen, begrenzt durch Transportkapazität (Membran) und Nahrungsangebot (Glukose, nach Amylase auch Stärke; Geißeln erhöhen das Angebot). Glykolyse liefert netto 2 ATP pro Glukose. Das ATP-Budget wird nach **Prioritäten** (aus, sehr niedrig … sehr hoch) auf Wachstum, Proteinsynthese, Bewegung und Kampf verteilt; was ein Bereich nicht braucht, fließt an die anderen weiter.
+- **Energie:** Zucker wird aufgenommen, begrenzt durch Transportkapazität (Membran) und Nahrungsangebot (Glukose, nach Amylase auch Stärke; Geißeln erhöhen das Angebot). Glykolyse liefert netto 2 ATP pro Glukose. Das ATP wird **automatisch und anteilig** auf Wachstum, Proteinsynthese, Bewegung und Kampf verteilt. Reicht es nicht, laufen alle Prozesse gleichmäßig langsamer. Eine Engpass-Anzeige im Stoffwechsel sagt, woran es liegt (Membran-Transport oder Nahrungsangebot) und was hilft.
 - **Geißel und ATP:** Der Geißelmotor läuft biologisch über den Protonengradienten. Unter Gärung baut die ATP-Synthase diesen Gradienten aus ATP auf, deshalb kostet Bewegung im Spiel ATP (im Infotext erklärt).
 - **Strukturen Stufe 1:** Zytoplasma (Biomasse + Aminosäuren), Zellmembran (Zuckertransport), Ribosomen (Aminosäuren → Proteine, 5 : 1), Geißel (Nahrungsangebot), Plasmide (+5 % Produktion), Nukleoid (+10 % Biomasse, +25 % DNA-Ausbeute). Effizienz-Level kosten Proteine.
-- **Enzyme:** Amylase (Stärke), Proteasen (Beutereste → Aminosäuren, ab Welle 1), Nukleasen (Beutereste → Nukleotide, ab Welle 3).
-- **Kampf:** Kreatur „Jägerzelle“ mit 2 Merkmal-Slots (3. Slot ab Welle 8). Merkmale: Geißel (Tempo), Zellwand (Lebenspunkte), Bakteriozin (Schaden), Kapsel (Schutz). Taktik: Angriff / Ausgewogen / Verteidigung. Feste Wellen, alle 5 Wellen ein Boss (z. B. Bdellovibrio, Myxobakterien, Streptomyces, Phage T4). Nach einer Niederlage kämpft der Schwarm 10 Siege lang auf der Welle davor und versucht es dann erneut.
+- **Enzyme:** Amylase (Stärke, 700 Proteine), Proteasen (Beutereste → Aminosäuren, ab Welle 1, 80 Proteine), Nukleasen (Beutereste → Nukleotide, ab Welle 3, 250 Proteine). Jedes Enzym zeigt seine Wirkung als Vorher/Nachher (z. B. Zuckerangebot, Zuckeraufnahme, ATP; Aminosäuren bzw. Nukleotide pro Sekunde).
+- **Kampf:** Kreatur „Jägerzelle“ mit 2 Merkmal-Slots (3. Slot ab Welle 8). Merkmale: Geißel (Tempo), Zellwand (Lebenspunkte), Bakteriozin (Schaden), Kapsel (Schutz). Keine Taktik-Einstellung. Feste Wellen, alle 5 Wellen ein Boss (z. B. Bdellovibrio, Myxobakterien, Streptomyces, Phage T4). Nach einer Niederlage kämpft der Schwarm 10 Siege lang auf der Welle davor und versucht es dann erneut.
+- **Kampfstärke:** Stärke = √(Gesamt-Lebenspunkte × Gesamt-Schaden). Im Kampfmodell (Lanchester) gewinnt die Seite mit dem größeren Produkt. Angezeigt wird die Stärke des Schwarms gegen die der aktuellen Welle, und jedes Merkmal zeigt Vorher/Nachher für seinen Wert (LP, Schaden/s, Schutz) und für die Gesamtstärke.
+- **Ressourcen-Menü:** Ausklappmenü oben rechts mit allen Ressourcen, Stand und Rate (Biomasse, ATP, Aminosäuren, Proteine, Beutereste, Nukleotide, DNA).
 - **Population:** Anzeige ≈ Biomasse / 1 pg (Masse einer E.-coli-Zelle).
 - **Generationswechsel:** ab 100 ng maximaler Biomasse. DNA-Ausbeute aus max. Biomasse (log), höchster Welle, Nukleotiden und Nukleoiden. **Genomgröße** = gesamte jemals gewonnene DNA in kbp, gibt +2 % auf alles pro kbp.
 - **Gene (erste Liste):** *ptsG* (Zuckeraufnahme), *rrn*-Operons (Proteinsynthese, max. 7 wie bei E. coli), *amyE* (Amylase von Beginn an), Bakteriozin-Cluster (Schaden), *mur*-Gene (Lebenspunkte), *spo0A* (Sporulation: +4 h Offline-Fortschritt).
 - **Offline:** bis 8 h (+ *spo0A*), in groben Schritten nachgerechnet, Kämpfe inklusive.
-- **Balancing-Stand** (Bot-Simulation, `npm run sim`): erster Generationswechsel möglich nach ca. 20–30 min, sinnvoll nach 1–2 h; die nächsten Generationen laufen deutlich schneller. Muss mit Tobi abgestimmt werden.
+- **Tempo (Startwerte):** Strukturen, Effizienz-Level, Enzyme, Jägerzellen und Merkmale sind teurer geworden, die Produktion ist gleich geblieben. Ziel: Ribosomen nach ca. 5 min, Amylase nach 20–30 min, erster Kampf nach ca. 1 h.
+- **Balancing-Stand** (Bot-Simulation, `npm run sim`, Bot tippt in der ersten halben Stunde 1× pro Sekunde): Ribosomen nach ca. 4,5 min, Amylase nach ca. 21 min, erste Jägerzelle und erster Kampf nach ca. 1 h 10 min, Generationswechsel möglich nach ca. 1 h. Die folgenden Generationen laufen deutlich schneller.
 
-## Feedback-Liste (gesammelt, noch nicht umgesetzt)
+## Feedback-Liste (gesammelt; ✅ = umgesetzt)
 1. **Zellzahl neben der Biomasse ist überflüssig:** Sie wird 1:1 aus der Biomasse berechnet (1 pg = 1 Zelle) und zeigt nichts Neues. Optionen:
    - **Zellmasse als eigener Wert:** Zellen werden durch Upgrades größer (Prokaryot ≈ 1 pg, Eukaryot 1–10 ng). Zellen = Biomasse ÷ Zellmasse. Das ergibt den Trade-off wenige große, starke Zellen gegen viele kleine (Verteidigung gegen Schwarm).
    - **Zellteilung als Mechanik:** Teilung kostet ATP und braucht eine Mindestmasse. Wachstum und Teilung konkurrieren ums Energiebudget.
@@ -139,12 +143,12 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 5. **Der Anfang ist zu schnell:** Entweder die automatische Produktion schwächer machen oder die Upgrades teurer. Claudes Empfehlung: eher die Kosten anheben (Grundkosten und/oder Kostenanstieg der ersten Strukturen), weil sich schwächere Produktion schnell zäh anfühlt. Vorher ein Ziel-Tempo festlegen, z. B. nach wie vielen Minuten Ribosomen, Amylase und der erste Kampf erreichbar sein sollen. *Entscheidung offen.*
 6. **Kampf-Upgrades am Anfang zu billig:** Die ersten Kampf-Upgrades kosten nur wenige pg, damit schafft man sofort sehr viel. Teurer machen (passt zu Punkt 5).
 7. **Kampfausrichtung streichen:** Der Kampf läuft komplett automatisch ab, ohne Taktik-Einstellung. Der Spieler beeinflusst ihn nur über Kreaturen und Merkmale. **Entschieden.**
-8. **ATP-Verteilung stresst:** Ständig abwägen zu müssen, wie die Energie gewichtet wird, fühlt sich nicht gut an. Claudes Vorschlag: ATP bleibt eine Leistung pro Sekunde, wird aber **automatisch verteilt** (z. B. anteilig auf alle laufenden Prozesse). Reicht sie nicht, läuft alles gleichmäßig langsamer, und die Anzeige zeigt klar den Engpass. Der Spieler kümmert sich nur darum, mehr ATP zu erzeugen. **Entschieden:** automatische Verteilung wie beschrieben, keine manuelle Gewichtung und vorerst auch kein „Bevorzugen“.
-9. **Merkmale („Ausrüstung“) im Kampf: Wirkung direkter zeigen:** Beim Ausrüsten und beim Stufen-Upgrade muss sofort erkennbar sein, was sich verbessert. Vorschlag: Vorher/Nachher-Werte direkt am Button bzw. an der Karte (z. B. „Angriff 12 → 15“, „Verteidigung +20 %“), dazu die Auswirkung auf die Gesamtstärke der Kreaturen im Vergleich zur aktuellen Welle.
-10. **Enzyme (Amylase, Nuklease, Protease): Effekt-Zeile ergänzen:** Jedes Enzym bekommt eine Zeile, die direkt den konkreten Effekt zeigt (z. B. „Amylase: +60 Glukose/s aus Stärke“, „Protease: +4 Aminosäuren pro Beuterest“), am besten wie bei Punkt 9 mit Vorher/Nachher.
+8. ✅ **ATP-Verteilung stresst:** Ständig abwägen zu müssen, wie die Energie gewichtet wird, fühlt sich nicht gut an. Claudes Vorschlag: ATP bleibt eine Leistung pro Sekunde, wird aber **automatisch verteilt** (z. B. anteilig auf alle laufenden Prozesse). Reicht sie nicht, läuft alles gleichmäßig langsamer, und die Anzeige zeigt klar den Engpass. Der Spieler kümmert sich nur darum, mehr ATP zu erzeugen. **Entschieden:** automatische Verteilung wie beschrieben, keine manuelle Gewichtung und vorerst auch kein „Bevorzugen“.
+9. ✅ **Merkmale („Ausrüstung“) im Kampf: Wirkung direkter zeigen:** Beim Ausrüsten und beim Stufen-Upgrade muss sofort erkennbar sein, was sich verbessert. Vorschlag: Vorher/Nachher-Werte direkt am Button bzw. an der Karte (z. B. „Angriff 12 → 15“, „Verteidigung +20 %“), dazu die Auswirkung auf die Gesamtstärke der Kreaturen im Vergleich zur aktuellen Welle.
+10. ✅ **Enzyme (Amylase, Nuklease, Protease): Effekt-Zeile ergänzen:** Jedes Enzym bekommt eine Zeile, die direkt den konkreten Effekt zeigt (z. B. „Amylase: +60 Glukose/s aus Stärke“, „Protease: +4 Aminosäuren pro Beuterest“), am besten wie bei Punkt 9 mit Vorher/Nachher.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (erste Version steht, siehe oben)
-- Details zu Kampf und Taktik
+- Details zum Kampf
 - Name des Spiels (Arbeitstitel: Idle Evolution)

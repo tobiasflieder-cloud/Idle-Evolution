@@ -11,8 +11,8 @@ export interface StructureDef {
   info: string;
   baseCost: number; // Biomasse (pg)
   costRatio: number;
-  /** Ab welcher maximalen Biomasse im Run sichtbar (außer Zytoplasma erst, wenn Zytoplasma läuft) */
-  unlockAt: number;
+  /** Freischalten per Klick kostet so viel Biomasse (0 = von Anfang an da) */
+  unlockCost: number;
   /** Sonderpreis für das allererste Exemplar */
   firstCost?: number;
   /** Effizienz-Level möglich? (kostet Proteine) */
@@ -28,11 +28,11 @@ export const STRUCTURES: StructureDef[] = [
     name: 'Zytoplasma',
     short: 'Grundproduktion: Biomasse und Aminosäuren',
     info: 'Im Zytoplasma laufen Glykolyse und die Synthese von Aminosäuren und Zellbausteinen. Mehr Zytoplasma bedeutet mehr Wachstum, braucht aber dauerhaft ATP.',
-    baseCost: 10,
-    costRatio: 1.14,
-    unlockAt: 0,
+    baseCost: 20,
+    costRatio: 1.18,
+    unlockCost: 0,
     firstCost: 150,
-    eff: { baseCost: 3, ratio: 1.75, mult: 1.25, label: 'Stoffwechsel-Enzyme' },
+    eff: { baseCost: 10, ratio: 1.9, mult: 1.25, label: 'Stoffwechsel-Enzyme' },
     sink: 'wachstum',
     atp: 1,
   },
@@ -41,20 +41,20 @@ export const STRUCTURES: StructureDef[] = [
     name: 'Zellmembran',
     short: 'Transportkapazität für Zucker',
     info: 'Transporter in der Membran nehmen Zucker aus der Umgebung auf. Die Membran bestimmt, wie viel Glukose pro Sekunde in die Zelle kommt, und damit, wie viel ATP die Glykolyse liefern kann.',
-    baseCost: 15,
-    costRatio: 1.16,
-    unlockAt: 0,
-    eff: { baseCost: 4, ratio: 1.8, mult: 1.25, label: 'Transporter-Affinität' },
+    baseCost: 30,
+    costRatio: 1.2,
+    unlockCost: 0,
+    eff: { baseCost: 12, ratio: 1.9, mult: 1.25, label: 'Transporter-Affinität' },
   },
   {
     id: 'ribosom',
     name: 'Ribosomen',
     short: 'Proteinsynthese aus Aminosäuren',
     info: 'Ribosomen verknüpfen Aminosäuren zu Proteinen. Jede Peptidbindung kostet Energie (rund 4 ATP-Äquivalente). Proteine sind der Baustoff für Enzyme, Effizienz-Level und Kreaturen.',
-    baseCost: 40,
-    costRatio: 1.17,
-    unlockAt: 200,
-    eff: { baseCost: 5, ratio: 1.85, mult: 1.3, label: 'Translationsfaktoren' },
+    baseCost: 100,
+    costRatio: 1.22,
+    unlockCost: 200,
+    eff: { baseCost: 15, ratio: 1.95, mult: 1.3, label: 'Translationsfaktoren' },
     sink: 'protein',
     atp: 2,
   },
@@ -63,10 +63,10 @@ export const STRUCTURES: StructureDef[] = [
     name: 'Geißel',
     short: 'Chemotaxis: erschließt mehr Nahrung',
     info: 'Mit der Geißel schwimmt die Zelle gezielt zu Nahrungsquellen (Chemotaxis). Mehr Geißeln vergrößern das Nährstoffangebot. Der Motor läuft über den Protonengradienten; den baut die ATP-Synthase unter Gärung aus ATP auf, deshalb kostet Bewegung hier ATP.',
-    baseCost: 150,
-    costRatio: 1.22,
-    unlockAt: 500,
-    eff: { baseCost: 8, ratio: 1.9, mult: 1.25, label: 'Motorproteine' },
+    baseCost: 500,
+    costRatio: 1.26,
+    unlockCost: 500,
+    eff: { baseCost: 25, ratio: 2, mult: 1.25, label: 'Motorproteine' },
     sink: 'bewegung',
     atp: 3,
   },
@@ -75,18 +75,18 @@ export const STRUCTURES: StructureDef[] = [
     name: 'Plasmide',
     short: '+5 % auf Biomasse, Aminosäuren und Proteine',
     info: 'Kleine ringförmige DNA-Moleküle mit Zusatzgenen. Jedes Plasmid gibt einen kleinen Bonus auf die Produktion, kostet kein ATP, wird aber schnell teurer.',
-    baseCost: 250,
-    costRatio: 2.1,
-    unlockAt: 800,
+    baseCost: 2000,
+    costRatio: 2.3,
+    unlockCost: 800,
   },
   {
     id: 'nukleoid',
     name: 'Nukleoid',
     short: '+10 % Biomasse, +25 % DNA beim Generationswechsel',
     info: 'Das ringförmige Chromosom liegt frei im Zytoplasma, verdichtet zum Nukleoid. Mehr Genkopien steigern die Genexpression und die DNA-Ausbeute beim Generationswechsel.',
-    baseCost: 1500,
-    costRatio: 3.5,
-    unlockAt: 2500,
+    baseCost: 10000,
+    costRatio: 3.8,
+    unlockCost: 2500,
   },
 ];
 
@@ -132,21 +132,21 @@ export const ENZYMES: EnzymeDef[] = [
     id: 'amylase',
     name: 'Amylase',
     info: 'Wird nach außen abgegeben und spaltet Stärke zu Maltose und Glukose. Erschließt eine große, neue Zuckerquelle. Mehr Nahrung lockt allerdings Konkurrenten an.',
-    cost: 25,
+    cost: 700,
     requiresWave: 0,
   },
   {
     id: 'protease',
     name: 'Proteasen',
     info: 'Bauen die Proteine in Beuteresten zu Aminosäuren ab. Mehr Aminosäuren, mehr Proteine.',
-    cost: 15,
+    cost: 80,
     requiresWave: 1,
   },
   {
     id: 'nuklease',
     name: 'Nukleasen',
     info: 'Bauen die Nukleinsäuren in Beuteresten zu Nukleotiden ab. Nukleotide erhöhen die DNA-Ausbeute beim Generationswechsel.',
-    cost: 60,
+    cost: 250,
     requiresWave: 3,
   },
 ];
@@ -164,17 +164,17 @@ export interface TraitDef {
   perLevel: number;
 }
 export const TRAITS: TraitDef[] = [
-  { id: 'geissel', name: 'Geißel', role: 'Tempo', info: 'Schneller beim Gegner: mehr Angriffe pro Sekunde.', baseCost: 6, ratio: 1.7, perLevel: 0.3 },
-  { id: 'zellwand', name: 'Zellwand', role: 'Lebenspunkte', info: 'Dickeres Peptidoglykan hält mehr aus.', baseCost: 6, ratio: 1.7, perLevel: 0.5 },
-  { id: 'toxin', name: 'Bakteriozin', role: 'Schaden', info: 'Abgegebene Toxine, die konkurrierende Bakterien abtöten.', baseCost: 8, ratio: 1.7, perLevel: 0.45 },
-  { id: 'kapsel', name: 'Kapsel', role: 'Schutz', info: 'Eine Schleimhülle aus Polysacchariden. Gegner können schlechter angreifen.', baseCost: 8, ratio: 1.7, perLevel: 0.25 },
+  { id: 'geissel', name: 'Geißel', role: 'Tempo', info: 'Schneller beim Gegner: mehr Angriffe pro Sekunde.', baseCost: 40, ratio: 1.8, perLevel: 0.3 },
+  { id: 'zellwand', name: 'Zellwand', role: 'Lebenspunkte', info: 'Dickeres Peptidoglykan hält mehr aus.', baseCost: 40, ratio: 1.8, perLevel: 0.5 },
+  { id: 'toxin', name: 'Bakteriozin', role: 'Schaden', info: 'Abgegebene Toxine, die konkurrierende Bakterien abtöten.', baseCost: 50, ratio: 1.8, perLevel: 0.45 },
+  { id: 'kapsel', name: 'Kapsel', role: 'Schutz', info: 'Eine Schleimhülle aus Polysacchariden. Gegner können schlechter angreifen.', baseCost: 50, ratio: 1.8, perLevel: 0.25 },
 ];
 export const TRAIT = Object.fromEntries(TRAITS.map((t) => [t.id, t])) as Record<TraitId, TraitDef>;
 
 export const CREATURE = {
   name: 'Jägerzelle',
-  baseCost: 30,
-  costRatio: 1.3,
+  baseCost: 40000,
+  costRatio: 1.32,
   hp: 20,
   dps: 2,
   atp: 0.5, // pro Kreatur im Kampf
@@ -183,13 +183,6 @@ export const CREATURE = {
   pauseAfterWin: 1.5, // s
   recoverAfterLoss: 6, // s
   farmAfterLoss: 10, // Siege auf der Welle davor, dann neuer Versuch
-};
-
-export type Tactic = 'angriff' | 'ausgewogen' | 'verteidigung';
-export const TACTICS: Record<Tactic, { name: string; dmg: number; taken: number }> = {
-  angriff: { name: 'Angriff', dmg: 1.3, taken: 1.3 },
-  ausgewogen: { name: 'Ausgewogen', dmg: 1, taken: 1 },
-  verteidigung: { name: 'Verteidigung', dmg: 0.75, taken: 0.65 },
 };
 
 const ENEMY_NAMES = [

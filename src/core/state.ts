@@ -1,7 +1,7 @@
 import { D, type Num } from './num';
 import {
   STRUCTURES, ENZYMES, TRAITS, GENES,
-  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type Tactic,
+  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId,
 } from './data';
 
 export const SAVE_VERSION = 1;
@@ -32,6 +32,8 @@ export interface RunState {
   loot: Num;
   nucleotides: Num;
   structures: Record<StructureId, StructureState>;
+  /** Per Klick freigeschaltete Strukturen */
+  unlocked: Record<StructureId, boolean>;
   enzymes: Record<EnzymeId, boolean>;
   creatures: number;
   traits: Record<TraitId, number>;
@@ -50,8 +52,6 @@ export interface PrestigeState {
 }
 
 export interface Settings {
-  priorities: Record<SinkId, number>; // 0..5
-  tactic: Tactic;
   autoAdvance: boolean;
   fighting: boolean;
   buyAmount: 1 | 10 | 'max';
@@ -79,6 +79,7 @@ export interface LiveStats {
   aminoRate: number; // netto
   proteinRate: number;
   lootDigest: number;
+  nucleotideRate: number;
   globalMult: number;
 }
 
@@ -87,7 +88,7 @@ export function emptyLive(): LiveStats {
   return {
     sugarUptake: 0, transportCap: 0, envSupply: 0, atpSupply: 0, atpDemand: 0,
     sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1 },
-    biomassRate: D(0), aminoRate: 0, proteinRate: 0, lootDigest: 0, globalMult: 1,
+    biomassRate: D(0), aminoRate: 0, proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
   };
 }
 
@@ -107,6 +108,7 @@ export function newRun(prestige?: PrestigeState): RunState {
     loot: D(0),
     nucleotides: D(0),
     structures,
+    unlocked: rec(STRUCTURES, () => false),
     enzymes,
     creatures: 0,
     traits: rec(TRAITS, () => 0),
@@ -126,8 +128,6 @@ export function newGame(now = Date.now()): GameState {
     run: newRun(prestige),
     prestige,
     settings: {
-      priorities: { wachstum: 3, protein: 2, bewegung: 2, kampf: 2 },
-      tactic: 'ausgewogen',
       autoAdvance: true,
       fighting: true,
       buyAmount: 1,

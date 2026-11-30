@@ -1,21 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import { newGame } from './state';
 import { tick, allocate } from './tick';
-import { buyStructure, prestige, dnaGain, buyGene, tap, combatUnlocked, buyEnzyme, quoteStructure } from './actions';
+import { buyStructure, prestige, dnaGain, buyGene, tap, combatUnlocked, buyEnzyme, quoteStructure, unlockStructure, structureUnlocked } from './actions';
 import { fromJSON, serialize } from './save';
 import { simulateOffline } from './offline';
 import { D, fmt, fmtMass } from './num';
+import { STRUCT, ENZ } from './data';
 
 describe('Energieverteilung', () => {
-  it('verteilt nach Priorität und gibt Überschuss weiter', () => {
-    const e = allocate(10, { wachstum: 4, protein: 20, bewegung: 0, kampf: 0 }, { wachstum: 1, protein: 1, bewegung: 1, kampf: 1 });
-    expect(e.wachstum).toBe(1);
-    expect(e.protein).toBeCloseTo(6 / 20);
-    expect(e.bewegung).toBe(1);
+  it('bei Mangel laufen alle Prozesse gleichmäßig langsamer', () => {
+    const e = allocate(12, { wachstum: 4, protein: 20, bewegung: 0, kampf: 0 });
+    expect(e.wachstum).toBeCloseTo(0.5);
+    expect(e.protein).toBeCloseTo(0.5);
   });
-  it('Priorität 0 bekommt nichts', () => {
-    const e = allocate(100, { wachstum: 4, protein: 2, bewegung: 0, kampf: 0 }, { wachstum: 0, protein: 1, bewegung: 1, kampf: 1 });
-    expect(e.wachstum).toBe(0);
+  it('genug Energie: alles läuft voll', () => {
+    const e = allocate(100, { wachstum: 4, protein: 2, bewegung: 0, kampf: 0 });
+    expect(e.wachstum).toBe(1);
     expect(e.protein).toBe(1);
   });
 });
@@ -47,7 +47,7 @@ describe('Spielablauf', () => {
     s.run.structures.zytoplasma.count = 1;
     expect(buyStructure(s, 'zytoplasma')).toBe(true);
     expect(s.run.structures.zytoplasma.count).toBe(2);
-    expect(s.run.biomass.toNumber()).toBeCloseTo(100 - 10 * 1.14);
+    expect(s.run.biomass.toNumber()).toBeCloseTo(100 - STRUCT.zytoplasma.baseCost * STRUCT.zytoplasma.costRatio);
   });
   it('Generationswechsel behält nur DNA', () => {
     const s = newGame(0);
@@ -66,11 +66,24 @@ describe('Spielablauf', () => {
   });
 });
 
+describe('Strukturen freischalten', () => {
+  it('Ribosomen kosten 200 pg zum Freischalten', () => {
+    const s = newGame(0);
+    s.run.structures.zytoplasma.count = 1;
+    s.run.biomass = D(10000);
+    expect(buyStructure(s, 'ribosom')).toBe(false);
+    expect(unlockStructure(s, 'ribosom')).toBe(true);
+    expect(s.run.biomass.toNumber()).toBe(9800);
+    expect(structureUnlocked(s, 'ribosom')).toBe(true);
+    expect(buyStructure(s, 'ribosom')).toBe(true);
+  });
+});
+
 describe('Kampf-Freischaltung', () => {
   it('erst nach der Amylase', () => {
     const s = newGame(0);
     expect(combatUnlocked(s)).toBe(false);
-    s.run.proteins = D(100);
+    s.run.proteins = D(ENZ.amylase.cost);
     expect(buyEnzyme(s, 'amylase')).toBe(true);
     expect(combatUnlocked(s)).toBe(true);
   });
@@ -89,7 +102,7 @@ describe('Speicherstand', () => {
     const t = fromJSON(JSON.stringify({ version: 1, run: { creatures: 3 } }));
     expect(t.run.creatures).toBe(3);
     expect(t.run.structures.zytoplasma.count).toBe(0);
-    expect(t.settings.priorities.wachstum).toBe(3);
+    expect(t.settings.autoAdvance).toBe(true);
   });
 });
 

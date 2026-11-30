@@ -4,7 +4,7 @@ import {
   type StructureId, type EnzymeId, type TraitId, type GeneId,
 } from './data';
 import { newRun, type GameState } from './state';
-import { slots, genomeMult } from './tick';
+import { slots, genomeMult, envSupply, transportCap } from './tick';
 
 export interface Quote {
   n: number; // wie viele Käufe
@@ -26,6 +26,7 @@ function quote(budget: Num, base: number, ratio: number, owned: number, want: 1 
 
 export function quoteStructure(s: GameState, id: StructureId): Quote {
   const d = STRUCT[id];
+  if (!structureUnlocked(s, id)) return { n: 0, cost: D(0), ok: false };
   const owned = s.run.structures[id].count;
   if (owned === 0 && d.firstCost) {
     const cost = D(d.firstCost);
@@ -34,10 +35,23 @@ export function quoteStructure(s: GameState, id: StructureId): Quote {
   return quote(s.run.biomass, d.baseCost, d.costRatio, s.run.structures[id].count, s.settings.buyAmount);
 }
 
-/** Sichtbar, sobald die Biomasse-Schwelle erreicht ist; alles außer Zytoplasma erst, wenn der Stoffwechsel läuft. */
+/** Freigeschaltet: von Anfang an da (Kosten 0), per Klick freigeschaltet oder schon gebaut. */
+export function structureUnlocked(s: GameState, id: StructureId): boolean {
+  return STRUCT[id].unlockCost === 0 || s.run.unlocked[id] || s.run.structures[id].count > 0;
+}
+
+/** Sichtbar (gebaut oder als Freischalt-Karte), sobald der Stoffwechsel läuft. Zytoplasma immer. */
 export function structureVisible(s: GameState, id: StructureId): boolean {
-  if (id === 'zytoplasma') return true;
-  return s.run.structures.zytoplasma.count > 0 && s.run.maxBiomass.gte(STRUCT[id].unlockAt);
+  return id === 'zytoplasma' || s.run.structures.zytoplasma.count > 0;
+}
+
+export function unlockStructure(s: GameState, id: StructureId): boolean {
+  if (structureUnlocked(s, id) || !structureVisible(s, id)) return false;
+  const c = STRUCT[id].unlockCost;
+  if (s.run.biomass.lt(c)) return false;
+  s.run.biomass = s.run.biomass.sub(c);
+  s.run.unlocked[id] = true;
+  return true;
 }
 
 /** Tippen auf die Zelle: Nahrung aufnehmen, wird sofort zu Biomasse. Gibt den Zuwachs zurück. */
@@ -171,4 +185,56 @@ export function buyGene(s: GameState, id: GeneId): boolean {
 
 export function offlineCapHours(s: GameState): number {
   return PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * s.prestige.genes.spo0A;
+}
+
+// ---------- Vorschau: was bringt ein Enzym? ----------
+
+export interface EffectLine {
+  label: string;
+  before: number;
+  after: number;
+  unit: string;
+}
+
+export interface EnzymePreview {
+  lines: EffectLine[];
+  note?: string;
+}
+
+export function enzymePreview(s: GameState, id: EnzymeId): EnzymePreview {
+  const r = s.run;
+  const has = r.enzymes[id];
+  if (id === 'amylase') {
+    const withA = { ...s, run: { ...r, enzymes: { ...r.enzymes, amylase: true } } } as GameState;
+    const without = { ...s, run: { ...r, enzymes: { ...r.enzymes, amylase: false } } } as GameState;
+    const move = s.live.sinkEff.bewegung;
+    const envB = envSupply(without, move);
+    const envA = envSupply(withA, move);
+    const cap = transportCap(s);
+    const upB = Math.min(cap, envB);
+    const upA = Math.min(cap, envA);
+    return {
+      lines: [
+        { label: 'Zuckerangebot', before: envB, after: envA, unit: 'Glukose/s' },
+        { label: 'Zuckeraufnahme', before: upB, after: upA, unit: 'Glukose/s' },
+        { label: 'ATP', before: upB * PROD.glycolysisAtp, after: upA * PROD.glycolysisAtp, unit: 'ATP/s' },
+      ],
+      note: upA < envA ? 'Die Membran begrenzt die Aufnahme: mehr Membran nutzt die Stärke voll aus.' : undefined,
+    };
+  }
+  const anyDigest = r.enzymes.protease || r.enzymes.nuklease;
+  const digest = r.loot.toNumber() * PROD.lootDigestRate; // Beutereste/s (Näherung)
+  const curDigest = anyDigest ? s.live.lootDigest : 0;
+  const perLoot = id === 'protease' ? PROD.proteaseAmino : PROD.nukleaseNuc;
+  const unit = id === 'protease' ? 'Aminosäuren/s' : 'Nukleotide/s';
+  const before = has ? curDigest * perLoot : 0;
+  const after = has ? before : (anyDigest ? curDigest : digest) * perLoot;
+  return {
+    lines: [{ label: id === 'protease' ? 'Aminosäuren aus Beute' : 'Nukleotide aus Beute', before, after, unit }],
+    note: `${fmtPer(perLoot)} ${id === 'protease' ? 'Aminosäuren' : 'Nukleotide'} pro Beuterest. Die Rate gilt für den jetzigen Vorrat an Beuteresten; Nachschub gibt es für besiegte Wellen.`,
+  };
+}
+
+function fmtPer(x: number): string {
+  return x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 }

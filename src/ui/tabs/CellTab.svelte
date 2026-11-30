@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store } from '../game.svelte';
   import { STRUCTURES, PROD, type StructureDef } from '../../core/data';
-  import { quoteStructure, buyStructure, quoteEff, buyEff, structureVisible } from '../../core/actions';
+  import { quoteStructure, buyStructure, quoteEff, buyEff, structureVisible, structureUnlocked, unlockStructure } from '../../core/actions';
   import { toast } from '../game.svelte';
   import Bar from '../components/Bar.svelte';
   import { fmt, fmtMass } from '../../core/num';
@@ -19,6 +19,10 @@
   function buy(id: StructureDef['id']) {
     const first = id === 'zytoplasma' && starting;
     if (buyStructure(s, id) && first) toast('Der Stoffwechsel läuft! Biomasse wächst jetzt von selbst.', 'good');
+  }
+
+  function unlock(d: StructureDef) {
+    if (unlockStructure(s, d.id)) toast(`Neu: ${d.name}`, 'good');
   }
   let info = $state<StructureDef | null>(null);
 
@@ -59,6 +63,20 @@
   {@const st = s.run.structures[d.id]}
   {@const q = quoteStructure(s, d.id)}
   {@const qe = quoteEff(s, d.id)}
+  {#if !structureUnlocked(s, d.id)}
+    <Membrane dim={s.run.biomass.lt(d.unlockCost)}>
+      <div class="locked">
+        <span class="lockicon"><Icon id={d.id} size={34} /></span>
+        <div class="grow">
+          <h3>{d.name}</h3>
+          <span class="small muted">{d.short}</span>
+        </div>
+      </div>
+      <button class="btn" disabled={s.run.biomass.lt(d.unlockCost)} onclick={() => unlock(d)}>
+        Freischalten · <span class="num">{fmtMass(d.unlockCost)}</span>
+      </button>
+    </Membrane>
+  {:else}
   <Membrane>
     <div class="top">
       <button class="name" onclick={() => (info = d)}>
@@ -84,6 +102,7 @@
       {/if}
     </div>
   </Membrane>
+  {/if}
 {/each}
 
 {#if info}
@@ -100,6 +119,9 @@
 
 <style>
   .prog { margin-top: 4px; text-align: right; }
+  .locked { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .lockicon { filter: grayscale(1); opacity: 0.6; }
+  .grow { flex: 1; min-width: 0; }
   .row-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px 12px; }
   .top { display: flex; align-items: center; }
   .name {

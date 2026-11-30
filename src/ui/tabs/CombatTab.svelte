@@ -1,8 +1,8 @@
 <script lang="ts">
   import { store } from '../game.svelte';
-  import { TRAITS, TACTICS, CREATURE, wave, type Tactic } from '../../core/data';
+  import { TRAITS, CREATURE, wave, type TraitId } from '../../core/data';
   import { quoteCreature, buyCreature, quoteTrait, buyTrait, toggleEquip } from '../../core/actions';
-  import { creatureStats, slots } from '../../core/tick';
+  import { creatureStats, creatureStatsFor, squadStrength, waveStrength, slots, type CreatureStats } from '../../core/tick';
   import { fmt, fmtMass } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -22,6 +22,38 @@
     b.farm > 0 ? `Sammelt Kraft (noch ${b.farm} Siege bis zum nächsten Versuch)` :
     'Kampf läuft',
   );
+  // ---------- Stärke und Vorher/Nachher ----------
+  const energy = $derived(Math.max(0.05, s.live.sinkEff.kampf));
+  const strength = (c: CreatureStats, n = r.creatures) => squadStrength(s, { ...c, dps: c.dps * energy }, n);
+  const ours = $derived(strength(cs));
+  const theirs = $derived(waveStrength(b.wave));
+  const verdict = $derived(
+    r.creatures === 0 ? '' :
+    ours >= theirs * 1.15 ? 'Sieg sicher' :
+    ours >= theirs ? 'Knapp: Sieg wahrscheinlich' :
+    ours >= theirs * 0.85 ? 'Knapp: eher Niederlage' : 'Zu schwach für diese Welle',
+  );
+
+  /** Der Wert, den ein Merkmal verändert, formatiert. */
+  function statOf(t: TraitId, c: CreatureStats): string {
+    if (t === 'zellwand') return `${fmt(c.hp)} LP`;
+    if (t === 'kapsel') return `${fmt((1 - c.taken) * 100, 0)} % Schutz`;
+    return `${fmt(c.dps)} Schaden/s`;
+  }
+  function afterUpgrade(t: TraitId): CreatureStats {
+    const traits = { ...r.traits, [t]: r.traits[t] + 1 };
+    const eq = r.equipped.includes(t) || r.equipped.length >= slots(s) ? r.equipped : [...r.equipped, t];
+    return creatureStatsFor(s, traits, eq);
+  }
+  /** Werte, als wäre das Merkmal mit Stufe `level` ausgerüstet (ohne Slot-Grenze, nur zur Anzeige). */
+  function forced(t: TraitId, level: number): CreatureStats {
+    const eq = r.equipped.includes(t) ? r.equipped : [...r.equipped, t];
+    return creatureStatsFor(s, { ...r.traits, [t]: level }, eq);
+  }
+  function afterToggle(t: TraitId): CreatureStats {
+    const eq = r.equipped.includes(t) ? r.equipped.filter((x) => x !== t) : [...r.equipped, t];
+    return creatureStatsFor(s, r.traits, eq);
+  }
   const traitIcon: Record<string, string> = { geissel: 'geissel', zellwand: 'zellwand', toxin: 'toxin', kapsel: 'kapsel' };
 
   function setWave(d: number) {
@@ -83,12 +115,19 @@
     <label><input type="checkbox" bind:checked={s.settings.fighting} /> Kämpfen</label>
     <label><input type="checkbox" bind:checked={s.settings.autoAdvance} /> Automatisch weiter</label>
   </div>
-  <div class="tactics" role="group" aria-label="Taktik">
-    {#each Object.entries(TACTICS) as [id, t]}
-      <button class:on={s.settings.tactic === id} onclick={() => (s.settings.tactic = id as Tactic)}>{t.name}</button>
-    {/each}
-  </div>
 </Membrane>
+
+{#if r.creatures > 0}
+  <Membrane tint={ours >= theirs ? 'sage' : 'rose'}>
+    <div class="vs">
+      <div><div class="small muted">Dein Schwarm</div><b class="big num">{fmt(ours)}</b></div>
+      <div class="mid small"><b>{verdict}</b></div>
+      <div class="right"><div class="small muted">Welle {b.wave}</div><b class="big num">{fmt(theirs)}</b></div>
+    </div>
+    <Bar value={ours / (ours + theirs)} color={ours >= theirs ? 'var(--sage)' : 'var(--rose)'} height={10} />
+    <p class="small faint">Stärke = Wurzel aus (Lebenspunkte × Schaden) aller Zellen. Wer die höhere Stärke hat, gewinnt meistens.</p>
+  </Membrane>
+{/if}
 
 <div class="row-head">
   <h2>{CREATURE.name}n</h2>
@@ -103,6 +142,9 @@
     </div>
   </div>
   <button class="btn green" disabled={!q.ok} onclick={() => buyCreature(s)}>+{q.n || 1} · <span class="num">{fmtMass(q.cost)}</span></button>
+  {#if q.n > 0}
+    <div class="small muted delta">Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(cs, r.creatures + q.n))}</b></span></div>
+  {/if}
 </Membrane>
 
 <h3 class="h">Merkmale <span class="small muted">({r.equipped.length}/{slots(s)} Slots belegt{slots(s) < 3 ? `, 3. Slot ab Welle ${CREATURE.slot3Wave}` : ''})</span></h3>
@@ -117,6 +159,27 @@
         <h3>{t.name} <span class="small muted">· {t.role} · Stufe {lvl}</span></h3>
         <div class="small muted">{t.info}</div>
       </div>
+    </div>
+    {@const up = afterUpgrade(t.id)}
+    {@const slotFree = r.equipped.length < slots(s)}
+    <div class="small delta">
+      {#if eq}
+        <div>Nächste Stufe: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, up)}</b></span>
+          {#if r.creatures > 0} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}</div>
+      {:else if lvl === 0}
+        <div>Entwickeln: <span class="num">{statOf(t.id, forced(t.id, 0))} → <b class="gain">{statOf(t.id, forced(t.id, 1))}</b></span>
+          {#if r.creatures > 0 && slotFree} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}</div>
+        {#if !slotFree}<div class="faint">Alle Slots belegt: zum Ausrüsten erst ein anderes Merkmal ablegen.</div>{/if}
+      {:else}
+        {@const tog = afterToggle(t.id)}
+        <div>Ausrüsten: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, forced(t.id, lvl))}</b></span>
+          {#if r.creatures > 0 && slotFree} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(tog))}</b></span>{/if}</div>
+        {#if !slotFree}<div class="faint">Alle Slots belegt: zum Ausrüsten erst ein anderes Merkmal ablegen.</div>{/if}
+      {/if}
+      {#if eq}
+        {@const off = afterToggle(t.id)}
+        <div class="faint">Ablegen: {statOf(t.id, off)}{r.creatures > 0 ? `, Stärke ${fmt(strength(off))}` : ''}</div>
+      {/if}
     </div>
     <div class="actions">
       <button class="btn violet" disabled={!qt.ok} onclick={() => buyTrait(s, t.id)}>
@@ -145,10 +208,13 @@
   .toggles { display: flex; gap: 16px; margin: 10px 0 8px; flex-wrap: wrap; }
   .toggles label { display: flex; align-items: center; gap: 6px; min-height: 36px; }
   .toggles input { width: 20px; height: 20px; accent-color: var(--sage); }
-  .tactics { display: flex; border: 1.4px solid var(--ink); border-radius: 999px; overflow: hidden; }
-  .tactics button { flex: 1; border: none; background: transparent; padding: 8px 4px; min-height: 40px; font-weight: 600; font-size: 0.9rem; }
-  .tactics button + button { border-left: 1px solid var(--ink-3); }
-  .tactics .on { background: var(--rose-soft); }
+  .vs { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .vs > div { flex: 1; }
+  .vs .mid { text-align: center; }
+  .vs .right { text-align: right; }
+  .big { font-family: var(--serif); font-size: 1.4rem; }
+  .delta { margin: 0 0 10px; display: grid; gap: 2px; }
+  .gain { color: #4d6a3f; }
   .row-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 10px; }
   .h { margin: 16px 2px 10px; }
   .cr { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }

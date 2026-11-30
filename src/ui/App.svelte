@@ -5,6 +5,7 @@
   import { fmt, fmtMass, fmtTime } from '../core/num';
   import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
+  import ResourceMenu from './components/ResourceMenu.svelte';
   import Vesicle from './components/Vesicle.svelte';
   import CellTab from './tabs/CellTab.svelte';
   import MetabolismTab from './tabs/MetabolismTab.svelte';
@@ -27,7 +28,6 @@
       ] as { id: Tab; label: string; icon: string; show: boolean }[]
     ).filter((t) => t.show),
   );
-  const atpRatio = $derived(s.live.atpDemand > 0 ? Math.min(1, s.live.atpSupply / s.live.atpDemand) : 1);
   let main: HTMLElement;
 
   function go(t: Tab) {
@@ -45,13 +45,7 @@
         <div class="small muted num">+{fmtMass(s.live.biomassRate)}/s · ≈ {fmt(s.run.biomass.floor())} Zellen</div>
       </div>
     </div>
-    <div class="chips">
-      <span class="chip" class:low={atpRatio < 1} title="Energie"><Icon id="atp" size={18} /><span class="num">{fmt(atpRatio * 100, 0)} %</span></span>
-      <span class="chip" title="Proteine"><Icon id="protein" size={18} /><span class="num">{fmt(s.run.proteins)}</span></span>
-      {#if veteran || s.prestige.dna.gt(0)}
-        <span class="chip" title="DNA"><Icon id="dna" size={18} /><span class="num">{fmt(s.prestige.dna)}</span></span>
-      {/if}
-    </div>
+    <ResourceMenu />
   </header>
 
   <main bind:this={main}>
@@ -110,19 +104,6 @@
   }
   .bio { display: flex; gap: 8px; align-items: center; min-width: 0; }
   .mass { font-family: var(--serif); font-size: 1.55rem; font-weight: 700; line-height: 1.1; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    border: 1.2px solid var(--ink);
-    border-radius: 14px 16px 14px 17px / 16px 14px 17px 14px;
-    padding: 2px 8px 2px 4px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    background: var(--paper-2);
-  }
-  .chip.low { background: var(--ochre-soft); }
   main {
     flex: 1;
     overflow-y: auto;

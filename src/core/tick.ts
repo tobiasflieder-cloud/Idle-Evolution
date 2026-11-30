@@ -1,6 +1,6 @@
 import { D } from './num';
 import {
-  PROD, STRUCTURES, SINKS, CREATURE, TACTICS, TRAIT, PRESTIGE, UNLOCK, wave,
+  PROD, STRUCTURES, SINKS, CREATURE, TRAIT, PRESTIGE, UNLOCK, wave,
   type SinkId, type TraitId,
 } from './data';
 import type { GameState } from './state';
@@ -37,19 +37,41 @@ export function envSupply(s: GameState, moveEff: number): number {
 
 // ---------- Kampfwerte ----------
 
-export function traitLevel(s: GameState, t: TraitId): number {
-  return s.run.equipped.includes(t) ? s.run.traits[t] : 0;
+export interface CreatureStats {
+  hp: number;
+  dps: number;
+  /** Anteil des Schadens, der ankommt (Kapsel senkt ihn) */
+  taken: number;
 }
 
-export function creatureStats(s: GameState) {
-  const hp = CREATURE.hp * (1 + TRAIT.zellwand.perLevel * traitLevel(s, 'zellwand')) * Math.pow(1.4, s.prestige.genes.mur);
+/** Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche). */
+export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>, equipped: readonly TraitId[]): CreatureStats {
+  const lvl = (t: TraitId) => (equipped.includes(t) ? traits[t] : 0);
+  const hp = CREATURE.hp * (1 + TRAIT.zellwand.perLevel * lvl('zellwand')) * Math.pow(1.4, s.prestige.genes.mur);
   const dps =
     CREATURE.dps *
-    (1 + TRAIT.geissel.perLevel * traitLevel(s, 'geissel')) *
-    (1 + TRAIT.toxin.perLevel * traitLevel(s, 'toxin')) *
+    (1 + TRAIT.geissel.perLevel * lvl('geissel')) *
+    (1 + TRAIT.toxin.perLevel * lvl('toxin')) *
     Math.pow(1.4, s.prestige.genes.bacteriocin);
-  const taken = 1 / (1 + TRAIT.kapsel.perLevel * traitLevel(s, 'kapsel'));
+  const taken = 1 / (1 + TRAIT.kapsel.perLevel * lvl('kapsel'));
   return { hp, dps, taken };
+}
+
+export function creatureStats(s: GameState): CreatureStats {
+  return creatureStatsFor(s, s.run.traits, s.run.equipped);
+}
+
+/**
+ * Kampfstärke des Schwarms. Im Kampfmodell gewinnt, wer das größere Produkt aus
+ * Gesamt-Lebenspunkten und Gesamt-Schaden hat (Lanchester). Angezeigt wird die Wurzel.
+ */
+export function squadStrength(s: GameState, cs: CreatureStats = creatureStats(s), creatures = s.run.creatures): number {
+  return Math.sqrt(creatures * (cs.hp / cs.taken) * creatures * cs.dps);
+}
+
+export function waveStrength(n: number): number {
+  const w = wave(n);
+  return Math.sqrt(w.hp * w.dps);
 }
 
 export function slots(s: GameState): number {
@@ -58,26 +80,11 @@ export function slots(s: GameState): number {
 
 // ---------- Energie verteilen ----------
 
-/** Wasserstand-Verteilung: Budget nach Priorität, Überschuss fließt weiter. */
-export function allocate(supply: number, demand: Record<SinkId, number>, weight: Record<SinkId, number>): Record<SinkId, number> {
-  const eff: Record<SinkId, number> = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0 };
-  let open = SINKS.map((x) => x.id).filter((id) => {
-    if (demand[id] <= 0) { eff[id] = 1; return false; }
-    if (weight[id] <= 0) { eff[id] = 0; return false; }
-    return true;
-  });
-  let rest = supply;
-  while (open.length > 0) {
-    const W = open.reduce((a, id) => a + weight[id], 0);
-    const satisfied = open.filter((id) => (rest * weight[id]) / W >= demand[id]);
-    if (satisfied.length === 0) {
-      for (const id of open) eff[id] = (rest * weight[id]) / W / demand[id];
-      break;
-    }
-    for (const id of satisfied) { eff[id] = 1; rest -= demand[id]; }
-    open = open.filter((id) => !satisfied.includes(id));
-  }
-  return eff;
+/** Automatische, anteilige Verteilung: Reicht das ATP nicht, laufen alle Prozesse gleichmäßig langsamer. */
+export function allocate(supply: number, demand: Record<SinkId, number>): Record<SinkId, number> {
+  const total = SINKS.reduce((a, k) => a + demand[k.id], 0);
+  const f = total > 0 ? Math.min(1, supply / total) : 1;
+  return { wachstum: f, protein: f, bewegung: f, kampf: f };
 }
 
 // ---------- Tick ----------
@@ -110,7 +117,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     bewegung: st.geissel.count * 3,
     kampf: fightingNow ? r.creatures * CREATURE.atp : 0,
   };
-  const eff = allocate(supply, demand, s.settings.priorities);
+  const eff = allocate(supply, demand);
 
   // Produktion
   const nukBio = 1 + PROD.nukleoidBiomass * st.nukleoid.count;
@@ -123,13 +130,17 @@ export function tick(s: GameState, dt: number): GameEvent[] {
 
   // Beutereste verdauen
   let lootDigest = 0;
+  let nucRate = 0;
   if (r.enzymes.protease || r.enzymes.nuklease) {
     const l = r.loot.toNumber();
     const d = l * (1 - Math.exp(-PROD.lootDigestRate * dt));
     lootDigest = d / dt;
     r.loot = D(Math.max(0, l - d));
     if (r.enzymes.protease) amino += d * PROD.proteaseAmino;
-    if (r.enzymes.nuklease) r.nucleotides = r.nucleotides.add(d * PROD.nukleaseNuc);
+    if (r.enzymes.nuklease) {
+      r.nucleotides = r.nucleotides.add(d * PROD.nukleaseNuc);
+      nucRate = lootDigest * PROD.nukleaseNuc;
+    }
   }
 
   r.biomass = r.biomass.add(bioRate.mul(dt));
@@ -142,10 +153,6 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   if (r.biomass.gt(r.maxBiomass)) r.maxBiomass = r.biomass;
   r.time += dt;
 
-  // Freischaltungen melden
-  for (const def of STRUCTURES) {
-    if (def.unlockAt > 0 && st.zytoplasma.count > 0 && prevMax.lt(def.unlockAt) && r.maxBiomass.gte(def.unlockAt)) ev.push({ type: 'unlock', text: `Neu: ${def.name}` });
-  }
   if (prevMax.lt(UNLOCK.generation) && r.maxBiomass.gte(UNLOCK.generation) && s.prestige.generation === 1) ev.push({ type: 'unlock', text: 'Neu: Generationswechsel' });
 
   // Live-Werte
@@ -160,6 +167,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.aminoRate = aminoProd + (r.enzymes.protease ? lootDigest * PROD.proteaseAmino : 0) - aminoUse;
   live.proteinRate = proteinRate;
   live.lootDigest = lootDigest;
+  live.nucleotideRate = nucRate;
   live.globalMult = gm;
   return ev;
 }
@@ -199,15 +207,14 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
     t -= h;
     const w = wave(b.wave);
     const cs = creatureStats(s);
-    const tac = TACTICS[s.settings.tactic];
     // Neue Kreaturen oder Merkmale während des Kampfes übernehmen
     const max = r.creatures * cs.hp;
     if (max > b.squadMaxHp) { b.squadHp += max - b.squadMaxHp; }
     b.squadMaxHp = max;
     b.squadHp = Math.min(b.squadHp, max);
 
-    const ourDps = r.creatures * cs.dps * tac.dmg * energy * (b.squadHp / b.squadMaxHp);
-    const theirDps = w.dps * (b.enemyHp / b.enemyMaxHp) * tac.taken * cs.taken;
+    const ourDps = r.creatures * cs.dps * energy * (b.squadHp / b.squadMaxHp);
+    const theirDps = w.dps * (b.enemyHp / b.enemyMaxHp) * cs.taken;
     b.enemyHp -= ourDps * h;
     b.squadHp -= theirDps * h;
 
