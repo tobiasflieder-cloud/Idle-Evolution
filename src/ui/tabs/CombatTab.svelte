@@ -172,7 +172,7 @@
 <style>
   .wavehead { display: flex; align-items: center; gap: 8px; }
   .block { margin: 0 0 8px; display: grid; gap: 3px; }
-  .btn.milestone:not(:disabled) { background: var(--ochre-soft); border-width: 2px; box-shadow: 0 0 0 3px rgba(201, 154, 75, 0.35), 0 2px 0 rgba(58, 49, 39, 0.25); }
+  .btn.milestone:not(:disabled) { background: var(--ochre-soft); border-width: 2px; box-shadow: 0 0 0 3px rgba(201, 154, 75, 0.35), 0 2px 0 rgb(var(--shadow-rgb) / 0.25); }
   .wt { flex: 1; text-align: center; }
   .arrow { width: 44px; height: 44px; min-height: 44px; font-size: 1.5rem; padding: 0; display: grid; place-items: center; line-height: 1; }
   .arena { width: 100%; height: auto; margin: 6px 0; }
@@ -191,7 +191,7 @@
   .vs .right { text-align: right; }
   .big { font-family: var(--serif); font-size: 1.4rem; }
   .delta { margin: 0 0 10px; display: grid; gap: 2px; }
-  .gain { color: #4d6a3f; }
+  .gain { color: var(--good); }
   .row-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 10px; }
   .h { margin: 16px 2px 10px; }
   .cr { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }

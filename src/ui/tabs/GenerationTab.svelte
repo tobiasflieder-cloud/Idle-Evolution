@@ -1,6 +1,7 @@
 <script lang="ts">
   import { store, toast, saveNow } from '../game.svelte';
-  import { GENES, PRESTIGE, DNA_BOOST, type DnaBoostId } from '../../core/data';
+  import { GENES, GENE, PRESTIGE, DNA_BOOST, type DnaBoostId, type GeneId } from '../../core/data';
+  import type { ResId } from '../resources';
   import { dnaGain, dnaBreakdown, prestige, geneCost, buyGene, quoteDnaBoost, buyDnaBoost } from '../../core/actions';
   import { genomeMult, genomeMultFor } from '../../core/tick';
   import { fmt, fmtMass, fmtTime } from '../../core/num';
@@ -15,6 +16,22 @@
   const gain = $derived(breakdown.total);
   const boosts = Object.keys(DNA_BOOST) as DnaBoostId[];
   /** DNA nach dem Kauf einer weiteren Stufe */
+  /** Wirkung eines Gens jetzt und nach der nächsten Stufe */
+  function geneEffect(id: GeneId, lvl: number): { label: string; res?: ResId; now: string; next?: string } | null {
+    const g = GENE[id];
+    const x = (n: number) => `×${fmt(Math.pow(g.mult, n))}`;
+    switch (id) {
+      case 'ptsG': return { label: 'Zuckeraufnahme', res: 'glukose', now: x(lvl), next: x(lvl + 1) };
+      case 'rrn': return { label: 'Proteinsynthese', res: 'protein', now: x(lvl), next: x(lvl + 1) };
+      case 'bacteriocin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'mur': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'spo0A': return { label: 'Offline-Fortschritt', now: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * lvl} h`, next: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * (lvl + 1)} h` };
+      case 'amyE': return { label: 'Amylase ab Start', now: lvl > 0 ? 'ja' : 'nein', next: 'ja' };
+      case 'relA': return { label: 'Pfad „Sparsamkeit“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
+      case 'paralog': return { label: 'Pfad „Spezial“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
+    }
+  }
+
   function gainAfter(id: DnaBoostId): number {
     return breakdown.raw * DNA_BOOST[id].mult;
   }
@@ -54,7 +71,7 @@
     {#each breakdown.factors as f, i}
       <div class="frow" class:dim={i > 0 && f.value <= 1.0001}>
         <span>{i === 0 ? '' : '× '}{f.label}<span class="faint">&nbsp;· {f.detail}</span></span>
-        <b class="num">{i === 0 ? fmt(f.value) : `×${fmt(f.value)}`}</b>
+        <Amt res="dna" value={i === 0 ? fmt(f.value) : `×${fmt(f.value)}`} icon={i === 0} />
       </div>
     {/each}
     <div class="frow total"><span>DNA beim Wechsel</span><Amt res="dna" value={fmt(gain)} strong /></div>
@@ -78,7 +95,7 @@
       <div class="grow">
         <h3>{d.name} <span class="small muted">· Stufe {lvl}</span></h3>
         <div class="small muted">{d.info}</div>
-        <div class="small">Jede Stufe: ×{fmt(d.mult)} DNA{#if gain > 0}&nbsp;· <span class="num">{fmt(breakdown.raw, 1)} → <b class="gain">{fmt(gainAfter(id), 1)}</b></span>{/if}</div>
+        <div class="small eff">Jede Stufe: DNA <Amt res="dna" value="×{fmt(d.mult)}" icon={false} strong />{#if gain > 0}&nbsp;· <Amt res="dna" value={fmt(breakdown.raw, 1)} /> → <Amt res="dna" value={fmt(gainAfter(id), 1)} strong />{/if}</div>
         {#if locked}<div class="small faint">Braucht Nukleotide: Nukleasen bilden (ab Welle 3).</div>{/if}
       </div>
     </div>
@@ -102,6 +119,13 @@
         <h3><i>{g.name}</i> <span class="small muted">· {g.title}</span></h3>
         <div class="small muted">{g.info}</div>
         <div class="small">Stufe {lvl}{g.max < 50 ? ` / ${g.max}` : ''}</div>
+        {#each [geneEffect(g.id, lvl)].filter((x) => x !== null) as ge}
+          <div class="small eff">
+            {ge.label}:
+            {#if ge.res}<Amt res={ge.res} value={ge.now} icon={false} />{:else}<b>{ge.now}</b>{/if}
+            {#if !maxed && ge.next}→ {#if ge.res}<Amt res={ge.res} value={ge.next} icon={false} strong />{:else}<b class="gain">{ge.next}</b>{/if}{/if}
+          </div>
+        {/each}
       </div>
     </div>
     {#if !maxed}
@@ -130,9 +154,10 @@
   .factors { display: grid; gap: 4px; margin: 8px 0 12px; }
   .frow { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
   .frow.dim { opacity: 0.55; }
+  .eff { line-height: 1.9; }
   .frow.total { border-top: 1px dashed var(--ink-3); padding-top: 6px; font-weight: 600; }
   .intro { margin: -4px 2px 10px; }
-  .gain { color: #4d6a3f; }
+  .gain { color: var(--good); }
   .gene { display: flex; gap: 10px; margin-bottom: 10px; }
   .grow { flex: 1; min-width: 0; }
   .row { display: flex; gap: 10px; }

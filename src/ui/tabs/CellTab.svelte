@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store } from '../game.svelte';
   import { STRUCTURES, PROD, BOOST_LABEL, type StructureDef, type StructureId, type BoostKind } from '../../core/data';
-  import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize } from '../../core/actions';
+  import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, buyPath, pathLevel, pathUnlocked, type PathId } from '../../core/actions';
   import { structMult, plasmidBonus } from '../../core/tick';
   import StructureDetail from '../components/StructureDetail.svelte';
   import { toast } from '../game.svelte';
@@ -14,6 +14,13 @@
   import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
   import type { ResId } from '../resources';
+  import { GENE } from '../../core/data';
+
+  const PATHS: { id: PathId; name: string; gene?: 'relA' | 'paralog' }[] = [
+    { id: 'eff', name: 'Ertrag' },
+    { id: 'eco', name: 'Sparsamkeit', gene: 'relA' },
+    { id: 'special', name: 'Spezial', gene: 'paralog' },
+  ];
 
   const s = $derived(store.s);
   const visible = $derived(STRUCTURES.filter((d) => structureVisible(s, d.id)));
@@ -151,8 +158,25 @@
       <button class="btn green" disabled={!q.ok} onclick={() => buy(d.id)}>
         +{q.n || 1} · <Amt res="biomasse" value={fmtMass(q.cost)} />
       </button>
-      <button class="btn ghost" onclick={() => (detail = d.id)}>Upgrades ›</button>
+      <button class="btn ghost" onclick={() => (detail = d.id)}>Details ›</button>
     </div>
+    {#if st.count > 0 && (s.run.structures.ribosom.count > 0 || s.run.proteins.gt(0)) && PATHS.some((p) => d[p.id])}
+      <div class="paths">
+        {#each PATHS.filter((p) => d[p.id]) as p (p.id)}
+          {#if pathUnlocked(s, d.id, p.id)}
+            {@const qp = quotePath(s, d.id, p.id)}
+            {#if qp}
+              <button class="btn pbtn" disabled={!qp.ok} onclick={() => buyPath(s, d.id, p.id)} title={d[p.id]?.label}>
+                <span class="pname">{p.name} <span class="plvl num">{pathLevel(s, d.id, p.id)}</span></span>
+                <Amt res="protein" value={fmt(qp.cost)} />
+              </button>
+            {/if}
+          {:else}
+            <span class="plock small">{p.name}: Gen <i>{GENE[p.gene!].name}</i> nötig</span>
+          {/if}
+        {/each}
+      </div>
+    {/if}
   </Membrane>
   {/if}
 {/each}
@@ -191,8 +215,13 @@
   .effect { margin: 8px 0 10px 48px; line-height: 1.9; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .actions .btn { display: inline-flex; align-items: center; gap: 4px; }
+  .paths { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .pbtn { min-height: 38px; padding: 4px 10px; font-size: 0.85rem; background: var(--rose-soft); display: inline-flex; align-items: center; gap: 6px; }
+  .pname { display: inline-flex; gap: 4px; align-items: center; }
+  .plvl { font-size: 0.75rem; border: 1px solid var(--ink-3); border-radius: 999px; padding: 0 6px; }
+  .plock { color: var(--ink-3); border: 1px dashed var(--ink-3); border-radius: 999px; padding: 2px 8px; }
   .ms { margin-top: 4px; }
-  .ms.spec { color: #6a4f8a; font-weight: 600; }
-  .specbadge { margin-left: 6px; font-family: var(--sans); color: #6a4f8a; border: 1px solid #9887b0; border-radius: 999px; padding: 0 8px; vertical-align: 3px; }
+  .ms.spec { color: var(--accent); font-weight: 600; }
+  .specbadge { margin-left: 6px; font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 8px; vertical-align: 3px; }
   p { line-height: 1.45; }
 </style>

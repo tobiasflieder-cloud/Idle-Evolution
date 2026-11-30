@@ -10,7 +10,7 @@
 <style>
   .bar {
     width: 100%;
-    border: 1.2px solid var(--ink);
+    border: 1.2px solid var(--line);
     border-radius: 999px;
     background: var(--paper);
     overflow: hidden;

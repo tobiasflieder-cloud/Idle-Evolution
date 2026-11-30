@@ -12,7 +12,7 @@
 </div>
 
 <style>
-  .seg { display: inline-flex; border: 1.4px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg { display: inline-flex; border: 1.4px solid var(--line); border-radius: 999px; overflow: hidden; }
   button {
     border: none;
     background: transparent;

@@ -6,6 +6,7 @@
   import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
   import Tips from './components/Tips.svelte';
+  import { VERSION, WHATS_NEW } from './version';
   import ResourceBar from './components/ResourceBar.svelte';
   import Vesicle from './components/Vesicle.svelte';
   import CellTab from './tabs/CellTab.svelte';
@@ -15,6 +16,24 @@
   import OptionsTab from './tabs/OptionsTab.svelte';
 
   startLoop();
+
+  // „Was ist neu“: einmal nach einem Update. Ein frischer Spielstand bekommt die Übersicht nicht.
+  let whatsNew = $state<string[] | null>(null);
+  {
+    const st = store.s;
+    const fresh = st.prestige.generation === 1 && st.run.structures.zytoplasma.count === 0 && st.run.time < 60;
+    if (st.settings.lastSeenVersion !== VERSION) {
+      if (!fresh && WHATS_NEW[VERSION]) whatsNew = WHATS_NEW[VERSION];
+      st.settings.lastSeenVersion = VERSION;
+    }
+  }
+
+  // Hell/Dunkel anwenden
+  $effect(() => {
+    const t = store.s.settings.theme ?? 'dark';
+    document.documentElement.dataset.theme = t;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f3ecdc' : '#0a1c24');
+  });
 
   const s = $derived(store.s);
   const veteran = $derived(s.prestige.generation > 1);
@@ -61,6 +80,14 @@
 </div>
 
 <Toasts />
+<div class="version num" aria-hidden="true">v{VERSION}</div>
+{#if whatsNew}
+  <Vesicle onclose={() => (whatsNew = null)}>
+    <h2>Was ist neu in v{VERSION}</h2>
+    <ul>{#each whatsNew as w}<li>{w}</li>{/each}</ul>
+    <button class="btn green" onclick={() => (whatsNew = null)}>Weiter</button>
+  </Vesicle>
+{/if}
 <Tips />
 
 {#if store.offline}
@@ -92,8 +119,8 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    border-bottom: 1.5px solid var(--ink);
-    box-shadow: 0 3px 0 -1.5px var(--paper), 0 4px 0 -1.5px rgba(58, 49, 39, 0.35);
+    border-bottom: 1.5px solid var(--line);
+    box-shadow: 0 3px 0 -1.5px var(--paper), 0 4px 0 -1.5px rgb(var(--shadow-rgb) / 0.35);
     background: var(--paper);
     flex-wrap: wrap;
   }
@@ -105,7 +132,7 @@
   }
   nav {
     display: flex;
-    border-top: 1.5px solid var(--ink);
+    border-top: 1.5px solid var(--line);
     background: var(--paper-2);
     padding-bottom: env(safe-area-inset-bottom);
   }
@@ -131,4 +158,14 @@
     box-shadow: inset 0 2px 0 var(--ochre);
   }
   ul { line-height: 1.6; padding-left: 20px; }
+  .version {
+    position: fixed;
+    right: 8px;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 4px);
+    font-size: 0.65rem;
+    color: var(--ink-3);
+    opacity: 0.7;
+    pointer-events: none;
+    z-index: 5;
+  }
 </style>

@@ -25,7 +25,7 @@
   .backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(58, 49, 39, 0.3);
+    background: rgb(var(--shadow-rgb) / 0.3);
     display: grid;
     place-items: center;
     z-index: 50;
@@ -36,12 +36,12 @@
     max-height: 85dvh;
     overflow: auto;
     background: var(--paper);
-    border: 1.8px solid var(--ink);
+    border: 1.8px solid var(--line);
     border-radius: 42px 48px 44px 50px / 46px 42px 50px 44px;
     box-shadow:
       inset 0 0 0 4px var(--paper),
-      inset 0 0 0 5.5px rgba(58, 49, 39, 0.35),
-      0 20px 40px -20px rgba(58, 49, 39, 0.6);
+      inset 0 0 0 5.5px var(--line-soft),
+      0 20px 40px -20px rgb(var(--shadow-rgb) / 0.6);
     padding: 24px 22px;
     animation: breathe 6s ease-in-out infinite;
   }

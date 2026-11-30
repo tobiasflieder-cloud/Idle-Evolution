@@ -1,3 +1,5 @@
+import { MILESTONES } from './milestones';
+
 // Alle Inhalte als Datentabellen. Balancing passiert hier.
 
 // ---------- Strukturen (Stufe 1: Prokaryot) ----------
@@ -81,12 +83,7 @@ export const STRUCTURES: StructureDef[] = [
       label: 'Aminosäure-Synthese',
       info: 'Enzyme der Aminosäure-Biosynthese (z. B. Transaminasen). Verstärken nur die Bildung von Aminosäuren, nicht die Biomasse.',
     },
-    milestones: [
-      { at: 10, name: 'Glykolyse-Enzymkomplexe', info: 'Die Enzyme der Glykolyse lagern sich zusammen; Zwischenprodukte wandern direkt weiter.', boosts: { biomass: 1.5 } },
-      { at: 25, name: 'Metabolon', info: 'Enzyme aufeinanderfolgender Schritte arbeiten im Verbund, auch bei der Aminosäure-Synthese.', boosts: { amino: 1.5 } },
-      { at: 50, name: 'Stoffwechsel-Netzwerk', info: 'Abbau- und Aufbauwege greifen eng ineinander.', boosts: { biomass: 1.5, amino: 1.5 } },
-      { at: 100, name: 'Hochleistungs-Zytoplasma', info: 'Das ganze Zytoplasma ist auf Aufbau getrimmt.', boosts: { amino: 3 } },
-    ],
+    milestones: MILESTONES.zytoplasma,
     spec: {
       name: 'Dichtes Zytoplasma', at: 50, biomass: 3e6, proteins: 4000, boosts: { biomass: 2 },
       info: 'Makromolekulares Crowding: Im dicht gepackten Zytoplasma treffen Enzyme und Substrate öfter aufeinander, Reaktionen laufen schneller.',
@@ -108,11 +105,7 @@ export const STRUCTURES: StructureDef[] = [
       label: 'Bindeproteine',
       info: 'Bindeproteine fangen Zucker auch bei niedriger Konzentration ein und reichen ihn an die Transporter weiter: mehr nutzbare Nahrung.',
     },
-    milestones: [
-      { at: 10, name: 'Porine', info: 'Kanalproteine lassen kleine Moleküle wie Zucker leichter passieren.', boosts: { uptake: 1.5 } },
-      { at: 25, name: 'ABC-Transporter', info: 'Transporter, die Zucker unter ATP-Verbrauch auch gegen ein Gefälle in die Zelle pumpen.', boosts: { uptake: 2 } },
-      { at: 100, name: 'Transporter-Teppich', info: 'Die Membran ist dicht mit Transportern besetzt.', boosts: { uptake: 3 } },
-    ],
+    milestones: MILESTONES.membran,
     spec: {
       name: 'Doppelmembran', at: 25, biomass: 1.5e6, proteins: 2500, boosts: { uptake: 2 },
       info: 'Eine äußere Membran (wie bei gramnegativen Bakterien) umschließt den Periplasma-Raum. Dort sammeln Bindeproteine Zucker und reichen ihn an die Transporter weiter.',
@@ -133,11 +126,7 @@ export const STRUCTURES: StructureDef[] = [
       label: 'Genauere Translation',
       info: 'Weniger fehlerhafte Proteine, die wieder abgebaut werden müssen: Aus denselben Aminosäuren entstehen mehr brauchbare Proteine.',
     },
-    milestones: [
-      { at: 25, name: 'Polysomen', info: 'Mehrere Ribosomen lesen gleichzeitig dieselbe mRNA ab.', boosts: { ribo: 2 } },
-      { at: 50, name: 'Gekoppelte Transkription und Translation', info: 'Bei Bakterien beginnen Ribosomen schon an der mRNA, während sie noch abgelesen wird.', boosts: { ribo: 1.5 } },
-      { at: 100, name: 'Ribosomen-Fabrik', info: 'Ein großer Teil der Zellmasse besteht jetzt aus Ribosomen.', boosts: { protOut: 3 } },
-    ],
+    milestones: MILESTONES.ribosom,
     spec: {
       name: 'Bindungsbooster', at: 25, biomass: 2e6, proteins: 3000, boosts: { ribo: 2 },
       info: 'Elongationsfaktoren (z. B. EF-Tu, EF-G) beschleunigen jeden Schritt: Beladene tRNAs kommen schneller an, das Ribosom rückt schneller weiter.',
@@ -160,11 +149,7 @@ export const STRUCTURES: StructureDef[] = [
       label: 'Beute-Chemotaxis',
       info: 'Die Zelle folgt den Spuren besiegter Gegner: mehr Beutereste pro Welle.',
     },
-    milestones: [
-      { at: 5, name: 'Chemorezeptoren', info: 'Rezeptor-Cluster an der Zellspitze spüren kleinste Änderungen der Zuckerkonzentration.', boosts: { env: 1.5 } },
-      { at: 15, name: 'Schwärmen', info: 'Viele Zellen bewegen sich gemeinsam über Oberflächen und erschließen neue Nahrung.', boosts: { env: 2 } },
-      { at: 100, name: 'Schwarm-Navigation', info: 'Die Zelle findet zielsicher jede Nahrungsquelle.', boosts: { env: 3 } },
-    ],
+    milestones: MILESTONES.geissel,
     spec: {
       name: 'Peritriche Begeißelung', at: 15, biomass: 2e6, proteins: 3000, boosts: { env: 2 },
       info: 'Geißeln über die ganze Zelloberfläche verteilt (wie bei E. coli): Sie bündeln sich zum Schwimmen und lassen die Zelle bei Bedarf schnell die Richtung wechseln.',
@@ -180,9 +165,7 @@ export const STRUCTURES: StructureDef[] = [
     baseCost: 2000,
     costRatio: 2.3,
     unlockCost: 800,
-    milestones: [
-      { at: 3, name: 'Konjugation', info: 'Plasmide werden über einen Pilus an Nachbarzellen weitergegeben; nützliche Gene verbreiten sich.', boosts: { plasmid: 2 } },
-    ],
+    milestones: MILESTONES.plasmid,
   },
   {
     id: 'nukleoid',
@@ -192,9 +175,7 @@ export const STRUCTURES: StructureDef[] = [
     baseCost: 10000,
     costRatio: 3.8,
     unlockCost: 20000,
-    milestones: [
-      { at: 3, name: 'Nukleoid-assoziierte Proteine', info: 'Proteine wie HU und H-NS falten das Chromosom geordnet und erleichtern die Replikation.', boosts: { nukDna: 1.5 } },
-    ],
+    milestones: MILESTONES.nukleoid,
   },
 ];
 

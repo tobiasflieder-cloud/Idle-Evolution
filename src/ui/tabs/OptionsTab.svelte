@@ -4,6 +4,7 @@
   import { offlineCapHours } from '../../core/actions';
   import Membrane from '../components/Membrane.svelte';
   import Vesicle from '../components/Vesicle.svelte';
+  import { VERSION, COMMIT, BUILD_DATE } from '../version';
 
   let text = $state('');
   let resetAsk = $state(false);
@@ -44,6 +45,15 @@
 </Membrane>
 
 <Membrane>
+  <h3>Darstellung</h3>
+  <p class="small muted">Dunkel: Dunkelfeld-Mikroskop, Farben leuchten wie Fluoreszenz. Hell: Lehrbuch-Papier.</p>
+  <div class="seg" role="group" aria-label="Darstellung">
+    <button class:on={store.s.settings.theme !== 'light'} onclick={() => (store.s.settings.theme = 'dark')}>Dunkel</button>
+    <button class:on={store.s.settings.theme === 'light'} onclick={() => (store.s.settings.theme = 'light')}>Hell</button>
+  </div>
+</Membrane>
+
+<Membrane>
   <h3>Tipps</h3>
   <p class="small muted">Kurze Hinweise, die beim ersten Mal erklären, was neu ist.</p>
   <div class="row">
@@ -58,7 +68,7 @@
   <button class="btn rose" onclick={() => (resetAsk = true)}>Spielstand löschen</button>
 </Membrane>
 
-<p class="small faint about">Idle Evolution · Prototyp, Meilenstein 1 (Prokaryot)</p>
+<p class="small faint about">Idle Evolution · Prototyp (Prokaryot)<br />Version <b>v{VERSION}</b> · Build {COMMIT || "–"} · {BUILD_DATE}</p>
 
 {#if resetAsk}
   <Vesicle onclose={() => (resetAsk = false)}>
@@ -88,5 +98,9 @@
   .toggle { display: flex; align-items: center; gap: 6px; min-height: 44px; }
   .toggle input { width: 20px; height: 20px; accent-color: var(--sage); }
   .about { text-align: center; margin-top: 20px; }
+  .seg { display: inline-flex; border: 1.4px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .seg button { border: none; background: transparent; padding: 8px 18px; min-height: 40px; font-weight: 600; }
+  .seg button + button { border-left: 1px solid var(--ink-3); }
+  .seg .on { background: var(--ochre-soft); }
   p { line-height: 1.45; }
 </style>

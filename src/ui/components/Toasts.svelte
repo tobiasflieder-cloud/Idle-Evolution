@@ -24,12 +24,12 @@
   }
   .toast {
     background: var(--paper);
-    border: 1.5px solid var(--ink);
+    border: 1.5px solid var(--line);
     border-radius: 20px 24px 21px 25px / 23px 20px 24px 21px;
     padding: 8px 16px;
     font-size: 0.9rem;
     font-weight: 600;
-    box-shadow: 0 6px 16px -8px rgba(58, 49, 39, 0.5);
+    box-shadow: 0 6px 16px -8px rgb(var(--shadow-rgb) / 0.5);
   }
   .good { background: var(--sage-soft); }
   .bad { background: var(--rose-soft); }

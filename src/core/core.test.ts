@@ -98,13 +98,13 @@ describe('Strukturen freischalten', () => {
   it('Meilensteine und Spezialisierung', () => {
     const s = newGame(0);
     s.run.structures.ribosom.count = 24;
-    expect(structMult(s, 'ribosom', 'ribo')).toBe(1);
+    expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(1.3);
     s.run.structures.ribosom.count = 25;
-    expect(structMult(s, 'ribosom', 'ribo')).toBe(2);
+    expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(2.6);
     s.run.biomass = D(1e9);
     s.run.proteins = D(1e6);
     expect(specialize(s, 'ribosom')).toBe(true);
-    expect(structMult(s, 'ribosom', 'ribo')).toBe(4);
+    expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(5.2);
     prestige(Object.assign(s, { run: { ...s.run, maxBiomass: D(1e7) } }));
     expect(s.run.structures.ribosom.spec).toBe(false);
   });

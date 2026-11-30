@@ -1,5 +1,5 @@
 // Feste Farbe je Ressource. Gilt überall im Spiel: obere Leiste, Kosten, Effekte, Raten.
-// Gedämpfte Töne passend zum Lehrbuch-Stil; das Icon steht immer mit dabei,
+// Farben als CSS-Variablen (app.css), damit sie im hellen und im dunklen Design passen; das Icon steht immer mit dabei,
 // damit man die Ressource nicht nur an der Farbe erkennen muss.
 
 export type ResId = 'biomasse' | 'atp' | 'glukose' | 'aminosaeure' | 'protein' | 'beutereste' | 'nukleotid' | 'dna';
@@ -14,12 +14,12 @@ export interface ResDef {
 }
 
 export const RES: Record<ResId, ResDef> = {
-  biomasse: { name: 'Biomasse', icon: 'biomasse', color: '#5f8a4c', soft: '#d6e5c8' },
-  atp: { name: 'ATP', icon: 'atp', color: '#c4962c', soft: '#f3e1ad' },
-  glukose: { name: 'Glukose', icon: 'glukose', color: '#c0703a', soft: '#f2d6c0' },
-  aminosaeure: { name: 'Aminosäuren', icon: 'aminosaeure', color: '#4f7fa8', soft: '#cfe0ee' },
-  protein: { name: 'Proteine', icon: 'protein', color: '#7d63a6', soft: '#e1d7ef' },
-  beutereste: { name: 'Beutereste', icon: 'beutereste', color: '#a8574c', soft: '#efcfc8' },
-  nukleotid: { name: 'Nukleotide', icon: 'nukleotid', color: '#3f8f88', soft: '#c9e6e2' },
-  dna: { name: 'DNA', icon: 'dna', color: '#9a4f82', soft: '#efd2e5' },
+  biomasse: { name: 'Biomasse', icon: 'biomasse', color: 'var(--r-biomasse)', soft: 'var(--r-biomasse-soft)' },
+  atp: { name: 'ATP', icon: 'atp', color: 'var(--r-atp)', soft: 'var(--r-atp-soft)' },
+  glukose: { name: 'Glukose', icon: 'glukose', color: 'var(--r-glukose)', soft: 'var(--r-glukose-soft)' },
+  aminosaeure: { name: 'Aminosäuren', icon: 'aminosaeure', color: 'var(--r-aminosaeure)', soft: 'var(--r-aminosaeure-soft)' },
+  protein: { name: 'Proteine', icon: 'protein', color: 'var(--r-protein)', soft: 'var(--r-protein-soft)' },
+  beutereste: { name: 'Beutereste', icon: 'beutereste', color: 'var(--r-beutereste)', soft: 'var(--r-beutereste-soft)' },
+  nukleotid: { name: 'Nukleotide', icon: 'nukleotid', color: 'var(--r-nukleotid)', soft: 'var(--r-nukleotid-soft)' },
+  dna: { name: 'DNA', icon: 'dna', color: 'var(--r-dna)', soft: 'var(--r-dna-soft)' },
 };

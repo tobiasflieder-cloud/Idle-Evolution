@@ -50,12 +50,12 @@
     max-width: 480px;
     margin: 0 auto;
     background: var(--paper);
-    border: 1.6px solid var(--ink);
+    border: 1.6px solid var(--line);
     border-radius: 30px 36px 32px 38px / 34px 30px 38px 32px;
     box-shadow:
       inset 0 0 0 3px var(--paper),
-      inset 0 0 0 4.2px rgba(58, 49, 39, 0.35),
-      0 14px 30px -12px rgba(58, 49, 39, 0.55);
+      inset 0 0 0 4.2px var(--line-soft),
+      0 14px 30px -12px rgb(var(--shadow-rgb) / 0.55);
     padding: 12px 16px;
     z-index: 45;
     display: flex;

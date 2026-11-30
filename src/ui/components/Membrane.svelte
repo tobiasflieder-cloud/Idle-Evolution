@@ -11,14 +11,14 @@
 <style>
   .membrane {
     position: relative;
-    border: 1.6px solid var(--ink);
+    border: 1.6px solid var(--line);
     border-radius: var(--blob);
     padding: 14px 16px;
     background: var(--paper-2);
     box-shadow:
       inset 0 0 0 3px var(--paper),
-      inset 0 0 0 4.2px rgba(58, 49, 39, 0.35),
-      0 3px 10px -6px rgba(58, 49, 39, 0.4);
+      inset 0 0 0 4.2px var(--line-soft),
+      0 3px 10px -6px rgb(var(--shadow-rgb) / 0.4);
     margin-bottom: 12px;
   }
   .pulse { animation: breathe 7s ease-in-out infinite; }

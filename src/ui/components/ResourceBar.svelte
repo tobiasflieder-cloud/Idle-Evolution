@@ -160,7 +160,7 @@
     border-radius: 18px 22px 19px 23px / 21px 18px 22px 19px;
   }
   .grow { flex: 1; min-width: 0; }
-  .bal { margin-top: 4px; font-weight: 600; color: #4d6a3f; }
+  .bal { margin-top: 4px; font-weight: 600; color: var(--good); }
   .bal.bad { color: var(--bad); }
   .line { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 </style>

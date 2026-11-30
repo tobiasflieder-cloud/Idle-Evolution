@@ -169,7 +169,7 @@
   .line { display: flex; justify-content: space-between; gap: 8px; }
   .effect { background: var(--paper); border: 1px dashed var(--ink-3); border-radius: 14px; padding: 8px 10px; margin: 0 0 10px; display: grid; gap: 4px; }
   .eline { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .gain { color: #4d6a3f; }
+  .gain { color: var(--good); }
   .sink { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
   .sink + .sink { border-top: 1px dashed var(--ink-3); }
   .sname { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -177,7 +177,7 @@
   .res > div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .enz { display: flex; gap: 10px; }
   .enz p { margin: 4px 0 8px; }
-  .ok { color: #5d7a4c; font-weight: 600; }
+  .ok { color: var(--good); font-weight: 600; }
   .sources { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
   .sources li { display: flex; align-items: center; gap: 8px; }
   .btn { display: inline-flex; align-items: center; gap: 4px; }

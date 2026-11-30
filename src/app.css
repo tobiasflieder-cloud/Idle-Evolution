@@ -1,4 +1,56 @@
 :root {
+  /* Standard: Dunkelfeld / Fluoreszenz */
+  --paper: #0a1c24;
+  --paper-2: #10303a;
+  --paper-3: #18424e;
+  --ink: #e8f5f2;
+  --ink-2: #a8c8c7;
+  --ink-3: #6d9298;
+  --sage: #5fe08a;
+  --sage-soft: #174a35;
+  --ochre: #ffc845;
+  --ochre-soft: #4d3d10;
+  --rose: #ff7390;
+  --rose-soft: #51202e;
+  --blue: #4fc3ff;
+  --blue-soft: #133e57;
+  --violet: #b48eff;
+  --violet-soft: #34275c;
+  --bad: #ff6b6b;
+  --good: #7ff09a;
+  --accent: #c9a7ff;
+  --line: #5fa3a8;
+  --line-soft: rgba(140, 220, 230, 0.28);
+  --shadow-rgb: 0 0 0;
+  --glow: 0 0 10px;
+  --bg-image:
+    radial-gradient(ellipse at 50% 30%, rgba(40, 120, 130, 0.25), transparent 60%),
+    radial-gradient(circle at 80% 90%, rgba(120, 80, 200, 0.12), transparent 50%);
+  /* Ressourcen */
+  --r-biomasse: #6ee38f; --r-biomasse-soft: #173f2a;
+  --r-atp: #ffcf4a; --r-atp-soft: #463810;
+  --r-glukose: #ff9a4d; --r-glukose-soft: #4a2a14;
+  --r-aminosaeure: #5ec8ff; --r-aminosaeure-soft: #12384f;
+  --r-protein: #b996ff; --r-protein-soft: #31245a;
+  --r-beutereste: #ff7a6b; --r-beutereste-soft: #4a1d1a;
+  --r-nukleotid: #4ff0d8; --r-nukleotid-soft: #0f4540;
+  --r-dna: #ff7ad9; --r-dna-soft: #4a1a3f;
+  /* Zellansicht */
+  --cell-wall: #173f48;
+  --cell-outer: #0f3038;
+  --cell-plasma-1: #1f5b4c; --cell-plasma-2: #164638; --cell-plasma-3: #0f3329;
+  --cell-dense-1: #2a7a5e; --cell-dense-2: #1f604a; --cell-dense-3: #154635;
+  --cell-line: #9ff3e0;
+  --cell-dna: #d59bff;
+  --cell-ribo: #ff9b6b;
+  --cell-ribo-glow: #ffcf8a;
+  --cell-crowd: #7ff0b0;
+  --cell-transporter: #ffc845;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  /* Helles Papier-Design (Lehrbuch) */
   --paper: #f3ecdc;
   --paper-2: #ece2cc;
   --paper-3: #e3d6ba;
@@ -16,6 +68,37 @@
   --violet: #9887b0;
   --violet-soft: #dcd3e6;
   --bad: #b5584a;
+  --good: #4d6a3f;
+  --accent: #6a4f8a;
+  --line: #3a3127;
+  --line-soft: rgba(58, 49, 39, 0.35);
+  --shadow-rgb: 58 49 39;
+  --glow: 0 0 0;
+  --bg-image:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.35), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(201, 154, 75, 0.08), transparent 45%);
+  --r-biomasse: #5f8a4c; --r-biomasse-soft: #d6e5c8;
+  --r-atp: #c4962c; --r-atp-soft: #f3e1ad;
+  --r-glukose: #c0703a; --r-glukose-soft: #f2d6c0;
+  --r-aminosaeure: #4f7fa8; --r-aminosaeure-soft: #cfe0ee;
+  --r-protein: #7d63a6; --r-protein-soft: #e1d7ef;
+  --r-beutereste: #a8574c; --r-beutereste-soft: #efcfc8;
+  --r-nukleotid: #3f8f88; --r-nukleotid-soft: #c9e6e2;
+  --r-dna: #9a4f82; --r-dna-soft: #efd2e5;
+  --cell-wall: #e8dcc0;
+  --cell-outer: #efe4c8;
+  --cell-plasma-1: #dfe6cf; --cell-plasma-2: #c3d1b1; --cell-plasma-3: #a9bc95;
+  --cell-dense-1: #c9d6b4; --cell-dense-2: #a7bb8f; --cell-dense-3: #8ba476;
+  --cell-line: #3a3127;
+  --cell-dna: #6f5d8a;
+  --cell-ribo: #a5604f;
+  --cell-ribo-glow: #e3b08a;
+  --cell-crowd: #5f7a4d;
+  --cell-transporter: #c99a4b;
+  color-scheme: light;
+}
+
+:root {
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --blob: 26px 32px 28px 34px / 30px 26px 34px 28px;
@@ -36,10 +119,7 @@ html, body {
 }
 
 body {
-  /* Papierstruktur */
-  background-image:
-    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.35), transparent 40%),
-    radial-gradient(circle at 80% 70%, rgba(201, 154, 75, 0.08), transparent 45%);
+  background-image: var(--bg-image);
   background-attachment: fixed;
   min-height: 100dvh;
 }
@@ -62,14 +142,14 @@ button {
 
 /* Organischer Knopf */
 .btn {
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--line);
   background: var(--ochre-soft);
   border-radius: 18px 22px 19px 23px / 21px 18px 22px 19px;
   padding: 8px 14px;
   min-height: 44px;
   font-weight: 600;
   transition: transform 0.12s ease, background 0.2s;
-  box-shadow: 0 2px 0 rgba(58, 49, 39, 0.25);
+  box-shadow: 0 2px 0 rgb(var(--shadow-rgb) / 0.25);
 }
 .btn:active:not(:disabled) { transform: scale(0.96); }
 .btn:disabled {

@@ -65,6 +65,10 @@ export interface Settings {
   /** Mini-Tutorial */
   tips: boolean;
   tipsSeen: string[];
+  /** Darstellung: dunkles Dunkelfeld-Design (Standard) oder helles Papier */
+  theme: 'dark' | 'light';
+  /** Zuletzt gesehene Version (für „Was ist neu“) */
+  lastSeenVersion: string;
 }
 
 export interface GameState {
@@ -148,6 +152,8 @@ export function newGame(now = Date.now()): GameState {
       buyAmount: 1,
       tips: true,
       tipsSeen: [],
+      theme: 'dark',
+      lastSeenVersion: '',
     },
     live: emptyLive(),
   };
