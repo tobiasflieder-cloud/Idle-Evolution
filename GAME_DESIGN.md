@@ -131,6 +131,27 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Tempo (Startwerte):** Strukturen, Effizienz-Level, Enzyme, Jägerzellen und Merkmale sind teurer geworden, die Produktion ist gleich geblieben. Ziel: Ribosomen nach ca. 5 min, Amylase nach 20–30 min, erster Kampf nach ca. 1 h.
 - **Balancing-Stand** (Bot-Simulation, `npm run sim`, Bot tippt in der ersten halben Stunde 1× pro Sekunde): Ribosomen nach ca. 4,5 min, Amylase nach ca. 21 min, erste Jägerzelle und erster Kampf nach ca. 1 h 10 min, Generationswechsel möglich nach ca. 1 h. Die folgenden Generationen laufen deutlich schneller.
 
+## Balancing-Ziele
+Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude Code stellt die Werte so ein, dass die Bot-Simulation (`npm run sim`) diese Ziele trifft. Danach testet Tobi und gibt Rückmeldung („zäh“ / „zu schnell“). Die Werte sind Startwerte und dürfen angepasst werden.
+
+**Tempo**
+- Alle 2–5 Minuten ist ein Kauf möglich.
+- Alle 15–30 Minuten passiert etwas wirklich Neues (Freischaltung, Enzym, neue Welle, neues Merkmal).
+- Erste Generation: ca. 1–2 Stunden bis zum Generationswechsel. Spätere Generationen laufen deutlich schneller.
+- Langzeit: Auch nach mehreren Stunden bzw. Tagen soll es noch Ziele geben (nicht nur den Anfang balancieren, sondern auch lange Läufe simulieren).
+
+**Was nie passieren soll**
+- Längere Phasen (z. B. 20 Minuten aktiv gespielt), in denen man nichts kaufen kann.
+- Upgrades, die sich nicht lohnen.
+
+**Faustregeln**
+- Jedes Upgrade bringt spürbar etwas: mindestens +10–20 %.
+- Kosten dürfen nicht dauerhaft schneller steigen als die Wirkung. Bekanntes Problem: Merkmale kosten ×1,8 pro Stufe, wirken aber nur additiv (+25–50 % vom Grundwert), dadurch wird jede weitere Stufe schnell schwach. Lösung prüfen: Merkmale multiplikativ oder flachere Kostenkurve.
+- Ein Generationswechsel fühlt sich wie ein Sprung an: Die nächste Runde läuft deutlich schneller.
+
+**Aktuelle Rückmeldung von Tobi (30.11.)**
+- Fühlt sich insgesamt noch sehr schnell an. Allerdings waren die Testläufe bisher kurz. Deshalb auch längere Läufe simulieren und prüfen.
+
 ## Feedback-Liste (gesammelt; ✅ = umgesetzt)
 1. ✅ **Zellzahl neben der Biomasse ist überflüssig:** Sie wird 1:1 aus der Biomasse berechnet (1 pg = 1 Zelle) und zeigt nichts Neues. Optionen:
    - **Zellmasse als eigener Wert:** Zellen werden durch Upgrades größer (Prokaryot ≈ 1 pg, Eukaryot 1–10 ng). Zellen = Biomasse ÷ Zellmasse. Das ergibt den Trade-off wenige große, starke Zellen gegen viele kleine (Verteidigung gegen Schwarm).
