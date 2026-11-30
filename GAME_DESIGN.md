@@ -200,6 +200,16 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 **Aktuelle Rückmeldung von Tobi (30.11.)**
 - Fühlt sich insgesamt noch sehr schnell an. Allerdings waren die Testläufe bisher kurz. Deshalb auch längere Läufe simulieren und prüfen.
 
+## Fahrplan der Evolutionsstufen
+Jede Stufe bringt eine neue Ebene dazu (wie die Ebenen in CIFI), nicht nur mehr vom Gleichen.
+1. **Prokaryot:** eine Zelle, Strukturen kaufen (umgesetzt)
+2. **Eukaryot:** Organellen, Endosymbiose, Zellteilung (in Planung)
+3. **Vielzeller:** Zellen arbeiten zusammen und spezialisieren sich (z. B. Fresszellen, Fortpflanzungszellen, Schutzzellen). Neue Ebene: Zelltypen verteilen. Vorbild Volvox.
+4. **Organismus:** Gewebe und Organe als neue „Gebäude“ (Darm, Muskeln, Nervensystem)
+5. **Ökosystem:** mehrere Arten, Nahrungsnetz, Konkurrenz
+6. **Planet:** Besiedlung als echtes Ende, danach ein endloses Ziel
+Idee für das Late-Late-Game: eine Prestige-Ebene über den Generationen, bei der man wieder ganz von vorne anfängt.
+
 ## Stufe 2: Eukaryot (in Planung)
 Noch nicht bauen. Hier wird das Design gesammelt, bis Tobi „bauen bitte“ sagt.
 
@@ -208,6 +218,7 @@ Noch nicht bauen. Hier wird das Design gesammelt, bis Tobi „bauen bitte“ sag
 - **Late-Late-Game (Idee für später):** Eventuell gibt es irgendwann eine noch höhere Ebene, bei der man wieder ganz von vorne anfangen muss (eine Prestige-Ebene über den Generationen).
 - **Umbau statt neuer Systeme:** Die Prokaryoten-Strukturen werden zu ihren eukaryotischen Gegenstücken umgebaut, die Grundmechanik (Anzahl kaufen, Upgrade-Pfade, Meilensteine, Spezialisierung, ATP, Aminosäuren/Proteine) bleibt erhalten. Kein extra Bonus beim Übergang, weil er eine Art Neustart ist. **Beim Übergang fallen alle Anzahlen auf 0** (wie bei einem Generationswechsel), danach kauft man die eukaryotischen Strukturen neu.
   - Nukleoid → Zellkern · Ribosomen → 80S-Ribosomen mit rauem ER · Zellmembran → Plasmamembran plus Endomembransystem · Geißel → eukaryotische Geißel bzw. Zilien · Plasmide: fallen weg oder werden zu etwas anderem (offen)
+- **Freischaltung über ein teures Gen „Kernhülle“** (mit DNA kaufen). Erreichbar im Schnitt nach **10–15 Generationen**. Das in die Balancing-Ziele übernehmen.
 - **Neue Gegner im Kampf:** Mit dem Eukaryoten ändern sich die Gegner, es soll etwas Neues zu sehen geben (z. B. Amöben als Räuber, Wimpertierchen, später Viren).
 
 **Geplante Reihenfolge der neuen Organellen**
@@ -216,7 +227,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 **Ebenfalls hier geplant:** Zellmasse und Zellteilung (siehe erledigter Feedback-Punkt 1).
 
 **Offen**
-- Wann/wie der Übergang ausgelöst wird (Voraussetzungen, Kosten). Er soll eine Weile dauern, also nicht schon nach wenigen Generationen.
+- Ob zusätzlich zum Gen eine Leistung im Lauf nötig ist (Vorschlag: z. B. 10 Nukleoide und Welle 30).
 - Was aus den Plasmiden wird
 - Neue Kreaturen und Merkmale auf eukaryotischer Seite (z. B. Phagozytose)
 - Mitochondrium-Event im Detail
