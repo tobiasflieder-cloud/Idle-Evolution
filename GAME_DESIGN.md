@@ -241,7 +241,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
-*Zurzeit keine offenen Punkte.*
+38. **Knopf „Details“ an den Strukturkarten in „Upgrades“ umbenennen:** Mit „Details“ tippt man nicht drauf, weil man dahinter nur Infos erwartet.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
