@@ -127,6 +127,13 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Offline:** bis 8 h (+ *spo0A*), in groben Schritten nachgerechnet, Kämpfe inklusive.
 - **Balancing-Stand** (Bot-Simulation, `npm run sim`): erster Generationswechsel möglich nach ca. 20–30 min, sinnvoll nach 1–2 h; die nächsten Generationen laufen deutlich schneller. Muss mit Tobi abgestimmt werden.
 
+## Feedback-Liste (gesammelt, noch nicht umgesetzt)
+1. **Zellzahl neben der Biomasse ist überflüssig:** Sie wird 1:1 aus der Biomasse berechnet (1 pg = 1 Zelle) und zeigt nichts Neues. Optionen:
+   - **Zellmasse als eigener Wert:** Zellen werden durch Upgrades größer (Prokaryot ≈ 1 pg, Eukaryot 1–10 ng). Zellen = Biomasse ÷ Zellmasse. Das ergibt den Trade-off wenige große, starke Zellen gegen viele kleine (Verteidigung gegen Schwarm).
+   - **Zellteilung als Mechanik:** Teilung kostet ATP und braucht eine Mindestmasse. Wachstum und Teilung konkurrieren ums Energiebudget.
+   - Claudes Empfehlung: beides kombinieren. Einfachste Alternative: Zellzahl in Stufe 1 ausblenden, Population erst ab Vielzellern.
+   - *Entscheidung offen.*
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (erste Version steht, siehe oben)
