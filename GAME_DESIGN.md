@@ -228,7 +228,9 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - Das Mitochondrium bekommt man über den Kampf: Ein bestimmter Boss ist ein **Alphaproteobakterium**. Nach dem Sieg wird es aufgenommen, aber nicht verdaut, und wird zum Mitochondrium. Das ist biologisch die Endosymbionten-Theorie.
 - Inszenierung: großer Moment mit kurzer Erklärung, das Bakterium wandert sichtbar in die Zelle.
 - Gleiches Muster später für den **Chloroplasten**: Boss **Cyanobakterium**.
-- *Offen: Welle des Bosses; ob das Mitochondrium dauerhaft bleibt (wie der Eukaryot) oder in jeder Generation neu erkämpft werden muss; was sich danach ändert (z. B. Zellatmung, viel mehr ATP pro Glukose).*
+- **Dauerhaft:** Das Mitochondrium bleibt nach dem Boss-Sieg für immer (auch über Generationswechsel), wie der Eukaryot selbst. Gilt sinngemäß auch für den Chloroplasten.
+- **Wirkung:** Schaltet die **Zellatmung** frei, eine Glukose liefert dann rund 30 statt 2 ATP (riesiger Energiesprung, ATP ist danach eine Weile kein Engpass). Zusätzlich ein **Bonus auf Biomasse**, weil sie die Kernressource ist (Höhe per Balancing).
+- *Offen: Welle des Bosses.*
 
 **Ebenfalls hier geplant:** Zellmasse und Zellteilung (siehe erledigter Feedback-Punkt 1).
 
