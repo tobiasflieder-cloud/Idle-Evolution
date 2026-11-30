@@ -224,6 +224,12 @@ Noch nicht bauen. Hier wird das Design gesammelt, bis Tobi „bauen bitte“ sag
 **Geplante Reihenfolge der neuen Organellen**
 Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als großes Event) → später als Weggabelung der Chloroplast. Biologisch ist umstritten, ob das Mitochondrium vor oder nach dem Zellkern kam; fürs Spiel kommt es als Höhepunkt später.
 
+**Mitochondrium-Event (Endosymbiose)**
+- Das Mitochondrium bekommt man über den Kampf: Ein bestimmter Boss ist ein **Alphaproteobakterium**. Nach dem Sieg wird es aufgenommen, aber nicht verdaut, und wird zum Mitochondrium. Das ist biologisch die Endosymbionten-Theorie.
+- Inszenierung: großer Moment mit kurzer Erklärung, das Bakterium wandert sichtbar in die Zelle.
+- Gleiches Muster später für den **Chloroplasten**: Boss **Cyanobakterium**.
+- *Offen: Welle des Bosses; ob das Mitochondrium dauerhaft bleibt (wie der Eukaryot) oder in jeder Generation neu erkämpft werden muss; was sich danach ändert (z. B. Zellatmung, viel mehr ATP pro Glukose).*
+
 **Ebenfalls hier geplant:** Zellmasse und Zellteilung (siehe erledigter Feedback-Punkt 1).
 
 **Offen**
