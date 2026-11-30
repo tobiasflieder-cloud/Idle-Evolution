@@ -137,6 +137,9 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 3. **Ressourcen-Menü oben rechts:** ein Ausklappmenü, das alle Ressourcen mit aktuellem Stand (und ggf. Rate) zeigt.
 4. **Aminosäuren deutlicher als Ressource zeigen:** Aktuell ist nicht klar erkennbar, dass Aminosäuren eine eigene Ressource sind (hängt mit Punkt 3 zusammen).
 5. **Der Anfang ist zu schnell:** Entweder die automatische Produktion schwächer machen oder die Upgrades teurer. Claudes Empfehlung: eher die Kosten anheben (Grundkosten und/oder Kostenanstieg der ersten Strukturen), weil sich schwächere Produktion schnell zäh anfühlt. Vorher ein Ziel-Tempo festlegen, z. B. nach wie vielen Minuten Ribosomen, Amylase und der erste Kampf erreichbar sein sollen. *Entscheidung offen.*
+6. **Kampf-Upgrades am Anfang zu billig:** Die ersten Kampf-Upgrades kosten nur wenige pg, damit schafft man sofort sehr viel. Teurer machen (passt zu Punkt 5).
+7. **Kampfausrichtung streichen:** Der Kampf läuft komplett automatisch ab, ohne Taktik-Einstellung. Der Spieler beeinflusst ihn nur über Kreaturen und Merkmale. **Entschieden.**
+8. **ATP-Verteilung stresst:** Ständig abwägen zu müssen, wie die Energie gewichtet wird, fühlt sich nicht gut an. Claudes Vorschlag: ATP bleibt eine Leistung pro Sekunde, wird aber **automatisch verteilt** (z. B. anteilig auf alle laufenden Prozesse). Reicht sie nicht, läuft alles gleichmäßig langsamer, und die Anzeige zeigt klar den Engpass. Der Spieler kümmert sich nur darum, mehr ATP zu erzeugen. Optional später als Upgrade: einfache Prioritäten (z. B. ein Prozess „bevorzugt“) statt Schieberegler. *Entscheidung offen.*
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
