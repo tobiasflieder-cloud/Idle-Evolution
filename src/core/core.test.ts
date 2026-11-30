@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { newGame } from './state';
 import { tick, allocate } from './tick';
-import { buyStructure, prestige, dnaGain, buyGene } from './actions';
+import { buyStructure, prestige, dnaGain, buyGene, tap, combatUnlocked, buyEnzyme, quoteStructure } from './actions';
 import { fromJSON, serialize } from './save';
 import { simulateOffline } from './offline';
 import { D, fmt, fmtMass } from './num';
@@ -21,8 +21,22 @@ describe('Energieverteilung', () => {
 });
 
 describe('Spielablauf', () => {
-  it('Biomasse wächst', () => {
+  it('Start: nur Tippen, kein automatisches Wachstum', () => {
     const s = newGame(0);
+    for (let i = 0; i < 100; i++) tick(s, 0.1);
+    expect(s.run.biomass.toNumber()).toBe(0);
+    expect(tap(s).toNumber()).toBe(1);
+    expect(s.run.biomass.toNumber()).toBe(1);
+  });
+  it('Erstes Zytoplasma kostet 150 pg, danach läuft die Biomasse', () => {
+    const s = newGame(0);
+    s.settings.buyAmount = 10;
+    s.run.biomass = D(149);
+    expect(buyStructure(s, 'zytoplasma')).toBe(false);
+    s.run.biomass = D(150);
+    expect(quoteStructure(s, 'zytoplasma').n).toBe(1);
+    expect(buyStructure(s, 'zytoplasma')).toBe(true);
+    expect(s.run.biomass.toNumber()).toBe(0);
     const b0 = s.run.biomass;
     for (let i = 0; i < 100; i++) tick(s, 0.1);
     expect(s.run.biomass.gt(b0)).toBe(true);
@@ -30,6 +44,7 @@ describe('Spielablauf', () => {
   it('Kauf zieht Kosten ab', () => {
     const s = newGame(0);
     s.run.biomass = D(100);
+    s.run.structures.zytoplasma.count = 1;
     expect(buyStructure(s, 'zytoplasma')).toBe(true);
     expect(s.run.structures.zytoplasma.count).toBe(2);
     expect(s.run.biomass.toNumber()).toBeCloseTo(100 - 10 * 1.14);
@@ -44,10 +59,20 @@ describe('Spielablauf', () => {
     expect(prestige(s)).toBe(g);
     expect(s.prestige.dna.toNumber()).toBe(g);
     expect(s.prestige.genome.toNumber()).toBe(g);
-    expect(s.run.structures.zytoplasma.count).toBe(1);
+    expect(s.run.structures.zytoplasma.count).toBe(0);
     expect(s.prestige.generation).toBe(2);
     expect(buyGene(s, 'ptsG')).toBe(true);
     expect(s.prestige.genome.toNumber()).toBe(g);
+  });
+});
+
+describe('Kampf-Freischaltung', () => {
+  it('erst nach der Amylase', () => {
+    const s = newGame(0);
+    expect(combatUnlocked(s)).toBe(false);
+    s.run.proteins = D(100);
+    expect(buyEnzyme(s, 'amylase')).toBe(true);
+    expect(combatUnlocked(s)).toBe(true);
   });
 });
 
@@ -63,7 +88,7 @@ describe('Speicherstand', () => {
   it('ergänzt fehlende Felder', () => {
     const t = fromJSON(JSON.stringify({ version: 1, run: { creatures: 3 } }));
     expect(t.run.creatures).toBe(3);
-    expect(t.run.structures.zytoplasma.count).toBe(1);
+    expect(t.run.structures.zytoplasma.count).toBe(0);
     expect(t.settings.priorities.wachstum).toBe(3);
   });
 });
@@ -71,6 +96,7 @@ describe('Speicherstand', () => {
 describe('Offline', () => {
   it('rechnet Zeit nach, begrenzt auf 8 h', () => {
     const s = newGame(0);
+    s.run.structures.zytoplasma.count = 1;
     const r = simulateOffline(s, 24 * 3600)!;
     expect(r.seconds).toBe(8 * 3600);
     expect(r.biomass.gt(0)).toBe(true);

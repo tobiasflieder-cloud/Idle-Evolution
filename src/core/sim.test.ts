@@ -6,6 +6,7 @@ import { tick } from './tick';
 import {
   quoteStructure, buyStructure, quoteEff, buyEff, buyEnzyme, enzymeAvailable,
   quoteCreature, buyCreature, quoteTrait, buyTrait, dnaGain, prestige, buyGene, geneCost,
+  structureVisible, combatUnlocked, tap,
 } from './actions';
 import { STRUCTURES, ENZYMES, TRAITS, GENES, type StructureId } from './data';
 import { fmtMass, fmtTime } from './num';
@@ -23,15 +24,15 @@ function bot(s: GameState) {
   want.push('zytoplasma');
   for (const id of ['plasmid', 'nukleoid'] as StructureId[]) {
     const q = quoteStructure(s, id);
-    if (r.maxBiomass.gte(STRUCTURES.find((x) => x.id === id)!.unlockAt) && q.cost.lt(r.biomass.mul(0.25))) want.unshift(id);
+    if (structureVisible(s, id) && q.cost.lt(r.biomass.mul(0.25))) want.unshift(id);
   }
   for (const id of want) {
-    if (r.maxBiomass.lt(STRUCTURES.find((x) => x.id === id)!.unlockAt)) continue;
+    if (!structureVisible(s, id)) continue;
     if (buyStructure(s, id)) break;
     if (short) break; // auf den Engpass sparen
   }
   const qc = quoteCreature(s);
-  if (r.maxBiomass.gte(60) && qc.cost.lt(r.biomass.mul(0.3))) buyCreature(s);
+  if (combatUnlocked(s) && qc.cost.lt(r.biomass.mul(0.3))) buyCreature(s);
 
   // Proteine: billigstes Effizienz-Level oder Merkmal (Enzyme haben Vorrang, wenn bald erreichbar)
   const opts: { cost: number; buy: () => boolean }[] = [];
@@ -58,8 +59,11 @@ function playGeneration(s: GameState, maxSec: number, log: string[], label: stri
   let stall = 0;
   while (s.run.time < maxSec) {
     for (let i = 0; i < 2; i++) tick(s, dt);
+    // Am Anfang tippt der Bot gemütlich (etwa 1,5 Tipps pro Sekunde)
+    if (s.run.structures.zytoplasma.count === 0) { tap(s); if (Math.round(s.run.time) % 2 === 0) tap(s); }
     bot(s);
     const r = s.run;
+    mark('1. Zytoplasma', r.structures.zytoplasma.count > 0);
     mark('1 ng', r.maxBiomass.gte(1e3));
     mark('1 µg', r.maxBiomass.gte(1e6));
     mark('1 mg', r.maxBiomass.gte(1e9));

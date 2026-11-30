@@ -144,9 +144,8 @@ export function tick(s: GameState, dt: number): GameEvent[] {
 
   // Freischaltungen melden
   for (const def of STRUCTURES) {
-    if (def.unlockAt > 0 && prevMax.lt(def.unlockAt) && r.maxBiomass.gte(def.unlockAt)) ev.push({ type: 'unlock', text: `Neu: ${def.name}` });
+    if (def.unlockAt > 0 && st.zytoplasma.count > 0 && prevMax.lt(def.unlockAt) && r.maxBiomass.gte(def.unlockAt)) ev.push({ type: 'unlock', text: `Neu: ${def.name}` });
   }
-  if (prevMax.lt(UNLOCK.kampf) && r.maxBiomass.gte(UNLOCK.kampf)) ev.push({ type: 'unlock', text: 'Neu: Kampf – Jägerzellen' });
   if (prevMax.lt(UNLOCK.generation) && r.maxBiomass.gte(UNLOCK.generation) && s.prestige.generation === 1) ev.push({ type: 'unlock', text: 'Neu: Generationswechsel' });
 
   // Live-Werte

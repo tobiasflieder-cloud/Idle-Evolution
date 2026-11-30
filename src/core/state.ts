@@ -97,12 +97,11 @@ function rec<K extends string, V>(keys: readonly { id: K }[], v: () => V): Recor
 
 export function newRun(prestige?: PrestigeState): RunState {
   const structures = rec(STRUCTURES, () => ({ count: 0, eff: 0 }));
-  structures.zytoplasma.count = 1;
   structures.membran.count = 1;
   const enzymes = rec(ENZYMES, () => false);
   if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
   return {
-    biomass: D(5),
+    biomass: D(0),
     amino: D(0),
     proteins: D(0),
     loot: D(0),
@@ -114,7 +113,7 @@ export function newRun(prestige?: PrestigeState): RunState {
     equipped: [],
     highestWave: 0,
     battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0 },
-    maxBiomass: D(5),
+    maxBiomass: D(0),
     time: 0,
   };
 }

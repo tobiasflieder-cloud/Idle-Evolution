@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { store } from '../game.svelte';
+  import { store, toast } from '../game.svelte';
   import { SINKS, ENZYMES, PROD, type SinkId } from '../../core/data';
   import { buyEnzyme, enzymeAvailable } from '../../core/actions';
   import { fmt } from '../../core/num';
@@ -19,6 +19,11 @@
     (id === 'kampf' && s.run.creatures > 0);
 
   const prioLabel = ['aus', 'sehr niedrig', 'niedrig', 'mittel', 'hoch', 'sehr hoch'];
+  function enzyme(id: (typeof ENZYMES)[number]['id']) {
+    const firstCombat = id === 'amylase' && s.prestige.generation === 1;
+    if (buyEnzyme(s, id) && firstCombat) toast('Die Stärkequelle lockt Konkurrenten an! Neu: Kampf', 'info');
+  }
+
   function setPrio(id: SinkId, d: number) {
     const p = s.settings.priorities;
     p[id] = Math.max(0, Math.min(5, p[id] + d));
@@ -91,7 +96,7 @@
       </div>
     </div>
     {#if !has && avail}
-      <button class="btn rose" disabled={s.run.proteins.lt(e.cost)} onclick={() => buyEnzyme(s, e.id)}>
+      <button class="btn rose" disabled={s.run.proteins.lt(e.cost)} onclick={() => enzyme(e.id)}>
         Bilden · <span class="num">{fmt(e.cost)}</span> <Icon id="protein" size={18} />
       </button>
     {/if}

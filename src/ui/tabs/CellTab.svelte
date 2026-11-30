@@ -1,7 +1,9 @@
 <script lang="ts">
   import { store } from '../game.svelte';
   import { STRUCTURES, PROD, type StructureDef } from '../../core/data';
-  import { quoteStructure, buyStructure, quoteEff, buyEff } from '../../core/actions';
+  import { quoteStructure, buyStructure, quoteEff, buyEff, structureVisible } from '../../core/actions';
+  import { toast } from '../game.svelte';
+  import Bar from '../components/Bar.svelte';
   import { fmt, fmtMass } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -10,7 +12,14 @@
   import Vesicle from '../components/Vesicle.svelte';
 
   const s = $derived(store.s);
-  const visible = $derived(STRUCTURES.filter((d) => s.run.maxBiomass.gte(d.unlockAt)));
+  const visible = $derived(STRUCTURES.filter((d) => structureVisible(s, d.id)));
+  const starting = $derived(s.run.structures.zytoplasma.count === 0);
+  const firstCost = STRUCTURES[0].firstCost ?? 0;
+
+  function buy(id: StructureDef['id']) {
+    const first = id === 'zytoplasma' && starting;
+    if (buyStructure(s, id) && first) toast('Der Stoffwechsel läuft! Biomasse wächst jetzt von selbst.', 'good');
+  }
   let info = $state<StructureDef | null>(null);
 
   function effect(d: StructureDef): string {
@@ -28,6 +37,18 @@
 </script>
 
 <CellView />
+
+{#if starting}
+  <Membrane tint="ochre" pulse>
+    <h3>Tippe auf die Zelle</h3>
+    <p class="small muted">
+      Jeder Tipp nimmt Nahrung auf, die sofort zu Biomasse wird. Mit dem ersten <b>Zytoplasma</b>
+      läuft der Stoffwechsel von selbst.
+    </p>
+    <Bar value={s.run.biomass.toNumber() / firstCost} color="var(--ochre)" height={10} />
+    <div class="small muted num prog">{fmtMass(s.run.biomass)} / {fmtMass(firstCost)}</div>
+  </Membrane>
+{/if}
 
 <div class="row-head">
   <h2>Strukturen</h2>
@@ -53,10 +74,10 @@
       {#if d.atp}<span class="faint"> · {fmt(d.atp * st.count)} ATP/s</span>{/if}
     </div>
     <div class="actions">
-      <button class="btn green" disabled={!q.ok} onclick={() => buyStructure(s, d.id)}>
+      <button class="btn green" disabled={!q.ok} onclick={() => buy(d.id)}>
         +{q.n || 1} · <span class="num">{fmtMass(q.cost)}</span>
       </button>
-      {#if d.eff && qe && st.count > 0 && s.run.maxBiomass.gte(25)}
+      {#if d.eff && qe && st.count > 0 && (s.run.structures.ribosom.count > 0 || s.run.proteins.gt(0))}
         <button class="btn rose" disabled={!qe.ok} onclick={() => buyEff(s, d.id)} title={d.eff.label}>
           Effizienz {st.eff} → {st.eff + 1} · <span class="num">{fmt(qe.cost)}</span> <Icon id="protein" size={18} />
         </button>
@@ -78,6 +99,7 @@
 {/if}
 
 <style>
+  .prog { margin-top: 4px; text-align: right; }
   .row-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px 12px; }
   .top { display: flex; align-items: center; }
   .name {

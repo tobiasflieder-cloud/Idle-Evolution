@@ -11,8 +11,10 @@ export interface StructureDef {
   info: string;
   baseCost: number; // Biomasse (pg)
   costRatio: number;
-  /** Ab welcher maximalen Biomasse im Run sichtbar */
+  /** Ab welcher maximalen Biomasse im Run sichtbar (außer Zytoplasma erst, wenn Zytoplasma läuft) */
   unlockAt: number;
+  /** Sonderpreis für das allererste Exemplar */
+  firstCost?: number;
   /** Effizienz-Level möglich? (kostet Proteine) */
   eff?: { baseCost: number; ratio: number; mult: number; label: string };
   sink?: SinkId;
@@ -29,6 +31,7 @@ export const STRUCTURES: StructureDef[] = [
     baseCost: 10,
     costRatio: 1.14,
     unlockAt: 0,
+    firstCost: 150,
     eff: { baseCost: 3, ratio: 1.75, mult: 1.25, label: 'Stoffwechsel-Enzyme' },
     sink: 'wachstum',
     atp: 1,
@@ -50,7 +53,7 @@ export const STRUCTURES: StructureDef[] = [
     info: 'Ribosomen verknüpfen Aminosäuren zu Proteinen. Jede Peptidbindung kostet Energie (rund 4 ATP-Äquivalente). Proteine sind der Baustoff für Enzyme, Effizienz-Level und Kreaturen.',
     baseCost: 40,
     costRatio: 1.17,
-    unlockAt: 25,
+    unlockAt: 200,
     eff: { baseCost: 5, ratio: 1.85, mult: 1.3, label: 'Translationsfaktoren' },
     sink: 'protein',
     atp: 2,
@@ -62,7 +65,7 @@ export const STRUCTURES: StructureDef[] = [
     info: 'Mit der Geißel schwimmt die Zelle gezielt zu Nahrungsquellen (Chemotaxis). Mehr Geißeln vergrößern das Nährstoffangebot. Der Motor läuft über den Protonengradienten; den baut die ATP-Synthase unter Gärung aus ATP auf, deshalb kostet Bewegung hier ATP.',
     baseCost: 150,
     costRatio: 1.22,
-    unlockAt: 120,
+    unlockAt: 500,
     eff: { baseCost: 8, ratio: 1.9, mult: 1.25, label: 'Motorproteine' },
     sink: 'bewegung',
     atp: 3,
@@ -74,7 +77,7 @@ export const STRUCTURES: StructureDef[] = [
     info: 'Kleine ringförmige DNA-Moleküle mit Zusatzgenen. Jedes Plasmid gibt einen kleinen Bonus auf die Produktion, kostet kein ATP, wird aber schnell teurer.',
     baseCost: 250,
     costRatio: 2.1,
-    unlockAt: 200,
+    unlockAt: 800,
   },
   {
     id: 'nukleoid',
@@ -83,7 +86,7 @@ export const STRUCTURES: StructureDef[] = [
     info: 'Das ringförmige Chromosom liegt frei im Zytoplasma, verdichtet zum Nukleoid. Mehr Genkopien steigern die Genexpression und die DNA-Ausbeute beim Generationswechsel.',
     baseCost: 1500,
     costRatio: 3.5,
-    unlockAt: 800,
+    unlockAt: 2500,
   },
 ];
 
@@ -128,7 +131,7 @@ export const ENZYMES: EnzymeDef[] = [
   {
     id: 'amylase',
     name: 'Amylase',
-    info: 'Wird nach außen abgegeben und spaltet Stärke zu Maltose und Glukose. Erschließt eine große, neue Zuckerquelle.',
+    info: 'Wird nach außen abgegeben und spaltet Stärke zu Maltose und Glukose. Erschließt eine große, neue Zuckerquelle. Mehr Nahrung lockt allerdings Konkurrenten an.',
     cost: 25,
     requiresWave: 0,
   },
@@ -256,8 +259,13 @@ export const PRESTIGE = {
   offlinePerSpo0A: 4,
 };
 
-/** Sichtbarkeit von Tabs/Systemen nach maximaler Biomasse im Run */
+/** Sichtbarkeit von Tabs/Systemen nach maximaler Biomasse im Run (Kampf: nach Amylase) */
 export const UNLOCK = {
-  kampf: 60,
   generation: 2e4,
+};
+
+/** Tippen auf die Zelle = Nahrung aufnehmen */
+export const TAP = {
+  base: 1, // pg pro Tipp (× Genom-Multiplikator)
+  rateSeconds: 1, // später: ein Tipp = so viele Sekunden Produktion
 };

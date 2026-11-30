@@ -1,5 +1,7 @@
 <script lang="ts">
   import { store } from '../game.svelte';
+  import { tap } from '../../core/actions';
+  import { fmtMass } from '../../core/num';
 
   const st = $derived(store.s.run.structures);
   // Deterministische Pseudo-Zufallspositionen innerhalb der Zelle
@@ -20,7 +22,62 @@
   const flagella = $derived(Math.min(6, st.geissel.count));
   const nukLoops = $derived(Math.min(4, 1 + st.nukleoid.count));
   const eff = $derived(store.s.live.sinkEff.wachstum);
+
+  // ---------- Tippen: Nahrung aufnehmen ----------
+  let wrap: HTMLDivElement;
+  let floats = $state<{ id: number; x: number; y: number; text: string }[]>([]);
+  let bubbles = $state<{ id: number; x: number; y: number; dx: number; dy: number }[]>([]);
+  let popping = $state(false);
+  let uid = 0;
+  let popTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function onTap(e: PointerEvent) {
+    e.preventDefault();
+    const rect = wrap.getBoundingClientRect();
+    doTap(e.clientX - rect.left, e.clientY - rect.top);
+  }
+
+  function doTap(x: number, y: number) {
+    const gain = tap(store.s);
+    const rect = wrap.getBoundingClientRect();
+    const id = ++uid;
+    floats.push({ id, x, y, text: `+${fmtMass(gain)}` });
+    // Glukose-Bläschen schweben von außen in die Zelle
+    for (let k = 0; k < 2; k++) {
+      const a = Math.random() * Math.PI * 2;
+      const cx = rect.width * 0.46;
+      const cy = rect.height * 0.5;
+      const bx = cx + Math.cos(a) * rect.width * 0.55;
+      const by = cy + Math.sin(a) * rect.height * 0.75;
+      bubbles.push({ id: ++uid, x: bx, y: by, dx: (cx - bx) * 0.6, dy: (cy - by) * 0.6 });
+    }
+    if (floats.length > 12) floats.shift();
+    if (bubbles.length > 20) bubbles.splice(0, 2);
+    setTimeout(() => {
+      floats = floats.filter((f) => f.id !== id);
+      bubbles = bubbles.filter((b) => b.id !== id + 1 && b.id !== id + 2);
+    }, 900);
+    popping = true;
+    clearTimeout(popTimer);
+    popTimer = setTimeout(() => (popping = false), 120);
+  }
 </script>
+
+<div
+  class="wrap"
+  class:popping
+  bind:this={wrap}
+  onpointerdown={onTap}
+  role="button"
+  tabindex="0"
+  aria-label="Auf die Zelle tippen: Nahrung aufnehmen"
+  onkeydown={(e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      doTap(wrap.clientWidth / 2, wrap.clientHeight / 2);
+    }
+  }}
+>
 
 <svg viewBox="0 0 370 190" class="cell" class:starved={eff < 0.6} role="img" aria-label="Querschnitt durch die Bakterienzelle">
   <defs>
@@ -73,9 +130,57 @@
     {/each}
   </g>
 </svg>
+  {#each bubbles as b (b.id)}
+    <span class="bubble" style:left="{b.x}px" style:top="{b.y}px" style:--dx="{b.dx}px" style:--dy="{b.dy}px"></span>
+  {/each}
+  {#each floats as f (f.id)}
+    <span class="float num" style:left="{f.x}px" style:top="{f.y}px">{f.text}</span>
+  {/each}
+</div>
 
 <style>
-  .cell { width: 100%; height: auto; display: block; }
+  .wrap {
+    position: relative;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform 0.12s ease-out;
+  }
+  .wrap.popping { transform: scale(0.97); }
+  .wrap:focus-visible { outline: 2px dashed var(--ochre); outline-offset: 4px; border-radius: 40px; }
+  .float {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-weight: 700;
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    color: #4d6a3f;
+    pointer-events: none;
+    animation: rise 0.9s ease-out forwards;
+    text-shadow: 0 0 4px var(--paper), 0 0 2px var(--paper);
+  }
+  @keyframes rise {
+    from { opacity: 1; transform: translate(-50%, -50%); }
+    to { opacity: 0; transform: translate(-50%, -190%); }
+  }
+  .bubble {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    border-radius: 50%;
+    background: #e9d3a0;
+    border: 1px solid var(--ink);
+    pointer-events: none;
+    animation: suck 0.6s ease-in forwards;
+  }
+  @keyframes suck {
+    from { opacity: 0.9; transform: translate(0, 0) scale(1); }
+    to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4); }
+  }
+  .cell { width: 100%; height: auto; display: block; pointer-events: none; }
   .body { transform-origin: 165px 95px; animation: pulse 4.5s ease-in-out infinite; }
   .starved .body { animation-duration: 9s; filter: saturate(0.5); }
   .flag { animation: wiggle 0.9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }

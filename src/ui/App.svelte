@@ -1,6 +1,7 @@
 <script lang="ts">
   import { store, startLoop, type Tab } from './game.svelte';
   import { UNLOCK } from '../core/data';
+  import { combatUnlocked } from '../core/actions';
   import { fmt, fmtMass, fmtTime } from '../core/num';
   import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
@@ -20,7 +21,7 @@
       [
         { id: 'zelle', label: 'Zelle', icon: 'zelle', show: true },
         { id: 'stoffwechsel', label: 'Stoffwechsel', icon: 'stoffwechsel', show: true },
-        { id: 'kampf', label: 'Kampf', icon: 'kampf', show: veteran || s.run.maxBiomass.gte(UNLOCK.kampf) },
+        { id: 'kampf', label: 'Kampf', icon: 'kampf', show: combatUnlocked(s) },
         { id: 'generation', label: 'Generation', icon: 'generation', show: veteran || s.run.maxBiomass.gte(UNLOCK.generation) },
         { id: 'optionen', label: 'Optionen', icon: 'optionen', show: true },
       ] as { id: Tab; label: string; icon: string; show: boolean }[]

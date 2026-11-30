@@ -1,10 +1,10 @@
 import { D, costSeries, affordable, type Num } from './num';
 import {
-  STRUCT, ENZ, TRAIT, GENE, CREATURE, PRESTIGE, PROD,
+  STRUCT, ENZ, TRAIT, GENE, CREATURE, PRESTIGE, PROD, TAP,
   type StructureId, type EnzymeId, type TraitId, type GeneId,
 } from './data';
 import { newRun, type GameState } from './state';
-import { slots } from './tick';
+import { slots, genomeMult } from './tick';
 
 export interface Quote {
   n: number; // wie viele Käufe
@@ -26,7 +26,33 @@ function quote(budget: Num, base: number, ratio: number, owned: number, want: 1 
 
 export function quoteStructure(s: GameState, id: StructureId): Quote {
   const d = STRUCT[id];
+  const owned = s.run.structures[id].count;
+  if (owned === 0 && d.firstCost) {
+    const cost = D(d.firstCost);
+    return { n: 1, cost, ok: s.run.biomass.gte(cost) };
+  }
   return quote(s.run.biomass, d.baseCost, d.costRatio, s.run.structures[id].count, s.settings.buyAmount);
+}
+
+/** Sichtbar, sobald die Biomasse-Schwelle erreicht ist; alles außer Zytoplasma erst, wenn der Stoffwechsel läuft. */
+export function structureVisible(s: GameState, id: StructureId): boolean {
+  if (id === 'zytoplasma') return true;
+  return s.run.structures.zytoplasma.count > 0 && s.run.maxBiomass.gte(STRUCT[id].unlockAt);
+}
+
+/** Tippen auf die Zelle: Nahrung aufnehmen, wird sofort zu Biomasse. Gibt den Zuwachs zurück. */
+export function tap(s: GameState): Num {
+  const base = TAP.base * genomeMult(s);
+  const fromRate = s.live.biomassRate.mul(TAP.rateSeconds);
+  const gain = fromRate.gt(base) ? fromRate : D(base);
+  s.run.biomass = s.run.biomass.add(gain);
+  if (s.run.biomass.gt(s.run.maxBiomass)) s.run.maxBiomass = s.run.biomass;
+  return gain;
+}
+
+/** Kampf ist frei, sobald die Stärkequelle erschlossen ist (oder ab der 2. Generation). */
+export function combatUnlocked(s: GameState): boolean {
+  return s.run.enzymes.amylase || s.prestige.generation > 1;
 }
 
 export function buyStructure(s: GameState, id: StructureId): boolean {
@@ -68,6 +94,7 @@ export function buyEnzyme(s: GameState, id: EnzymeId): boolean {
 // ---------- Kampf ----------
 
 export function quoteCreature(s: GameState): Quote {
+  if (!combatUnlocked(s)) return { n: 0, cost: D(0), ok: false };
   return quote(s.run.biomass, CREATURE.baseCost, CREATURE.costRatio, s.run.creatures, s.settings.buyAmount);
 }
 
