@@ -198,7 +198,7 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
     - **Geißel** 5: Chemorezeptoren (Nahrungsangebot ×1,5) · 15: Schwärmen (Nahrungsangebot ×2)
     - **Plasmide** 3: Konjugation (Plasmid-Bonus ×2)
     - **Nukleoid** 3: Nukleoid-assoziierte Proteine (DNA-Bonus der Nukleoide ×1,5)
-    *Status: wird getestet. Tobi prüft die Biologie der Namen.*
+    *Status: Entwurf von Tobi so übernommen, wird im Spiel getestet.*
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
