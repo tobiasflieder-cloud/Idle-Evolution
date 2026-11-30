@@ -242,6 +242,13 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
 38. **Knopf „Details“ an den Strukturkarten in „Upgrades“ umbenennen:** Mit „Details“ tippt man nicht drauf, weil man dahinter nur Infos erwartet.
+39. **Zelle immer sichtbar:** Im Zelle-Tab steht die Zellansicht fest oben unter der Ressourcenleiste (ca. ein Viertel des Bildschirms), nur die Liste darunter scrollt. Beim Scrollen schrumpft sie etwas, bleibt aber sichtbar. Ein Kauf ist sofort in der Zelle zu sehen (z. B. neues Ribosom taucht mit kleiner Animation auf).
+40. **Schlankere Strukturkarten:** Kompakte Zeilen statt großer Karten, damit fast alle Strukturen auf einen Bildschirm passen:
+    - Zeile 1: Icon, Name, Anzahl, Hauptwirkung (farbcodiert), Kauf-Knopf mit Kosten
+    - Zeile 2: Upgrade-Pfade kurz mit Stufe (z. B. „Ertrag 3 · Sparsamkeit 1 · Spezial 0“) und der Knopf „Upgrades“ (Punkt 38)
+    - Meilenstein-Fortschritt als dünner Balken unter der Zeile statt als Text
+    - Hinweise (z. B. „Es fehlen Aminosäuren“) nur, wenn sie zutreffen, als kleine rote Zeile
+    - Alles Weitere (Erklärung, Upgrade-Knöpfe, Spezialisierung, alle Meilensteine) hinter „Upgrades“. Damit wird Punkt 33 (Upgrade-Knöpfe direkt auf der Karte) zugunsten der schlanken Zeile umgedreht: die Pfade stehen mit Stufe auf der Karte, gekauft wird in der Upgrades-Ansicht. Die Upgrades-Ansicht dafür kurz und übersichtlich halten.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
