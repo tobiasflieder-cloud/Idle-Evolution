@@ -12,7 +12,7 @@ Ein Idle/Incremental Game über Evolution: von der ersten Zelle in der Ursuppe b
 ## Rahmen
 - **Plattform:** Handy (Hochformat, Touch). Mobile-first.
 - **Spielrhythmus:** ein paar Mal am Tag reinschauen, lange Loops. Offline-Fortschritt ist Pflicht. Zwischendurch gibt es aktive Phasen (Events), in denen mehr zu tun ist.
-- **Technik (Vorschlag, mit Tobi abstimmen):** Web-App mit TypeScript + Vite, als PWA installierbar, Speicherstand lokal, Bibliothek für große Zahlen (z. B. break_infinity.js), saubere Trennung von Spiellogik und UI.
+- **Technik:** Web-App, als PWA installierbar (Details siehe Abschnitt „Technik“).
 
 ## Ressourcen
 | Ressource | Rolle |
@@ -83,6 +83,25 @@ Es gibt ein echtes Ende (z. B. Besiedlung des Planeten). Danach kann man weiters
 - Heller Papierhintergrund.
 - **Grafiken:** Große Illustrationen kommen später aus Leonardo AI, UI-Icons ggf. aus Recraft (SVG). **Im Prototyp baut Claude einfache SVG-Platzhalter**, die später austauschbar sind (Assets zentral ablegen).
 
+## Technik (bestätigt)
+Tobi kennt die einzelnen Werkzeuge nicht. Claude trifft die technischen Detailentscheidungen selbst und erklärt kurz und verständlich, was gebaut wurde und wie man es testet.
+
+| Bereich | Entscheidung |
+|---|---|
+| Sprache & Build | TypeScript + Vite |
+| UI | Svelte 5 |
+| Grafik | DOM + SVG + CSS, keine Game-Engine. Canvas (PixiJS) erst, falls der Kampf später viele Einheiten zeigt. |
+| Große Zahlen | break_infinity.js hinter eigenem Wrapper; Formatierung mit Einheiten (Pikogramm bis Gigatonnen) |
+| Architektur | Spiellogik als reiner TS-Kern ohne DOM (`src/core`), UI getrennt (`src/ui`). Inhalte (Strukturen, Enzyme, Gene, Wellen) als Datentabellen. |
+| Spielschleife | Feste Logik-Ticks (ca. 10/s), Darstellung per `requestAnimationFrame`, Zeit über Zeitstempel |
+| Offline-Fortschritt | Nachsimulation in groben Schritten mit Obergrenze; Kämpfe offline vereinfacht ausgewertet |
+| Speicherstand | localStorage, JSON mit Versionsnummer und Migrationen; Autosave ca. alle 10 s und beim App-Wechsel; Export/Import als Text-Backup; `navigator.storage.persist()` |
+| PWA | vite-plugin-pwa |
+| Tests | Vitest für den Spielkern, inkl. headless Simulation ganzer Runs fürs Balancing |
+| Hosting | GitHub Pages, automatisch per GitHub Actions; Testen direkt auf dem Handy über die URL |
+| Assets | Zentrales Asset-Verzeichnis mit Zuordnung ID → Datei, damit SVG-Platzhalter später austauschbar sind |
+| Später optional | Capacitor, falls das Spiel in die App Stores soll |
+
 ## Vorgeschlagener erster Meilenstein (MVP)
 Ein vollständiger Loop auf **Stufe 1 (Prokaryot)**:
 1. Glukose sammeln, ATP-Budget verteilen, Aminosäuren und Proteine bilden, Biomasse wachsen lassen
@@ -97,4 +116,3 @@ Ein vollständiger Loop auf **Stufe 1 (Prokaryot)**:
 - Balancing und Zahlenkurven
 - Details zu Kampf und Taktik
 - Name des Spiels (Arbeitstitel: Idle Evolution)
-- Technik-Stack final bestätigen
