@@ -249,6 +249,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - Meilenstein-Fortschritt als dünner Balken unter der Zeile statt als Text
     - Hinweise (z. B. „Es fehlen Aminosäuren“) nur, wenn sie zutreffen, als kleine rote Zeile
     - Alles Weitere (Erklärung, Upgrade-Knöpfe, Spezialisierung, alle Meilensteine) hinter „Upgrades“. Damit wird Punkt 33 (Upgrade-Knöpfe direkt auf der Karte) zugunsten der schlanken Zeile umgedreht: die Pfade stehen mit Stufe auf der Karte, gekauft wird in der Upgrades-Ansicht. Die Upgrades-Ansicht dafür kurz und übersichtlich halten.
+41. **Markierung am Upgrades-Knopf:** Der Knopf „Upgrades“ an einer Strukturkarte bekommt eine auffällige Markierung (z. B. kleiner leuchtender Punkt oder Zahl), sobald dahinter etwas freigeschaltet oder verbessert werden kann, also wenn ein Upgrade-Pfad, eine Spezialisierung o. Ä. bezahlbar ist. Verschwindet wieder, wenn nichts mehr bezahlbar ist.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
