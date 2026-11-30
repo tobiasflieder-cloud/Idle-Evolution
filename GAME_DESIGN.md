@@ -214,7 +214,8 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
     - **Spezial:** eigener Effekt pro Struktur, z. B. Zytoplasma: Aminosäure-Synthese (gibt es schon) · Zellmembran: mehr Nahrungsangebot · Ribosomen: weniger Aminosäuren pro Protein · Geißel: mehr Beutereste
     - **Freischaltung über Generationen:** Sparsamkeit und Spezial gibt es erst ab einer späteren Generation, im Schnitt in der 2. oder 3. Generation (z. B. als Gen, das mit DNA gekauft wird, oder automatisch ab Generation X).
     - **Handy-UI:** Antippen der Struktur öffnet eine Detailansicht mit allen Unterpunkten; auf der Karte bleibt nur der Kauf-Button.
-    *Offen: Freischaltung per Gen oder automatisch; ob die schon gebaute Aminosäure-Synthese ab Generation 1 bleibt.*
+    - **Entschieden:** Freischaltung per **Gen**, das mit DNA gekauft wird. Die Gene stehen bei den Upgrades im Generations-Tab. Kosten so wählen, dass sie im Schnitt in der 2. oder 3. Generation erreichbar sind.
+    *Offen: ob die schon gebaute Aminosäure-Synthese ab Generation 1 bleibt.*
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
