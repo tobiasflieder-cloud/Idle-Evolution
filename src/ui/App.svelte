@@ -42,7 +42,7 @@
       <Icon id="biomasse" size={34} />
       <div>
         <div class="mass num">{fmtMass(s.run.biomass)}</div>
-        <div class="small muted num">+{fmtMass(s.live.biomassRate)}/s · ≈ {fmt(s.run.biomass.floor())} Zellen</div>
+        <div class="small muted num">+{fmtMass(s.live.biomassRate)}/s</div>
       </div>
     </div>
     <ResourceMenu />

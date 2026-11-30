@@ -124,7 +124,7 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Kampf:** Kreatur „Jägerzelle“ mit 2 Merkmal-Slots (3. Slot ab Welle 8). Merkmale: Geißel (Tempo), Zellwand (Lebenspunkte), Bakteriozin (Schaden), Kapsel (Schutz). Keine Taktik-Einstellung. Feste Wellen, alle 5 Wellen ein Boss (z. B. Bdellovibrio, Myxobakterien, Streptomyces, Phage T4). Nach einer Niederlage kämpft der Schwarm 10 Siege lang auf der Welle davor und versucht es dann erneut.
 - **Kampfstärke:** Stärke = √(Gesamt-Lebenspunkte × Gesamt-Schaden). Im Kampfmodell (Lanchester) gewinnt die Seite mit dem größeren Produkt. Angezeigt wird die Stärke des Schwarms gegen die der aktuellen Welle, und jedes Merkmal zeigt Vorher/Nachher für seinen Wert (LP, Schaden/s, Schutz) und für die Gesamtstärke.
 - **Ressourcen-Menü:** Ausklappmenü oben rechts mit allen Ressourcen, Stand und Rate (Biomasse, ATP, Aminosäuren, Proteine, Beutereste, Nukleotide, DNA).
-- **Population:** Anzeige ≈ Biomasse / 1 pg (Masse einer E.-coli-Zelle).
+- **Population:** In Stufe 1 wird keine Zellzahl angezeigt (sie wäre nur Biomasse ÷ 1 pg). Zellmasse und Zellteilung kommen als eigene Mechanik beim Eukaryoten bzw. Vielzeller.
 - **Generationswechsel:** ab 100 ng maximaler Biomasse. DNA-Ausbeute aus max. Biomasse (log), höchster Welle, Nukleotiden und Nukleoiden. **Genomgröße** = gesamte jemals gewonnene DNA in kbp, gibt +2 % auf alles pro kbp.
 - **Gene (erste Liste):** *ptsG* (Zuckeraufnahme), *rrn*-Operons (Proteinsynthese, max. 7 wie bei E. coli), *amyE* (Amylase von Beginn an), Bakteriozin-Cluster (Schaden), *mur*-Gene (Lebenspunkte), *spo0A* (Sporulation: +4 h Offline-Fortschritt).
 - **Offline:** bis 8 h (+ *spo0A*), in groben Schritten nachgerechnet, Kämpfe inklusive.
@@ -132,11 +132,11 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Balancing-Stand** (Bot-Simulation, `npm run sim`, Bot tippt in der ersten halben Stunde 1× pro Sekunde): Ribosomen nach ca. 4,5 min, Amylase nach ca. 21 min, erste Jägerzelle und erster Kampf nach ca. 1 h 10 min, Generationswechsel möglich nach ca. 1 h. Die folgenden Generationen laufen deutlich schneller.
 
 ## Feedback-Liste (gesammelt; ✅ = umgesetzt)
-1. **Zellzahl neben der Biomasse ist überflüssig:** Sie wird 1:1 aus der Biomasse berechnet (1 pg = 1 Zelle) und zeigt nichts Neues. Optionen:
+1. ✅ **Zellzahl neben der Biomasse ist überflüssig:** Sie wird 1:1 aus der Biomasse berechnet (1 pg = 1 Zelle) und zeigt nichts Neues. Optionen:
    - **Zellmasse als eigener Wert:** Zellen werden durch Upgrades größer (Prokaryot ≈ 1 pg, Eukaryot 1–10 ng). Zellen = Biomasse ÷ Zellmasse. Das ergibt den Trade-off wenige große, starke Zellen gegen viele kleine (Verteidigung gegen Schwarm).
    - **Zellteilung als Mechanik:** Teilung kostet ATP und braucht eine Mindestmasse. Wachstum und Teilung konkurrieren ums Energiebudget.
    - Claudes Empfehlung: beides kombinieren. Einfachste Alternative: Zellzahl in Stufe 1 ausblenden, Population erst ab Vielzellern.
-   - *Entscheidung offen.*
+   - **Entschieden:** In Stufe 1 (Prokaryot) wird die Zellzahl ausgeblendet. Zellmasse und Zellteilung kommen als eigene Mechanik beim Übergang zum Eukaryoten bzw. Vielzeller. Dann noch zu klären: Woher kommen neue Zellen (Teilung oder Biomasse ÷ Zellmasse)? Was bringt die Zellzahl (Produktion, Kreaturen, DNA)? Was bringt große Zellmasse? Wodurch wächst sie?
 2. **Strukturen per Klick freischalten statt automatisch:** Ribosomen, Geißel und Plasmide erscheinen bisher von selbst, sobald die maximale Biomasse eine Schwelle erreicht (Ribosomen 200 pg, Geißel 500 pg, Plasmide 800 pg; Nukleoid 2500 pg). Gewünscht: Der Spieler schaltet sie bewusst durch Anklicken frei. **Entschieden:** Das Freischalten kostet Biomasse, und zwar genau die bisherigen Schwellen (Ribosomen 200 pg, Geißel 500 pg, Plasmide 800 pg, Nukleoid 2500 pg). Gilt auch fürs Nukleoid.
 3. **Ressourcen-Menü oben rechts:** ein Ausklappmenü, das alle Ressourcen mit aktuellem Stand (und ggf. Rate) zeigt.
 4. **Aminosäuren deutlicher als Ressource zeigen:** Aktuell ist nicht klar erkennbar, dass Aminosäuren eine eigene Ressource sind (hängt mit Punkt 3 zusammen).
