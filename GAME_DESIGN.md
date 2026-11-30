@@ -188,6 +188,7 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 
 23. **Pop-up bei besiegten Wellen streichen:** Die Meldung nach jeder besiegten Welle fällt weg. **Entschieden.**
 24. **Meilenstein-Boni bei Upgrades (wie in CIFI):** Upgrades laufen in Blöcken, z. B. 10 Stufen: Die ersten 9 geben einen kleinen Bonus, die 10. einen großen (z. B. ×2 auf den Wert). Vor allem für die Kampf-Merkmale; löst nebenbei das Problem, dass Merkmale mit steigender Stufe schwach werden. Anzeige: Fortschritt bis zum nächsten Meilenstein (z. B. „7/10 · bei 10: ×2 Schaden“), der Meilenstein-Kauf optisch hervorgehoben. *Offen: ob es auch für Strukturen (Anzahl) und Effizienz-Level gelten soll, und Blockgröße/Bonushöhe (Balancing).*
+25. **Rundungsfehler bei Prozentangaben:** Plasmide zeigen „+15.000000000000002 % Produktion“ (Gleitkomma-Fehler, außerdem Punkt statt Komma). Alle Zahlen im Spiel durch die zentrale Formatierung (fmt) schicken, auch Prozentwerte bei Plasmiden und Nukleoid. Kurz alle Anzeigen auf weitere unformatierte Zahlen prüfen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
