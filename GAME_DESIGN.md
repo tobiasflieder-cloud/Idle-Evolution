@@ -203,8 +203,11 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 29. **Spezialisierung von Strukturen (Arbeitstitel):** Hat eine Struktur eine Schwelle erreicht, kann sie sich zu einer höheren Form umbauen (wie die Schiff-Evolutionen in CIFI). Kostet viel (z. B. Proteine plus Biomasse), gibt danach einen dauerhaften großen Multiplikator, und die Struktur sieht in der Zelle anders aus (neue Animation). Gilt **innerhalb einer Generation** und wird beim Generationswechsel zurückgesetzt. Darf deshalb **nicht „Evolution“** heißen. Vorbilder:
     - Zellmembran → Doppelmembran (gramnegativ)
     - Geißel → peritriche Begeißelung
+    - Zytoplasma → Dichtes Zytoplasma (makromolekulares Crowding: Reaktionen laufen schneller)
+    - Ribosomen → Bindungsbooster (Arbeitsname; z. B. Elongationsfaktoren beschleunigen die Peptidbindung)
     - weitere nach Bedarf (keine, die den späteren Eukaryoten-Übergang vorwegnehmen, also nicht 80S-Ribosomen oder Zellkern)
     *Offen: endgültiger Name, Schwellen, Kosten (Balancing).*
+30. **Freischalten gibt direkt 1 Stück:** Wer eine Struktur freischaltet (z. B. Ribosomen), hat sofort 1 davon. Der nächste Kauf kostet dann den normalen Preis für das 2. Stück. **Entschieden.**
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
