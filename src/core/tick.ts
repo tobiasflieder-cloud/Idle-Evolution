@@ -1,6 +1,6 @@
 import { D } from './num';
 import {
-  PROD, STRUCTURES, SINKS, CREATURE, TRAIT, PRESTIGE, UNLOCK, wave,
+  PROD, STRUCTURES, SINKS, CREATURE, TRAIT, PRESTIGE, UNLOCK, GENE, wave,
   type SinkId, type TraitId,
 } from './data';
 import type { GameState } from './state';
@@ -12,8 +12,13 @@ export type GameEvent =
 
 // ---------- Multiplikatoren ----------
 
+/** Bonus aus der Genomgröße. Wächst bewusst langsamer als linear, damit Generationen nicht explodieren. */
+export function genomeMultFor(genomeKbp: number): number {
+  return 1 + PRESTIGE.genomeFactor * Math.pow(Math.max(0, genomeKbp), PRESTIGE.genomeExp);
+}
+
 export function genomeMult(s: GameState): number {
-  return 1 + s.prestige.genome.toNumber() * PRESTIGE.genomeMultPerKbp;
+  return genomeMultFor(s.prestige.genome.toNumber());
 }
 
 export function globalMult(s: GameState): number {
@@ -26,7 +31,7 @@ const effMult = (s: GameState, id: keyof GameState['run']['structures']) => {
 };
 
 export function transportCap(s: GameState): number {
-  return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * Math.pow(1.5, s.prestige.genes.ptsG);
+  return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * Math.pow(GENE.ptsG.mult, s.prestige.genes.ptsG);
 }
 
 export function envSupply(s: GameState, moveEff: number): number {
@@ -45,20 +50,16 @@ export interface CreatureStats {
 }
 
 /** Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche). */
-export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>, equipped: readonly TraitId[]): CreatureStats {
-  const lvl = (t: TraitId) => (equipped.includes(t) ? traits[t] : 0);
-  const hp = CREATURE.hp * (1 + TRAIT.zellwand.perLevel * lvl('zellwand')) * Math.pow(1.4, s.prestige.genes.mur);
-  const dps =
-    CREATURE.dps *
-    (1 + TRAIT.geissel.perLevel * lvl('geissel')) *
-    (1 + TRAIT.toxin.perLevel * lvl('toxin')) *
-    Math.pow(1.4, s.prestige.genes.bacteriocin);
-  const taken = 1 / (1 + TRAIT.kapsel.perLevel * lvl('kapsel'));
+export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>): CreatureStats {
+  const m = (t: TraitId) => Math.pow(TRAIT[t].mult, traits[t]);
+  const hp = CREATURE.hp * m('zellwand') * Math.pow(GENE.mur.mult, s.prestige.genes.mur);
+  const dps = CREATURE.dps * m('geissel') * m('toxin') * Math.pow(GENE.bacteriocin.mult, s.prestige.genes.bacteriocin);
+  const taken = 1 / m('kapsel');
   return { hp, dps, taken };
 }
 
 export function creatureStats(s: GameState): CreatureStats {
-  return creatureStatsFor(s, s.run.traits, s.run.equipped);
+  return creatureStatsFor(s, s.run.traits);
 }
 
 /**
@@ -74,9 +75,6 @@ export function waveStrength(n: number): number {
   return Math.sqrt(w.hp * w.dps);
 }
 
-export function slots(s: GameState): number {
-  return CREATURE.slotsBase + (s.run.highestWave >= CREATURE.slot3Wave ? 1 : 0);
-}
 
 // ---------- Energie verteilen ----------
 
@@ -106,7 +104,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Bedarf
   const zytoMult = effMult(s, 'zytoplasma');
   const aminoPot = st.zytoplasma.count * PROD.zytoAmino * zytoMult * gm;
-  const riboMax = st.ribosom.count * PROD.riboAmino * effMult(s, 'ribosom') * Math.pow(1.5, s.prestige.genes.rrn);
+  const riboMax = st.ribosom.count * PROD.riboAmino * effMult(s, 'ribosom') * Math.pow(GENE.rrn.mult, s.prestige.genes.rrn);
   const aminoAvail = r.amino.toNumber() / dt + aminoPot;
   const riboLoad = riboMax > 0 ? Math.min(1, aminoAvail / riboMax) : 0;
 
@@ -131,12 +129,14 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Beutereste verdauen
   let lootDigest = 0;
   let nucRate = 0;
+  let aminoLoot = 0;
   if (r.enzymes.protease || r.enzymes.nuklease) {
     const l = r.loot.toNumber();
     const d = l * (1 - Math.exp(-PROD.lootDigestRate * dt));
     lootDigest = d / dt;
     r.loot = D(Math.max(0, l - d));
     if (r.enzymes.protease) amino += d * PROD.proteaseAmino;
+    if (r.enzymes.protease) aminoLoot = lootDigest * PROD.proteaseAmino;
     if (r.enzymes.nuklease) {
       r.nucleotides = r.nucleotides.add(d * PROD.nukleaseNuc);
       nucRate = lootDigest * PROD.nukleaseNuc;
@@ -166,6 +166,11 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.biomassRate = bioRate;
   live.aminoRate = aminoProd + (r.enzymes.protease ? lootDigest * PROD.proteaseAmino : 0) - aminoUse;
   live.proteinRate = proteinRate;
+  live.aminoProd = aminoProd;
+  live.aminoFromLoot = aminoLoot;
+  live.aminoUse = aminoUse;
+  live.riboMax = riboMax;
+  live.riboLimit = riboMax <= 0 ? 'none' : riboLoad < 0.98 ? 'amino' : eff.protein < 0.98 ? 'atp' : 'none';
   live.lootDigest = lootDigest;
   live.nucleotideRate = nucRate;
   live.globalMult = gm;
@@ -224,7 +229,6 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
       r.biomass = r.biomass.add(D(w.biomass * genomeMult(s)));
       if (first) r.highestWave = b.wave;
       ev.push({ type: 'win', wave: b.wave, name: w.name, firstTime: first });
-      if (first && b.wave === CREATURE.slot3Wave) ev.push({ type: 'unlock', text: 'Dritter Merkmal-Slot frei' });
       if (s.settings.autoAdvance) {
         if (b.farm > 0) b.farm -= 1;
         else b.wave += 1;

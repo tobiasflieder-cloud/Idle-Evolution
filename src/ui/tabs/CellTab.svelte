@@ -28,15 +28,44 @@
   }
   let info = $state<StructureDef | null>(null);
 
-  /** Effekt als farbcodierter Wert (res) plus Beschriftung. */
-  function effect(d: StructureDef): { res?: ResId; value: string; label: string } {
+  /** Effekt als farbcodierter Wert (res) plus Beschriftung. Zeigt, was tatsächlich genutzt wird, nicht nur die Obergrenze. */
+  function effect(d: StructureDef): { res?: ResId; value: string; label: string; hint?: string } {
     const st = s.run.structures[d.id];
+    const L = s.live;
     const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
     switch (d.id) {
-      case 'zytoplasma': return { res: 'biomasse', value: `${fmtMass(st.count * PROD.zytoBiomass * em * s.live.globalMult)}/s`, label: 'bei voller Energie' };
-      case 'membran': return { res: 'glukose', value: `${fmt(s.live.transportCap)}/s`, label: 'Glukose-Aufnahme' };
-      case 'ribosom': return { res: 'aminosaeure', value: `${fmt(st.count * PROD.riboAmino * em)}/s`, label: 'Aminosäuren werden max. zu Proteinen verknüpft' };
-      case 'geissel': return { value: `+${fmt(st.count * PROD.geisselEnv * em * 100, 0)} %`, label: 'Nahrungsangebot' };
+      case 'zytoplasma': {
+        const full = st.count * PROD.zytoBiomass * em * L.globalMult * (1 + PROD.nukleoidBiomass * s.run.structures.nukleoid.count);
+        const short = L.sinkEff.wachstum < 0.99;
+        return {
+          res: 'biomasse', value: `${fmtMass(L.biomassRate)}/s`,
+          label: short ? `von ${fmtMass(full)}/s möglich` : 'Biomasse',
+          hint: short ? 'Zu wenig ATP: Das Zytoplasma läuft nicht voll. Details im Stoffwechsel.' : undefined,
+        };
+      }
+      case 'membran': {
+        const foodShort = L.envSupply < L.transportCap;
+        return {
+          res: 'glukose', value: `${fmt(L.sugarUptake)} von ${fmt(L.transportCap)}/s`, label: 'genutzt · Transportkapazität',
+          hint: foodShort
+            ? `Mehr Membran bringt gerade nichts, es fehlt Nahrung: ${s.run.enzymes.amylase ? 'Geißeln bauen' : 'Amylase bilden oder Geißeln bauen'}.`
+            : undefined,
+        };
+      }
+      case 'ribosom': {
+        const util = L.riboMax > 0 ? L.aminoUse / L.riboMax : 0;
+        return {
+          res: 'aminosaeure', value: `${fmt(L.aminoUse)} von ${fmt(L.riboMax)}/s`, label: `verarbeitet · ${fmt(util * 100, 0)} % ausgelastet`,
+          hint: L.riboLimit === 'amino'
+            ? 'Es fehlen Aminosäuren: Mehr Ribosomen bringen gerade nichts, mehr Zytoplasma (oder Proteasen) schon.'
+            : L.riboLimit === 'atp' ? 'Zu wenig ATP: Die Ribosomen laufen langsamer. Details im Stoffwechsel.' : undefined,
+        };
+      }
+      case 'geissel': {
+        const full = st.count * PROD.geisselEnv * em * 100;
+        const now = full * L.sinkEff.bewegung;
+        return { value: `+${fmt(now, 0)} %`, label: L.sinkEff.bewegung < 0.99 ? `Nahrungsangebot (von +${fmt(full, 0)} % bei voller Energie)` : 'Nahrungsangebot' };
+      }
       case 'plasmid': return { value: `+${st.count * PROD.plasmidBonus * 100} %`, label: 'Produktion' };
       case 'nukleoid': return { value: `+${st.count * PROD.nukleoidBiomass * 100} % Biomasse, +${st.count * PROD.nukleoidDna * 100} % DNA`, label: '' };
     }
@@ -75,7 +104,7 @@
           <span class="small muted">{d.short}</span>
         </div>
       </div>
-      <button class="btn" disabled={s.run.biomass.lt(d.unlockCost)} onclick={() => unlock(d)}>
+      <button class="btn" data-tip="unlock-{d.id}" disabled={s.run.biomass.lt(d.unlockCost)} onclick={() => unlock(d)}>
         Freischalten · <Amt res="biomasse" value={fmtMass(d.unlockCost)} />
       </button>
     </Membrane>
@@ -95,6 +124,7 @@
       {#if ef.res}<Amt res={ef.res} value={ef.value} />{:else}<b class="num">{ef.value}</b>{/if}
       {#if ef.label}<span> {ef.label}</span>{/if}
       {#if d.atp}<span class="faint"> · verbraucht&nbsp;</span><Amt res="atp" value="{fmt(d.atp * st.count)}/s" />{/if}
+      {#if ef.hint}<div class="hint">{ef.hint}</div>{/if}
     </div>
     <div class="actions">
       <button class="btn green" disabled={!q.ok} onclick={() => buy(d.id)}>
@@ -124,6 +154,7 @@
 
 <style>
   .prog { margin-top: 4px; text-align: right; }
+  .hint { margin-top: 4px; color: var(--bad); }
   .locked { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
   .lockicon { filter: grayscale(1); opacity: 0.6; }
   .grow { flex: 1; min-width: 0; }

@@ -5,6 +5,7 @@
   import { fmt, fmtMass, fmtTime } from '../core/num';
   import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
+  import Tips from './components/Tips.svelte';
   import ResourceBar from './components/ResourceBar.svelte';
   import Vesicle from './components/Vesicle.svelte';
   import CellTab from './tabs/CellTab.svelte';
@@ -51,7 +52,7 @@
 
   <nav>
     {#each tabs as t (t.id)}
-      <button class:on={store.tab === t.id} onclick={() => go(t.id)}>
+      <button class:on={store.tab === t.id} data-tab={t.id} onclick={() => go(t.id)}>
         <Icon id={t.icon} size={26} />
         <span>{t.label}</span>
       </button>
@@ -60,6 +61,7 @@
 </div>
 
 <Toasts />
+<Tips />
 
 {#if store.offline}
   {@const o = store.offline}

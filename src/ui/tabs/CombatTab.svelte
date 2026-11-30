@@ -1,8 +1,8 @@
 <script lang="ts">
   import { store } from '../game.svelte';
-  import { TRAITS, CREATURE, wave, type TraitId } from '../../core/data';
-  import { quoteCreature, buyCreature, quoteTrait, buyTrait, toggleEquip } from '../../core/actions';
-  import { creatureStats, creatureStatsFor, squadStrength, waveStrength, slots, type CreatureStats } from '../../core/tick';
+  import { TRAITS, TRAIT, CREATURE, wave, type TraitId } from '../../core/data';
+  import { quoteCreature, buyCreature, quoteTrait, buyTrait } from '../../core/actions';
+  import { creatureStats, creatureStatsFor, squadStrength, waveStrength, type CreatureStats } from '../../core/tick';
   import { fmt, fmtMass } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -42,18 +42,7 @@
     return `${fmt(c.dps)} Schaden/s`;
   }
   function afterUpgrade(t: TraitId): CreatureStats {
-    const traits = { ...r.traits, [t]: r.traits[t] + 1 };
-    const eq = r.equipped.includes(t) || r.equipped.length >= slots(s) ? r.equipped : [...r.equipped, t];
-    return creatureStatsFor(s, traits, eq);
-  }
-  /** Werte, als wäre das Merkmal mit Stufe `level` ausgerüstet (ohne Slot-Grenze, nur zur Anzeige). */
-  function forced(t: TraitId, level: number): CreatureStats {
-    const eq = r.equipped.includes(t) ? r.equipped : [...r.equipped, t];
-    return creatureStatsFor(s, { ...r.traits, [t]: level }, eq);
-  }
-  function afterToggle(t: TraitId): CreatureStats {
-    const eq = r.equipped.includes(t) ? r.equipped.filter((x) => x !== t) : [...r.equipped, t];
-    return creatureStatsFor(s, r.traits, eq);
+    return creatureStatsFor(s, { ...r.traits, [t]: r.traits[t] + 1 });
   }
   const traitIcon: Record<string, string> = { geissel: 'geissel', zellwand: 'zellwand', toxin: 'toxin', kapsel: 'kapsel' };
 
@@ -149,49 +138,27 @@
   {/if}
 </Membrane>
 
-<h3 class="h">Merkmale <span class="small muted">({r.equipped.length}/{slots(s)} Slots belegt{slots(s) < 3 ? `, 3. Slot ab Welle ${CREATURE.slot3Wave}` : ''})</span></h3>
+<h3 class="h">Merkmale <span class="small muted">(alle entwickelten Merkmale wirken immer)</span></h3>
 {#each TRAITS as t (t.id)}
   {@const lvl = r.traits[t.id]}
   {@const qt = quoteTrait(s, t.id)}
-  {@const eq = r.equipped.includes(t.id)}
-  <Membrane tint={eq ? 'violet' : 'paper'}>
+  {@const up = afterUpgrade(t.id)}
+  <Membrane tint={lvl > 0 ? 'violet' : 'paper'}>
     <div class="cr">
       <Icon id={traitIcon[t.id]} size={36} />
       <div class="grow">
         <h3>{t.name} <span class="small muted">· {t.role} · Stufe {lvl}</span></h3>
-        <div class="small muted">{t.info}</div>
+        <div class="small muted">{t.info} {t.id === 'kapsel' ? `Jede Stufe: Schaden ÷ ${fmt(TRAIT[t.id].mult)}.` : `Jede Stufe: ×${fmt(TRAIT[t.id].mult)}.`}</div>
       </div>
     </div>
-    {@const up = afterUpgrade(t.id)}
-    {@const slotFree = r.equipped.length < slots(s)}
     <div class="small delta">
-      {#if eq}
-        <div>Nächste Stufe: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, up)}</b></span>
-          {#if r.creatures > 0} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}</div>
-      {:else if lvl === 0}
-        <div>Entwickeln: <span class="num">{statOf(t.id, forced(t.id, 0))} → <b class="gain">{statOf(t.id, forced(t.id, 1))}</b></span>
-          {#if r.creatures > 0 && slotFree} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}</div>
-        {#if !slotFree}<div class="faint">Alle Slots belegt: zum Ausrüsten erst ein anderes Merkmal ablegen.</div>{/if}
-      {:else}
-        {@const tog = afterToggle(t.id)}
-        <div>Ausrüsten: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, forced(t.id, lvl))}</b></span>
-          {#if r.creatures > 0 && slotFree} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(tog))}</b></span>{/if}</div>
-        {#if !slotFree}<div class="faint">Alle Slots belegt: zum Ausrüsten erst ein anderes Merkmal ablegen.</div>{/if}
-      {/if}
-      {#if eq}
-        {@const off = afterToggle(t.id)}
-        <div class="faint">Ablegen: {statOf(t.id, off)}{r.creatures > 0 ? `, Stärke ${fmt(strength(off))}` : ''}</div>
-      {/if}
+      <div>{lvl === 0 ? 'Entwickeln' : 'Nächste Stufe'}: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, up)}</b></span>
+        {#if r.creatures > 0} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}</div>
     </div>
     <div class="actions">
       <button class="btn violet" disabled={!qt.ok} onclick={() => buyTrait(s, t.id)}>
         {lvl === 0 ? 'Entwickeln' : 'Verbessern'} · <Amt res="protein" value={fmt(qt.cost)} />
       </button>
-      {#if lvl > 0}
-        <button class="btn ghost" disabled={!eq && r.equipped.length >= slots(s)} onclick={() => toggleEquip(s, t.id)}>
-          {eq ? 'Ablegen' : 'Ausrüsten'}
-        </button>
-      {/if}
     </div>
   </Membrane>
 {/each}

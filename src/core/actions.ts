@@ -1,10 +1,10 @@
-import { D, costSeries, affordable, type Num } from './num';
+import { D, costSeries, affordable, fmtMass, type Num } from './num';
 import {
-  STRUCT, ENZ, TRAIT, GENE, CREATURE, PRESTIGE, PROD, TAP,
+  STRUCT, ENZ, TRAIT, GENE, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId,
 } from './data';
 import { newRun, type GameState } from './state';
-import { slots, genomeMult, envSupply, transportCap } from './tick';
+import { genomeMult, envSupply, transportCap } from './tick';
 
 export interface Quote {
   n: number; // wie viele Käufe
@@ -129,31 +129,57 @@ export function buyTrait(s: GameState, id: TraitId): boolean {
   const q = quoteTrait(s, id);
   if (!q.ok) return false;
   s.run.proteins = s.run.proteins.sub(q.cost);
-  const first = s.run.traits[id] === 0;
   s.run.traits[id] += 1;
-  if (first && s.run.equipped.length < slots(s)) s.run.equipped.push(id);
-  return true;
-}
-
-export function toggleEquip(s: GameState, id: TraitId): boolean {
-  const eq = s.run.equipped;
-  const i = eq.indexOf(id);
-  if (i >= 0) { eq.splice(i, 1); return true; }
-  if (s.run.traits[id] <= 0 || eq.length >= slots(s)) return false;
-  eq.push(id);
   return true;
 }
 
 // ---------- Generationswechsel ----------
 
-export function dnaGain(s: GameState): number {
+export interface DnaFactor {
+  id: string;
+  label: string;
+  /** Basis: absoluter Wert; sonst Multiplikator */
+  value: number;
+  detail: string;
+}
+
+/** Aufschlüsselung der DNA-Ausbeute: Basis aus der Biomasse × Faktoren. */
+export function dnaBreakdown(s: GameState): { total: number; raw: number; factors: DnaFactor[] } {
   const r = s.run;
-  const b = r.maxBiomass.log10() - Math.log10(PRESTIGE.minBiomass) + 1;
-  if (b < 1) return 0;
-  const waves = 1 + 0.15 * r.highestWave;
-  const nuc = 1 + 0.5 * Math.log10(1 + r.nucleotides.toNumber());
-  const nuk = 1 + PROD.nukleoidDna * r.structures.nukleoid.count;
-  return Math.floor(2 * b * b * waves * nuc * nuk);
+  // Potenzgesetz: 100 ng → 2 DNA, 100 µg → 20 DNA, 100 mg → 200 DNA. Länger spielen lohnt sich.
+  const base = r.maxBiomass.lt(PRESTIGE.minBiomass) ? 0 : PRESTIGE.dnaBase * Math.pow(r.maxBiomass.div(PRESTIGE.minBiomass).toNumber(), PRESTIGE.dnaExp);
+  const factors: DnaFactor[] = [
+    { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: `Basis aus ${fmtMassShort(r.maxBiomass)}` },
+    { id: 'wellen', label: 'Besiegte Wellen', value: 1 + 0.1 * r.highestWave, detail: `Welle ${r.highestWave}: +10 % je Welle` },
+    { id: 'nukleoid', label: 'Nukleoide', value: 1 + PROD.nukleoidDna * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +25 %` },
+    { id: 'polymerase', label: DNA_BOOST.polymerase.name, value: Math.pow(DNA_BOOST.polymerase.mult, r.dnaBoost.polymerase), detail: `Stufe ${r.dnaBoost.polymerase}` },
+    { id: 'replikation', label: DNA_BOOST.replikation.name, value: Math.pow(DNA_BOOST.replikation.mult, r.dnaBoost.replikation), detail: `Stufe ${r.dnaBoost.replikation}` },
+  ];
+  const raw = factors.reduce((a, f) => a * f.value, 1);
+  return { total: Math.floor(raw), raw, factors };
+}
+
+export function dnaGain(s: GameState): number {
+  return dnaBreakdown(s).total;
+}
+
+function fmtMassShort(x: Num): string {
+  return fmtMass(x);
+}
+
+export function quoteDnaBoost(s: GameState, id: DnaBoostId): Quote {
+  const d = DNA_BOOST[id];
+  const budget = d.res === 'protein' ? s.run.proteins : s.run.nucleotides;
+  return quote(budget, d.baseCost, d.ratio, s.run.dnaBoost[id], 1);
+}
+
+export function buyDnaBoost(s: GameState, id: DnaBoostId): boolean {
+  const q = quoteDnaBoost(s, id);
+  if (!q.ok) return false;
+  if (DNA_BOOST[id].res === 'protein') s.run.proteins = s.run.proteins.sub(q.cost);
+  else s.run.nucleotides = s.run.nucleotides.sub(q.cost);
+  s.run.dnaBoost[id] += 1;
+  return true;
 }
 
 export function prestige(s: GameState): number {

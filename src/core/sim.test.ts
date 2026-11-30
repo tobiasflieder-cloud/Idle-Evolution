@@ -1,4 +1,5 @@
-// Balancing-Simulation: ein einfacher Bot spielt eine Generation durch und protokolliert Meilensteine.
+// Balancing-Simulation: ein Bot spielt mehrere Generationen und misst die Balancing-Ziele
+// aus GAME_DESIGN.md (Kauf-Abstände, Abstände zwischen neuen Dingen, Generationsdauer).
 // Ausführen mit: npm run sim
 import { it, expect } from 'vitest';
 import { newGame, type GameState } from './state';
@@ -7,104 +8,164 @@ import {
   quoteStructure, buyStructure, quoteEff, buyEff, buyEnzyme, enzymeAvailable,
   quoteCreature, buyCreature, quoteTrait, buyTrait, dnaGain, prestige, buyGene, geneCost,
   structureVisible, structureUnlocked, unlockStructure, combatUnlocked, tap,
+  quoteDnaBoost, buyDnaBoost,
 } from './actions';
 import { STRUCTURES, ENZYMES, TRAITS, GENES, type StructureId } from './data';
 import { fmtMass, fmtTime } from './num';
 
-function bot(s: GameState) {
+interface Tracker {
+  buys: number[]; // Zeitpunkte von Käufen
+  news: { t: number; what: string }[]; // Zeitpunkte von „etwas Neuem“
+}
+
+/** Ein Bot-Zug. Gibt zurück, wie viele Käufe er gemacht hat. */
+function bot(s: GameState, tr: Tracker): void {
   const r = s.run;
   const L = s.live;
-  for (const e of ENZYMES) if (enzymeAvailable(s, e.id)) buyEnzyme(s, e.id);
+  const t = r.time;
+  const buy = (ok: boolean) => { if (ok) tr.buys.push(t); return ok; };
+  const news = (what: string) => tr.news.push({ t, what });
 
-  // Biomasse: Engpass zuerst
-  const want: StructureId[] = [];
-  const short = L.atpSupply < L.atpDemand * 1.05;
-  if (short) want.push(L.envSupply <= L.transportCap ? 'geissel' : 'membran');
-  if (r.structures.ribosom.count < r.structures.zytoplasma.count / 3) want.push('ribosom');
-  want.push('zytoplasma');
-  for (const id of ['plasmid', 'nukleoid'] as StructureId[]) {
-    const q = quoteStructure(s, id);
-    if (structureUnlocked(s, id) && q.cost.lt(r.biomass.mul(0.25))) want.unshift(id);
-  }
+  for (const e of ENZYMES) if (enzymeAvailable(s, e.id) && !r.enzymes[e.id] && buy(buyEnzyme(s, e.id))) news(e.name);
+
   // Freischalten, sobald es höchstens ein Drittel der Biomasse kostet
   for (const d of STRUCTURES) {
-    if (structureVisible(s, d.id) && !structureUnlocked(s, d.id) && r.biomass.mul(0.34).gte(d.unlockCost)) unlockStructure(s, d.id);
+    if (structureVisible(s, d.id) && !structureUnlocked(s, d.id) && r.biomass.mul(0.34).gte(d.unlockCost) && buy(unlockStructure(s, d.id))) news(d.name);
   }
-  for (const id of want) {
-    if (!structureUnlocked(s, id)) continue;
-    if (buyStructure(s, id)) break;
-    if (short) break; // auf den Engpass sparen
+
+  // Biomasse: Engpass zuerst
+  for (let k = 0; k < 20; k++) {
+    const want: StructureId[] = [];
+    const short = L.atpSupply < L.atpDemand * 1.05;
+    if (short) want.push(L.envSupply <= L.transportCap ? 'geissel' : 'membran');
+    if (r.structures.ribosom.count < r.structures.zytoplasma.count / 3) want.push('ribosom');
+    want.push('zytoplasma');
+    for (const id of ['plasmid', 'nukleoid'] as StructureId[]) {
+      if (structureUnlocked(s, id) && quoteStructure(s, id).cost.lt(r.biomass.mul(0.25))) want.unshift(id);
+    }
+    let bought = false;
+    for (const id of want) {
+      if (!structureUnlocked(s, id)) continue;
+      if (buy(buyStructure(s, id))) { bought = true; break; }
+      if (short) break; // auf den Engpass sparen
+    }
+    if (!bought) break;
   }
   const qc = quoteCreature(s);
-  if (combatUnlocked(s) && qc.cost.lt(r.biomass.mul(0.3))) buyCreature(s);
+  if (combatUnlocked(s) && qc.cost.lt(r.biomass.mul(0.3))) {
+    const first = r.creatures === 0;
+    if (buy(buyCreature(s)) && first) news('Jägerzelle');
+  }
 
-  // Proteine: billigstes Effizienz-Level oder Merkmal (Enzyme haben Vorrang, wenn bald erreichbar)
-  const opts: { cost: number; buy: () => boolean }[] = [];
-  for (const d of STRUCTURES) {
-    const q = quoteEff(s, d.id);
-    if (q && r.structures[d.id].count > 0) opts.push({ cost: q.cost.toNumber(), buy: () => buyEff(s, d.id) });
-  }
-  if (r.creatures > 0) for (const t of TRAITS) {
-    if (r.traits[t.id] === 0 && !r.equipped.includes(t.id) && r.equipped.length >= 2) continue;
-    opts.push({ cost: quoteTrait(s, t.id).cost.toNumber() * 0.8, buy: () => buyTrait(s, t.id) });
-  }
+  // Proteine: billigstes Effizienz-Level, Merkmal oder Polymerase (Enzyme haben Vorrang)
   const pendingEnz = ENZYMES.find((e) => !r.enzymes[e.id] && enzymeAvailable(s, e.id));
-  if (!pendingEnz) {
+  for (let k = 0; k < 10 && !pendingEnz; k++) {
+    const opts: { cost: number; buy: () => boolean; what?: string }[] = [];
+    for (const d of STRUCTURES) {
+      const q = quoteEff(s, d.id);
+      if (q && r.structures[d.id].count > 0) opts.push({ cost: q.cost.toNumber(), buy: () => buyEff(s, d.id) });
+    }
+    if (r.creatures > 0) for (const tr2 of TRAITS) {
+      opts.push({ cost: quoteTrait(s, tr2.id).cost.toNumber() * 0.8, buy: () => buyTrait(s, tr2.id), what: r.traits[tr2.id] === 0 ? tr2.name : undefined });
+    }
+    if (dnaGain(s) > 0) opts.push({ cost: quoteDnaBoost(s, 'polymerase').cost.toNumber() * 1.5, buy: () => buyDnaBoost(s, 'polymerase') });
     opts.sort((a, b) => a.cost - b.cost);
-    opts[0]?.buy();
+    const o = opts[0];
+    if (!o || !buy(o.buy())) break;
+    if (o.what) news(`Merkmal ${o.what}`);
+  }
+  while (buy(buyDnaBoost(s, 'replikation')));
+  // Zusätzliche Käufe zählen nur einmal pro Zug (ein „Kaufmoment“)
+  const last = tr.buys.length;
+  if (last > 1) {
+    const now = tr.buys.filter((x) => x === t).length;
+    if (now > 1) tr.buys.splice(last - now + 1, now - 1);
   }
 }
 
-function playGeneration(s: GameState, maxSec: number, log: string[], label: string) {
+interface GenResult {
+  seconds: number;
+  dna: number;
+  log: string[];
+}
+
+/**
+ * Spielt eine Generation. Aktive Phase: in den ersten 2 Stunden handelt der Bot jede Sekunde
+ * (in der ersten halben Stunde tippt er dazu 1× pro Sekunde). Danach schaut er nur alle 30 Minuten rein.
+ * Er wechselt die Generation, wenn die DNA pro Stunde nicht mehr steigt.
+ */
+function playGeneration(s: GameState, label: string): GenResult {
+  const tr: Tracker = { buys: [], news: [] };
   const marks = new Map<string, number>();
   const mark = (k: string, cond: boolean) => { if (cond && !marks.has(k)) marks.set(k, s.run.time); };
-  const dt = 0.5;
-  let lastDna = 0;
-  let stall = 0;
+  const snaps = new Map<number, number>();
+  let checkT = 0;
+  let checkGain = 0;
+  let lastWave = 0;
+  const maxSec = 12 * 3600;
   while (s.run.time < maxSec) {
-    for (let i = 0; i < 2; i++) tick(s, dt);
-    // Am Anfang tippt der Bot gemütlich (etwa 1,5 Tipps pro Sekunde)
+    const active = s.run.time < 2 * 3600;
+    const step = active ? 1 : 1800;
+    // Grobe Schritte außerhalb der aktiven Phase (wie Offline-Fortschritt)
+    const dt = active ? 0.5 : 2;
+    for (let i = 0; i < step / dt; i++) tick(s, dt);
     if (s.run.structures.zytoplasma.count === 0) { tap(s); if (Math.round(s.run.time) % 2 === 0) tap(s); }
-    // In der ersten halben Stunde spielt der Bot aktiv mit (1 Tipp pro Sekunde)
     else if (s.run.time < 1800) tap(s);
-    bot(s);
+    bot(s, tr);
     const r = s.run;
+    if (r.highestWave > lastWave) { tr.news.push({ t: r.time, what: `Welle ${r.highestWave}` }); lastWave = r.highestWave; }
     mark('1. Zytoplasma', r.structures.zytoplasma.count > 0);
     mark('Ribosomen', r.structures.ribosom.count > 0);
-    mark('1 ng', r.maxBiomass.gte(1e3));
-    mark('1 µg', r.maxBiomass.gte(1e6));
-    mark('1 mg', r.maxBiomass.gte(1e9));
     mark('Amylase', r.enzymes.amylase);
     mark('1. Jägerzelle', r.creatures > 0);
     mark('Welle 1', r.highestWave >= 1);
-    mark('Welle 5', r.highestWave >= 5);
     mark('Welle 10', r.highestWave >= 10);
-    mark('Welle 15', r.highestWave >= 15);
-    mark('Welle 20', r.highestWave >= 20);
-    mark('Prestige möglich', dnaGain(s) > 0);
-    // Abbruch, wenn DNA-Zuwachs stagniert (Bot würde wechseln)
-    if (Math.floor(r.time) % 600 === 0) {
+    mark('Wechsel möglich', dnaGain(s) > 0);
+    for (const h of [1, 2, 3]) if (Math.abs(r.time - h * 3600) < 1 && !snaps.has(h)) snaps.set(h, dnaGain(s));
+    // Wechsel, wenn die DNA-Ausbeute in 30 Minuten um weniger als 40 % gestiegen ist
+    if (r.time - checkT >= 1800) {
       const g = dnaGain(s);
-      if (g > 0 && g < lastDna * 1.1) stall++;
-      else stall = 0;
-      lastDna = g;
-      if (stall >= 3) break;
+      if (g > 0 && checkGain > 0 && g < checkGain * 1.4) break;
+      checkT = r.time;
+      checkGain = g;
     }
   }
-  log.push(`--- ${label} (Genom ${s.prestige.genome.toNumber()} kbp) ---`);
-  for (const [k, t] of marks) log.push(`  ${k.padEnd(18)} nach ${fmtTime(t)}`);
+
+  // Auswertung der Balancing-Ziele (nur die aktive Phase der ersten 2 h)
+  const active = (x: number) => x <= 2 * 3600;
+  const gaps = (ts: number[]) => ts.slice(1).map((x, i) => x - ts[i]);
+  const startBuy = marks.get('1. Zytoplasma') ?? 0;
+  const buyTimes = [...new Set(tr.buys)].filter((x) => active(x) && x >= startBuy).sort((a, b) => a - b);
+  const buyGaps = gaps(buyTimes);
+  const newsTimes = [...new Set(tr.news.map((n) => Math.round(n.t)))].filter(active).sort((a, b) => a - b);
+  const newsGaps = gaps(newsTimes);
+  const max = (a: number[]) => (a.length ? Math.max(...a) : 0);
+  const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+  const longBuyGaps = buyGaps.filter((x) => x > 300).length;
+
   const r = s.run;
-  log.push(`  Ende nach ${fmtTime(r.time)}: max ${fmtMass(r.maxBiomass)}, Welle ${r.highestWave}, ` +
+  const log: string[] = [];
+  log.push(`--- ${label} (Genom ${s.prestige.genome.toNumber()} kbp) ---`);
+  log.push('  ' + [...marks].map(([k, t]) => `${k} ${fmtTime(t)}`).join(' · '));
+  log.push(`  DNA-Ausbeute bei Wechsel nach 1 h / 2 h / 3 h: ${[1, 2, 3].map((h) => snaps.get(h) ?? '–').join(' / ')}`);
+  log.push(`  Käufe (aktive Phase): ${buyTimes.length}, Abstand Ø ${fmtTime(avg(buyGaps))}, max ${fmtTime(max(buyGaps))}, Lücken > 5 min: ${longBuyGaps}`);
+  log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
+  log.push(`  Wechsel nach ${fmtTime(r.time)}: max ${fmtMass(r.maxBiomass)}, Welle ${r.highestWave}, ` +
     `Zyto ${r.structures.zytoplasma.count}, Mem ${r.structures.membran.count}, Ribo ${r.structures.ribosom.count}, ` +
     `Geißel ${r.structures.geissel.count}, Plasm ${r.structures.plasmid.count}, Nuk ${r.structures.nukleoid.count}, ` +
-    `Jäger ${r.creatures}, Nukleotide ${r.nucleotides.toNumber().toFixed(0)} → DNA ${dnaGain(s)}`);
+    `Jäger ${r.creatures}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation} → DNA ${dnaGain(s)}`);
+  if (label.endsWith(' 1')) log.push('  Neues: ' + tr.news.filter((n) => active(n.t)).map((n) => `${fmtTime(n.t)} ${n.what}`).join(', '));
+  return { seconds: r.time, dna: dnaGain(s), log };
 }
 
-it('Balancing: drei Generationen', () => {
+it('Balancing: fünf Generationen', () => {
   const s = newGame(0);
   const log: string[] = [];
-  for (let g = 1; g <= 3; g++) {
-    playGeneration(s, 6 * 3600, log, `Generation ${g}`);
+  let total = 0;
+  for (let g = 1; g <= 5; g++) {
+    const res = playGeneration(s, `Generation ${g}`);
+    total += res.seconds;
+    log.push(...res.log);
     const gain = prestige(s);
     expect(gain).toBeGreaterThan(0);
     // Gene kaufen: billigstes zuerst
@@ -112,7 +173,7 @@ it('Balancing: drei Generationen', () => {
       const c = GENES.filter((x) => s.prestige.genes[x.id] < x.max).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
       if (!c || !buyGene(s, c.id)) break;
     }
-    log.push(`  Gene: ${JSON.stringify(s.prestige.genes)}`);
+    log.push(`  Gene: ${JSON.stringify(s.prestige.genes)} · Spielzeit gesamt ${fmtTime(total)}`);
   }
   console.log(log.join('\n'));
-}, 120_000);
+}, 300_000);

@@ -37,7 +37,8 @@ export interface RunState {
   enzymes: Record<EnzymeId, boolean>;
   creatures: number;
   traits: Record<TraitId, number>;
-  equipped: TraitId[];
+  /** Stufen der DNA-Investitionen in dieser Generation */
+  dnaBoost: { polymerase: number; replikation: number };
   highestWave: number;
   battle: BattleState;
   maxBiomass: Num;
@@ -55,6 +56,9 @@ export interface Settings {
   autoAdvance: boolean;
   fighting: boolean;
   buyAmount: 1 | 10 | 'max';
+  /** Mini-Tutorial */
+  tips: boolean;
+  tipsSeen: string[];
 }
 
 export interface GameState {
@@ -77,6 +81,11 @@ export interface LiveStats {
   sinkEff: Record<SinkId, number>;
   biomassRate: Num;
   aminoRate: number; // netto
+  aminoProd: number; // gebildet (Zytoplasma)
+  aminoFromLoot: number; // aus Beute (Proteasen)
+  aminoUse: number; // von Ribosomen verbraucht
+  riboMax: number; // mögliche Verarbeitung bei voller Energie und genug Aminosäuren
+  riboLimit: 'amino' | 'atp' | 'none';
   proteinRate: number;
   lootDigest: number;
   nucleotideRate: number;
@@ -88,7 +97,7 @@ export function emptyLive(): LiveStats {
   return {
     sugarUptake: 0, transportCap: 0, envSupply: 0, atpSupply: 0, atpDemand: 0,
     sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1 },
-    biomassRate: D(0), aminoRate: 0, proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
+    biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoFromLoot: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
   };
 }
 
@@ -112,7 +121,7 @@ export function newRun(prestige?: PrestigeState): RunState {
     enzymes,
     creatures: 0,
     traits: rec(TRAITS, () => 0),
-    equipped: [],
+    dnaBoost: { polymerase: 0, replikation: 0 },
     highestWave: 0,
     battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0 },
     maxBiomass: D(0),
@@ -131,6 +140,8 @@ export function newGame(now = Date.now()): GameState {
       autoAdvance: true,
       fighting: true,
       buyAmount: 1,
+      tips: true,
+      tipsSeen: [],
     },
     live: emptyLive(),
   };

@@ -43,6 +43,15 @@
   </div>
 </Membrane>
 
+<Membrane>
+  <h3>Tipps</h3>
+  <p class="small muted">Kurze Hinweise, die beim ersten Mal erklären, was neu ist.</p>
+  <div class="row">
+    <label class="toggle"><input type="checkbox" bind:checked={store.s.settings.tips} /> Tipps anzeigen</label>
+    <button class="btn" onclick={() => { store.s.settings.tipsSeen = []; store.s.settings.tips = true; toast('Tipps werden wieder gezeigt', 'good'); }}>Tipps zurücksetzen</button>
+  </div>
+</Membrane>
+
 <Membrane tint="rose">
   <h3>Neu beginnen</h3>
   <p class="small muted">Löscht alles, auch DNA und Gene.</p>
@@ -75,7 +84,9 @@
     margin-bottom: 8px;
     color: var(--ink);
   }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .toggle { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+  .toggle input { width: 20px; height: 20px; accent-color: var(--sage); }
   .about { text-align: center; margin-top: 20px; }
   p { line-height: 1.45; }
 </style>

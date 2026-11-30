@@ -21,7 +21,7 @@ Ein Idle/Incremental Game über Evolution: von der ersten Zelle in der Ursuppe b
 | **ATP** | **Leistungsbudget pro Sekunde**, keine Lagerware. Jeder laufende Prozess verbraucht dauerhaft ATP (Synthese, Bewegung, Kreaturen im Kampf). Reicht die Leistung nicht, läuft alles gleichmäßig langsamer. Die Verteilung läuft automatisch; der Spieler kümmert sich nur darum, mehr ATP zu erzeugen. |
 | **Nährstoffe** | Input aus der Umgebung, Basis für ATP. |
 | **Aminosäuren → Proteine** | Baustoff. Proteine sind die Spezialwährung für Effizienz-Level, Enzyme, Kreaturen und Merkmale. |
-| **Nukleotide** | Aus Beuteresten. Erhöhen die DNA-Ausbeute beim Generationswechsel. |
+| **Nukleotide** | Aus Beuteresten. Werden in „Replikation vorbereiten“ investiert und erhöhen so die DNA-Ausbeute beim Generationswechsel. |
 | **DNA** | Prestige-Ressource, bleibt erhalten (siehe Prestige). |
 | **Population** | Keine Währung, sondern Anzeige oder Multiplikator (mehr Individuen erzeugen mehr Biomasse). |
 
@@ -61,7 +61,7 @@ Zytoplasma (Grundproduktion, Aminosäuren), Ribosomen (Proteinsynthese), Zellmem
 ## Kampf
 - Beginnt **früh** (Stufe 1). Thema: Fressen und Gefressenwerden, Konkurrenz um Nährstoffe.
 - **Feste Gegnerwellen.**
-- **Kreaturen aus Merkmalen:** Jede Kreatur hat Slots für Merkmale wie Geißel (Tempo), Zellwand (Verteidigung), Toxin (Schaden) oder Photosynthese (Einkommen). Neue Merkmale werden über Mutationen freigeschaltet. Später gibt es spezialisierte Linien (Räuber, Pflanzenfresser, Symbionten). Es soll viele Kreaturen und viele Möglichkeiten geben.
+- **Kreaturen aus Merkmalen:** Jede Kreatur hat Merkmale wie Geißel (Tempo), Zellwand (Verteidigung), Toxin (Schaden) oder Photosynthese (Einkommen). Es gibt keine Slots: Alle entwickelten Merkmale wirken immer. Neue Merkmale werden über Mutationen freigeschaltet. Später gibt es spezialisierte Linien (Räuber, Pflanzenfresser, Symbionten). Es soll viele Kreaturen und viele Möglichkeiten geben.
 - **Auto-Battle:** Der Kampf läuft komplett automatisch, ohne Taktik-Einstellung. Der Spieler beeinflusst ihn nur über Kreaturen und Merkmale.
 - **Beute liefert Baustoffe, die es sonst nicht gibt** (Aminosäuren, Nukleotide, später Lipide). Damit hängt der Kampf direkt an der Wirtschaft.
 
@@ -69,7 +69,7 @@ Zytoplasma (Grundproduktion, Aminosäuren), Ribosomen (Proteinsynthese), Zellmem
 - Beim Neustart einer Generation ist **alles weg außer der DNA**.
 - **Genomgröße**: steigt nur, gibt einen passiven Multiplikator auf alles.
 - **Gene**: werden mit neu gewonnener DNA gekauft, sind dauerhafte Upgrades. *Offen: Welche Werte genau an der DNA hängen.*
-- Die DNA-Ausbeute richtet sich nach dem Run: maximale Biomasse, erreichte Stufe, besiegte Wellen, Nukleotide.
+- Die DNA-Ausbeute richtet sich nach dem Run: maximale Biomasse, erreichte Stufe, besiegte Wellen, Nukleoide, dazu aktive Investitionen (DNA-Polymerase, Replikation vorbereiten).
 
 ## Events: Erdzeitalter (aktive Phasen)
 Sauerstoffkatastrophe, Schneeball-Erde, Kambrische Explosion, Massenaussterben. Sie dauern ein paar Stunden. In der Zeit gibt es mehr zu tun und mehr zu holen.
@@ -115,21 +115,43 @@ Ein vollständiger Loop auf **Stufe 1 (Prokaryot)**:
 Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und kann geändert werden. Die Zahlen stehen zentral in `src/core/data.ts`.
 
 - **Start durch Tippen:** Die Zelle beginnt ohne Zytoplasma. Tippen auf die Zelle = „Nahrung aufnehmen“: Glukose kommt herein und wird sofort zu Biomasse (1 pg pro Tipp). Glukose bleibt dabei ein Fluss, kein Vorrat. Das erste Zytoplasma kostet einmalig 150 pg (ca. 2–3 Minuten Tippen), danach läuft die Biomasse automatisch. Tippen bleibt nützlich: ein Tipp bringt so viel wie 1 Sekunde Produktion (mindestens 1 pg). Weitere Strukturen erscheinen erst, wenn der Stoffwechsel läuft.
-- **Strukturen freischalten:** Ribosomen, Geißel, Plasmide und Nukleoid werden per Klick freigeschaltet und kosten dafür Biomasse: 200 pg / 500 pg / 800 pg / 2,5 ng. Zytoplasma und Membran sind von Anfang an da.
+- **Strukturen freischalten:** Ribosomen, Geißel, Plasmide und Nukleoid werden per Klick freigeschaltet und kosten dafür Biomasse: 200 pg / 500 pg / 800 pg / 20 ng (Nukleoid später angehoben, damit zwischen Amylase und erstem Kampf etwas Neues kommt). Zytoplasma und Membran sind von Anfang an da.
 - **Kampf-Freischaltung:** erst nach der Amylase („Die Stärkequelle lockt Konkurrenten an“), ab der 2. Generation sofort. Proteasen und Nukleasen kommen dadurch ebenfalls später.
 - **Energie:** Zucker wird aufgenommen, begrenzt durch Transportkapazität (Membran) und Nahrungsangebot (Glukose, nach Amylase auch Stärke; Geißeln erhöhen das Angebot). Glykolyse liefert netto 2 ATP pro Glukose. Das ATP wird **automatisch und anteilig** auf Wachstum, Proteinsynthese, Bewegung und Kampf verteilt. Reicht es nicht, laufen alle Prozesse gleichmäßig langsamer. Eine Engpass-Anzeige im Stoffwechsel sagt, woran es liegt (Membran-Transport oder Nahrungsangebot) und was hilft.
 - **Geißel und ATP:** Der Geißelmotor läuft biologisch über den Protonengradienten. Unter Gärung baut die ATP-Synthase diesen Gradienten aus ATP auf, deshalb kostet Bewegung im Spiel ATP (im Infotext erklärt).
 - **Strukturen Stufe 1:** Zytoplasma (Biomasse + Aminosäuren), Zellmembran (Zuckertransport), Ribosomen (Aminosäuren → Proteine, 5 : 1), Geißel (Nahrungsangebot), Plasmide (+5 % Produktion), Nukleoid (+10 % Biomasse, +25 % DNA-Ausbeute). Effizienz-Level kosten Proteine.
 - **Enzyme:** Amylase (Stärke, 700 Proteine), Proteasen (Beutereste → Aminosäuren, ab Welle 1, 80 Proteine), Nukleasen (Beutereste → Nukleotide, ab Welle 3, 250 Proteine). Jedes Enzym zeigt seine Wirkung als Vorher/Nachher (z. B. Zuckerangebot, Zuckeraufnahme, ATP; Aminosäuren bzw. Nukleotide pro Sekunde).
-- **Kampf:** Kreatur „Jägerzelle“ mit 2 Merkmal-Slots (3. Slot ab Welle 8). Merkmale: Geißel (Tempo), Zellwand (Lebenspunkte), Bakteriozin (Schaden), Kapsel (Schutz). Keine Taktik-Einstellung. Feste Wellen, alle 5 Wellen ein Boss (z. B. Bdellovibrio, Myxobakterien, Streptomyces, Phage T4). Nach einer Niederlage kämpft der Schwarm 10 Siege lang auf der Welle davor und versucht es dann erneut.
+- **Kampf:** Kreatur „Jägerzelle“. Merkmale ohne Slots, alle entwickelten wirken immer (alte Spielstände: die frühere Ausrüstung wird ignoriert). Merkmale wirken **multiplikativ** pro Stufe: Geißel ×1,2 Tempo, Zellwand ×1,3 Lebenspunkte, Bakteriozin ×1,3 Schaden, Kapsel Schaden ÷1,2. Kosten ×1,6 pro Stufe (vorher ×1,8 bei nur additiver Wirkung). Keine Taktik-Einstellung. Feste Wellen, alle 5 Wellen ein Boss (z. B. Bdellovibrio, Myxobakterien, Streptomyces, Phage T4). Nach einer Niederlage kämpft der Schwarm 10 Siege lang auf der Welle davor und versucht es dann erneut.
 - **Kampfstärke:** Stärke = √(Gesamt-Lebenspunkte × Gesamt-Schaden). Im Kampfmodell (Lanchester) gewinnt die Seite mit dem größeren Produkt. Angezeigt wird die Stärke des Schwarms gegen die der aktuellen Welle, und jedes Merkmal zeigt Vorher/Nachher für seinen Wert (LP, Schaden/s, Schutz) und für die Gesamtstärke.
-- **Ressourcen-Menü:** Ausklappmenü oben rechts mit allen Ressourcen, Stand und Rate (Biomasse, ATP, Aminosäuren, Proteine, Beutereste, Nukleotide, DNA).
+- **Ressourcenleiste:** Alle freigeschalteten Ressourcen farbcodiert oben im festen Raster (4 gleich breite Spalten, Biomasse über 2), damit nichts springt. Antippen zeigt Details; bei Aminosäuren getrennt: im Zytoplasma gebildet, aus Beute, von Ribosomen verbraucht.
+- **Genutzt statt Obergrenze:** Karten zeigen, was tatsächlich passiert: Zytoplasma „X von Y/s möglich“, Zellmembran „X von Y Glukose/s genutzt · Transportkapazität“ (mit Hinweis, wenn Nahrung der Engpass ist), Ribosomen „X von Y Aminosäuren/s verarbeitet · Z % ausgelastet“ (mit Hinweis, ob Aminosäuren oder ATP fehlen), Geißel aktuelle Wirkung bei der verfügbaren Energie.
 - **Population:** In Stufe 1 wird keine Zellzahl angezeigt (sie wäre nur Biomasse ÷ 1 pg). Zellmasse und Zellteilung kommen als eigene Mechanik beim Eukaryoten bzw. Vielzeller.
-- **Generationswechsel:** ab 100 ng maximaler Biomasse. DNA-Ausbeute aus max. Biomasse (log), höchster Welle, Nukleotiden und Nukleoiden. **Genomgröße** = gesamte jemals gewonnene DNA in kbp, gibt +2 % auf alles pro kbp.
-- **Gene (erste Liste):** *ptsG* (Zuckeraufnahme), *rrn*-Operons (Proteinsynthese, max. 7 wie bei E. coli), *amyE* (Amylase von Beginn an), Bakteriozin-Cluster (Schaden), *mur*-Gene (Lebenspunkte), *spo0A* (Sporulation: +4 h Offline-Fortschritt).
+- **Generationswechsel:** ab 100 ng maximaler Biomasse. DNA = Basis × Faktoren, im Generations-Reiter aufgeschlüsselt:
+  - Basis = 2 × (max. Biomasse ÷ 100 ng)^⅓ (100 ng → 2, 100 µg → 20, 100 mg → 200). Potenz statt Logarithmus, damit sich längeres Spielen lohnt.
+  - × (1 + 10 % je besiegter Welle) × (1 + 25 % je Nukleoid)
+  - × **DNA-Polymerase** (Enzym mit Stufen, kostet Proteine: 150 × 2,5^Stufe, je Stufe ×1,12)
+  - × **Replikation vorbereiten** (Nukleotide investieren: 25 × 2,6^Stufe, je Stufe ×1,12). Der Nukleotid-Vorrat allein zählt nicht mehr.
+  - Beide Investitionen gelten nur für die laufende Generation und sind kein Muss für den ersten Wechsel.
+- **Genomgröße** = gesamte jemals gewonnene DNA in kbp. Bonus auf alles: 1 + 0,1 × kbp^0,6 (z. B. 40 kbp → ×1,9; 400 kbp → ×4,6; 4000 kbp → ×15). Bewusst unterlinear, damit die Generationen nicht explodieren.
+- **Gene (erste Liste):** *ptsG* (Zuckeraufnahme ×1,25/Stufe), *rrn*-Operons (Proteinsynthese ×1,5/Stufe, max. 7 wie bei E. coli), *amyE* (Amylase von Beginn an), Bakteriozin-Cluster (Schaden ×1,25/Stufe), *mur*-Gene (Lebenspunkte ×1,25/Stufe), *spo0A* (Sporulation: +4 h Offline-Fortschritt). Kosten ×2,5 pro Stufe.
+- **Wellen-Belohnung:** Biomasse ×1,35 und Beutereste ×1,3 pro Welle (vorher ×1,6 / ×1,4). Sonst wächst der Kampf schneller als die Gegner und füttert sich selbst.
 - **Offline:** bis 8 h (+ *spo0A*), in groben Schritten nachgerechnet, Kämpfe inklusive.
+- **Mini-Tutorial:** Kurze Hinweise als Vesikel über der Navigation, je genau einmal, wegtippbar („Verstanden“). Das betroffene Element pulsiert kurz. Fortschritt im Spielstand (übersteht Generationswechsel); in den Optionen „Tipps anzeigen“ und „Tipps zurücksetzen“. Texte zum Prüfen für Tobi:
+  1. *Start:* die vorhandene Karte „Tippe auf die Zelle“ (kein extra Vesikel).
+  2. *Erstes Zytoplasma:* „Der Stoffwechsel läuft! Dein Zytoplasma baut jetzt von selbst Biomasse auf. Oben stehen alle Ressourcen: Tippe eine an, um Details zu sehen.“
+  3. *Erster ATP-Engpass:* „ATP ist kein Vorrat, sondern Leistung pro Sekunde. Sie wird automatisch auf alle Prozesse verteilt; reicht sie nicht, läuft alles langsamer. Woran es fehlt, zeigt der Stoffwechsel.“
+  4. *Ribosomen freischaltbar (200 pg):* „Neue Strukturen schaltest du mit Biomasse frei. Ribosomen verknüpfen Aminosäuren zu Proteinen.“
+  5. *Erste Proteine:* „Die ersten Proteine! Mit ihnen bezahlst du Effizienz-Level und Enzyme.“
+  6. *Amylase in Reichweite (halbe Kosten erreicht):* „Enzyme erschließen neue Nährstoffe: Die Amylase spaltet Stärke aus der Umgebung in Zucker. Du findest sie im Stoffwechsel.“
+  7. *Kampf freigeschaltet:* „Die Stärkequelle lockt Konkurrenten an. Jägerzellen kämpfen automatisch gegen Wellen. Ihre Beute liefert Baustoffe, die es sonst nicht gibt.“
+  8. *Generationswechsel möglich:* „Ein Generationswechsel ist möglich. Alles wird zurückgesetzt außer der DNA. Mit ihr kaufst du Gene, die jede neue Generation stärker machen.“
 - **Tempo (Startwerte):** Strukturen, Effizienz-Level, Enzyme, Jägerzellen und Merkmale sind teurer geworden, die Produktion ist gleich geblieben. Ziel: Ribosomen nach ca. 5 min, Amylase nach 20–30 min, erster Kampf nach ca. 1 h.
-- **Balancing-Stand** (Bot-Simulation, `npm run sim`, Bot tippt in der ersten halben Stunde 1× pro Sekunde): Ribosomen nach ca. 4,5 min, Amylase nach ca. 21 min, erste Jägerzelle und erster Kampf nach ca. 1 h 10 min, Generationswechsel möglich nach ca. 1 h. Die folgenden Generationen laufen deutlich schneller.
+- **Balancing-Stand** (Bot-Simulation `npm run sim`, 5 Generationen). Der Bot spielt die ersten 2 h jeder Generation aktiv (in der ersten halben Stunde 1 Tipp/s), danach schaut er nur alle 30 min rein. Er wechselt, wenn die DNA-Ausbeute in 30 min um weniger als 40 % steigt.
+  - **Generation 1:** Ribosomen 4,5 min, Amylase 21 min, Nukleoid 51 min, erster Kampf 1 h 12 min, Welle 10 nach 1 h 23 min, Wechsel möglich ab 1 h. DNA bei Wechsel nach 2 h: 38 (Genom-Bonus ×1,9), nach 3 h: 133. Der Bot wechselt nach 3 h 30 min mit 159 DNA.
+  - **Generation 2–5:** Wechsel nach 2–3 h mit 382 / 961 / 2 243 / 13 870 DNA. Max. Biomasse 7 µg → 27 µg → 97 µg → 2,4 mg, Welle 28 → 39. Gesamtspielzeit für 5 Generationen ca. 12,5 h.
+  - **Kauf-Abstände (aktive Phase):** Ø 25–40 s, längste Lücke 3–4 min, keine Lücke über 5 min. ✔ Ziel „alle 2–5 Minuten ein Kauf“.
+  - **Etwas Neues (aktive Phase):** Ø 2–5 min, längste Lücke ca. 30 min (in Generation 4 einmal 42 min). ✔ Ziel „alle 15–30 Minuten“, knapp.
+  - **Offen:** Die erste Generation lohnt sich für den Bot länger als 1–2 h, weil Wellen ab 1 h 12 min viel DNA bringen. Wer nach 1–2 h wechselt, bekommt einen spürbaren, aber kleineren Sprung. Tobis Rückmeldung abwarten.
 
 ## Balancing-Ziele
 Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude Code stellt die Werte so ein, dass die Bot-Simulation (`npm run sim`) diese Ziele trifft. Danach testet Tobi und gibt Rückmeldung („zäh“ / „zu schnell“). Die Werte sind Startwerte und dürfen angepasst werden.
@@ -152,26 +174,37 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 **Aktuelle Rückmeldung von Tobi (30.11.)**
 - Fühlt sich insgesamt noch sehr schnell an. Allerdings waren die Testläufe bisher kurz. Deshalb auch längere Läufe simulieren und prüfen.
 
-## Feedback-Liste (gesammelt; ✅ = umgesetzt)
+## Feedback-Liste (offen)
+*Zurzeit keine offenen Punkte. Erledigtes steht ganz unten unter „Erledigt“.*
+
+## Offene Punkte
+- Welche Werte genau an der DNA hängen (Gen-Liste)
+- Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
+- Details zum Kampf
+- Name des Spiels (Arbeitstitel: Idle Evolution)
+
+## Erledigt
+Umgesetzte Punkte aus der Feedback-Liste (Details zur Umsetzung oben unter „Umsetzung Meilenstein 1“).
+
 1. ✅ **Zellzahl neben der Biomasse ist überflüssig:** Sie wird 1:1 aus der Biomasse berechnet (1 pg = 1 Zelle) und zeigt nichts Neues. Optionen:
    - **Zellmasse als eigener Wert:** Zellen werden durch Upgrades größer (Prokaryot ≈ 1 pg, Eukaryot 1–10 ng). Zellen = Biomasse ÷ Zellmasse. Das ergibt den Trade-off wenige große, starke Zellen gegen viele kleine (Verteidigung gegen Schwarm).
    - **Zellteilung als Mechanik:** Teilung kostet ATP und braucht eine Mindestmasse. Wachstum und Teilung konkurrieren ums Energiebudget.
    - Claudes Empfehlung: beides kombinieren. Einfachste Alternative: Zellzahl in Stufe 1 ausblenden, Population erst ab Vielzellern.
    - **Entschieden:** In Stufe 1 (Prokaryot) wird die Zellzahl ausgeblendet. Zellmasse und Zellteilung kommen als eigene Mechanik beim Übergang zum Eukaryoten bzw. Vielzeller. Dann noch zu klären: Woher kommen neue Zellen (Teilung oder Biomasse ÷ Zellmasse)? Was bringt die Zellzahl (Produktion, Kreaturen, DNA)? Was bringt große Zellmasse? Wodurch wächst sie?
-2. **Strukturen per Klick freischalten statt automatisch:** Ribosomen, Geißel und Plasmide erscheinen bisher von selbst, sobald die maximale Biomasse eine Schwelle erreicht (Ribosomen 200 pg, Geißel 500 pg, Plasmide 800 pg; Nukleoid 2500 pg). Gewünscht: Der Spieler schaltet sie bewusst durch Anklicken frei. **Entschieden:** Das Freischalten kostet Biomasse, und zwar genau die bisherigen Schwellen (Ribosomen 200 pg, Geißel 500 pg, Plasmide 800 pg, Nukleoid 2500 pg). Gilt auch fürs Nukleoid.
-3. **Ressourcen-Menü oben rechts:** ein Ausklappmenü, das alle Ressourcen mit aktuellem Stand (und ggf. Rate) zeigt.
-4. **Aminosäuren deutlicher als Ressource zeigen:** Aktuell ist nicht klar erkennbar, dass Aminosäuren eine eigene Ressource sind (hängt mit Punkt 3 zusammen).
-5. **Der Anfang ist zu schnell:** Entweder die automatische Produktion schwächer machen oder die Upgrades teurer. Claudes Empfehlung: eher die Kosten anheben (Grundkosten und/oder Kostenanstieg der ersten Strukturen), weil sich schwächere Produktion schnell zäh anfühlt. Vorher ein Ziel-Tempo festlegen, z. B. nach wie vielen Minuten Ribosomen, Amylase und der erste Kampf erreichbar sein sollen. *Entscheidung offen.*
-6. **Kampf-Upgrades am Anfang zu billig:** Die ersten Kampf-Upgrades kosten nur wenige pg, damit schafft man sofort sehr viel. Teurer machen (passt zu Punkt 5).
-7. **Kampfausrichtung streichen:** Der Kampf läuft komplett automatisch ab, ohne Taktik-Einstellung. Der Spieler beeinflusst ihn nur über Kreaturen und Merkmale. **Entschieden.**
+2. ✅ **Strukturen per Klick freischalten statt automatisch:** Ribosomen, Geißel und Plasmide erscheinen bisher von selbst, sobald die maximale Biomasse eine Schwelle erreicht (Ribosomen 200 pg, Geißel 500 pg, Plasmide 800 pg; Nukleoid 2500 pg). Gewünscht: Der Spieler schaltet sie bewusst durch Anklicken frei. **Entschieden:** Das Freischalten kostet Biomasse, und zwar genau die bisherigen Schwellen (Ribosomen 200 pg, Geißel 500 pg, Plasmide 800 pg, Nukleoid 2500 pg). Gilt auch fürs Nukleoid.
+3. ✅ **Ressourcen-Menü oben rechts:** ein Ausklappmenü, das alle Ressourcen mit aktuellem Stand (und ggf. Rate) zeigt.
+4. ✅ **Aminosäuren deutlicher als Ressource zeigen:** Aktuell ist nicht klar erkennbar, dass Aminosäuren eine eigene Ressource sind (hängt mit Punkt 3 zusammen).
+5. ✅ **Der Anfang ist zu schnell:** Entweder die automatische Produktion schwächer machen oder die Upgrades teurer. Claudes Empfehlung: eher die Kosten anheben (Grundkosten und/oder Kostenanstieg der ersten Strukturen), weil sich schwächere Produktion schnell zäh anfühlt. Vorher ein Ziel-Tempo festlegen, z. B. nach wie vielen Minuten Ribosomen, Amylase und der erste Kampf erreichbar sein sollen. *Entscheidung offen.*
+6. ✅ **Kampf-Upgrades am Anfang zu billig:** Die ersten Kampf-Upgrades kosten nur wenige pg, damit schafft man sofort sehr viel. Teurer machen (passt zu Punkt 5).
+7. ✅ **Kampfausrichtung streichen:** Der Kampf läuft komplett automatisch ab, ohne Taktik-Einstellung. Der Spieler beeinflusst ihn nur über Kreaturen und Merkmale. **Entschieden.**
 8. ✅ **ATP-Verteilung stresst:** Ständig abwägen zu müssen, wie die Energie gewichtet wird, fühlt sich nicht gut an. Claudes Vorschlag: ATP bleibt eine Leistung pro Sekunde, wird aber **automatisch verteilt** (z. B. anteilig auf alle laufenden Prozesse). Reicht sie nicht, läuft alles gleichmäßig langsamer, und die Anzeige zeigt klar den Engpass. Der Spieler kümmert sich nur darum, mehr ATP zu erzeugen. **Entschieden:** automatische Verteilung wie beschrieben, keine manuelle Gewichtung und vorerst auch kein „Bevorzugen“.
 9. ✅ **Merkmale („Ausrüstung“) im Kampf: Wirkung direkter zeigen:** Beim Ausrüsten und beim Stufen-Upgrade muss sofort erkennbar sein, was sich verbessert. Vorschlag: Vorher/Nachher-Werte direkt am Button bzw. an der Karte (z. B. „Angriff 12 → 15“, „Verteidigung +20 %“), dazu die Auswirkung auf die Gesamtstärke der Kreaturen im Vergleich zur aktuellen Welle.
 10. ✅ **Enzyme (Amylase, Nuklease, Protease): Effekt-Zeile ergänzen:** Jedes Enzym bekommt eine Zeile, die direkt den konkreten Effekt zeigt (z. B. „Amylase: +60 Glukose/s aus Stärke“, „Protease: +4 Aminosäuren pro Beuterest“), am besten wie bei Punkt 9 mit Vorher/Nachher.
 11. ✅ **Ressourcen immer sichtbar statt Ausklappmenü:** Das Ausklappmenü aus Punkt 3 wird ersetzt. Alle Ressourcen stehen nebeneinander in der oberen Leiste, damit man sie immer sieht. Für die Handybreite: Icon + kompakte Zahl, nur bereits freigeschaltete Ressourcen; Details (z. B. Rate) beim Antippen. Jede Ressource ist farbcodiert (farbiges Kästchen hinter dem Wert), dieselbe Farbe in der Übersicht und bei allen Freischaltungen und Upgrades (Kosten, Effekte, Raten). **Entschieden.**
-12. **Zellmembran-Karte zeigt Kapazität als „Aufnahme“:** Auf der Karte steht z. B. „51,6/s Glukose-Aufnahme“, tatsächlich aufgenommen werden aber nur 12/s, weil die Aufnahme das Minimum aus Membran-Transport und Nahrungsangebot ist. Das verwirrt. Vorschlag: „12 von 51,6/s genutzt · Transportkapazität“, und wenn das Nahrungsangebot der Engpass ist, ein Hinweis direkt auf der Karte („Mehr Membran bringt gerade nichts, es fehlt Nahrung: Geißeln oder Amylase“). Gilt sinngemäß auch für andere Strukturen, deren Wert eine Obergrenze ist. Konkret außerdem:
+12. ✅ **Zellmembran-Karte zeigt Kapazität als „Aufnahme“:** Auf der Karte steht z. B. „51,6/s Glukose-Aufnahme“, tatsächlich aufgenommen werden aber nur 12/s, weil die Aufnahme das Minimum aus Membran-Transport und Nahrungsangebot ist. Das verwirrt. Vorschlag: „12 von 51,6/s genutzt · Transportkapazität“, und wenn das Nahrungsangebot der Engpass ist, ein Hinweis direkt auf der Karte („Mehr Membran bringt gerade nichts, es fehlt Nahrung: Geißeln oder Amylase“). Gilt sinngemäß auch für andere Strukturen, deren Wert eine Obergrenze ist. Konkret außerdem:
     - **Aminosäuren:** Die Ressourcenleiste zeigt nur Vorrat und Netto-Rate. Verbrauchen die Ribosomen alles sofort, steht dort 0 und ±0, obwohl Aminosäuren gebildet werden (wirkt wie ein Fehler). Beim Antippen deshalb Bildung und Verbrauch getrennt zeigen, z. B. „+2,2/s gebildet · −2,2/s von Ribosomen verbraucht“.
     - **Ribosomen-Karte:** Auslastung zeigen, z. B. „56 % ausgelastet · es fehlen Aminosäuren“, damit klar ist, dass mehr Ribosomen gerade nichts bringen, mehr Zytoplasma aber schon.
-13. **Mini-Tutorial im Spiel:** Kurze, kontextbezogene Hinweise statt eines langen Tutorials am Anfang. Jeder Hinweis erscheint genau einmal, wenn er gebraucht wird, als kleines Vesikel mit 1–2 Sätzen. Das betroffene Element pulsiert kurz. Hinweise sind wegtippbar, der Fortschritt wird gespeichert, und in den Optionen gibt es „Tipps aus“ bzw. „Tipps zurücksetzen“. Ablauf:
+13. ✅ **Mini-Tutorial im Spiel:** Kurze, kontextbezogene Hinweise statt eines langen Tutorials am Anfang. Jeder Hinweis erscheint genau einmal, wenn er gebraucht wird, als kleines Vesikel mit 1–2 Sätzen. Das betroffene Element pulsiert kurz. Hinweise sind wegtippbar, der Fortschritt wird gespeichert, und in den Optionen gibt es „Tipps aus“ bzw. „Tipps zurücksetzen“. Ablauf:
     1. **Start:** Auf die Zelle tippen, um Nahrung aufzunehmen (gibt es schon als Karte).
     2. **Erstes Zytoplasma:** Der Stoffwechsel läuft jetzt von selbst. Hinweis auf die Ressourcenleiste: Antippen zeigt Details.
     3. **Erster ATP-Engpass:** ATP ist Leistung pro Sekunde und wird automatisch verteilt. Verweis auf den Stoffwechsel-Tab, der den Engpass zeigt.
@@ -181,16 +214,10 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
     7. **Kampf freigeschaltet:** Jägerzellen kämpfen automatisch gegen Wellen. Beute liefert Baustoffe, die es sonst nicht gibt.
     8. **Generationswechsel möglich:** Alles wird zurückgesetzt außer der DNA. Gene machen die nächste Generation stärker.
     *Offen: Abstimmung der Texte mit Tobi.*
-14. **DNA-Bonus beim Generationswechsel aktiv verstärken:** Bisher zählt nur, was man hat bzw. erreicht hat (max. Biomasse, höchste Welle, Nukleotid-Vorrat, Nukleoide). Gewünscht: Ressourcen bewusst ausgeben, um mehr DNA zu bekommen. Ideen:
+14. ✅ **DNA-Bonus beim Generationswechsel aktiv verstärken:** Bisher zählt nur, was man hat bzw. erreicht hat (max. Biomasse, höchste Welle, Nukleotid-Vorrat, Nukleoide). Gewünscht: Ressourcen bewusst ausgeben, um mehr DNA zu bekommen. Ideen:
     - **DNA-Polymerase** als Enzym mit Stufen: kostet Proteine, jede Stufe gibt mehr DNA beim Wechsel.
     - **Replikation vorbereiten:** Nukleotide werden aktiv investiert statt nur gezählt.
     - **Aufschlüsselung im Generations-Tab:** welcher Faktor wie viel DNA bringt.
-    *Grundsätzlich entschieden (ja); welche der Ideen bzw. ob beide, ist offen.*
-15. **Merkmale ohne Ausrüsten:** Das Ausrüsten mit Slots im Kampf fällt weg. Alle entwickelten Merkmale wirken immer. Slots, „Ausrüsten/Ablegen“ und die Slot-Anzeige entfernen; Vorher/Nachher-Anzeige beim Verbessern bleibt. **Entschieden.**
-16. **Ressourcenleiste springt:** Wenn sich Zahlen ändern, ändert sich die Breite der Kästchen, und das letzte Kästchen springt zwischen den Zeilen hin und her. Lösung: feste Breiten bzw. ein festes Raster (z. B. gleich breite Spalten), sodass das Layout stabil bleibt, egal wie die Zahlen aussehen.
-
-## Offene Punkte
-- Welche Werte genau an der DNA hängen (Gen-Liste)
-- Balancing und Zahlenkurven (erste Version steht, siehe oben)
-- Details zum Kampf
-- Name des Spiels (Arbeitstitel: Idle Evolution)
+    *Grundsätzlich entschieden (ja). Umgesetzt: alle drei (Polymerase, Replikation, Aufschlüsselung).*
+15. ✅ **Merkmale ohne Ausrüsten:** Das Ausrüsten mit Slots im Kampf fällt weg. Alle entwickelten Merkmale wirken immer. Slots, „Ausrüsten/Ablegen“ und die Slot-Anzeige entfernen; Vorher/Nachher-Anzeige beim Verbessern bleibt. **Entschieden.**
+16. ✅ **Ressourcenleiste springt:** Wenn sich Zahlen ändern, ändert sich die Breite der Kästchen, und das letzte Kästchen springt zwischen den Zeilen hin und her. Lösung: feste Breiten bzw. ein festes Raster (z. B. gleich breite Spalten), sodass das Layout stabil bleibt, egal wie die Zahlen aussehen.

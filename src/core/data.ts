@@ -86,7 +86,7 @@ export const STRUCTURES: StructureDef[] = [
     info: 'Das ringförmige Chromosom liegt frei im Zytoplasma, verdichtet zum Nukleoid. Mehr Genkopien steigern die Genexpression und die DNA-Ausbeute beim Generationswechsel.',
     baseCost: 10000,
     costRatio: 3.8,
-    unlockCost: 2500,
+    unlockCost: 20000,
   },
 ];
 
@@ -161,13 +161,14 @@ export interface TraitDef {
   info: string;
   baseCost: number; // Proteine
   ratio: number;
-  perLevel: number;
+  /** Multiplikator pro Stufe (Zellwand: LP, Geißel: Tempo, Bakteriozin: Schaden, Kapsel: weniger Schaden) */
+  mult: number;
 }
 export const TRAITS: TraitDef[] = [
-  { id: 'geissel', name: 'Geißel', role: 'Tempo', info: 'Schneller beim Gegner: mehr Angriffe pro Sekunde.', baseCost: 40, ratio: 1.8, perLevel: 0.3 },
-  { id: 'zellwand', name: 'Zellwand', role: 'Lebenspunkte', info: 'Dickeres Peptidoglykan hält mehr aus.', baseCost: 40, ratio: 1.8, perLevel: 0.5 },
-  { id: 'toxin', name: 'Bakteriozin', role: 'Schaden', info: 'Abgegebene Toxine, die konkurrierende Bakterien abtöten.', baseCost: 50, ratio: 1.8, perLevel: 0.45 },
-  { id: 'kapsel', name: 'Kapsel', role: 'Schutz', info: 'Eine Schleimhülle aus Polysacchariden. Gegner können schlechter angreifen.', baseCost: 50, ratio: 1.8, perLevel: 0.25 },
+  { id: 'geissel', name: 'Geißel', role: 'Tempo', info: 'Schneller beim Gegner: mehr Angriffe pro Sekunde.', baseCost: 40, ratio: 1.6, mult: 1.2 },
+  { id: 'zellwand', name: 'Zellwand', role: 'Lebenspunkte', info: 'Dickeres Peptidoglykan hält mehr aus.', baseCost: 40, ratio: 1.6, mult: 1.3 },
+  { id: 'toxin', name: 'Bakteriozin', role: 'Schaden', info: 'Abgegebene Toxine, die konkurrierende Bakterien abtöten.', baseCost: 50, ratio: 1.6, mult: 1.3 },
+  { id: 'kapsel', name: 'Kapsel', role: 'Schutz', info: 'Eine Schleimhülle aus Polysacchariden. Gegner können schlechter angreifen.', baseCost: 50, ratio: 1.6, mult: 1.2 },
 ];
 export const TRAIT = Object.fromEntries(TRAITS.map((t) => [t.id, t])) as Record<TraitId, TraitDef>;
 
@@ -178,8 +179,6 @@ export const CREATURE = {
   hp: 20,
   dps: 2,
   atp: 0.5, // pro Kreatur im Kampf
-  slotsBase: 2,
-  slot3Wave: 8,
   pauseAfterWin: 1.5, // s
   recoverAfterLoss: 6, // s
   farmAfterLoss: 10, // Siege auf der Welle davor, dann neuer Versuch
@@ -219,8 +218,8 @@ export function wave(n: number): WaveDef {
     boss,
     hp: 30 * Math.pow(1.5, n - 1) * (boss ? 2.5 : 1),
     dps: 1.5 * Math.pow(1.42, n - 1) * (boss ? 1.6 : 1),
-    loot: 3 * Math.pow(1.4, n - 1) * (boss ? 3 : 1),
-    biomass: 15 * Math.pow(1.6, n - 1) * (boss ? 3 : 1),
+    loot: 3 * Math.pow(1.3, n - 1) * (boss ? 3 : 1),
+    biomass: 15 * Math.pow(1.35, n - 1) * (boss ? 3 : 1),
   };
 }
 
@@ -234,20 +233,48 @@ export interface GeneDef {
   baseCost: number; // DNA
   ratio: number;
   max: number;
+  /** Wirkung pro Stufe (Multiplikator), wo es eine gibt */
+  mult: number;
 }
 export const GENES: GeneDef[] = [
-  { id: 'ptsG', name: 'ptsG', title: 'Glukose-Transporter', info: '+50 % Zuckeraufnahme der Membran pro Stufe.', baseCost: 3, ratio: 2, max: 50 },
-  { id: 'rrn', name: 'rrn-Operons', title: 'Ribosomale RNA', info: '+50 % Proteinsynthese pro Stufe. E. coli hat 7 rrn-Operons.', baseCost: 5, ratio: 2, max: 7 },
-  { id: 'amyE', name: 'amyE', title: 'Amylase-Gen', info: 'Amylase ist ab Beginn jeder Generation vorhanden.', baseCost: 10, ratio: 1, max: 1 },
-  { id: 'bacteriocin', name: 'Bakteriozin-Cluster', title: 'Toxin-Gene', info: '+40 % Schaden der Jägerzellen pro Stufe.', baseCost: 4, ratio: 2, max: 50 },
-  { id: 'mur', name: 'mur-Gene', title: 'Peptidoglykan-Synthese', info: '+40 % Lebenspunkte der Jägerzellen pro Stufe.', baseCost: 4, ratio: 2, max: 50 },
-  { id: 'spo0A', name: 'spo0A', title: 'Sporulation', info: 'Als Endospore übersteht die Zelle lange Pausen: +4 h Offline-Fortschritt pro Stufe.', baseCost: 8, ratio: 3, max: 4 },
+  { id: 'ptsG', name: 'ptsG', title: 'Glukose-Transporter', info: '+25 % Zuckeraufnahme der Membran pro Stufe.', baseCost: 3, ratio: 2.5, max: 50, mult: 1.25 },
+  { id: 'rrn', name: 'rrn-Operons', title: 'Ribosomale RNA', info: '+50 % Proteinsynthese pro Stufe. E. coli hat 7 rrn-Operons.', baseCost: 5, ratio: 2.5, max: 7, mult: 1.5 },
+  { id: 'amyE', name: 'amyE', title: 'Amylase-Gen', info: 'Amylase ist ab Beginn jeder Generation vorhanden.', baseCost: 10, ratio: 1, max: 1, mult: 1 },
+  { id: 'bacteriocin', name: 'Bakteriozin-Cluster', title: 'Toxin-Gene', info: '+25 % Schaden der Jägerzellen pro Stufe.', baseCost: 4, ratio: 2.5, max: 50, mult: 1.25 },
+  { id: 'mur', name: 'mur-Gene', title: 'Peptidoglykan-Synthese', info: '+25 % Lebenspunkte der Jägerzellen pro Stufe.', baseCost: 4, ratio: 2.5, max: 50, mult: 1.25 },
+  { id: 'spo0A', name: 'spo0A', title: 'Sporulation', info: 'Als Endospore übersteht die Zelle lange Pausen: +4 h Offline-Fortschritt pro Stufe.', baseCost: 8, ratio: 3, max: 4, mult: 1 },
 ];
 export const GENE = Object.fromEntries(GENES.map((g) => [g.id, g])) as Record<GeneId, GeneDef>;
 
+/** Investitionen in die DNA-Ausbeute (gelten für die laufende Generation) */
+export const DNA_BOOST = {
+  polymerase: {
+    name: 'DNA-Polymerase',
+    info: 'Das Enzym, das die DNA kopiert. Jede Stufe macht die Replikation schneller und genauer: mehr DNA beim Generationswechsel.',
+    res: 'protein' as const,
+    baseCost: 150,
+    ratio: 2.5,
+    mult: 1.12,
+  },
+  replikation: {
+    name: 'Replikation vorbereiten',
+    info: 'Die Zelle legt einen Vorrat an Nukleotiden (dNTPs) für die Kopie des Chromosoms an. Jede Stufe bringt mehr DNA beim Generationswechsel.',
+    res: 'nukleotid' as const,
+    baseCost: 25,
+    ratio: 2.6,
+    mult: 1.12,
+  },
+};
+export type DnaBoostId = keyof typeof DNA_BOOST;
+
 export const PRESTIGE = {
   minBiomass: 1e5, // 100 ng
-  genomeMultPerKbp: 0.02,
+  /** Genom-Bonus = 1 + genomeFactor × kbp^genomeExp */
+  genomeFactor: 0.1,
+  genomeExp: 0.6,
+  /** DNA-Basis = dnaBase × (max. Biomasse / minBiomass)^dnaExp */
+  dnaBase: 2,
+  dnaExp: 1 / 3,
   offlineBaseHours: 8,
   offlinePerSpo0A: 4,
 };
