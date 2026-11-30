@@ -148,6 +148,16 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 10. ✅ **Enzyme (Amylase, Nuklease, Protease): Effekt-Zeile ergänzen:** Jedes Enzym bekommt eine Zeile, die direkt den konkreten Effekt zeigt (z. B. „Amylase: +60 Glukose/s aus Stärke“, „Protease: +4 Aminosäuren pro Beuterest“), am besten wie bei Punkt 9 mit Vorher/Nachher.
 11. ✅ **Ressourcen immer sichtbar statt Ausklappmenü:** Das Ausklappmenü aus Punkt 3 wird ersetzt. Alle Ressourcen stehen nebeneinander in der oberen Leiste, damit man sie immer sieht. Für die Handybreite: Icon + kompakte Zahl, nur bereits freigeschaltete Ressourcen; Details (z. B. Rate) beim Antippen. Jede Ressource ist farbcodiert (farbiges Kästchen hinter dem Wert), dieselbe Farbe in der Übersicht und bei allen Freischaltungen und Upgrades (Kosten, Effekte, Raten). **Entschieden.**
 12. **Zellmembran-Karte zeigt Kapazität als „Aufnahme“:** Auf der Karte steht z. B. „51,6/s Glukose-Aufnahme“, tatsächlich aufgenommen werden aber nur 12/s, weil die Aufnahme das Minimum aus Membran-Transport und Nahrungsangebot ist. Das verwirrt. Vorschlag: „12 von 51,6/s genutzt · Transportkapazität“, und wenn das Nahrungsangebot der Engpass ist, ein Hinweis direkt auf der Karte („Mehr Membran bringt gerade nichts, es fehlt Nahrung: Geißeln oder Amylase“). Gilt sinngemäß auch für andere Strukturen, deren Wert eine Obergrenze ist (z. B. Ribosomen „max.“).
+13. **Mini-Tutorial im Spiel:** Kurze, kontextbezogene Hinweise statt eines langen Tutorials am Anfang. Jeder Hinweis erscheint genau einmal, wenn er gebraucht wird, als kleines Vesikel mit 1–2 Sätzen. Das betroffene Element pulsiert kurz. Hinweise sind wegtippbar, der Fortschritt wird gespeichert, und in den Optionen gibt es „Tipps aus“ bzw. „Tipps zurücksetzen“. Ablauf:
+    1. **Start:** Auf die Zelle tippen, um Nahrung aufzunehmen (gibt es schon als Karte).
+    2. **Erstes Zytoplasma:** Der Stoffwechsel läuft jetzt von selbst. Hinweis auf die Ressourcenleiste: Antippen zeigt Details.
+    3. **Erster ATP-Engpass:** ATP ist Leistung pro Sekunde und wird automatisch verteilt. Verweis auf den Stoffwechsel-Tab, der den Engpass zeigt.
+    4. **Erste Freischaltung möglich (Ribosomen):** Strukturen werden mit Biomasse freigeschaltet. Ribosomen machen aus Aminosäuren Proteine.
+    5. **Erste Proteine:** Proteine bezahlen Effizienz-Level und Enzyme.
+    6. **Amylase verfügbar:** Enzyme erschließen neue Nährstoffe (Stärke).
+    7. **Kampf freigeschaltet:** Jägerzellen kämpfen automatisch gegen Wellen. Beute liefert Baustoffe, die es sonst nicht gibt.
+    8. **Generationswechsel möglich:** Alles wird zurückgesetzt außer der DNA. Gene machen die nächste Generation stärker.
+    *Offen: Abstimmung der Texte mit Tobi.*
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
