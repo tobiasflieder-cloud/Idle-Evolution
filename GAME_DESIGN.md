@@ -248,7 +248,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
-*Zurzeit keine offenen Punkte.*
+45. **Meilenstein-Pop-up verdeckt die Ressourcenleiste:** Genau beim Meilenstein will man den Sprung der Zahlen oben sehen. Hinweis deshalb **unten** einblenden (über der Navigationsleiste, kurz und klein) statt oben, und die betroffene Ressource in der Leiste kurz aufleuchten lassen, damit der Sprung auffällt. Gilt für alle kurzen Hinweise, die bisher oben erscheinen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
