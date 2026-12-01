@@ -28,6 +28,8 @@
     low?: boolean;
     show: boolean;
   }
+  /** Kurz aufleuchten, wenn sich eine Ressource sprunghaft ändert (z. B. Meilenstein) */
+  const flash = $derived(store.flash);
   const per = (x: number) => `${fmt(x)}/s`;
   const signed = (x: number) => (x < -0.0005 ? `−${fmt(-x)}/s` : `+${fmt(Math.max(0, x))}/s`);
   const aminoIn = $derived(L.aminoProd + L.aminoFromLoot);
@@ -69,18 +71,6 @@
       hint: 'Für Effizienz-Level, Enzyme und Merkmale.',
       show: hasRibo || s.run.proteins.gt(0),
     },
-    {
-      id: 'beutereste', short: fmt(s.run.loot), amount: fmt(s.run.loot), rate: L.lootDigest > 0 ? signed(-L.lootDigest) : undefined,
-      rows: L.lootDigest > 0 ? [{ label: 'Verdaut', value: per(L.lootDigest) }] : [],
-      hint: 'Kommen von besiegten Wellen. Proteasen und Nukleasen verdauen sie zu Aminosäuren und Nukleotiden.',
-      show: s.run.highestWave > 0 || s.run.loot.gt(0),
-    },
-    {
-      id: 'nukleotid', short: fmt(s.run.nucleotides), amount: fmt(s.run.nucleotides), rate: signed(L.nucleotideRate),
-      rows: [{ label: 'Gebildet', value: per(L.nucleotideRate) }],
-      hint: 'Investiere sie im Generations-Reiter („Replikation vorbereiten“) für mehr DNA.',
-      show: s.run.enzymes.nuklease || s.run.nucleotides.gt(0),
-    },
   ]);
   const visible = $derived(chips.filter((c) => c.show));
   const bio = $derived(visible.find((c) => c.id === 'biomasse')!);
@@ -96,21 +86,21 @@
 
 <div class="resbar">
   <div class="bar">
-    <button class="item bio" style:--c={RES.biomasse.color} data-res="biomasse" class:on={open === 'biomasse'} aria-label="Biomasse: {bio.amount}" onclick={() => toggle('biomasse')}>
+    <button class="item bio" class:flash={flash.includes('biomasse')} style:--c={RES.biomasse.color} data-res="biomasse" class:on={open === 'biomasse'} aria-label="Biomasse: {bio.amount}" onclick={() => toggle('biomasse')}>
       <span class="val serif num"><Icon id="biomasse" size={22} />{bio.short}</span>
       <span class="rate num">{bio.rate}</span>
     </button>
     <div class="mid">
       {#each middle as c (c.id)}
         {@const d = RES[c.id]}
-        <button class="item" style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}" onclick={() => toggle(c.id)}>
+        <button class="item" class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}" onclick={() => toggle(c.id)}>
           <span class="val num"><Icon id={d.icon} size={17} />{c.short}</span>
           {#if c.rate}<span class="rate num">{c.rate}</span>{/if}
         </button>
       {/each}
     </div>
     {#if atp}
-      <button class="item atp" class:low={atp.low} style:--c={atp.low ? 'var(--r-atp-low)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
+      <button class="item atp" class:flash={flash.includes('atp')} class:low={atp.low} style:--c={atp.low ? 'var(--r-atp-low)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
         <span class="val num"><Icon id="atp" size={17} />{atp.short}{#if atp.low}<b class="warn">!</b>{/if}</span>
         <span class="cover"><span style:width="{atpRatio * 100}%"></span></span>
       </button>
@@ -149,12 +139,13 @@
     min-width: 0;
     display: flex;
     gap: 2px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    mask-image: linear-gradient(90deg, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
+    justify-content: space-evenly;
   }
-  .mid::-webkit-scrollbar { display: none; }
+  .flash { animation: flash 1.2s ease-out 2; }
+  @keyframes flash {
+    0% { background: color-mix(in srgb, var(--c) 45%, transparent); box-shadow: 0 0 14px var(--c); }
+    100% { background: transparent; box-shadow: none; }
+  }
   .item {
     flex: none;
     display: flex;

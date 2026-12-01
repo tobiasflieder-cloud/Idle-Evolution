@@ -11,7 +11,7 @@
   import Vesicle from './Vesicle.svelte';
   import Boosts from './Boosts.svelte';
 
-  let { id, onclose }: { id: StructureId; onclose: () => void } = $props();
+  let { id, onclose, onspecialized }: { id: StructureId; onclose: () => void; onspecialized?: (id: StructureId) => void } = $props();
   const s = $derived(store.s);
   const d = $derived(STRUCT[id]);
   const st = $derived(s.run.structures[id]);
@@ -24,15 +24,22 @@
     { id: 'special', name: 'Spezial', gene: 'paralog' },
   ];
 
-  function pathEffect(p: PathId): string {
+  /** Wirkung eines Pfad-Kaufs, direkt auf dem Knopf (Feedback 46) */
+  function pathFx(p: PathId): string {
     const e = d[p]!;
-    if (p === 'eco') return `ATP-Bedarf ×${fmt(e.mult)} je Stufe (jetzt ${fmt(atpPerUnit(s, id))} ATP/s pro Stück)`;
-    if (p === 'special') return `${BOOST_LABEL[d.special!.kind]} ×${fmt(e.mult)} je Stufe`;
-    return `Leistung ×${fmt(e.mult)} je Stufe`;
+    if (p === 'eco') return `−${fmt((1 - e.mult) * 100, 0)} % ATP-Bedarf`;
+    if (p === 'special') return `×${fmt(e.mult)} ${BOOST_LABEL[d.special!.kind]}`;
+    return `×${fmt(e.mult)} ${MAIN_LABEL[id]}`;
   }
+  const MAIN_LABEL: Record<StructureId, string> = {
+    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Nahrungsangebot', plasmid: 'Bonus', nukleoid: 'Bonus',
+  };
 
   function doSpecialize() {
-    if (specialize(s, id)) toast(`${d.name} → ${d.spec!.name}`, 'good');
+    if (specialize(s, id)) {
+      toast(`${d.name} → ${d.spec!.name}`, 'good');
+      onspecialized?.(id);
+    }
   }
 </script>
 
@@ -57,12 +64,15 @@
       <div class="prow">
         <div class="pinfo">
           <b>{p.name}</b> <span class="small muted">· {e.label} · Stufe {lvl}</span>
-          <div class="small faint">{pathEffect(p.id)}</div>
+          {#if p.id === 'eco'}<div class="small faint">jetzt {fmt(atpPerUnit(s, id))} ATP/s pro Stück</div>{/if}
         </div>
         {#if !open}
           <button class="btn blocked" disabled><span class="need">Gen <i>{GENE[p.gene!].name}</i> nötig</span>{#if q}&nbsp;· dann <Amt res="protein" value={fmt(q.cost)} />{/if}</button>
         {:else if q}
-          <button class="btn rose" disabled={!q.ok} onclick={() => buyPath(s, id, p.id)}>+1 <Amt res="protein" value={fmt(q.cost)} /></button>
+          <button class="btn rose" disabled={!q.ok} onclick={() => buyPath(s, id, p.id)}>
+            <b class="fx">{pathFx(p.id)}</b> · <Amt res="protein" value={fmt(q.cost)} />
+            <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
+          </button>
         {/if}
       </div>
     {/each}
@@ -139,6 +149,8 @@
   .prow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line-soft); }
   .pinfo { min-width: 160px; flex: 1; }
   .prow .blocked { flex: 1 1 100%; justify-content: flex-start; }
+  .fx { color: var(--good); }
+  .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
   .link { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; font-size: inherit; }
   .ms { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
   .ms li { border-left: 3px solid var(--ink-3); padding-left: 8px; }

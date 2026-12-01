@@ -4,7 +4,7 @@
   import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, buyPath, pathLevel, pathUnlocked, type PathId } from '../../core/actions';
   import { structMult, plasmidBonus } from '../../core/tick';
   import StructureDetail from '../components/StructureDetail.svelte';
-  import { toast } from '../game.svelte';
+  import { toast, flashRes, cellFx } from '../game.svelte';
   import Bar from '../components/Bar.svelte';
   import { fmt, fmtMass } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -33,8 +33,22 @@
     if (!buyStructure(s, id)) return;
     if (first) toast('Der Stoffwechsel läuft! Biomasse wächst jetzt von selbst.', 'good');
     for (const m of milestonesBetween(id, before, s.run.structures[id].count)) {
-      toast(`Meilenstein: ${m.name} (${Object.entries(m.boosts).map(([k, v]) => `${BOOST_LABEL[k as BoostKind]} ×${fmt(v!)}`).join(', ')})`, 'good');
+      toast(`★ ${m.name}: ${Object.entries(m.boosts).map(([k, v]) => `${BOOST_LABEL[k as BoostKind]} ×${fmt(v!)}`).join(', ')}`, 'good');
+      flashRes(...Object.keys(m.boosts).map((k) => BOOST_RES[k as BoostKind]));
+      if (m.at === 100 || m.at === 500 || m.at === 1000) cellFx(id, 'milestone');
     }
+  }
+
+  /** Welche Ressource in der Leiste aufleuchtet, wenn ein Meilenstein diesen Wert verstärkt */
+  const BOOST_RES: Record<BoostKind, string> = {
+    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'atp', env: 'atp', ribo: 'protein', protOut: 'protein', plasmid: 'biomasse', nukDna: 'dna', loot: 'beutereste',
+  };
+  /** Spezialisierung wird erst beim Schließen der Upgrades-Ansicht in der Zelle gezeigt (Feedback 47) */
+  let specDone = $state<StructureId | null>(null);
+  function closeDetail() {
+    if (specDone) cellFx(specDone, 'spec');
+    specDone = null;
+    detail = null;
   }
 
   function unlock(d: StructureDef) {
@@ -177,7 +191,6 @@
           <Icon id={d.id} size={28} />
           <span class="nm"><b>{d.name}</b> <span class="count num">{st.count}</span>{#if st.spec && d.spec}<span class="specbadge small">{d.spec.name}</span>{/if}</span>
         </button>
-        <span class="grow"></span>
         <button class="btn green buy" disabled={!q.ok} onclick={() => buy(d.id)}>
           +{q.n || 1} <Amt res="biomasse" value={fmtMass(q.cost)} />
         </button>
@@ -195,17 +208,21 @@
           Upgrades{#if hasUpgrade(d)}<span class="dot" aria-label="etwas bezahlbar"></span>{/if}
         </button>
       </div>
-      {#if nm}<div class="msbar" title="Nächster Meilenstein: {nm.name} bei {nm.at}"><span style:width="{(st.count / nm.at) * 100}%"></span></div>{/if}
+      {#if nm}
+        {@const prev = [...(d.milestones ?? [])].reverse().find((m) => m.at <= st.count)?.at ?? 0}
+        <div class="msbar" title="Nächster Meilenstein: {nm.name} bei {nm.at}"><span style:width="{((st.count - prev) / (nm.at - prev)) * 100}%"></span></div>
+      {/if}
       {#if ef.hint}<div class="hint small">{ef.hint}</div>{/if}
     </div>
   {/if}
 {/each}
 
 {#if detail}
-  <StructureDetail id={detail} onclose={() => (detail = null)} />
+  <StructureDetail id={detail} onclose={closeDetail} onspecialized={(x) => (specDone = x)} />
 {/if}
 
 <style>
+  @media (max-width: 400px) { .r2 { padding-left: 0 !important; } }
   /* Zelle fest oben im Reiter */
   .cellpin {
     position: sticky;
@@ -233,11 +250,12 @@
   .r1 { display: flex; align-items: center; gap: 8px; }
   .r2 { padding-left: 34px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
   .grow { flex: 1; min-width: 0; }
-  .name { display: flex; gap: 6px; align-items: center; background: none; border: none; padding: 0; text-align: left; min-width: 0; flex: none; }
-  .nm { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .name { display: flex; gap: 6px; align-items: center; background: none; border: none; padding: 0; text-align: left; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  .nm { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
   .main { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; white-space: nowrap; margin-bottom: 1px; }
   .r1 .buy { margin-bottom: -2px; }
-  .buy { flex: none; min-height: 38px; padding: 4px 10px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px; }
+  .buy { flex: 0 1 auto; max-width: 58%; min-height: 38px; padding: 4px 8px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .buy :global(.amt) { padding-left: 4px; padding-right: 6px; }
   .lockicon { filter: grayscale(1); opacity: 0.6; }
   .count {
     font-size: 0.78rem;

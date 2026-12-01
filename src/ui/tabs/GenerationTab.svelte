@@ -2,7 +2,7 @@
   import { store, toast, saveNow } from '../game.svelte';
   import { GENES, GENE, PRESTIGE, DNA_BOOST, type DnaBoostId, type GeneId } from '../../core/data';
   import type { ResId } from '../resources';
-  import { dnaGain, dnaBreakdown, prestige, geneCost, buyGene, quoteDnaBoost, buyDnaBoost } from '../../core/actions';
+  import { dnaGain, dnaBreakdown, prestige, canPrestige, geneCost, buyGene, quoteDnaBoost, buyDnaBoost } from '../../core/actions';
   import { genomeMult, genomeMultFor } from '../../core/tick';
   import { D, fmt, fmtMass, fmtTime } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -41,6 +41,7 @@
   function doPrestige() {
     const g = prestige(s);
     confirm = false;
+    if (g <= 0) return;
     saveNow();
     store.tab = 'zelle';
     toast(`Generation ${s.prestige.generation}: +${fmt(g)} kbp DNA`, 'good');
@@ -65,7 +66,7 @@
 <Membrane>
   <p class="small muted">
     Die Zelle teilt sich, eine neue Generation beginnt. <b>Alles wird zurückgesetzt außer der DNA.</b>
-    Ab <Amt res="biomasse" value={fmtMass(PRESTIGE.minBiomass)} /> maximaler Biomasse möglich. Dauer dieser Generation: <b>{fmtTime(s.run.time)}</b>.
+    Möglich, sobald du <Amt res="biomasse" value={fmtMass(PRESTIGE.minBiomass)} /> Biomasse <b>besitzt</b>. Die DNA richtet sich nach dem Höchststand dieser Generation. Dauer: <b>{fmtTime(s.run.time)}</b>.
   </p>
   <div class="small factors">
     {#each breakdown.factors as f, i}
@@ -76,18 +77,21 @@
     {/each}
     <div class="frow total"><span>DNA beim Wechsel</span><Amt res="dna" value={fmt(gain)} strong /></div>
   </div>
-  {#if gain > 0}
+  {#if canPrestige(s)}
     <button class="btn violet big" onclick={() => (confirm = true)}>Neue Generation · <Amt res="dna" value="+{fmt(gain)}" /></button>
   {:else}
     <button class="btn blocked big" disabled>
-      <span class="need">Noch <Amt res="biomasse" value={fmtMass(D(PRESTIGE.minBiomass).sub(s.run.maxBiomass))} /> bis {fmtMass(PRESTIGE.minBiomass)} maximale Biomasse</span>
+      <span class="need">Noch <Amt res="biomasse" value={fmtMass(D(PRESTIGE.minBiomass).sub(s.run.biomass))} /> bis {fmtMass(PRESTIGE.minBiomass)} Biomasse</span>{#if gain > 0}&nbsp;· dann <Amt res="dna" value="+{fmt(gain)}" />{/if}
     </button>
   {/if}
-  {#if gain > 0}<div class="small muted">Danach: ×{fmt(nextMult)} statt ×{fmt(genomeMult(s))}</div>{/if}
+  {#if canPrestige(s)}<div class="small muted">Danach: ×{fmt(nextMult)} statt ×{fmt(genomeMult(s))}</div>{/if}
 </Membrane>
 
 <h3 class="h">DNA-Ausbeute steigern</h3>
 <p class="small muted intro">Investitionen in diese Generation: Sie gehen beim Wechsel verloren, erhöhen aber die DNA, die du mitnimmst.</p>
+{#if s.run.enzymes.nuklease || s.run.nucleotides.gt(0)}
+  <p class="small intro">Vorrat: <Amt res="nukleotid" value={fmt(s.run.nucleotides)} strong /> Nukleotide <span class="muted num">+{fmt(s.live.nucleotideRate)}/s</span></p>
+{/if}
 {#each boosts as id (id)}
   {@const d = DNA_BOOST[id]}
   {@const lvl = s.run.dnaBoost[id]}
@@ -137,8 +141,10 @@
       </div>
     </div>
     {#if !maxed}
+      {@const ge = geneEffect(g.id, lvl)}
       <button class="btn violet" disabled={p.dna.lt(c)} onclick={() => buyGene(s, g.id)}>
-        {lvl === 0 ? 'Erwerben' : 'Verstärken'} · <Amt res="dna" value={fmt(c)} />
+        {#if g.max === 1}{ge?.label ?? g.title} <b class="fx">freischalten</b>{:else}<b class="fx">{g.mult !== 1 ? `×${fmt(g.mult)}` : ge?.next ?? ''}</b> {ge?.label ?? g.title}{/if} · <Amt res="dna" value={fmt(c)} />
+        {#if g.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}
       </button>
     {/if}
   </Membrane>
@@ -166,6 +172,9 @@
   .frow.total { border-top: 1px dashed var(--ink-3); padding-top: 6px; font-weight: 600; }
   .intro { margin: -4px 2px 10px; }
   .gain { color: var(--good); }
+  .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .fx { color: var(--good); }
+  .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
   .gene { display: flex; gap: 10px; margin-bottom: 10px; }
   .grow { flex: 1; min-width: 0; }
   .row { display: flex; gap: 10px; }

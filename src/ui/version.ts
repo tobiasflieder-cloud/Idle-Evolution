@@ -5,6 +5,14 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.9.0': [
+    'Schlankere Leiste: nur Biomasse, Aminosäuren, Proteine und ATP. Beutereste stehen im Kampf und im Stoffwechsel, Nukleotide bei der Generation.',
+    'Die Zelle wächst sichtbar weiter: bis zu 10 Geißeln, danach werden die Teile dicker, länger und bekommen Rang-Farben (weiß → gelb → blau → orange → lila → grün).',
+    'Spezialisierungen und große Meilensteine zeigen einen kurzen Effekt in der Zelle.',
+    'Upgrade-Knöpfe zeigen direkt ihre Wirkung, z. B. „×1,25 Biomasse“.',
+    'Meldungen erscheinen unten; die betroffene Ressource leuchtet oben kurz auf.',
+    'Generationswechsel: Die 3 µg Biomasse musst du im Moment des Wechsels besitzen.',
+  ],
   '0.8.0': [
     'Neue Ressourcenleiste als Membran: Biomasse links groß, Baustoffe in der Mitte (wischbar), ATP rechts mit Deckungsbalken.',
     'Die Zelle bleibt oben im Zelle-Reiter stehen und wird beim Scrollen kleiner. Neue Teile ploppen kurz auf.',

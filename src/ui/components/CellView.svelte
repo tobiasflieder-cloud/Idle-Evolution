@@ -2,6 +2,7 @@
   import { store } from '../game.svelte';
   import { tap } from '../../core/actions';
   import { fmtMass } from '../../core/num';
+  import { looks, type Look } from '../../core/visual';
 
   const st = $derived(store.s.run.structures);
   // Deterministische Pseudo-Zufallspositionen innerhalb der Zelle
@@ -9,23 +10,47 @@
     const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
     return x - Math.floor(x);
   }
-  const ribos = $derived(
-    Array.from({ length: Math.min(70, st.ribosom.count * 3) }, (_, i) => {
-      const a = rand(i) * Math.PI * 2;
-      const r = Math.sqrt(rand(i + 100));
-      return { x: 170 + Math.cos(a) * r * 118, y: 95 + Math.sin(a) * r * 44 };
-    }),
-  );
-  const plasmids = $derived(
-    Array.from({ length: Math.min(6, st.plasmid.count) }, (_, i) => ({ x: 95 + i * 32 + rand(i + 7) * 10, y: i % 2 ? 66 : 124 })),
-  );
+  // Jeder Kauf ist sichtbar: bis zur Höchstzahl neue Elemente, danach Verstärkungs-Runden (Feedback 48)
+  const flagLooks = $derived(looks(st.geissel.count, 10));
+  const riboLooks = $derived(looks(st.ribosom.count, 24));
+  const transLooks = $derived(looks(st.membran.count - 1, 12)); // die erste Membran ist die Zellhülle selbst
+  const zytoLooks = $derived(looks(st.zytoplasma.count, 30));
+  const plasLooks = $derived(looks(st.plasmid.count, 6, 1));
+  const nukLooks = $derived(looks(st.nukleoid.count, 4, 1));
+  const col = (l: Look, base: string) => (l.color < 0 ? base : `var(--rank-${l.color})`);
+  const riboPos = Array.from({ length: 24 }, (_, i) => {
+    const a = rand(i) * Math.PI * 2;
+    const r = Math.sqrt(rand(i + 100));
+    return { x: 170 + Math.cos(a) * r * 112, y: 95 + Math.sin(a) * r * 42 };
+  });
+  const zytoPos = Array.from({ length: 30 }, (_, i) => {
+    const a = rand(i + 900) * Math.PI * 2;
+    const r = Math.sqrt(rand(i + 700));
+    return { x: 165 + Math.cos(a) * r * 118, y: 95 + Math.sin(a) * r * 46 };
+  });
+  const plasPos = Array.from({ length: 6 }, (_, i) => ({ x: 95 + i * 32 + rand(i + 7) * 10, y: i % 2 ? 66 : 124 }));
   const crowd = Array.from({ length: 90 }, (_, i) => {
     const a = rand(i + 300) * Math.PI * 2;
     const r = Math.sqrt(rand(i + 500));
     return { x: 165 + Math.cos(a) * r * 122, y: 95 + Math.sin(a) * r * 48 };
   });
-  const flagella = $derived(Math.min(6, st.geissel.count));
-  const nukLoops = $derived(Math.min(4, 1 + st.nukleoid.count));
+  /** Geißel-Form: Welle, ab 1000 Stück zackig, dann eng gewunden */
+  function flagPath(y: number, form: number): string {
+    if (form % 3 === 1) return `M300 ${y} l 8 -7 l 8 14 l 8 -14 l 8 14 l 8 -14 l 8 14 l 8 -7`;
+    if (form % 3 === 2) return `M300 ${y} c 6 -10 10 10 15 0 s 10 10 15 0 s 10 10 15 0 s 10 10 15 0`;
+    return `M300 ${y} c 12 -10 18 10 30 0 s 18 10 30 0`;
+  }
+
+  // Kurzer Effekt nach Spezialisierung oder großem Meilenstein (Feedback 47)
+  let fx = $state<{ id: string; kind: string; n: number } | null>(null);
+  let fxTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    const f = store.cellFx;
+    if (!f) return;
+    fx = { ...f };
+    clearTimeout(fxTimer);
+    fxTimer = setTimeout(() => (fx = null), 1800);
+  });
   const eff = $derived(store.s.live.sinkEff.wachstum);
 
   // Kurzer Puls, wenn eine Struktur dazukommt
@@ -123,11 +148,14 @@
     </g>
   {/if}
 
-  <!-- Geißeln -->
-  <g class="flagella" stroke="var(--cell-line)" stroke-width="1.6" fill="none" stroke-linecap="round">
-    {#each Array(flagella) as _, i}
-      <g transform="rotate({-18 + i * 7} 300 {78 + i * 7})">
-        <path class="flag" style:animation-delay="{i * -0.3}s" d="M300 {78 + i * 7} c 12 -10 18 10 30 0 s 18 10 30 0" />
+  <!-- Geißeln (bis 10, danach dicker, länger, Farbstufen) -->
+  <g class="flagella" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    {#each flagLooks as l, i (i + ':' + l.stage + ':' + l.form)}
+      {@const y = 70 + i * 6}
+      <g transform="rotate({-27 + i * 6} 300 {y})">
+        <g transform="translate(300 {y}) scale({l.len} 1) translate(-300 {-y})">
+          <path class="flag grow" class:pulse={l.pulse} style:animation-delay="{i * -0.3}s" stroke={col(l, 'var(--cell-line)')} stroke-width={1.6 * l.w} vector-effect="non-scaling-stroke" d={flagPath(y, l.form)} />
+        </g>
       </g>
     {/each}
   </g>
@@ -145,32 +173,62 @@
       <!-- Dichtes Zytoplasma: viele Makromoleküle -->
       {#each crowd as c}<circle cx={c.x} cy={c.y} r="1.3" fill="var(--cell-crowd)" opacity="0.45" />{/each}
     {/if}
-    {#if st.membran.count > 1}
-      {#each Array(Math.min(12, st.membran.count)) as _, i}
-        <circle class="pop" cx={60 + i * 20} cy={i % 2 ? 38.5 : 151.5} r="2.6" fill="var(--cell-transporter)" stroke="var(--cell-line)" stroke-width="0.8" />
-      {/each}
-    {/if}
+    <!-- Zytoplasma: jedes Stück ein kleines Enzym-Partikel -->
+    {#each zytoLooks as l, i (i + ':' + l.stage)}
+      <circle class="pop" class:pulse={l.pulse} cx={zytoPos[i].x} cy={zytoPos[i].y} r={1.1 * l.w * l.len} fill={col(l, 'var(--cell-crowd)')} opacity="0.6" />
+    {/each}
+    <!-- Membran-Transporter -->
+    {#each transLooks as l, i (i + ':' + l.stage)}
+      {@const x = 60 + i * 20}
+      {@const top = i % 2 === 1}
+      {@const y = top ? 38.5 : 151.5}
+      <g class="pop" class:pulse={l.pulse}>
+        {#if l.len > 1}<line x1={x} y1={y} x2={x} y2={y + (top ? -1 : 1) * 7 * l.len} stroke={col(l, 'var(--cell-transporter)')} stroke-width={1.2 * l.w} stroke-linecap="round" />{/if}
+        <circle cx={x} cy={y} r={2.6 * l.w} fill={col(l, 'var(--cell-transporter)')} stroke="var(--cell-line)" stroke-width="0.8" />
+      </g>
+    {/each}
 
-    <!-- Nukleoid -->
-    <g fill="none" stroke="var(--cell-dna)" stroke-width="1.4" opacity="0.8">
-      {#each Array(nukLoops) as _, i}
-        <path d="M{150 + i * 6} 95 c -10 -24 30 -30 34 -8 s -30 26 -40 4 s 26 -30 40 -12 s -10 28 -34 16" transform="rotate({i * 40} 168 95)" />
+    <!-- Nukleoid: Grundschleife + eine je Nukleoid, danach dichter und farbig -->
+    <g fill="none" opacity="0.85">
+      <path d="M150 95 c -10 -24 30 -30 34 -8 s -30 26 -40 4 s 26 -30 40 -12 s -10 28 -34 16" stroke="var(--cell-dna)" stroke-width="1.4" />
+      {#each nukLooks as l, i (i + ':' + l.stage)}
+        <path class:pulse={l.pulse} d="M{156 + i * 6} 95 c -10 -24 30 -30 34 -8 s -30 26 -40 4 s 26 -30 40 -12 s -10 28 -34 16" transform="rotate({(i + 1) * 40} 168 95) translate(168 95) scale({l.len}) translate(-168 -95)" stroke={col(l, 'var(--cell-dna)')} stroke-width={1.4 * l.w} />
       {/each}
     </g>
 
     <!-- Plasmide -->
-    {#each plasmids as p}
-      <circle class="pop" cx={p.x} cy={p.y} r="6" fill="none" stroke="var(--cell-dna)" stroke-width="1.3" />
+    {#each plasLooks as l, i (i + ':' + l.stage)}
+      <circle class="pop" class:pulse={l.pulse} cx={plasPos[i].x} cy={plasPos[i].y} r={6 * l.len} fill="none" stroke={col(l, 'var(--cell-dna)')} stroke-width={1.3 * l.w} />
     {/each}
 
-    <!-- Ribosomen -->
-    {#each ribos as r}
+    <!-- Ribosomen: ab „länger“ als Polysomen-Kette -->
+    {#each riboLooks as l, i (i + ':' + l.stage)}
+      {@const p = riboPos[i]}
       {#if st.ribosom.spec}
-        <circle cx={r.x} cy={r.y} r="4.2" fill="var(--cell-ribo-glow)" opacity="0.45" class="glow" />
+        <circle cx={p.x} cy={p.y} r="4.2" fill="var(--cell-ribo-glow)" opacity="0.45" class="glow" />
       {/if}
-      <circle class="pop" cx={r.x} cy={r.y} r="2.2" fill="var(--cell-ribo)" opacity="0.75" />
+      <g class="pop" class:pulse={l.pulse} fill={col(l, 'var(--cell-ribo)')} opacity="0.8">
+        <circle cx={p.x} cy={p.y} r={2.2 * l.w} />
+        {#if l.len > 1}
+          <circle cx={p.x + 4.5 * l.w} cy={p.y + 1.5} r={1.6 * l.w} />
+          <circle cx={p.x - 4.5 * l.w} cy={p.y - 1.5} r={1.6 * l.w} />
+        {/if}
+      </g>
     {/each}
   </g>
+  {#if fx}
+    {#key fx.n}
+      {#if fx.id === 'membran'}
+        <rect class="fxring" x="14" y="22" width="302" height="146" rx="73" fill="none" stroke="var(--rank-1)" stroke-width="5" />
+      {:else if fx.id === 'zytoplasma'}
+        <rect class="fxfill" x="30" y="38" width="270" height="114" rx="57" fill="var(--cell-crowd)" />
+      {:else if fx.id === 'geissel'}
+        <ellipse class="fxring" cx="190" cy="95" rx="175" ry="88" fill="none" stroke="var(--rank-2)" stroke-width="4" />
+      {:else}
+        <ellipse class="fxring" cx="165" cy="95" rx="140" ry="64" fill="none" stroke="var(--rank-5)" stroke-width="5" />
+      {/if}
+    {/key}
+  {/if}
 </svg>
   {#each bubbles as b (b.id)}
     <span class="bubble" style:left="{b.x}px" style:top="{b.y}px" style:--dx="{b.dx}px" style:--dy="{b.dy}px"></span>
@@ -235,6 +293,12 @@
   /* Neue Organellen tauchen mit kleiner Animation auf */
   .pop { transform-box: fill-box; transform-origin: center; animation: pop 0.6s ease-out; }
   @keyframes pop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.8); opacity: 1; } 100% { transform: scale(1); } }
+  .pulse { animation: rankpulse 1.6s ease-in-out infinite; }
+  @keyframes rankpulse { 50% { opacity: 0.45; filter: brightness(1.6); } }
+  .fxring { transform-box: fill-box; transform-origin: center; animation: fxring 1.6s ease-out forwards; pointer-events: none; }
+  @keyframes fxring { 0% { opacity: 0; transform: scale(0.9); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12); } }
+  .fxfill { animation: fxfill 1.6s ease-in-out forwards; pointer-events: none; }
+  @keyframes fxfill { 0%, 100% { opacity: 0; } 35% { opacity: 0.55; } }
   .glow { animation: glow 1.6s ease-in-out infinite; }
   @keyframes glow { 50% { opacity: 0.15; } }
   @keyframes wiggle {

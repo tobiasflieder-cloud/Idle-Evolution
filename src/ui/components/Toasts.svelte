@@ -5,18 +5,18 @@
 
 <div class="toasts" aria-live="polite">
   {#each store.toasts as t (t.id)}
-    <div class="toast {t.kind}" in:fly={{ y: -20, duration: 250 }} out:fly={{ y: -20, duration: 200 }}>{t.text}</div>
+    <div class="toast {t.kind}" in:fly={{ y: 20, duration: 250 }} out:fly={{ y: 20, duration: 200 }}>{t.text}</div>
   {/each}
 </div>
 
 <style>
   .toasts {
     position: fixed;
-    top: calc(env(safe-area-inset-top) + 8px);
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
     left: 16px;
     right: 16px;
     display: flex;
-    flex-direction: column;
+    flex-direction: column-reverse;
     align-items: center;
     gap: 6px;
     z-index: 60;
@@ -26,8 +26,10 @@
     background: var(--paper);
     border: 1.5px solid var(--line);
     border-radius: 20px 24px 21px 25px / 23px 20px 24px 21px;
-    padding: 8px 16px;
-    font-size: 0.9rem;
+    padding: 6px 14px;
+    font-size: 0.82rem;
+    max-width: 100%;
+    text-align: center;
     font-weight: 600;
     box-shadow: 0 6px 16px -8px rgb(var(--shadow-rgb) / 0.5);
   }

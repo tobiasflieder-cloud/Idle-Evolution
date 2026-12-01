@@ -240,9 +240,14 @@ export function buyDnaBoost(s: GameState, id: DnaBoostId): boolean {
   return true;
 }
 
+/** Wechsel nur, wenn die Schwelle im Moment vorhanden ist (Feedback 52). Die Ausbeute hängt am Höchststand. */
+export function canPrestige(s: GameState): boolean {
+  return s.run.biomass.gte(PRESTIGE.minBiomass) && dnaGain(s) > 0;
+}
+
 export function prestige(s: GameState): number {
   const gain = dnaGain(s);
-  if (gain <= 0) return 0;
+  if (gain <= 0 || !canPrestige(s)) return 0;
   s.prestige.dna = s.prestige.dna.add(gain);
   s.prestige.genome = s.prestige.genome.add(gain);
   s.prestige.generation += 1;

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { newGame } from './state';
 import { tick, allocate } from './tick';
-import { buyStructure, prestige, dnaGain, buyGene, tap, combatUnlocked, buyEnzyme, quoteStructure, unlockStructure, structureUnlocked } from './actions';
+import { buyStructure, prestige, canPrestige, dnaGain, buyGene, tap, combatUnlocked, buyEnzyme, quoteStructure, unlockStructure, structureUnlocked } from './actions';
 import { fromJSON, serialize } from './save';
 import { simulateOffline } from './offline';
 import { D, fmt, fmtMass } from './num';
@@ -58,6 +58,10 @@ describe('Spielablauf', () => {
     s.run.structures.zytoplasma.count = 50;
     const g = dnaGain(s);
     expect(g).toBeGreaterThan(0);
+    s.run.biomass = D(1e6); // ausgegeben: Schwelle aktuell nicht erreicht
+    expect(canPrestige(s)).toBe(false);
+    expect(prestige(s)).toBe(0);
+    s.run.biomass = D(1e7);
     expect(prestige(s)).toBe(g);
     expect(s.prestige.dna.toNumber()).toBe(g);
     expect(s.prestige.genome.toNumber()).toBe(g);
@@ -161,5 +165,23 @@ describe('Formatierung', () => {
     expect(fmt(D(1.234e12))).toBe('1,23e12');
     expect(fmt(15.000000000000002)).toBe('15');
     expect(fmt(999999)).toBe('1 M');
+  });
+});
+
+import { looks } from './visual';
+describe('Zellansicht wächst weiter', () => {
+  it('Geißeln: bis 10 neu, dann dicker/länger, dann Farbstufen alle 5 Käufe', () => {
+    expect(looks(7, 10).length).toBe(7);
+    expect(looks(11, 10).map((l) => l.stage)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(looks(30, 10).every((l) => l.stage === 2)).toBe(true);
+    expect(looks(34, 10)[0].stage).toBe(2);
+    expect(looks(35, 10)[0].stage).toBe(3);
+    expect(looks(35, 10)[0].color).toBe(0);
+    expect(looks(230, 10).every((l) => l.stage === 6 && l.pulse)).toBe(true);
+    expect(looks(235, 10)[0].color).toBe(1);
+    expect(looks(1000, 10)[0].form).toBe(1);
+  });
+  it('Plasmide ändern sich bei jedem Kauf', () => {
+    expect(looks(19, 6, 1)[0].stage).toBe(3);
   });
 });

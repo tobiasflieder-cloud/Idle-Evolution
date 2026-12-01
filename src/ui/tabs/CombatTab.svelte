@@ -107,6 +107,7 @@
     <label><input type="checkbox" bind:checked={s.settings.autoAdvance} /> Automatisch weiter</label>
   </div>
 </Membrane>
+<div class="stock small"><Amt res="beutereste" value={fmt(r.loot)} strong /> Beutereste{#if s.live.lootDigest > 0}<span class="muted num">&nbsp;· −{fmt(s.live.lootDigest)}/s verdaut</span>{:else}<span class="muted">&nbsp;· werden mit Proteasen/Nukleasen verdaut</span>{/if}</div>
 
 {#if r.creatures > 0}
   <Membrane tint={ours >= theirs ? 'sage' : 'rose'}>
@@ -164,13 +165,18 @@
     </div>
     <div class="actions">
       <button class="btn violet" class:milestone={nextIsMilestone} disabled={!qt.ok} onclick={() => buyTrait(s, t.id)}>
-        {nextIsMilestone ? `★ Meilenstein ×${fmt(TRAIT_BLOCK.mult)}` : lvl === 0 ? 'Entwickeln' : 'Verbessern'} · <Amt res="protein" value={fmt(qt.cost)} />
+        {#if nextIsMilestone}★ <b class="fx">×{fmt(t.mult * TRAIT_BLOCK.mult)}</b> {t.role} (Meilenstein){:else}<b class="fx">×{fmt(t.mult)}</b> {t.role}{/if} · <Amt res="protein" value={fmt(qt.cost)} />
+        <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
       </button>
     </div>
   </Membrane>
 {/each}
 
 <style>
+  .stock { margin: 8px 4px 0; }
+  .actions .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .fx { color: var(--good); }
+  .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
   .wavehead { display: flex; align-items: center; gap: 8px; }
   .block { margin: 0 0 8px; display: grid; gap: 3px; }
   .btn.milestone:not(:disabled) { background: var(--ochre-soft); border-width: 2px; box-shadow: 0 0 0 3px rgba(201, 154, 75, 0.35), 0 2px 0 rgb(var(--shadow-rgb) / 0.25); }

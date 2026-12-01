@@ -6,7 +6,7 @@ import { newGame, type GameState } from './state';
 import { tick } from './tick';
 import {
   quoteStructure, buyStructure, quoteEff, buyEff, buyEnzyme, enzymeAvailable,
-  quoteCreature, buyCreature, quoteTrait, buyTrait, dnaGain, prestige, buyGene, geneCost,
+  quoteCreature, buyCreature, quoteTrait, buyTrait, dnaGain, prestige, canPrestige, buyGene, geneCost,
   structureVisible, structureUnlocked, unlockStructure, combatUnlocked, tap,
   quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
 } from './actions';
@@ -180,6 +180,10 @@ it('Balancing: fünf Generationen', () => {
     const res = playGeneration(s, `Generation ${g}`);
     total += res.seconds;
     log.push(...res.log);
+    // Schwelle muss im Moment des Wechsels vorhanden sein: ggf. ohne Kaufen warten
+    let wait = 0;
+    while (!canPrestige(s) && wait < 3 * 3600) { tick(s, 2); wait += 2; }
+    if (wait > 0) log.push(`  Gewartet auf Wechsel-Schwelle: ${fmtTime(wait)}`);
     const gain = prestige(s);
     expect(gain).toBeGreaterThan(0);
     // Gene kaufen: billigstes zuerst

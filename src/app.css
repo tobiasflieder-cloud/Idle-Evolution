@@ -49,6 +49,8 @@
   --r-atp-low: #ff8a3d;
   --bar-bg: #0f2a30;
   --bar-line: #2f6b5e;
+  /* Rang-Farben der Zellbestandteile (weiß → gelb → blau → orange → lila → grün) */
+  --rank-0: #f4f8ff; --rank-1: #ffe14a; --rank-2: #4fb0ff; --rank-3: #ff9a3d; --rank-4: #c27bff; --rank-5: #5ef08f;
   color-scheme: dark;
 }
 
@@ -101,6 +103,7 @@
   --r-atp-low: #d9692a;
   --bar-bg: #ece2cc;
   --bar-line: #8fa67e;
+  --rank-0: #8a8478; --rank-1: #c9a227; --rank-2: #3f78b5; --rank-3: #d0702a; --rank-4: #8a55c0; --rank-5: #3f8f4a;
   color-scheme: light;
 }
 

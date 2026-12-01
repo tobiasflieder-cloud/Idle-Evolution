@@ -2,6 +2,16 @@
 
 Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgezählt. Die Texte für „Was ist neu“ im Spiel stehen in `src/ui/version.ts`.
 
+## v0.9.0 – Schlanke Leiste, wachsende Zelle, Wirkung auf Knöpfen (Feedback 45–50, 52, 55)
+- Ressourcenleiste nur noch mit Biomasse, Aminosäuren, Proteinen und ATP, ohne Wischen. Beutereste im Kampf- und Stoffwechsel-Reiter, Nukleotide im Generations-Reiter.
+- Kurzhinweise (z. B. Meilensteine) unten über der Navigation; die betroffene Ressource leuchtet in der Leiste auf.
+- Upgrade-Knöpfe (Pfade, Merkmale, Gene) zeigen die Wirkung („×1,25 Biomasse + Aminosäuren“, „−15 % ATP-Bedarf“) und die Stufe klein.
+- Meilenstein-Balken zeigt den Weg vom letzten zum nächsten Meilenstein.
+- Generationswechsel nur, wenn die Schwelle (3 µg) aktuell vorhanden ist; die DNA hängt weiter am Höchststand.
+- Effekt in der Zelle nach Spezialisierung (beim Schließen der Upgrades-Ansicht) und bei Meilensteinen 100/500/1000.
+- Zellansicht: jeder Kauf sichtbar (Zytoplasma-Partikel, bis 10 Geißeln, 24 Ribosomen, 12 Transporter …), danach Verstärkungs-Runden und Rang-Farben.
+- Layout: Kauf-Knopf bleibt in der Karte, Leiste ohne Rest-Strich; geprüft bei 360 px.
+
 ## v0.8.0 – Membran-Leiste, feste Zellansicht, klare Sperren (Feedback 38–44)
 - Ressourcenleiste als einzeilige „Membran“: Biomasse links (groß, mit Rate), Aminosäuren/Proteine/Beutereste/Nukleotide in der Mitte (wischbar), ATP rechts mit dünnem Deckungsbalken (orange + „!“ bei Mangel). DNA nur noch im Generations-Reiter. Neue Leuchtfarben.
 - Zellansicht im Zelle-Reiter oben fixiert, schrumpft beim Scrollen; Käufe erscheinen mit kleiner Animation.

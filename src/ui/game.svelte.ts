@@ -21,7 +21,22 @@ export const store = $state({
   tab: 'zelle' as Tab,
   offline: start.report as OfflineReport | null,
   toasts: [] as { id: number; text: string; kind: 'good' | 'bad' | 'info' }[],
+  /** Ressourcen, die in der Leiste gerade aufleuchten */
+  flash: [] as string[],
+  /** Kurzer Effekt in der Zellansicht (Spezialisierung, großer Meilenstein) */
+  cellFx: null as { id: string; kind: 'spec' | 'milestone'; n: number } | null,
 });
+
+let fxN = 0;
+export function cellFx(id: string, kind: 'spec' | 'milestone') {
+  store.cellFx = { id, kind, n: ++fxN };
+}
+
+/** Ressource in der Leiste kurz aufleuchten lassen (Feedback 45) */
+export function flashRes(...ids: string[]) {
+  store.flash = [...new Set([...store.flash, ...ids])];
+  setTimeout(() => (store.flash = store.flash.filter((x) => !ids.includes(x))), 2500);
+}
 
 let toastId = 0;
 export function toast(text: string, kind: 'good' | 'bad' | 'info' = 'info') {
