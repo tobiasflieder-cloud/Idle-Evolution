@@ -288,6 +288,13 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Biologisch korrekt, aber vereinfacht:** z. B. Ribosom mit großer und kleiner Untereinheit und mRNA-Strang · Zellmembran als Ausschnitt einer Lipid-Doppelschicht · Geißel mit Motor und Filament · Plasmid als Ring mit Genmarkierungen · Nukleoid als verdrillte DNA-Schleife · Glukose als Sechsring · Stärke als Kette von Sechsringen · Aminosäure als einzelner Baustein bzw. Perle · Protein als gefaltete Kette · ATP mit drei Phosphaten · DNA als Doppelhelix · Nukleotid (Base, Zucker, Phosphat) · Enzym mit Substrat in der Bindungstasche · Beutereste als zerfallene Zelle · Jägerzelle · Merkmale (Zellwand, Toxin, Kapsel) · Tab-Icons.
     - Auf kleiner Größe (16–20 px) gut erkennbar, im hellen Design ebenfalls gut sichtbar (Farbvarianten).
     - Ein Übersichtsbild bzw. eine Testseite mit allen Icons nebeneinander erzeugen, damit Tobi sie auf einen Blick prüfen kann.
+70. **Neue Ebene „Enzyme“ als Ressource:** Kette wird **Biomasse + Aminosäuren → Proteine → Enzyme → Upgrades** (wie die zusätzlichen Ebenen in CIFI).
+    - **Biologischer Hintergrund (vereinfacht, bewusst spielerisch):** Enzyme sind gefaltete, aktive Proteine. Eine neue Struktur **Chaperone** (z. B. GroEL/GroES) faltet Proteine zu Enzymen, kostet Proteine und ATP. Später ggf. **Cofaktoren** (Metallionen, Vitamine; passt zu den geplanten Spurenelementen). Dass Zellen in Wirklichkeit immer Enzyme brauchen, ist Tobi klar, im Spiel ist es eine eigene Ebene.
+    - **Freischaltung über ein Gen „groEL“ im Stammbaum**, erreichbar etwa in Generation 2–3. Die erste Generation (Referenz) bleibt unverändert.
+    - **Verwendung:** Proteine bleiben für die Grundlagen (Ertrag-Pfade, Kampf-Merkmale). **Enzyme zahlen die höheren Upgrades**, die Prozesse beschleunigen: Sparsamkeit, Spezial, Stoffwechsel-Upgrades (Verdauung, Aufnahme, Synthese und Speicher), ggf. Spezialisierungen. Genaue Aufteilung so festlegen, dass Generation 1 unverändert bleibt und es keine verwirrenden Währungswechsel mitten im Lauf gibt.
+    - **Name:** Ressource heißt „Enzyme“; der Bereich mit Amylase/Protease/Nuklease heißt „Verdauung“ (Punkt 60), damit es keine Verwechslung gibt.
+    - **Leiste:** dann fünf Werte (Biomasse, Aminosäuren, Proteine, Enzyme, ATP) in einer Zeile, Enzyme erst ab Freischaltung. Eigene Fluoreszenzfarbe und Icon (Enzym mit Substrat).
+    - Bilanz-Anzeige (Punkt 57), Tore (Punkt 54) und Balancing über mehrere Generationen einbeziehen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
