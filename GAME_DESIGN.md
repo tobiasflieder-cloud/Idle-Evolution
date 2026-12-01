@@ -252,6 +252,15 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 41. **Markierung am Upgrades-Knopf:** Der Knopf „Upgrades“ an einer Strukturkarte bekommt eine auffällige Markierung (z. B. kleiner leuchtender Punkt oder Zahl), sobald dahinter etwas freigeschaltet oder verbessert werden kann, also wenn ein Upgrade-Pfad, eine Spezialisierung o. Ä. bezahlbar ist. Verschwindet wieder, wenn nichts mehr bezahlbar ist.
 42. **Kampf-Status nach einer Niederlage verständlicher:** „Sammelt Kraft (noch 6 Siege bis zum nächsten Versuch)“ ist unklar. Besser z. B.: „**Welle 2 verloren.** Sammelt auf Welle 1 Beute, neuer Versuch in 6 Siegen.“ plus kleiner Hinweis „› für sofortigen Versuch“. Die verlorene Welle beim Namen nennen.
 43. **Knöpfe zeigen, was außer Ressourcen fehlt:** Beispiel Spezialisierung „Dichtes Zytoplasma“: Die Ressourcen reichen, aber es fehlen noch Zytoplasmen (35/50). Der Knopf sieht trotzdem fast aktiv aus und zeigt nur die Kosten. Stattdessen: solange eine Bedingung fehlt, klar deaktiviert aussehen und die fehlende Bedingung zuerst nennen, z. B. „**Noch 15 Zytoplasma** · dann [3 µg] [4k]“. Gilt für alle Knöpfe mit Bedingungen außer Ressourcen (Spezialisierungen, Freischaltungen, Gene, Enzyme mit Wellen-Voraussetzung usw.). Die Markierung am Upgrades-Knopf (Punkt 41) erscheint nur, wenn wirklich alles erfüllt ist.
+44. **Neue Ressourcenleiste als „Membran“ und kräftigere Farben:** Die Kästchen-Leiste wird ersetzt (Entwurf mit Tobi abgestimmt):
+    - **Eine Zeile** in einer abgerundeten „Membran“ (dunkle Fläche, grünlicher Rand). Keine einzelnen Kästchen mehr; die Farbe steckt in Icon, Zahl und Rate.
+    - **Links Biomasse** groß (Serifenschrift) mit „+X µg/s“ klein darunter.
+    - **In der Mitte** Aminosäuren, Proteine, Beutereste (und Nukleotide, sobald freigeschaltet), jeweils Icon + Zahl und **die Rate klein darunter** („+12/s“, bei Abbau „−0,5/s“).
+    - **Rechts ATP:** erzeugte Menge („152/s“, kein Prozentwert mehr) und darunter ein dünner Balken, der die Deckung zeigt. Reicht die Energie nicht: ATP in Orange mit „!“, Balken nur teilweise gefüllt.
+    - **DNA nicht in der Leiste**, nur im Generations-Tab.
+    - Antippen einer Ressource zeigt wie bisher die Details (Gebildet, Bedarf, Fehlmenge/Überschuss).
+    - Werden es später zu viele Ressourcen, ist die Zeile seitlich wischbar (Biomasse und ATP bleiben fest sichtbar).
+    - **Kräftigere Leuchtfarben passend zum Dunkel-Design**, angelehnt an Fluoreszenzfarbstoffe, für das ganze Spiel (Leiste, Kosten, Effekte, Knöpfe): Biomasse #5ef08f · ATP #ffd23f (Mangel #ff8a3d) · Aminosäuren #3fe0ff · Proteine #b48cff · Beutereste #ff6b8b · DNA #ff5fd2 · Glukose und Nukleotide passend ergänzen. Hintergrund ca. #0b1c24, Membran-Fläche #0f2a30, Rand #2f6b5e. Helles Design entsprechend mit angepassten Farben.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
