@@ -1,10 +1,33 @@
 import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
 import {
-  STRUCT, ENZ, TRAIT, GENE, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
-  type StructureId, type EnzymeId, type TraitId, type GeneId,
+  STRUCT, ENZ, TRAIT, GENE, META, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
+  type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId,
 } from './data';
 import { newRun, type GameState } from './state';
-import { genomeMult, envSupply, transportCap, structMult } from './tick';
+import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX } from './tick';
+
+// ---------- Tore (Feedback 54) ----------
+
+/** Fehlende Bedingung eines Tors als Text („Protease Stufe 3“), oder null, wenn erfüllt. */
+export function gateMissing(s: GameState, g: Gate | undefined): string | null {
+  if (!g) return null;
+  const r = s.run;
+  switch (g.type) {
+    case 'wave': return r.highestWave >= g.level ? null : `Welle ${g.level} besiegen`;
+    case 'enzyme': return enzymeLevel(s, g.id) >= g.level ? null : `${ENZ[g.id].name} Stufe ${g.level}`;
+    case 'trait': return r.traits[g.id] >= g.level ? null : `Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`;
+    case 'structure': return r.structures[g.id].count >= g.level ? null : `${g.level} ${STRUCT[g.id].name}`;
+  }
+}
+
+/** Tor für die nächste Stufe (Stufe = jetzige Stufe + 1) */
+export function gateFor(s: GameState, gates: GateAt[] | undefined, nextLevel: number): string | null {
+  for (const g of gates ?? []) if (nextLevel >= g.from) {
+    const m = gateMissing(s, g.need);
+    if (m) return m;
+  }
+  return null;
+}
 
 export interface Quote {
   n: number; // wie viele Käufe
@@ -102,11 +125,17 @@ export function pathUnlocked(s: GameState, id: StructureId, p: PathId): boolean 
 export function quotePath(s: GameState, id: StructureId, p: PathId): Quote | null {
   const e = STRUCT[id][p];
   if (!e) return null;
-  return quote(s.run.proteins, e.baseCost, e.ratio, pathLevel(s, id, p), 1);
+  return quote(s.run.proteins, e.baseCost, e.ratio, pathLevel(s, id, p), 1, p === 'eco' ? ECO_MAX : Infinity);
+}
+
+/** Tor eines Pfads für die nächste Stufe (nur Ertrag hat Tore) */
+export function pathGate(s: GameState, id: StructureId, p: PathId): string | null {
+  if (p !== 'eff') return null;
+  return gateFor(s, STRUCT[id].eff?.gates, pathLevel(s, id, p) + 1);
 }
 
 export function buyPath(s: GameState, id: StructureId, p: PathId): boolean {
-  if (!pathUnlocked(s, id, p)) return false;
+  if (!pathUnlocked(s, id, p) || pathGate(s, id, p)) return false;
   const q = quotePath(s, id, p);
   if (!q || !q.ok) return false;
   s.run.proteins = s.run.proteins.sub(q.cost);
@@ -136,6 +165,8 @@ export function canSpecialize(s: GameState, id: StructureId): { ok: boolean; rea
   if (!sp) return { ok: false, reason: 'Keine Spezialisierung' };
   if (st.spec) return { ok: false, reason: 'Schon spezialisiert' };
   if (st.count < sp.at) return { ok: false, reason: `Ab ${sp.at} Stück möglich` };
+  const g = gateMissing(s, sp.gate);
+  if (g) return { ok: false, reason: g };
   if (s.run.biomass.lt(sp.biomass) || s.run.proteins.lt(sp.proteins)) return { ok: false, reason: 'Zu wenig Biomasse oder Proteine' };
   return { ok: true };
 }
@@ -163,11 +194,54 @@ export function buyEnzyme(s: GameState, id: EnzymeId): boolean {
   return true;
 }
 
+/** Nächste Enzym-Stufe (ab Stufe 2) */
+export function quoteEnzymeLevel(s: GameState, id: EnzymeId): Quote | null {
+  if (!s.run.enzymes[id]) return null;
+  const l = ENZ[id].lvl;
+  return quote(s.run.proteins, l.baseCost, l.ratio, s.run.enzLvl[id], 1);
+}
+
+export function enzymeLevelGate(s: GameState, id: EnzymeId): string | null {
+  return gateFor(s, ENZ[id].lvl.gates, enzymeLevel(s, id) + 1);
+}
+
+export function buyEnzymeLevel(s: GameState, id: EnzymeId): boolean {
+  const q = quoteEnzymeLevel(s, id);
+  if (!q || !q.ok || enzymeLevelGate(s, id)) return false;
+  s.run.proteins = s.run.proteins.sub(q.cost);
+  s.run.enzLvl[id] += 1;
+  return true;
+}
+
+export function quoteMeta(s: GameState, id: MetaId): Quote {
+  const d = META[id];
+  return quote(s.run.proteins, d.baseCost, d.ratio, s.run.meta[id], 1);
+}
+
+export function buyMeta(s: GameState, id: MetaId): boolean {
+  const q = quoteMeta(s, id);
+  if (!q.ok || gateMissing(s, META[id].gate)) return false;
+  s.run.proteins = s.run.proteins.sub(q.cost);
+  s.run.meta[id] += 1;
+  return true;
+}
+
+/** Gärungswege stehen nach der Amylase zur Wahl; Wechsel jederzeit, ohne Kosten. */
+export function fermentAvailable(s: GameState): boolean {
+  return s.run.enzymes.amylase;
+}
+
+export function chooseFerment(s: GameState, id: FermentId): boolean {
+  if (!fermentAvailable(s) && id !== 'keine') return false;
+  s.run.ferment = id;
+  return true;
+}
+
 // ---------- Kampf ----------
 
 export function quoteCreature(s: GameState): Quote {
   if (!combatUnlocked(s)) return { n: 0, cost: D(0), ok: false };
-  return quote(s.run.biomass, CREATURE.baseCost, CREATURE.costRatio, s.run.creatures, s.settings.buyAmount);
+  return quote(s.run.biomass, CREATURE.baseCost * geneMult(s, 'quorum'), CREATURE.costRatio, s.run.creatures, s.settings.buyAmount);
 }
 
 export function buyCreature(s: GameState): boolean {
@@ -209,12 +283,18 @@ export function dnaBreakdown(s: GameState): { total: number; raw: number; factor
   const factors: DnaFactor[] = [
     { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: `Basis aus ${fmtMassShort(r.maxBiomass)}` },
     { id: 'wellen', label: 'Besiegte Wellen', value: 1 + 0.05 * r.highestWave, detail: `Welle ${r.highestWave}: +5 % je Welle` },
-    { id: 'nukleoid', label: 'Nukleoide', value: 1 + PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * 100)} %` },
+    { id: 'nukleoid', label: 'Nukleoide', value: 1 + nukDnaPer(s) * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(nukDnaPer(s) * 100)} %` },
     { id: 'polymerase', label: DNA_BOOST.polymerase.name, value: Math.pow(DNA_BOOST.polymerase.mult, r.dnaBoost.polymerase), detail: `Stufe ${r.dnaBoost.polymerase}` },
     { id: 'replikation', label: DNA_BOOST.replikation.name, value: Math.pow(DNA_BOOST.replikation.mult, r.dnaBoost.replikation), detail: `Stufe ${r.dnaBoost.replikation}` },
   ];
+  if (s.prestige.genes.dnaE > 0) factors.push({ id: 'dnaE', label: 'Gen dnaE', value: geneMult(s, 'dnaE'), detail: `Stufe ${s.prestige.genes.dnaE}` });
   const raw = factors.reduce((a, f) => a * f.value, 1);
   return { total: Math.floor(raw), raw, factors };
+}
+
+/** DNA-Bonus pro Nukleoid (Meilensteine und Gen gyrA) */
+export function nukDnaPer(s: GameState): number {
+  return PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * geneMult(s, 'gyrA');
 }
 
 export function dnaGain(s: GameState): number {
@@ -260,10 +340,15 @@ export function geneCost(s: GameState, id: GeneId): Num {
   return D(g.baseCost).mul(D(g.ratio).pow(s.prestige.genes[id]));
 }
 
+/** Stammbaum: fehlende Eltern-Gene (leer = erwerbbar) */
+export function geneMissingParents(s: GameState, id: GeneId): GeneId[] {
+  return GENE[id].parents.filter((p) => (s.prestige.genes[p] ?? 0) <= 0);
+}
+
 export function buyGene(s: GameState, id: GeneId): boolean {
   const g = GENE[id];
   const lvl = s.prestige.genes[id];
-  if (lvl >= g.max) return false;
+  if (lvl >= g.max || g.soon || geneMissingParents(s, id).length > 0) return false;
   const c = geneCost(s, id);
   if (s.prestige.dna.lt(c)) return false;
   s.prestige.dna = s.prestige.dna.sub(c);
@@ -314,7 +399,7 @@ export function enzymePreview(s: GameState, id: EnzymeId): EnzymePreview {
   const anyDigest = r.enzymes.protease || r.enzymes.nuklease;
   const digest = r.loot.toNumber() * PROD.lootDigestRate; // Beutereste/s (Näherung)
   const curDigest = anyDigest ? s.live.lootDigest : 0;
-  const perLoot = id === 'protease' ? PROD.proteaseAmino : PROD.nukleaseNuc;
+  const perLoot = (id === 'protease' ? PROD.proteaseAmino : PROD.nukleaseNuc) * enzymePower(s, id);
   const unit = id === 'protease' ? 'Aminosäuren/s' : 'Nukleotide/s';
   const before = has ? curDigest * perLoot : 0;
   const after = has ? before : (anyDigest ? curDigest : digest) * perLoot;

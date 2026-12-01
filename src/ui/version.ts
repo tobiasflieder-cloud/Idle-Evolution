@@ -5,6 +5,13 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.10.0': [
+    'Energie ist wieder ein echter Engpass: Wer schneller wächst, braucht mehr ATP. Das Nahrungsangebot schwankt.',
+    'Stoffwechsel mit eigenen Upgrades: Enzym-Stufen, Glykogenspeicher, Aminosäure-Transporter, De-novo-Nukleotide.',
+    'Wähle deinen Gärungsweg: Milchsäure, gemischte Säuren (mehr ATP) oder Ethanol (hilft im Kampf).',
+    'Tore: Manche Upgrades brauchen Fortschritt in einem anderen Bereich, der Knopf sagt dir, was fehlt.',
+    'Gene als Stammbaum mit vier Ästen, Kreuzungen und der Kernhülle als fernes Ziel.',
+  ],
   '0.9.0': [
     'Schlankere Leiste: nur Biomasse, Aminosäuren, Proteine und ATP. Beutereste stehen im Kampf und im Stoffwechsel, Nukleotide bei der Generation.',
     'Die Zelle wächst sichtbar weiter: bis zu 10 Geißeln, danach werden die Teile dicker, länger und bekommen Rang-Farben (weiß → gelb → blau → orange → lila → grün).',

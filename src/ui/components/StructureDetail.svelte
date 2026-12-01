@@ -2,8 +2,8 @@
   // Upgrades-Ansicht einer Struktur: Upgrade-Pfade zum Kaufen, Spezialisierung, Meilensteine, kurze Erklärung.
   import { store, toast } from '../game.svelte';
   import { STRUCT, GENE, BOOST_LABEL, type StructureId } from '../../core/data';
-  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, type PathId } from '../../core/actions';
-  import { atpPerUnit } from '../../core/tick';
+  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGate, gateMissing, type PathId } from '../../core/actions';
+  import { atpPerUnit, ecoFactor } from '../../core/tick';
   import { fmt, fmtMass } from '../../core/num';
   import Icon from './Icon.svelte';
   import Amt from './Amt.svelte';
@@ -27,7 +27,7 @@
   /** Wirkung eines Pfad-Kaufs, direkt auf dem Knopf (Feedback 46) */
   function pathFx(p: PathId): string {
     const e = d[p]!;
-    if (p === 'eco') return `−${fmt((1 - e.mult) * 100, 0)} % ATP-Bedarf`;
+    if (p === 'eco') { const l = pathLevel(s, id, 'eco'); return `−${fmt((1 - ecoFactor(l + 1) / ecoFactor(l)) * 100, 0)} % ATP-Bedarf`; }
     if (p === 'special') return `×${fmt(e.mult)} ${BOOST_LABEL[d.special!.kind]}`;
     return `×${fmt(e.mult)} ${MAIN_LABEL[id]}`;
   }
@@ -68,6 +68,10 @@
         </div>
         {#if !open}
           <button class="btn blocked" disabled><span class="need">Gen <i>{GENE[p.gene!].name}</i> nötig</span>{#if q}&nbsp;· dann <Amt res="protein" value={fmt(q.cost)} />{/if}</button>
+        {:else if !q || q.n === 0}
+          <span class="small ok">✓ voll ausgebaut</span>
+        {:else if q && pathGate(s, id, p.id)}
+          <button class="btn blocked" disabled><span class="need">Noch {pathGate(s, id, p.id)}</span>&nbsp;· dann <Amt res="protein" value={fmt(q.cost)} /></button>
         {:else if q}
           <button class="btn rose" disabled={!q.ok} onclick={() => buyPath(s, id, p.id)}>
             <b class="fx">{pathFx(p.id)}</b> · <Amt res="protein" value={fmt(q.cost)} />
@@ -88,7 +92,11 @@
       {#if st.spec}
         <div class="small spec-on">✓ Umgebaut</div>
       {:else}
-        {#if st.count < sp.at}
+        {#if gateMissing(s, sp.gate)}
+          <button class="btn blocked" disabled>
+            <span class="need">Noch {gateMissing(s, sp.gate)}{st.count < sp.at ? ` und ${sp.at - st.count} ${d.name}` : ''}</span>&nbsp;· dann <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(sp.proteins)} />
+          </button>
+        {:else if st.count < sp.at}
           <Bar value={st.count / sp.at} color="var(--violet)" height={5} />
           <button class="btn blocked" disabled>
             <span class="need">Noch {sp.at - st.count} {d.name}</span>&nbsp;· dann <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(sp.proteins)} />
@@ -150,6 +158,7 @@
   .pinfo { min-width: 160px; flex: 1; }
   .prow .blocked { flex: 1 1 100%; justify-content: flex-start; }
   .fx { color: var(--good); }
+  .ok { color: var(--good); font-weight: 600; }
   .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
   .link { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; font-size: inherit; }
   .ms { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }

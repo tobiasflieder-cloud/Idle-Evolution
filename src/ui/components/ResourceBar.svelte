@@ -32,7 +32,7 @@
   const flash = $derived(store.flash);
   const per = (x: number) => `${fmt(x)}/s`;
   const signed = (x: number) => (x < -0.0005 ? `−${fmt(-x)}/s` : `+${fmt(Math.max(0, x))}/s`);
-  const aminoIn = $derived(L.aminoProd + L.aminoFromLoot);
+  const aminoIn = $derived(L.aminoProd + L.aminoFromLoot + L.aminoImport);
   const hasRibo = $derived(s.run.structures.ribosom.count > 0);
   const chips = $derived<Chip[]>([
     {
@@ -55,6 +55,7 @@
       rows: [
         { label: 'Gebildet im Zytoplasma', value: per(L.aminoProd) },
         ...(L.aminoFromLoot > 0 ? [{ label: 'Aus Beute (Proteasen)', value: per(L.aminoFromLoot) }] : []),
+        ...(L.aminoImport > 0 ? [{ label: 'Aufgenommen (Transporter)', value: per(L.aminoImport) }] : []),
         ...(hasRibo ? [{ label: 'Bedarf der Ribosomen', value: per(L.riboMax) }, { label: 'Verbraucht', value: per(L.aminoUse) }] : []),
       ],
       balance: !hasRibo

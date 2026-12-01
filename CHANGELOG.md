@@ -2,6 +2,14 @@
 
 Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgezählt. Die Texte für „Was ist neu“ im Spiel stehen in `src/ui/version.ts`.
 
+## v0.10.0 – Energie als Engpass, Stoffwechsel-Upgrades, Tore, Gen-Stammbaum (Feedback 51, 53, 54, 56)
+- ATP-Bedarf wächst mit der Arbeit pro Stück; globale Boni wirken auf Angebot und Bedarf. Flachere Membran-/Geißel-Meilensteine, *ptsG* gedeckelt, Sparsamkeit max. 6 Stufen. Nahrungsangebot schwankt ±25 %. Deckung in der Simulation meist 80–150 %.
+- Enzym-Stufen (Amylase, Proteasen, Nukleasen), Glykogenspeicher, Aminosäure-Transporter, De-novo-Nukleotidsynthese, neuer ATP-Verbraucher „Synthese & Transport“.
+- Gärungswege als Wahl: einfach, Milchsäure, gemischte Säuren, Ethanol.
+- Unterschiedliche Kostenkurven und Tore zwischen Zelle, Stoffwechsel und Kampf, auf den Knöpfen angezeigt.
+- Gene als Stammbaum mit vier Ästen, Kreuzungen und neuen Genen (*phaC*, IS-Elemente, *crp*, *ilv*, Exoenzyme, *luxI/luxR*, *dnaE*, *tra*, *gyrA*); Kernhülle als Ziel (noch gesperrt).
+- Balancing: Genom-Bonus kbp^0,4, DNA-Polymerase/Replikation ×1,06 je Stufe; Simulation über 5 Generationen.
+
 ## v0.9.0 – Schlanke Leiste, wachsende Zelle, Wirkung auf Knöpfen (Feedback 45–50, 52, 55)
 - Ressourcenleiste nur noch mit Biomasse, Aminosäuren, Proteinen und ATP, ohne Wischen. Beutereste im Kampf- und Stoffwechsel-Reiter, Nukleotide im Generations-Reiter.
 - Kurzhinweise (z. B. Meilensteine) unten über der Navigation; die betroffene Ressource leuchtet in der Leiste auf.

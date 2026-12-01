@@ -1,7 +1,7 @@
 import { D, type Num } from './num';
 import {
-  STRUCTURES, ENZYMES, TRAITS, GENES,
-  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId,
+  STRUCTURES, ENZYMES, TRAITS, GENES, METAS,
+  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId,
 } from './data';
 
 export const SAVE_VERSION = 1;
@@ -41,6 +41,14 @@ export interface RunState {
   /** Per Klick freigeschaltete Strukturen */
   unlocked: Record<StructureId, boolean>;
   enzymes: Record<EnzymeId, boolean>;
+  /** Weitere Enzym-Stufen über die erste hinaus (Stufe = 1 + Wert) */
+  enzLvl: Record<EnzymeId, number>;
+  /** Stoffwechsel-Upgrades (Stufen) */
+  meta: Record<MetaId, number>;
+  /** Glykogen-Vorrat in Glukose-Einheiten */
+  glycogen: number;
+  /** Gewählter Gärungsweg */
+  ferment: FermentId;
   creatures: number;
   traits: Record<TraitId, number>;
   /** Stufen der DNA-Investitionen in dieser Generation */
@@ -100,14 +108,26 @@ export interface LiveStats {
   lootDigest: number;
   nucleotideRate: number;
   globalMult: number;
+  /** Nahrungsangebot gerade (Faktor der Schwankung, 1 = normal) */
+  envFactor: number;
+  /** Glykogen: Speicher-Grenze und Fluss (+ einlagern, − abbauen) in Glukose/s */
+  glyCap: number;
+  glyFlow: number;
+  /** Aminosäuren/s über Transporter */
+  aminoImport: number;
+  /** Nukleotide/s de novo */
+  nucDeNovo: number;
+  /** ATP pro Glukose (je nach Gärungsweg) */
+  atpPerGlucose: number;
 }
 
 export function emptyLive(): LiveStats {
-  const z = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0 };
+  const z = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0, synthese: 0 };
   return {
     sugarUptake: 0, transportCap: 0, envSupply: 0, atpSupply: 0, atpDemand: 0,
-    sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1 },
+    sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1 },
     biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoFromLoot: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
+    envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, atpPerGlucose: 2,
   };
 }
 
@@ -120,8 +140,10 @@ export function newRun(prestige?: PrestigeState): RunState {
   structures.membran.count = 1;
   const enzymes = rec(ENZYMES, () => false);
   if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
+  // phaC: PHB-Vorrat für die Tochterzelle
+  const pha = prestige?.genes.phaC ?? 0;
   return {
-    biomass: D(0),
+    biomass: D(pha > 0 ? 2e4 * Math.pow(4, pha - 1) : 0),
     amino: D(0),
     proteins: D(0),
     loot: D(0),
@@ -129,12 +151,16 @@ export function newRun(prestige?: PrestigeState): RunState {
     structures,
     unlocked: rec(STRUCTURES, () => false),
     enzymes,
+    enzLvl: rec(ENZYMES, () => 0),
+    meta: rec(METAS, () => 0),
+    glycogen: 0,
+    ferment: 'keine',
     creatures: 0,
     traits: rec(TRAITS, () => 0),
     dnaBoost: { polymerase: 0, replikation: 0 },
     highestWave: 0,
     battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0 },
-    maxBiomass: D(0),
+    maxBiomass: D(pha > 0 ? 2e4 * Math.pow(4, pha - 1) : 0),
     time: 0,
   };
 }

@@ -11,12 +11,12 @@ import { atpPerUnit, structMult, traitMult } from './tick';
 
 describe('Energieverteilung', () => {
   it('bei Mangel laufen alle Prozesse gleichmäßig langsamer', () => {
-    const e = allocate(12, { wachstum: 4, protein: 20, bewegung: 0, kampf: 0 });
+    const e = allocate(12, { wachstum: 4, protein: 20, bewegung: 0, kampf: 0, synthese: 0 });
     expect(e.wachstum).toBeCloseTo(0.5);
     expect(e.protein).toBeCloseTo(0.5);
   });
   it('genug Energie: alles läuft voll', () => {
-    const e = allocate(100, { wachstum: 4, protein: 2, bewegung: 0, kampf: 0 });
+    const e = allocate(100, { wachstum: 4, protein: 2, bewegung: 0, kampf: 0, synthese: 0 });
     expect(e.wachstum).toBe(1);
     expect(e.protein).toBe(1);
   });
@@ -107,6 +107,9 @@ describe('Strukturen freischalten', () => {
     expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(2.6);
     s.run.biomass = D(1e9);
     s.run.proteins = D(1e6);
+    expect(specialize(s, 'ribosom')).toBe(false); // Tor: Proteasen Stufe 2
+    s.run.enzymes.protease = true;
+    s.run.enzLvl.protease = 1;
     expect(specialize(s, 'ribosom')).toBe(true);
     expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(5.2);
     prestige(Object.assign(s, { run: { ...s.run, maxBiomass: D(1e7) } }));
@@ -183,5 +186,40 @@ describe('Zellansicht wächst weiter', () => {
   });
   it('Plasmide ändern sich bei jedem Kauf', () => {
     expect(looks(19, 6, 1)[0].stage).toBe(3);
+  });
+});
+
+import { gateMissing, pathGate, geneMissingParents, buyEnzymeLevel } from './actions';
+import { newGame as ng } from './state';
+describe('Tore und Stammbaum', () => {
+  it('Ribosomen-Ertrag über Stufe 10 braucht Proteasen Stufe 3', () => {
+    const s = ng(0);
+    s.run.structures.ribosom.count = 5;
+    s.run.structures.ribosom.eff = 9;
+    s.run.proteins = D(1e12);
+    expect(pathGate(s, 'ribosom', 'eff')).toBe('Proteasen Stufe 3');
+    expect(buyPath(s, 'ribosom', 'eff')).toBe(false);
+    s.run.enzymes.protease = true;
+    s.run.enzLvl.protease = 2;
+    expect(buyPath(s, 'ribosom', 'eff')).toBe(true);
+    expect(gateMissing(s, { type: 'wave', level: 3 })).toBe('Welle 3 besiegen');
+  });
+  it('Amylase Stufe 5 erst ab Welle 20', () => {
+    const s = ng(0);
+    s.run.enzymes.amylase = true;
+    s.run.enzLvl.amylase = 3;
+    s.run.proteins = D(1e12);
+    expect(buyEnzymeLevel(s, 'amylase')).toBe(false);
+    s.run.highestWave = 20;
+    expect(buyEnzymeLevel(s, 'amylase')).toBe(true);
+  });
+  it('Gene brauchen ihre Eltern; Kreuzungen beide', () => {
+    const s = ng(0);
+    s.prestige.dna = D(1e9);
+    expect(buyGene(s, 'amyE')).toBe(false);
+    expect(buyGene(s, 'ptsG')).toBe(true);
+    expect(buyGene(s, 'amyE')).toBe(true);
+    expect(geneMissingParents(s, 'paralog')).toEqual(['dnaE', 'rrn']);
+    expect(buyGene(s, 'kernhuelle')).toBe(false);
   });
 });

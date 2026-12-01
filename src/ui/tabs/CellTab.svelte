@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store } from '../game.svelte';
   import { STRUCTURES, PROD, BOOST_LABEL, type StructureDef, type StructureId, type BoostKind } from '../../core/data';
-  import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, buyPath, pathLevel, pathUnlocked, type PathId } from '../../core/actions';
+  import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGate, type PathId } from '../../core/actions';
   import { structMult, plasmidBonus } from '../../core/tick';
   import StructureDetail from '../components/StructureDetail.svelte';
   import { toast, flashRes, cellFx } from '../game.svelte';
@@ -70,7 +70,7 @@
   /** Ist hinter „Upgrades“ etwas bezahlbar und freigeschaltet? */
   function hasUpgrade(d: StructureDef): boolean {
     for (const p of PATHS) {
-      if (!d[p.id] || !pathUnlocked(s, d.id, p.id)) continue;
+      if (!d[p.id] || !pathUnlocked(s, d.id, p.id) || pathGate(s, d.id, p.id)) continue;
       if (quotePath(s, d.id, p.id)?.ok) return true;
     }
     return !!d.spec && canSpecialize(s, d.id).ok;

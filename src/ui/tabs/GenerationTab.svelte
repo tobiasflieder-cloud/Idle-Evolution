@@ -1,41 +1,24 @@
 <script lang="ts">
   import { store, toast, saveNow } from '../game.svelte';
-  import { GENES, GENE, PRESTIGE, DNA_BOOST, type DnaBoostId, type GeneId } from '../../core/data';
-  import type { ResId } from '../resources';
-  import { dnaGain, dnaBreakdown, prestige, canPrestige, geneCost, buyGene, quoteDnaBoost, buyDnaBoost } from '../../core/actions';
-  import { genomeMult, genomeMultFor } from '../../core/tick';
+  import { PRESTIGE, DNA_BOOST, type DnaBoostId } from '../../core/data';
+  import { dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost } from '../../core/actions';
+  import { genomeMult, genomeMultFor, geneMult } from '../../core/tick';
   import { D, fmt, fmtMass, fmtTime } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
+  import GeneTree from '../components/GeneTree.svelte';
 
   const s = $derived(store.s);
   const p = $derived(s.prestige);
   const breakdown = $derived(dnaBreakdown(s));
   const gain = $derived(breakdown.total);
   const boosts = Object.keys(DNA_BOOST) as DnaBoostId[];
-  /** DNA nach dem Kauf einer weiteren Stufe */
-  /** Wirkung eines Gens jetzt und nach der nächsten Stufe */
-  function geneEffect(id: GeneId, lvl: number): { label: string; res?: ResId; now: string; next?: string } | null {
-    const g = GENE[id];
-    const x = (n: number) => `×${fmt(Math.pow(g.mult, n))}`;
-    switch (id) {
-      case 'ptsG': return { label: 'Zuckeraufnahme', res: 'glukose', now: x(lvl), next: x(lvl + 1) };
-      case 'rrn': return { label: 'Proteinsynthese', res: 'protein', now: x(lvl), next: x(lvl + 1) };
-      case 'bacteriocin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
-      case 'mur': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
-      case 'spo0A': return { label: 'Offline-Fortschritt', now: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * lvl} h`, next: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * (lvl + 1)} h` };
-      case 'amyE': return { label: 'Amylase ab Start', now: lvl > 0 ? 'ja' : 'nein', next: 'ja' };
-      case 'relA': return { label: 'Pfad „Sparsamkeit“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
-      case 'paralog': return { label: 'Pfad „Spezial“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
-    }
-  }
-
   function gainAfter(id: DnaBoostId): number {
     return breakdown.raw * DNA_BOOST[id].mult;
   }
-  const nextMult = $derived(genomeMultFor(p.genome.toNumber() + gain));
+  const nextMult = $derived(genomeMultFor(p.genome.toNumber() + gain) * geneMult(s, 'isel'));
   let confirm = $state(false);
 
   function doPrestige() {
@@ -119,36 +102,9 @@
   </Membrane>
 {/each}
 
-<h3 class="h">Gene</h3>
-{#each GENES as g (g.id)}
-  {@const lvl = p.genes[g.id]}
-  {@const c = geneCost(s, g.id)}
-  {@const maxed = lvl >= g.max}
-  <Membrane tint={lvl > 0 ? 'violet' : 'paper'}>
-    <div class="gene">
-      <Icon id="gen" size={34} />
-      <div class="grow">
-        <h3><i>{g.name}</i> <span class="small muted">· {g.title}</span></h3>
-        <div class="small muted">{g.info}</div>
-        <div class="small">Stufe {lvl}{g.max < 50 ? ` / ${g.max}` : ''}</div>
-        {#each [geneEffect(g.id, lvl)].filter((x) => x !== null) as ge}
-          <div class="small eff">
-            {ge.label}:
-            {#if ge.res}<Amt res={ge.res} value={ge.now} icon={false} />{:else}<b>{ge.now}</b>{/if}
-            {#if !maxed && ge.next}→ {#if ge.res}<Amt res={ge.res} value={ge.next} icon={false} strong />{:else}<b class="gain">{ge.next}</b>{/if}{/if}
-          </div>
-        {/each}
-      </div>
-    </div>
-    {#if !maxed}
-      {@const ge = geneEffect(g.id, lvl)}
-      <button class="btn violet" disabled={p.dna.lt(c)} onclick={() => buyGene(s, g.id)}>
-        {#if g.max === 1}{ge?.label ?? g.title} <b class="fx">freischalten</b>{:else}<b class="fx">{g.mult !== 1 ? `×${fmt(g.mult)}` : ge?.next ?? ''}</b> {ge?.label ?? g.title}{/if} · <Amt res="dna" value={fmt(c)} />
-        {#if g.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}
-      </button>
-    {/if}
-  </Membrane>
-{/each}
+<h3 class="h">Gene: Stammbaum</h3>
+<p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). Ganz oben wartet die Kernhülle.</p>
+<GeneTree />
 
 {#if confirm}
   <Vesicle onclose={() => (confirm = false)}>
@@ -171,10 +127,7 @@
   .eff { line-height: 1.9; }
   .frow.total { border-top: 1px dashed var(--ink-3); padding-top: 6px; font-weight: 600; }
   .intro { margin: -4px 2px 10px; }
-  .gain { color: var(--good); }
   .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-  .fx { color: var(--good); }
-  .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
   .gene { display: flex; gap: 10px; margin-bottom: 10px; }
   .grow { flex: 1; min-width: 0; }
   .row { display: flex; gap: 10px; }

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { store, toast } from '../game.svelte';
-  import { SINKS, ENZYMES, PROD, type SinkId, type EnzymeId } from '../../core/data';
-  import { buyEnzyme, enzymeAvailable, enzymePreview } from '../../core/actions';
+  import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, type SinkId, type EnzymeId, type MetaId } from '../../core/data';
+  import { buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment } from '../../core/actions';
+  import { enzymeLevel, enzymePower, genomeMult } from '../../core/tick';
   import { fmt } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -20,7 +21,26 @@
     id === 'wachstum' ||
     (id === 'protein' && s.run.structures.ribosom.count > 0) ||
     (id === 'bewegung' && s.run.structures.geissel.count > 0) ||
-    (id === 'kampf' && s.run.creatures > 0);
+    (id === 'kampf' && s.run.creatures > 0) ||
+    (id === 'synthese' && (s.run.meta.aaTransport > 0 || s.run.meta.denovo > 0));
+
+  /** Wirkung der nächsten Stufe eines Stoffwechsel-Upgrades */
+  function metaFx(id: MetaId): string {
+    const l = s.run.meta[id];
+    switch (id) {
+      case 'aaTransport': return `+${fmt(META_VAL.aaPerLevel * genomeMult(s))} Aminosäuren/s`;
+      case 'glykogen': return `+${fmt(META_VAL.glyStoreSeconds)} s Vorrat`;
+      case 'denovo': return `${fmt(META_VAL.nucPerLevel * l * Math.pow(1.15, l), 2)} → ${fmt(META_VAL.nucPerLevel * (l + 1) * Math.pow(1.15, l + 1), 2)} Nukleotide/s`;
+    }
+  }
+  /** Jetziger Zustand eines Stoffwechsel-Upgrades */
+  function metaNow(id: MetaId): string {
+    switch (id) {
+      case 'aaTransport': return `Nimmt ${fmt(L.aminoImport)} Aminosäuren/s auf · ${fmt(L.aminoImport * META_VAL.aaAtp)} ATP/s`;
+      case 'glykogen': return `Vorrat ${fmt(s.run.glycogen)} von ${fmt(L.glyCap)} Glukose · ${L.glyFlow > 0.001 ? `lagert ${fmt(L.glyFlow)}/s ein` : L.glyFlow < -0.001 ? `baut ${fmt(-L.glyFlow)}/s ab` : 'ruht'}`;
+      case 'denovo': return `Bildet ${fmt(L.nucDeNovo, 2)} Nukleotide/s · ${fmt(L.nucDeNovo * META_VAL.nucAtp)} ATP/s`;
+    }
+  }
 
   function enzyme(id: EnzymeId) {
     const firstCombat = id === 'amylase' && s.prestige.generation === 1;
@@ -51,12 +71,13 @@
   </div>
   <p class="small muted">
     ATP wird nicht gelagert: Es ist eine Leistung pro Sekunde und wird automatisch auf alle laufenden Prozesse verteilt.
-    Die Glykolyse liefert netto 2 ATP pro Glukose.
+    Gärung liefert netto {fmt(L.atpPerGlucose)} ATP pro Glukose.
   </p>
   <div class="small flow">
     <span>Zucker aufgenommen: <Amt res="glukose" value="{fmt(L.sugarUptake)}/s" strong /></span>
     <span class:limit={ratio < 0.995 && membraneLimited} class="faint">Kapazität der Membran: {fmt(L.transportCap)}/s</span>
-    <span class:limit={ratio < 0.995 && !membraneLimited} class="faint">Nahrungsangebot: {fmt(L.envSupply)}/s</span>
+    <span class:limit={ratio < 0.995 && !membraneLimited} class="faint">Nahrungsangebot: {fmt(L.envSupply)}/s · {L.envFactor > 1.08 ? 'gerade reichlich' : L.envFactor < 0.92 ? 'gerade knapp' : 'normal'} (×{fmt(L.envFactor)})</span>
+    {#if L.glyCap > 0}<span class="faint">Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}</span>{/if}
   </div>
 </Membrane>
 
@@ -113,7 +134,7 @@
     <div class="enz">
       <Icon id="enzym" size={34} />
       <div class="grow">
-        <h3>{e.name} {#if has}<span class="small ok">✓ aktiv</span>{/if}</h3>
+        <h3>{e.name} {#if has}<span class="small ok">✓ Stufe {enzymeLevel(s, e.id)}</span>{/if}</h3>
         <p class="small muted">{e.info}</p>
       </div>
     </div>
@@ -139,7 +160,19 @@
         {#if pv.note}<div class="faint">{pv.note}</div>{/if}
       </div>
     {/if}
-    {#if !has && avail}
+    {#if has}
+      {@const lv = enzymeLevel(s, e.id)}
+      {@const q = quoteEnzymeLevel(s, e.id)}
+      {@const gate = enzymeLevelGate(s, e.id)}
+      {#if q && gate}
+        <button class="btn blocked" disabled><span class="need">Noch {gate}</span>&nbsp;· dann <Amt res="protein" value={fmt(q.cost)} /></button>
+      {:else if q}
+        <button class="btn rose" disabled={!q.ok} onclick={() => buyEnzymeLevel(s, e.id)}>
+          <b class="gain">×{fmt(e.lvl.mult)}</b> {e.lvl.label} · <Amt res="protein" value={fmt(q.cost)} />
+          <span class="lvl">Stufe {lv} → {lv + 1}{#if enzymePower(s, e.id) > 1} · jetzt ×{fmt(enzymePower(s, e.id))}{/if}</span>
+        </button>
+      {/if}
+    {:else if avail}
       <button class="btn rose" disabled={s.run.proteins.lt(e.cost)} onclick={() => enzyme(e.id)}>
         Bilden · <Amt res="protein" value={fmt(e.cost)} />
       </button>
@@ -150,6 +183,48 @@
     {/if}
   </Membrane>
 {/each}
+
+<h3 class="h">Stoffwechsel-Upgrades</h3>
+{#each METAS as m (m.id)}
+  {@const lvl = s.run.meta[m.id]}
+  {@const q = quoteMeta(s, m.id)}
+  {@const gate = gateMissing(s, m.gate)}
+  <Membrane tint={lvl > 0 ? 'sage' : 'paper'} dim={!!gate}>
+    <div class="enz">
+      <Icon id={m.id === 'glykogen' ? 'glukose' : m.id === 'denovo' ? 'nukleotid' : 'aminosaeure'} size={34} />
+      <div class="grow">
+        <h3>{m.name} {#if lvl > 0}<span class="small ok">Stufe {lvl}</span>{/if}</h3>
+        <p class="small muted">{m.short}. {m.info}</p>
+        {#if lvl > 0}<div class="small">{metaNow(m.id)}</div>{/if}
+      </div>
+    </div>
+    {#if gate}
+      <button class="btn blocked" disabled><span class="need">Noch {gate}</span>&nbsp;· dann <Amt res="protein" value={fmt(q.cost)} /></button>
+    {:else}
+      <button class="btn rose" disabled={!q.ok} onclick={() => buyMeta(s, m.id)}>
+        <b class="gain">{metaFx(m.id)}</b> · <Amt res="protein" value={fmt(q.cost)} />
+        <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
+      </button>
+    {/if}
+  </Membrane>
+{/each}
+
+<h3 class="h">Gärungsweg</h3>
+<Membrane tint="ochre">
+  {#if !fermentAvailable(s)}
+    <p class="small"><span class="need-text">Noch Amylase bilden</span> · dann wählst du, wie die Zelle das Pyruvat aus der Glykolyse weiterverarbeitet.</p>
+  {:else}
+    <p class="small muted">Ohne Sauerstoff muss die Zelle NAD⁺ zurückgewinnen. Wie sie das tut, ist eine Wahl mit Vor- und Nachteilen. Wechsel jederzeit möglich.</p>
+    <div class="ferm">
+      {#each FERMENTS as f (f.id)}
+        <button class="fopt" class:on={s.run.ferment === f.id} aria-pressed={s.run.ferment === f.id} onclick={() => chooseFerment(s, f.id)}>
+          <b>{f.name}</b>
+          <span class="small muted">{f.info}</span>
+        </button>
+      {/each}
+    </div>
+  {/if}
+</Membrane>
 
 <h3 class="h">Nährstoffquellen</h3>
 <Membrane>
@@ -184,5 +259,10 @@
   .ok { color: var(--good); font-weight: 600; }
   .sources { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
   .sources li { display: flex; align-items: center; gap: 8px; }
-  .btn { display: inline-flex; align-items: center; gap: 4px; }
+  .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
+  .ferm { display: grid; gap: 8px; }
+  .fopt { text-align: left; display: grid; gap: 2px; background: var(--paper-2); border: 1.5px solid var(--line-soft); border-radius: 16px; padding: 8px 12px; }
+  .fopt.on { border-color: var(--r-atp); background: var(--ochre-soft); box-shadow: 0 0 10px color-mix(in srgb, var(--r-atp) 40%, transparent); }
+  .need-text { color: var(--r-atp-low); font-weight: 700; }
 </style>

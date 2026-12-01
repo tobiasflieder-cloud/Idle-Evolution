@@ -1,0 +1,195 @@
+<script lang="ts">
+  // Gene als Stammbaum (Feedback 56): unten die Wurzel „Erste Zelle“, die Äste verzweigen nach oben.
+  // Ein Gen ist erst erwerbbar, wenn seine Eltern erworben sind; Kreuzungen brauchen zwei Äste.
+  import { store } from '../game.svelte';
+  import { GENES, GENE, BRANCHES, PRESTIGE, type GeneId, type BranchId } from '../../core/data';
+  import { geneCost, buyGene, geneMissingParents } from '../../core/actions';
+  import { fmt, fmtMass } from '../../core/num';
+  import Vesicle from './Vesicle.svelte';
+  import Amt from './Amt.svelte';
+  import Icon from './Icon.svelte';
+
+  const s = $derived(store.s);
+  const p = $derived(s.prestige);
+  const MAX_TIER = Math.max(...GENES.map((g) => g.tier));
+  const ROW = 88; // px je Ebene
+  const H = (MAX_TIER + 1) * ROW;
+  const COLOR: Record<BranchId, string> = {
+    wachstum: 'var(--r-biomasse)',
+    stoffwechsel: 'var(--r-atp)',
+    kampf: 'var(--r-beutereste)',
+    erbgut: 'var(--r-dna)',
+  };
+  const xOf = (col: number) => (col + 0.5) * 25; // Prozent
+  const yOf = (tier: number) => (MAX_TIER - tier) * ROW + ROW / 2;
+  const ROOT = { x: 50, y: yOf(0) };
+
+  const owned = (id: GeneId) => (p.genes[id] ?? 0) > 0;
+  type State = 'owned' | 'avail' | 'locked' | 'soon';
+  function stateOf(id: GeneId): State {
+    const g = GENE[id];
+    if (g.soon) return 'soon';
+    if (owned(id)) return 'owned';
+    return geneMissingParents(s, id).length === 0 ? 'avail' : 'locked';
+  }
+
+  /** Linien: jedes Gen zu seinen Eltern (oder zur Wurzel) */
+  const edges = $derived(
+    GENES.flatMap((g) => {
+      const to = { x: xOf(g.col), y: yOf(g.tier) };
+      const from = g.parents.length ? g.parents.map((pid) => ({ x: xOf(GENE[pid].col), y: yOf(GENE[pid].tier), lit: owned(pid) })) : [{ ...ROOT, lit: true }];
+      return from.map((f) => ({ id: g.id, from: f, to, color: COLOR[g.branch], on: f.lit && owned(g.id), ready: f.lit && !owned(g.id) && !g.soon }));
+    }),
+  );
+  const ownedCount = $derived(GENES.filter((g) => owned(g.id)).length);
+
+  /** Wirkung jetzt und nach der nächsten Stufe */
+  function effect(id: GeneId, lvl: number): { label: string; now: string; next?: string } {
+    const g = GENE[id];
+    const x = (n: number) => `×${fmt(Math.pow(g.mult, Math.min(n, g.max)))}`;
+    switch (id) {
+      case 'ptsG': return { label: 'Zuckeraufnahme', now: x(lvl), next: x(lvl + 1) };
+      case 'rrn': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
+      case 'bacteriocin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'mur': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'spo0A': return { label: 'Offline-Fortschritt', now: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * lvl} h`, next: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * (lvl + 1)} h` };
+      case 'amyE': return { label: 'Amylase ab Start', now: lvl > 0 ? 'ja' : 'nein', next: 'ja' };
+      case 'relA': return { label: 'Pfad „Sparsamkeit“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
+      case 'paralog': return { label: 'Pfad „Spezial“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
+      case 'phaC': {
+        const m = (n: number) => (n > 0 ? fmtMass(2e4 * Math.pow(4, n - 1)) : '–');
+        return { label: 'Biomasse zum Start', now: m(lvl), next: m(lvl + 1) };
+      }
+      case 'isel': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
+      case 'crp': return { label: 'Wirkung aller Enzyme', now: x(lvl), next: x(lvl + 1) };
+      case 'ilv': return { label: 'Aminosäure-Bildung', now: x(lvl), next: x(lvl + 1) };
+      case 'exo': return { label: 'Beutereste', now: x(lvl), next: x(lvl + 1) };
+      case 'quorum': return { label: 'Kosten der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'dnaE': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
+      case 'tra': return { label: 'Plasmid-Bonus', now: x(lvl), next: x(lvl + 1) };
+      case 'gyrA': return { label: 'DNA-Bonus der Nukleoide', now: x(lvl), next: x(lvl + 1) };
+      case 'kernhuelle': return { label: 'Zellkern', now: 'noch nicht', next: 'kommt mit Stufe 2' };
+    }
+  }
+
+  let sel = $state<GeneId | null>(null);
+</script>
+
+<div class="legend small">
+  {#each BRANCHES as b (b.id)}<span style:--c={COLOR[b.id]}><i></i>{b.name}</span>{/each}
+  <span class="muted">· {ownedCount} von {GENES.length - 1} Genen</span>
+</div>
+
+<div class="tree" style:height="{H}px" role="group" aria-label="Stammbaum der Gene">
+  <svg class="lines" viewBox="0 0 100 {H}" preserveAspectRatio="none" aria-hidden="true">
+    {#each edges as e, i (i)}
+      <line x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y} stroke={e.on || e.ready ? e.color : 'var(--ink-3)'}
+        stroke-width={e.on ? 3 : 1.6} stroke-dasharray={e.on ? '' : e.ready ? '6 4' : '2 5'} opacity={e.on ? 1 : e.ready ? 0.8 : 0.45}
+        vector-effect="non-scaling-stroke" class:glow={e.on} />
+    {/each}
+  </svg>
+
+  <div class="root" style:left="{ROOT.x}%" style:top="{ROOT.y}px">
+    <Icon id="zytoplasma" size={26} />
+    <span class="small">Erste Zelle</span>
+  </div>
+
+  {#each GENES as g (g.id)}
+    {@const st = stateOf(g.id)}
+    {@const lvl = p.genes[g.id] ?? 0}
+    {@const afford = st === 'avail' || (st === 'owned' && lvl < g.max) ? p.dna.gte(geneCost(s, g.id)) : false}
+    <button class="node {st}" class:top={g.id === 'kernhuelle'} class:afford style:--c={COLOR[g.branch]} style:left="{xOf(g.col)}%" style:top="{yOf(g.tier)}px" onclick={() => (sel = g.id)}>
+      <span class="nm">{#if g.id === 'kernhuelle'}{g.name}{:else}<i>{g.name}</i>{/if}</span>
+      <span class="lv num">{st === 'soon' ? 'bald' : g.max > 1 ? `${lvl}/${g.max}` : lvl > 0 ? '✓' : ''}</span>
+      {#if afford}<span class="dot" aria-label="erwerbbar"></span>{/if}
+    </button>
+  {/each}
+</div>
+
+{#if sel}
+  {@const g = GENE[sel]}
+  {@const lvl = p.genes[sel] ?? 0}
+  {@const c = geneCost(s, sel)}
+  {@const miss = geneMissingParents(s, sel)}
+  {@const ef = effect(sel, lvl)}
+  <Vesicle onclose={() => (sel = null)}>
+    <div class="vh" style:--c={COLOR[g.branch]}>
+      <Icon id="gen" size={40} />
+      <div>
+        <h2>{#if g.id === 'kernhuelle'}{g.name}{:else}<i>{g.name}</i>{/if}</h2>
+        <div class="small muted">{g.title} · Ast {BRANCHES.find((b) => b.id === g.branch)?.name}{g.max > 1 ? ` · Stufe ${lvl}/${g.max}` : ''}</div>
+      </div>
+    </div>
+    <p class="small">{g.info}</p>
+    <div class="small eff">{ef.label}: <b>{ef.now}</b>{#if ef.next && lvl < g.max} → <b class="gain">{ef.next}</b>{/if}</div>
+    {#if g.parents.length}<div class="small faint">Braucht: {g.parents.map((x) => GENE[x].name).join(' + ')}{g.parents.length > 1 ? ' (Kreuzung)' : ''}</div>{/if}
+    <div class="acts">
+      {#if g.soon}
+        <button class="btn blocked" disabled><span class="need">Kommt mit Stufe 2 (Eukaryot)</span></button>
+      {:else if lvl >= g.max}
+        <span class="small ok">✓ Voll ausgebaut</span>
+      {:else if miss.length}
+        <button class="btn blocked" disabled><span class="need">Noch {miss.map((x) => GENE[x].name).join(' und ')} erwerben</span>&nbsp;· dann <Amt res="dna" value={fmt(c)} /></button>
+      {:else}
+        <button class="btn violet" disabled={p.dna.lt(c)} onclick={() => buyGene(s, g.id)}>
+          {#if g.max === 1}<b class="gain">freischalten</b>{:else}<b class="gain">{ef.next}</b> {ef.label}{/if} · <Amt res="dna" value={fmt(c)} />
+          {#if g.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}
+        </button>
+      {/if}
+      <button class="btn ghost" onclick={() => (sel = null)}>Schließen</button>
+    </div>
+  </Vesicle>
+{/if}
+
+<style>
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 2px 8px; align-items: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
+  .tree { position: relative; margin: 0 -4px 12px; }
+  .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .glow { filter: drop-shadow(0 0 3px currentColor); }
+  .root {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    color: var(--r-biomasse);
+  }
+  .root span { color: var(--ink-2); }
+  .node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 22%;
+    min-height: 52px;
+    padding: 4px 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+    background: var(--paper-2);
+    border: 1.5px solid var(--ink-3);
+    border-radius: 18px 22px 19px 23px / 21px 18px 22px 19px;
+    color: var(--ink-2);
+    font-size: 0.78rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .nm { overflow-wrap: anywhere; }
+  .lv { font-size: 0.7rem; opacity: 0.8; }
+  .node.avail { border: 1.5px dashed var(--c); color: var(--ink); }
+  .node.owned {
+    border: 2px solid var(--c);
+    color: var(--ink);
+    background: color-mix(in srgb, var(--c) 18%, var(--paper-2));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+  .node.locked { opacity: 0.55; }
+  .node.soon { opacity: 0.8; border-style: dotted; }
+  .node.top { width: 34%; font-family: var(--serif); font-size: 0.95rem; }
+  .dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--r-dna); box-shadow: 0 0 8px var(--r-dna); }
+  .vh { display: flex; gap: 12px; align-items: center; color: var(--c); }
+  .vh h2 { color: var(--ink); }
+  .eff { margin: 6px 0; }
+  .gain { color: var(--good); }
+  .ok { color: var(--good); font-weight: 600; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
+  p { line-height: 1.45; }
+</style>

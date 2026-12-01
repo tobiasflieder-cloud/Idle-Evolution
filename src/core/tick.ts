@@ -1,7 +1,7 @@
 import { D } from './num';
 import {
-  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, PRESTIGE, UNLOCK, GENE, wave,
-  type SinkId, type TraitId, type StructureId, type BoostKind,
+  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, wave,
+  type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId,
 } from './data';
 import type { GameState } from './state';
 
@@ -18,11 +18,32 @@ export function genomeMultFor(genomeKbp: number): number {
 }
 
 export function genomeMult(s: GameState): number {
-  return genomeMultFor(s.prestige.genome.toNumber());
+  return genomeMultFor(s.prestige.genome.toNumber()) * geneMult(s, 'isel');
+}
+
+/** Wirkung eines Gens: Multiplikator hoch Stufe (höchstens bis zur Maximalstufe) */
+export function geneMult(s: GameState, id: GeneId): number {
+  const g = GENE[id];
+  return Math.pow(g.mult, Math.min(s.prestige.genes[id] ?? 0, g.max));
+}
+
+/** Enzym-Stufe (0 = nicht gebildet) */
+export function enzymeLevel(s: GameState, id: EnzymeId): number {
+  return s.run.enzymes[id] ? 1 + (s.run.enzLvl?.[id] ?? 0) : 0;
+}
+
+/** Wirkungsfaktor eines Enzyms aus Stufen und Gen crp */
+export function enzymePower(s: GameState, id: EnzymeId): number {
+  return Math.pow(ENZ[id].lvl.mult, s.run.enzLvl?.[id] ?? 0) * geneMult(s, 'crp');
+}
+
+/** Schwankendes Nahrungsangebot (Nährstoffpulse) */
+export function envFactor(t: number): number {
+  return 1 + PROD.envSwing * Math.sin((2 * Math.PI * t) / PROD.envPeriod);
 }
 
 export function plasmidBonus(s: GameState): number {
-  return PROD.plasmidBonus * s.run.structures.plasmid.count * structMult(s, 'plasmid', 'plasmid');
+  return PROD.plasmidBonus * s.run.structures.plasmid.count * structMult(s, 'plasmid', 'plasmid') * geneMult(s, 'tra');
 }
 
 export function globalMult(s: GameState): number {
@@ -40,10 +61,19 @@ export function structMult(s: GameState, id: StructureId, kind: BoostKind, count
   return m;
 }
 
+export const ECO_MAX = 6;
 /** ATP-Bedarf pro Stück nach dem Pfad „Sparsamkeit“ */
 export function atpPerUnit(s: GameState, id: StructureId): number {
   const d = STRUCT[id];
-  return (d.atp ?? 0) * (d.eco ? Math.pow(d.eco.mult, s.run.structures[id].eco ?? 0) : 1);
+  return (d.atp ?? 0) * ecoFactor(s.run.structures[id].eco ?? 0);
+}
+
+/**
+ * Sparsamkeit: jede Stufe −15 % ATP-Bedarf, höchstens ECO_MAX Stufen (dann ×0,38).
+ * Begrenzt, damit Energie nicht bedeutungslos wird (Feedback 51).
+ */
+export function ecoFactor(n: number): number {
+  return Math.pow(0.85, Math.min(n, ECO_MAX));
 }
 
 const effMult = (s: GameState, id: keyof GameState['run']['structures']) => {
@@ -52,13 +82,13 @@ const effMult = (s: GameState, id: keyof GameState['run']['structures']) => {
 };
 
 export function transportCap(s: GameState): number {
-  return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * Math.pow(GENE.ptsG.mult, s.prestige.genes.ptsG) * structMult(s, 'membran', 'uptake');
+  return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * geneMult(s, 'ptsG') * structMult(s, 'membran', 'uptake') * FERMENT[s.run.ferment ?? 'keine'].uptake * globalMult(s);
 }
 
-export function envSupply(s: GameState, moveEff: number): number {
-  const base = PROD.envGlucose + (s.run.enzymes.amylase ? PROD.envStarch : 0);
+export function envSupply(s: GameState, moveEff: number, t = s.run.time): number {
+  const base = (PROD.envGlucose + (s.run.enzymes.amylase ? PROD.envStarch * enzymePower(s, 'amylase') : 0)) * envFactor(t);
   const g = s.run.structures.geissel.count;
-  return base * (1 + PROD.geisselEnv * g * effMult(s, 'geissel') * moveEff) * structMult(s, 'membran', 'env') * structMult(s, 'geissel', 'env');
+  return base * (1 + PROD.geisselEnv * g * effMult(s, 'geissel') * moveEff) * structMult(s, 'membran', 'env') * structMult(s, 'geissel', 'env') * globalMult(s);
 }
 
 // ---------- Kampfwerte ----------
@@ -73,8 +103,8 @@ export interface CreatureStats {
 /** Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche). */
 export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>): CreatureStats {
   const m = (t: TraitId) => traitMult(t, traits[t]);
-  const hp = CREATURE.hp * m('zellwand') * Math.pow(GENE.mur.mult, s.prestige.genes.mur);
-  const dps = CREATURE.dps * m('geissel') * m('toxin') * Math.pow(GENE.bacteriocin.mult, s.prestige.genes.bacteriocin);
+  const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur');
+  const dps = CREATURE.dps * m('geissel') * m('toxin') * geneMult(s, 'bacteriocin') * FERMENT[s.run.ferment ?? 'keine'].damage;
   const taken = 1 / m('kapsel');
   return { hp, dps, taken };
 }
@@ -98,7 +128,7 @@ export function squadStrength(s: GameState, cs: CreatureStats = creatureStats(s)
 
 /** Beutereste einer Welle (inkl. Spezial-Pfad der Geißel) */
 export function waveLoot(s: GameState, n: number): number {
-  return wave(n).loot * structMult(s, 'geissel', 'loot');
+  return wave(n).loot * structMult(s, 'geissel', 'loot') * geneMult(s, 'exo');
 }
 
 /**
@@ -125,7 +155,7 @@ export function waveStrength(n: number): number {
 export function allocate(supply: number, demand: Record<SinkId, number>): Record<SinkId, number> {
   const total = SINKS.reduce((a, k) => a + demand[k.id], 0);
   const f = total > 0 ? Math.min(1, supply / total) : 1;
-  return { wachstum: f, protein: f, bewegung: f, kampf: f };
+  return { wachstum: f, protein: f, bewegung: f, kampf: f, synthese: f };
 }
 
 // ---------- Tick ----------
@@ -142,29 +172,56 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const cap = transportCap(s);
   const env = envSupply(s, live.sinkEff.bewegung);
   const uptake = Math.min(cap, env);
-  const supply = uptake * PROD.glycolysisAtp;
+  const apg = FERMENT[r.ferment ?? 'keine'].atp;
 
-  // Bedarf
+  // Bedarf: wächst mit der Arbeit pro Stück (Feedback 51)
+  const W = PROD.atpWorkExp;
   const zytoMult = effMult(s, 'zytoplasma');
-  const aminoPot = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * gm;
-  const riboMax = st.ribosom.count * PROD.riboAmino * effMult(s, 'ribosom') * Math.pow(GENE.rrn.mult, s.prestige.genes.rrn) * structMult(s, 'ribosom', 'ribo');
-  const aminoAvail = r.amino.toNumber() / dt + aminoPot;
+  const nukBio = 1 + PROD.nukleoidBiomass * st.nukleoid.count;
+  // Globale Boni (Genom, Plasmide) gelten für Angebot und Bedarf gleichermaßen
+  const zytoWork = zytoMult * structMult(s, 'zytoplasma', 'biomass') * nukBio;
+  const aminoPot = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * geneMult(s, 'ilv') * gm;
+  const riboWork = effMult(s, 'ribosom') * geneMult(s, 'rrn') * structMult(s, 'ribosom', 'ribo');
+  const riboMax = st.ribosom.count * PROD.riboAmino * riboWork;
+  const meta = r.meta ?? { aaTransport: 0, glykogen: 0, denovo: 0 };
+  const aaLvl = meta.aaTransport;
+  const aaPot = aaLvl > 0 ? META_VAL.aaPerLevel * aaLvl * genomeMult(s) : 0;
+  const nucLvl = meta.denovo;
+  const nucPot = nucLvl > 0 ? META_VAL.nucPerLevel * nucLvl * Math.pow(1.15, nucLvl) : 0;
+  const aminoAvail = r.amino.toNumber() / dt + aminoPot + aaPot;
   const riboLoad = riboMax > 0 ? Math.min(1, aminoAvail / riboMax) : 0;
+  const geisselWork = effMult(s, 'geissel') * structMult(s, 'geissel', 'env');
 
   const fightingNow = r.battle.active && r.battle.cooldown <= 0;
   const demand: Record<SinkId, number> = {
-    wachstum: st.zytoplasma.count * atpPerUnit(s, 'zytoplasma'),
-    protein: st.ribosom.count * atpPerUnit(s, 'ribosom') * riboLoad,
-    bewegung: st.geissel.count * atpPerUnit(s, 'geissel'),
+    wachstum: st.zytoplasma.count * atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork, W) * gm,
+    protein: st.ribosom.count * atpPerUnit(s, 'ribosom') * riboLoad * Math.pow(riboWork, W),
+    bewegung: st.geissel.count * atpPerUnit(s, 'geissel') * Math.pow(geisselWork, W),
     kampf: fightingNow ? r.creatures * CREATURE.atp : 0,
+    synthese: aaPot * META_VAL.aaAtp + nucPot * META_VAL.nucAtp,
   };
+  const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese;
+
+  // Glykogen: Überschuss einlagern, bei Mangel abbauen
+  const glyCap = meta.glykogen * META_VAL.glyStoreSeconds * cap;
+  const need = totalDemand / apg; // Glukose/s für vollen Betrieb
+  let glyFlow = 0;
+  let gly = Math.min(r.glycogen ?? 0, glyCap);
+  if (glyCap > 0) {
+    if (uptake > need) glyFlow = Math.min(uptake - need, (glyCap - gly) / dt);
+    else glyFlow = -Math.min(need - uptake, gly / dt, need * META_VAL.glyMobilize);
+    gly += glyFlow * dt;
+  }
+  r.glycogen = gly;
+  const supply = (uptake + Math.max(0, -glyFlow)) * apg;
   const eff = allocate(supply, demand);
 
   // Produktion
-  const nukBio = 1 + PROD.nukleoidBiomass * st.nukleoid.count;
   const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum);
   const aminoProd = aminoPot * eff.wachstum;
-  let amino = r.amino.toNumber() + aminoProd * dt;
+  const aminoImport = aaPot * eff.synthese;
+  const nucDeNovo = nucPot * eff.synthese;
+  let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;
   const aminoUse = Math.min(riboMax * riboLoad * eff.protein, amino / dt);
   amino -= aminoUse * dt;
   const proteinRate = (aminoUse / PROD.aminoPerProtein) * structMult(s, 'ribosom', 'protOut') * (1 + plasmidBonus(s));
@@ -178,12 +235,18 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     const d = l * (1 - Math.exp(-PROD.lootDigestRate * dt));
     lootDigest = d / dt;
     r.loot = D(Math.max(0, l - d));
-    if (r.enzymes.protease) amino += d * PROD.proteaseAmino;
-    if (r.enzymes.protease) aminoLoot = lootDigest * PROD.proteaseAmino;
+    const pa = PROD.proteaseAmino * enzymePower(s, 'protease');
+    const nn = PROD.nukleaseNuc * enzymePower(s, 'nuklease');
+    if (r.enzymes.protease) amino += d * pa;
+    if (r.enzymes.protease) aminoLoot = lootDigest * pa;
     if (r.enzymes.nuklease) {
-      r.nucleotides = r.nucleotides.add(d * PROD.nukleaseNuc);
-      nucRate = lootDigest * PROD.nukleaseNuc;
+      r.nucleotides = r.nucleotides.add(d * nn);
+      nucRate = lootDigest * nn;
     }
+  }
+  if (nucDeNovo > 0) {
+    r.nucleotides = r.nucleotides.add(nucDeNovo * dt);
+    nucRate += nucDeNovo;
   }
 
   r.biomass = r.biomass.add(bioRate.mul(dt));
@@ -203,11 +266,17 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.transportCap = cap;
   live.envSupply = env;
   live.atpSupply = supply;
-  live.atpDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf;
+  live.atpDemand = totalDemand;
+  live.envFactor = envFactor(r.time);
+  live.glyCap = glyCap;
+  live.glyFlow = glyFlow;
+  live.aminoImport = aminoImport;
+  live.nucDeNovo = nucDeNovo;
+  live.atpPerGlucose = apg;
   live.sinkDemand = demand;
   live.sinkEff = eff;
   live.biomassRate = bioRate;
-  live.aminoRate = aminoProd + (r.enzymes.protease ? lootDigest * PROD.proteaseAmino : 0) - aminoUse;
+  live.aminoRate = aminoProd + aminoImport + aminoLoot - aminoUse;
   live.proteinRate = proteinRate;
   live.aminoProd = aminoProd;
   live.aminoFromLoot = aminoLoot;
