@@ -264,6 +264,8 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
       - **Nach 1000 (Ausblick):** Danach ändert sich die **Form** der Elemente, z. B. zackig, spiralförmig, verzweigt, und die Farbstufen beginnen mit der neuen Form von vorn.
     - **Gilt sinngemäß für alle Elemente** (Ribosomen, Plasmide, Nukleoid, Membran-Transporter, Zytoplasma-Partikel): jeweils passende Eigenschaften statt „dicker/länger“ (z. B. Ribosomen größer, Nukleoid dichter gewunden), danach dieselben Farb- und Pulsstufen.
     - **Die 5er-Regel ab den Farbstufen gilt für alle Elemente in der Zelle.** Ausnahme: Strukturen, von denen man nur wenige hat (Plasmide, Nukleoid), ändern sich weiter bei jedem Kauf. Farben so wählen, dass sie im Dunkel-Design gut aussehen.
+49. **Ressourcenleiste entschlacken (kein Wischen mehr):** Die Zeile ist zu voll, man muss hin und her schieben. In der Leiste stehen nur noch **Biomasse, Aminosäuren, Proteine und ATP**. **Nukleotide und DNA** nur im Generations-Tab (dort werden sie gebraucht). **Beutereste** nicht in der Leiste, weil man sie nicht aktiv ausgibt (sie werden automatisch von Proteasen/Nukleasen verdaut); stattdessen im Kampf- und Stoffwechsel-Tab anzeigen. Kein Wischen mehr nötig.
+50. **Meilenstein-Balken startet nach jedem Meilenstein bei 0:** Der grüne Fortschrittsbalken an den Strukturen soll den Weg vom letzten zum nächsten Meilenstein zeigen (z. B. 25 → 50: bei 25 leer, bei 50 voll). Bisher springt er nach einem Meilenstein auf die Mitte, das sieht komisch aus.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
