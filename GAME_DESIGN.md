@@ -261,6 +261,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
       - Farbreihenfolge nach typischer Rang-Reihenfolge (wie Gürtelfarben bzw. Seltenheitsstufen): weiß → gelb → blau → orange → lila → grün → …
       - Optional feinere Stufen: Ein Schritt kann erst nur die Hälfte der Elemente betreffen (z. B. erst 5 von 10 Geißeln dick), dann die andere Hälfte.
       - **Ab den Farbstufen gibt es nur alle 5 Käufe eine sichtbare Änderung** (vorher bei jedem Kauf). Bei 10 Geißeln: 30 Käufe bis „länger“, danach 200 Käufe pro Farbe (4 Schritte × 10 Geißeln × 5). Mit 6 Farben reicht das bis über 1000.
+      - **Nach 1000 (Ausblick):** Danach ändert sich die **Form** der Elemente, z. B. zackig, spiralförmig, verzweigt, und die Farbstufen beginnen mit der neuen Form von vorn.
     - **Gilt sinngemäß für alle Elemente** (Ribosomen, Plasmide, Nukleoid, Membran-Transporter, Zytoplasma-Partikel): jeweils passende Eigenschaften statt „dicker/länger“ (z. B. Ribosomen größer, Nukleoid dichter gewunden), danach dieselben Farb- und Pulsstufen.
     - **Die 5er-Regel ab den Farbstufen gilt für alle Elemente in der Zelle.** Ausnahme: Strukturen, von denen man nur wenige hat (Plasmide, Nukleoid), ändern sich weiter bei jedem Kauf. Farben so wählen, dass sie im Dunkel-Design gut aussehen.
 
