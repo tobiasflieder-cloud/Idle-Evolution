@@ -43,6 +43,7 @@
       case 'aaTransport': return `+${fmt(META_VAL.aaPerLevel * 100)} % Aminosäuren`;
       case 'glykogen': return `+${fmt(META_VAL.glyStoreSeconds)} s Vorrat`;
       case 'denovo': return `+${fmt(META_VAL.nucPerLevel * 100, 1)} % als Nukleotide`;
+      case 'qualitaet': return `+${fmt(META_VAL.qualPerLevel * 100, 1)} % Enzyme`;
     }
   }
   /** Jetziger Zustand */
@@ -53,6 +54,7 @@
       case 'aaTransport': return `+${fmt(META_VAL.aaPerLevel * l * 100)} % der Bildung: nimmt ${fmt(L.aminoImport)} Aminosäuren/s auf · kostet ${fmt(grow * META_VAL.aaAtpShare * l)} ATP/s`;
       case 'glykogen': return `Vorrat ${fmt(s.run.glycogen)} von ${fmt(L.glyCap)} Glukose · ${L.glyFlow > 0.001 ? `lagert ${fmt(L.glyFlow)}/s ein` : L.glyFlow < -0.001 ? `baut ${fmt(-L.glyFlow)}/s ab` : 'ruht'}`;
       case 'denovo': return `Bildet ${fmt(L.nucDeNovo, 2)} Nukleotide/s · kostet ${fmt(grow * META_VAL.nucAtpShare * l)} ATP/s`;
+      case 'qualitaet': return `+${fmt(META_VAL.qualPerLevel * l * 100, 1)} % Enzyme: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} Enzyme/s`;
     }
   }
 
@@ -81,8 +83,10 @@
     const arrows = [
       arrow('ATP', base.atp, p.atp),
       arrow('Zuckeraufnahme', cur.uptake, f.uptake, false),
+      arrow('Wachstum', cur.growth, f.growth),
       arrow('Schaden', cur.damage, f.damage),
-    ];
+      arrow('Lebenspunkte', cur.hp, f.hp),
+    ].filter((a) => a.dir !== 'same' || a.label === 'ATP');
     const note = f.uptake > cur.uptake && p.limitedByFood
       ? 'Bringt dir gerade nichts: Es fehlt erreichbarer Zucker, nicht Transport.'
       : undefined;
@@ -283,7 +287,7 @@
   <div data-focus="meta-{m.id}">
   <Membrane tint={lvl > 0 ? 'sage' : 'paper'} dim={!!gate}>
     <div class="enz">
-      <Icon id={m.id === 'glykogen' ? 'glukose' : m.id === 'denovo' ? 'nukleotid' : 'aminosaeure'} size={34} />
+      <Icon id={m.id === 'glykogen' ? 'glukose' : m.id === 'denovo' ? 'nukleotid' : m.id === 'qualitaet' ? 'chaperon' : 'aminosaeure'} size={34} />
       <div class="grow">
         <h3>{m.name} {#if lvl > 0}<span class="small ok">Stufe {lvl}/{m.max}</span>{/if}</h3>
         <p class="small muted">{m.short}. {m.info}</p>

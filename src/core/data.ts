@@ -257,7 +257,7 @@ export const PROD = {
 };
 
 // ---------- Stoffwechsel-Upgrades (Feedback 53) ----------
-export type MetaId = 'glykogen' | 'denovo' | 'aaTransport';
+export type MetaId = 'glykogen' | 'denovo' | 'aaTransport' | 'qualitaet';
 export interface MetaDef {
   id: MetaId;
   name: string;
@@ -285,6 +285,11 @@ export const METAS: MetaDef[] = [
     info: 'Die Zelle baut Purine und Pyrimidine aus Ribose-5-phosphat, Aminosäuren und CO₂ selbst auf. Je Stufe fließen 0,2 % der Aminosäure-Bildung in Nukleotide; das kostet viel ATP (+1 % des Wachstums-Bedarfs je Stufe), läuft aber stetig.',
     baseCost: 800, ratio: 2.6, max: 20, gate: { type: 'structure', id: 'nukleoid', level: 1 },
   },
+  {
+    id: 'qualitaet', name: 'Proteinqualitätskontrolle', short: 'Mehr Enzyme pro gefaltetem Protein',
+    info: 'Proteasen wie Lon und ClpXP bauen fehlgefaltete Proteine ab, bevor sie verklumpen; ihre Bausteine gehen in neue Faltungsversuche. Jede Stufe: +1,5 % Enzyme pro gefaltetem Protein.',
+    baseCost: 600, ratio: 1.6, max: 25, gate: { type: 'structure', id: 'chaperon', level: 1 },
+  },
 ];
 export const META = Object.fromEntries(METAS.map((m) => [m.id, m])) as Record<MetaId, MetaDef>;
 /** Werte der Stoffwechsel-Upgrades pro Stufe */
@@ -294,16 +299,18 @@ export const META_VAL = {
   glyStoreSeconds: 60, // Speicher pro Stufe: so viele Sekunden der Transportkapazität (Glukose)
   glyMobilize: 0.5, // höchstens so viel des ATP-Bedarfs kann aus Glykogen kommen
   nucPerLevel: 0.002, // Nukleotide/s je Stufe: 0,2 % der Aminosäure-Bildung
+  qualPerLevel: 0.015, // +1,5 % Enzyme pro gefaltetem Protein je Stufe
   nucAtpShare: 0.01, // ATP-Kosten je Stufe: +1 % des ATP-Bedarfs fürs Wachstum (de novo ist teuer)
 };
 
 // ---------- Gärungswege (Wahl) ----------
 export type FermentId = 'keine' | 'milch' | 'gemischt' | 'ethanol';
-export const FERMENTS: { id: FermentId; name: string; info: string; atp: number; uptake: number; damage: number }[] = [
-  { id: 'keine', name: 'Einfache Gärung', info: 'Glykolyse mit Rückgewinnung von NAD⁺: 2 ATP pro Glukose.', atp: 2, uptake: 1, damage: 1 },
-  { id: 'milch', name: 'Milchsäuregärung', info: 'Pyruvat wird zu Lactat. Schnell und einfach: Der Zucker läuft rascher durch die Glykolyse (Aufnahme ×1,3), aber nur 2 ATP pro Glukose.', atp: 2, uptake: 1.3, damage: 1 },
-  { id: 'gemischt', name: 'Gemischte Säuregärung', info: 'Wie bei E. coli: Ein Teil des Pyruvats wird über Acetyl-CoA zu Acetat, die Acetatkinase liefert dabei zusätzliches ATP (2,5 pro Glukose). Der Umweg bremst die Aufnahme etwas (×0,9).', atp: 2.5, uptake: 0.9, damage: 1 },
-  { id: 'ethanol', name: 'Ethanolgärung', info: 'Pyruvat wird zu Ethanol und CO₂. 2 ATP pro Glukose, aber Ethanol schädigt Konkurrenten: Schaden der Jägerzellen ×1,3.', atp: 2, uptake: 1, damage: 1.3 },
+/** Gärungswege mit Vor- und Nachteil (Feedback 76): growth = Biomasse-Wachstum, hp = Lebenspunkte der Jägerzellen */
+export const FERMENTS: { id: FermentId; name: string; info: string; atp: number; uptake: number; damage: number; growth: number; hp: number }[] = [
+  { id: 'keine', name: 'Einfache Gärung', info: 'Glykolyse mit Rückgewinnung von NAD⁺: 2 ATP pro Glukose. Kein Bonus, kein Nachteil: die sichere Wahl.', atp: 2, uptake: 1, damage: 1, growth: 1, hp: 1 },
+  { id: 'milch', name: 'Milchsäuregärung', info: 'Pyruvat wird zu Lactat. Der Zucker läuft rascher durch die Glykolyse (Aufnahme ×1,3), aber das Lactat säuert die Umgebung an: Biomasse-Wachstum −10 %.', atp: 2, uptake: 1.3, damage: 1, growth: 0.9, hp: 1 },
+  { id: 'gemischt', name: 'Gemischte Säuregärung', info: 'Wie bei E. coli: Ein Teil des Pyruvats wird über Acetyl-CoA zu Acetat, die Acetatkinase liefert dabei zusätzliches ATP (2,5 pro Glukose). Der Umweg bremst die Aufnahme etwas (×0,9).', atp: 2.5, uptake: 0.9, damage: 1, growth: 1, hp: 1 },
+  { id: 'ethanol', name: 'Ethanolgärung', info: 'Pyruvat wird zu Ethanol und CO₂. Ethanol schädigt Konkurrenten (Schaden der Jägerzellen ×1,3), ist aber auch für die eigenen Zellen giftig: Lebenspunkte der Jägerzellen −15 %.', atp: 2, uptake: 1, damage: 1.3, growth: 1, hp: 0.85 },
 ];
 export const FERMENT = Object.fromEntries(FERMENTS.map((f) => [f.id, f])) as Record<FermentId, (typeof FERMENTS)[number]>;
 
@@ -373,6 +380,22 @@ export const TRAITS: TraitDef[] = [
   { id: 'toxin', name: 'Bakteriozin', role: 'Schaden', info: 'Abgegebene Toxine, die konkurrierende Bakterien abtöten.', baseCost: 125, ratio: 1.6, mult: 1.15 },
   { id: 'kapsel', name: 'Kapsel', role: 'Schutz', info: 'Eine Schleimhülle aus Polysacchariden. Gegner können schlechter angreifen.', baseCost: 125, ratio: 1.6, mult: 1.1 },
 ];
+// ---------- Kampf-Enzyme (Feedback 78), bezahlt mit Enzymen ab der Enzym-Ära ----------
+export type CombatEnzId = 'lysozym' | 'katalase';
+export const COMBAT_ENZ: { id: CombatEnzId; name: string; role: string; info: string; baseCost: number; ratio: number; mult: number; boss?: number }[] = [
+  {
+    id: 'lysozym', name: 'Lysozym', role: 'Schaden',
+    info: 'Spaltet das Peptidoglykan der Zellwand gegnerischer Bakterien. Schaden ×1,12 pro Stufe, gegen gepanzerte Bosse zusätzlich ×1,05.',
+    baseCost: 400, ratio: 1.7, mult: 1.12, boss: 1.05,
+  },
+  {
+    id: 'katalase', name: 'Katalase & SOD', role: 'Schutz',
+    info: 'Katalase und Superoxid-Dismutase entgiften reaktive Sauerstoffverbindungen und Gegnergifte. Erlittener Schaden ×0,92 pro Stufe.',
+    baseCost: 400, ratio: 1.7, mult: 0.92,
+  },
+];
+export const CENZ = Object.fromEntries(COMBAT_ENZ.map((e) => [e.id, e])) as Record<CombatEnzId, (typeof COMBAT_ENZ)[number]>;
+
 /** Meilensteine der Merkmale: alle 10 Stufen ein großer Bonus */
 export const TRAIT_BLOCK = { size: 10, mult: 2 };
 export const TRAIT = Object.fromEntries(TRAITS.map((t) => [t.id, t])) as Record<TraitId, TraitDef>;
@@ -432,7 +455,7 @@ export function wave(n: number): WaveDef {
 // ---------- Prestige: Gene ----------
 export type GeneId =
   | 'ptsG' | 'rrn' | 'amyE' | 'bacteriocin' | 'mur' | 'spo0A' | 'relA' | 'paralog'
-  | 'trpL' | 'groEL' | 'phaC' | 'isel' | 'crp' | 'ilv' | 'exo' | 'quorum' | 'dnaE' | 'tra' | 'gyrA' | 'kernhuelle';
+  | 'trpL' | 'groEL' | 'dnaK' | 'rpoH' | 'phaC' | 'isel' | 'crp' | 'ilv' | 'exo' | 'quorum' | 'dnaE' | 'tra' | 'gyrA' | 'kernhuelle';
 /** Äste des Stammbaums (Feedback 56) */
 export type BranchId = 'wachstum' | 'stoffwechsel' | 'kampf' | 'erbgut';
 export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
@@ -475,6 +498,8 @@ export const GENES: GeneDef[] = [
   { id: 'spo0A', name: 'spo0A', title: 'Sporulation', info: 'Als Endospore übersteht die Zelle lange Pausen: +4 h Offline-Fortschritt pro Stufe.', baseCost: 8, ratio: 3, max: 4, mult: 1, branch: 'wachstum', tier: 4, col: 0, parents: ['phaC'] },
   { id: 'relA', name: 'relA', title: 'Stringente Antwort', info: 'Schaltet den Pfad „Sparsamkeit“ frei: Strukturen brauchen weniger ATP. RelA steuert, wie die Zelle bei Mangel Ressourcen spart.', baseCost: 40, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 2, col: 1, parents: ['ptsG'] },
   { id: 'groEL', name: 'groEL/groES', title: 'Chaperonin', info: 'Das Fass-Chaperon GroEL mit Deckel GroES faltet Proteine. Schaltet die Struktur Chaperone und die Ressource Enzyme frei (in den ersten 10 Minuten einer Generation sofort, sonst ab der nächsten): Sparsamkeit, Spezial-Pfade, Enzym-Stufen und Stoffwechsel-Upgrades kosten dann Enzyme statt Proteine.', baseCost: 60, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['relA'] },
+  { id: 'dnaK', name: 'dnaK/dnaJ', title: 'Hsp70-Chaperone', info: 'Die zweite große Chaperon-Familie: DnaK und DnaJ halten frisch gebildete Ketten in Form und reichen sie an GroEL weiter. Faltung der Chaperone ×1,2 pro Stufe.', baseCost: 200, ratio: 3, max: 5, mult: 1.2, branch: 'stoffwechsel', tier: 5, col: 2.5, parents: ['groEL'] },
+  { id: 'rpoH', name: 'rpoH', title: 'Hitzeschock-Sigmafaktor σ32', info: 'Schaltet bei Stress (Hitze, Kampf) alle Chaperone gleichzeitig an: Faltung ×1,1 und Lebenspunkte der Jägerzellen ×1,1 pro Stufe. Kreuzung aus Stoffwechsel und Kampf.', baseCost: 800, ratio: 3, max: 5, mult: 1.1, branch: 'kampf', tier: 6, col: 2.5, parents: ['dnaK', 'quorum'] },
   { id: 'trpL', name: 'trpL', title: 'Attenuation', info: 'Leader-Peptide wie beim trp-Operon messen, ob die Ribosomen auf Aminosäuren warten. Stocken sie, wird die Aminosäure-Synthese hochgefahren: Die Lücke zum Bedarf der Ribosomen schließt sich größtenteils, höchstens ×(1 + 2 je Stufe).', baseCost: 25, ratio: 2.5, max: 6, mult: 1, branch: 'wachstum', tier: 2, col: 0, parents: ['rrn'] },
   { id: 'amyE', name: 'amyE', title: 'Amylase-Gen', info: 'Amylase ist ab Beginn jeder Generation vorhanden. Spart die ganze erste Phase einer Generation, darum teuer.', baseCost: 300, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1, parents: ['groEL'] },
   { id: 'exo', name: 'Exoenzyme', title: 'Lytische Exoenzyme', info: 'Ausgeschiedene Enzyme lösen besiegte Zellen auf: +25 % Beutereste pro Stufe.', baseCost: 30, ratio: 2.8, max: 10, mult: 1.25, branch: 'kampf', tier: 3, col: 2, parents: ['mur'] },

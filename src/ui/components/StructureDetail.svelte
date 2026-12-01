@@ -2,7 +2,7 @@
   // Upgrades-Ansicht einer Struktur: Upgrade-Pfade zum Kaufen, Spezialisierung, Meilensteine, kurze Erklärung.
   import { store, toast } from '../game.svelte';
   import { STRUCT, GENE, BOOST_LABEL, type StructureId } from '../../core/data';
-  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGateObj, gateMissing, pathRes, type PathId } from '../../core/actions';
+  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGateObj, gateMissing, pathRes, specProteins, type PathId } from '../../core/actions';
   import GateButton from './GateButton.svelte';
   import { sfx } from '../sound';
   import { atpPerUnit, ecoFactor } from '../../core/tick';
@@ -96,15 +96,15 @@
         <div class="small spec-on">✓ Umgebaut</div>
       {:else}
         {#if sp.gate && gateMissing(s, sp.gate)}
-          <GateButton gate={sp.gate} extra={st.count < sp.at ? ` und ${sp.at} ${d.name} (du hast ${st.count})` : ''} onjump={onclose}><Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(sp.proteins)} /></GateButton>
+          <GateButton gate={sp.gate} extra={st.count < sp.at ? ` und ${sp.at} ${d.name} (du hast ${st.count})` : ''} onjump={onclose}><Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(specProteins(s, id))} /></GateButton>
         {:else if st.count < sp.at}
           <Bar value={st.count / sp.at} color="var(--violet)" height={5} />
           <button class="btn blocked" disabled>
-            <span class="need">Noch {sp.at - st.count} {d.name}</span>&nbsp;· dann <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(sp.proteins)} />
+            <span class="need">Noch {sp.at - st.count} {d.name}</span>&nbsp;· dann <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(specProteins(s, id))} />
           </button>
         {:else}
           <button class="btn violet" disabled={!cs.ok} onclick={doSpecialize}>
-            Umbauen · <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(sp.proteins)} />
+            Umbauen · <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(specProteins(s, id))} />
           </button>
         {/if}
       {/if}

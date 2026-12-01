@@ -93,7 +93,7 @@
       }
       case 'plasmid': return [`+${fmt(plasmidBonus(s) * 100)} % Produktion`];
       case 'nukleoid': return [`+${fmt(st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * 100)} % DNA`];
-      case 'chaperon': return [{ res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }];
+      case 'chaperon': return ['faltet ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' → ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }];
     }
   }
 

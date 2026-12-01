@@ -1,6 +1,6 @@
 import { D } from './num';
 import {
-  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, wave,
+  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, wave,
   type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId,
 } from './data';
 import type { GameState } from './state';
@@ -85,10 +85,11 @@ export function transportCap(s: GameState): number {
   return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * geneMult(s, 'ptsG') * structMult(s, 'membran', 'uptake') * FERMENT[s.run.ferment ?? 'keine'].uptake * globalMult(s);
 }
 
+/** Erreichbarer Zucker. Bei ATP-Mangel schlagen die Geißeln schwächer, aber höchstens auf 60 % (sonst Abwärtsspirale). */
 export function envSupply(s: GameState, moveEff: number, t = s.run.time): number {
   const base = (PROD.envGlucose + (s.run.enzymes.amylase ? PROD.envStarch * enzymePower(s, 'amylase') : 0)) * envFactor(t);
   const g = s.run.structures.geissel.count;
-  return base * (1 + PROD.geisselEnv * g * effMult(s, 'geissel') * moveEff) * structMult(s, 'membran', 'env') * structMult(s, 'geissel', 'env') * globalMult(s);
+  return base * (1 + PROD.geisselEnv * g * effMult(s, 'geissel') * Math.max(0.6, moveEff)) * structMult(s, 'membran', 'env') * structMult(s, 'geissel', 'env') * globalMult(s);
 }
 
 // ---------- Kampfwerte ----------
@@ -103,10 +104,15 @@ export interface CreatureStats {
 /** Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche). */
 export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>): CreatureStats {
   const m = (t: TraitId) => traitMult(t, traits[t]);
-  const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur');
-  const dps = CREATURE.dps * m('geissel') * m('toxin') * geneMult(s, 'bacteriocin') * FERMENT[s.run.ferment ?? 'keine'].damage;
-  const taken = 1 / m('kapsel');
-  return { hp, dps, taken };
+  const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur') * geneMult(s, 'rpoH') * FERMENT[s.run.ferment ?? 'keine'].hp;
+  let dpsOut = CREATURE.dps * m('geissel') * m('toxin') * geneMult(s, 'bacteriocin') * FERMENT[s.run.ferment ?? 'keine'].damage;
+  // Kampf-Enzyme: Stufenwirkung mit dem Meilenstein-System der Merkmale (alle 10 Stufen ×2)
+  const ce = s.run.cEnz ?? { lysozym: 0, katalase: 0 };
+  const lys = Math.pow(CENZ.lysozym.mult, ce.lysozym) * Math.pow(TRAIT_BLOCK.mult, Math.floor(ce.lysozym / TRAIT_BLOCK.size));
+  const kat = Math.pow(CENZ.katalase.mult, ce.katalase) / Math.pow(TRAIT_BLOCK.mult, Math.floor(ce.katalase / TRAIT_BLOCK.size));
+  dpsOut *= lys;
+  const taken = kat / m('kapsel');
+  return { hp, dps: dpsOut, taken };
 }
 
 /** Merkmal-Wirkung: kleiner Bonus pro Stufe, alle 10 Stufen ein großer Meilenstein-Bonus. */
@@ -190,11 +196,11 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const attLvl = Math.min(s.prestige.genes.trpL ?? 0, GENE.trpL.max);
   const att = attLvl > 0 && aminoBase > 0 ? Math.min(1 + 2 * attLvl, Math.max(1, Math.pow(riboMax / aminoBase, 0.85))) : 1;
   const aminoPot = aminoBase * att;
-  const meta = r.meta ?? { aaTransport: 0, glykogen: 0, denovo: 0 };
-  const aaLvl = meta.aaTransport;
+  const meta = r.meta;
+  const aaLvl = meta.aaTransport ?? 0;
   // Transporter: +x % der Aminosäure-Bildung je Stufe (wächst mit, Feedback 67)
   const aaPot = aaLvl > 0 ? aminoPot * META_VAL.aaPerLevel * aaLvl : 0;
-  const nucLvl = meta.denovo;
+  const nucLvl = meta.denovo ?? 0;
   // De novo: ein kleiner Anteil des Aminosäure-Stoffwechsels geht in Nukleotide (wächst mit)
   const nucPot = nucLvl > 0 ? aminoPot * META_VAL.nucPerLevel * nucLvl : 0;
   const aminoAvail = r.amino.toNumber() / dt + aminoPot + aaPot;
@@ -202,7 +208,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const geisselWork = effMult(s, 'geissel') * structMult(s, 'geissel', 'env');
 
   // Chaperone (Enzym-Ära): falten einen Teil der neu gebildeten Proteine zu Enzymen
-  const chapWork = effMult(s, 'chaperon') * structMult(s, 'chaperon', 'fold');
+  const chapWork = effMult(s, 'chaperon') * structMult(s, 'chaperon', 'fold') * geneMult(s, 'dnaK') * geneMult(s, 'rpoH');
   const foldMax = r.enzymeEra ? st.chaperon.count * PROD.chapProtein * chapWork * gm : 0;
   const zytoGrowthAtp = st.zytoplasma.count * atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork, W) * gm;
   const fightingNow = r.battle.active && r.battle.cooldown <= 0;
@@ -218,7 +224,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung;
 
   // Glykogen: Überschuss einlagern, bei Mangel abbauen
-  const glyCap = meta.glykogen * META_VAL.glyStoreSeconds * cap;
+  const glyCap = (meta.glykogen ?? 0) * META_VAL.glyStoreSeconds * cap;
   const need = totalDemand / apg; // Glukose/s für vollen Betrieb
   let glyFlow = 0;
   let gly = Math.min(r.glycogen ?? 0, glyCap);
@@ -232,7 +238,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const eff = allocate(supply, demand);
 
   // Produktion
-  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum);
+  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * FERMENT[r.ferment ?? 'keine'].growth);
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
   const nucDeNovo = nucPot * eff.synthese;
@@ -268,7 +274,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   r.amino = D(Math.max(0, amino));
   // Faltung nur aus dem laufenden Zufluss, nie aus dem Vorrat: Proteine bleiben für Käufe verfügbar
   const foldUse = Math.min(foldMax * eff.faltung, proteinRate);
-  const enzymeRate = foldUse * PROD.enzymePerProtein;
+  const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * (meta.qualitaet ?? 0));
   r.proteins = r.proteins.add((proteinRate - foldUse) * dt);
   if (enzymeRate > 0) r.enzStock = (r.enzStock ?? D(0)).add(enzymeRate * dt);
 
@@ -354,7 +360,9 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
     b.squadMaxHp = max;
     b.squadHp = Math.min(b.squadHp, max);
 
-    const ourDps = r.creatures * cs.dps * energy * (b.squadHp / b.squadMaxHp);
+    // Lysozym wirkt gegen gepanzerte Bosse zusätzlich
+    const bossBonus = w.boss ? Math.pow(CENZ.lysozym.boss ?? 1, r.cEnz?.lysozym ?? 0) : 1;
+    const ourDps = r.creatures * cs.dps * bossBonus * energy * (b.squadHp / b.squadMaxHp);
     const theirDps = w.dps * (b.enemyHp / b.enemyMaxHp) * cs.taken;
     b.enemyHp -= ourDps * h;
     b.squadHp -= theirDps * h;

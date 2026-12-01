@@ -69,6 +69,8 @@
       case 'dnaE': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
       case 'tra': return { label: 'Plasmid-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'gyrA': return { label: 'DNA-Bonus der Nukleoide', now: x(lvl), next: x(lvl + 1) };
+      case 'dnaK': return { label: 'Faltung der Chaperone', now: x(lvl), next: x(lvl + 1) };
+      case 'rpoH': return { label: 'Faltung und Lebenspunkte', now: x(lvl), next: x(lvl + 1) };
       case 'groEL': return { label: 'Chaperone und Enzyme', now: lvl > 0 ? 'frei' : 'gesperrt', next: groelNow(s) ? 'frei (ab sofort)' : 'frei (ab der nächsten Generation)' };
       case 'kernhuelle': return { label: 'Zellkern', now: 'noch nicht', next: 'kommt mit Stufe 2' };
       case 'trpL': return { label: 'Aminosäure-Synthese bei Mangel', now: lvl > 0 ? `bis ×${1 + 2 * lvl}` : '–', next: `bis ×${1 + 2 * (lvl + 1)}` };

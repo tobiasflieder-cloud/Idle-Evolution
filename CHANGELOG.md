@@ -8,7 +8,18 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 |---|---|
 | v0.11.0 | `1eb5dad` |
 | v0.12.0 | `19b7f88` |
-| v0.13.0 | siehe Tag `v0.13.0` bzw. der Commit „v0.13.0: …“ |
+| v0.13.0 | `ca467a5` |
+| v0.14.0 | Commit „v0.14.0: …“ (Tag lokal) |
+
+## v0.14.0 – Ruhigeres Tempo, Nachteile der Gärung, Kampf-Enzyme (Feedback 71, 72, 74, 75, 76, 78, 80)
+- Tempo (80): Ab Generation 2 wächst der Anstieg aller Kosten pro Stufe leicht (×(1 + 0,03 je Generation), höchstens ×1,12). Simulation misst jetzt Käufe nach einer Pause (15 min / 1 h / 4 h) und die Zeit bis zum nächsten bezahlbaren Kauf. Abwärtsspirale (ATP-Mangel → schwächere Geißeln → weniger Zucker) begrenzt.
+- Spezialisierungen (72): Proteinkosten = Proteinbildung der Ribosomen in 20 min bei voller Auslastung, mindestens der bisherige Grundwert.
+- Gärung (76): Milchsäure −10 % Biomasse-Wachstum, Ethanol −15 % Lebenspunkte der Jägerzellen; Wertezeile zeigt beides.
+- Chaperone (75): Upgrade „Proteinqualitätskontrolle“ (+1,5 % Enzyme je Stufe), Gene *dnaK/dnaJ* (Faltung ×1,2) und *rpoH* (Faltung und Lebenspunkte ×1,1, Kreuzung mit Kampf), Anzeige „faltet X Proteine/s → Y Enzyme/s“.
+- Kampf-Enzyme (78): Lysozym (Schaden ×1,12, gegen Bosse zusätzlich ×1,05) und Katalase & SOD (erlittener Schaden ×0,92), mit Enzymen bezahlt, Meilenstein alle 10 Stufen.
+- Fehler (71): Meilenstein-Ton der Merkmale kam eine Stufe zu früh.
+- Leiste (74): feste Spalten, Schrift in voller Größe, Zahlen ohne Leerzeichen vor der Einheit; mit fünf Werten zeigt ATP nur Icon und Balken.
+- Optionen: „Neues Spiel starten“ ganz oben, mit Sicherheitsabfrage.
 
 ## v0.13.0 – Neue Ebene Enzyme (Feedback 70)
 - Neue Ressource **Enzyme** und neue Struktur **Chaperone** (GroEL/GroES): falten einen Teil der neu gebildeten Proteine zu Enzymen (2 Proteine → 1 Enzym), kosten ATP (neuer Verbraucher „Faltung“). Der Proteinvorrat wird nie angetastet.

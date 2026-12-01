@@ -26,6 +26,12 @@
 </script>
 
 <h2 class="h">Optionen</h2>
+<Membrane tint="rose">
+  <h3>Neues Spiel starten</h3>
+  <p class="small muted">Beginnt ganz von vorn: Generation 1, ohne DNA, Gene und Fortschritt. Tipp: Vorher unten den Spielstand exportieren, falls du zurück willst.</p>
+  <button class="btn rose" onclick={() => (resetAsk = true)}>Neues Spiel starten …</button>
+</Membrane>
+
 <Membrane>
   <h3>Speichern</h3>
   <p class="small muted">
@@ -74,20 +80,16 @@
   </div>
 </Membrane>
 
-<Membrane tint="rose">
-  <h3>Neu beginnen</h3>
-  <p class="small muted">Löscht alles, auch DNA und Gene.</p>
-  <button class="btn rose" onclick={() => (resetAsk = true)}>Spielstand löschen</button>
-</Membrane>
+
 
 <p class="small faint about">Idle Evolution · Prototyp (Prokaryot)<br />Version <b>v{VERSION}</b> · Build {COMMIT || "–"} · {BUILD_DATE}</p>
 
 {#if resetAsk}
   <Vesicle onclose={() => (resetAsk = false)}>
-    <h2>Wirklich alles löschen?</h2>
-    <p>Das kann nicht rückgängig gemacht werden.</p>
+    <h2>Wirklich neu anfangen?</h2>
+    <p>Alles wird gelöscht, auch DNA und Gene. Das kann nicht rückgängig gemacht werden.</p>
     <div class="row">
-      <button class="btn rose" onclick={() => { hardReset(); resetAsk = false; }}>Ja, löschen</button>
+      <button class="btn rose" onclick={() => { hardReset(); resetAsk = false; }}>Ja, neues Spiel</button>
       <button class="btn ghost" onclick={() => (resetAsk = false)}>Abbrechen</button>
     </div>
   </Vesicle>

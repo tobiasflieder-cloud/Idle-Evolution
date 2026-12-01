@@ -12,10 +12,65 @@ import {
   structureVisible, structureUnlocked, unlockStructure, combatUnlocked, tap,
   quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, chooseFerment, fermentAvailable,
-  geneMissingParents, upgradeRes,
+  geneMissingParents, upgradeRes, quoteCombatEnz, buyCombatEnz,
 } from './actions';
-import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, META, type StructureId } from './data';
+import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, META, COMBAT_ENZ, type StructureId } from './data';
 import { fmtMass, fmtTime } from './num';
+import { serialize, fromJSON } from './save';
+
+/** Summe aller gekauften Einheiten (zum Zählen von Käufen) */
+function units(s: GameState): number {
+  const r = s.run;
+  let n = r.creatures + r.dnaBoost.polymerase + r.dnaBoost.replikation;
+  for (const st of Object.values(r.structures)) n += st.count + st.eff + (st.eff2 ?? 0) + (st.eco ?? 0) + (st.spec ? 1 : 0);
+  for (const v of Object.values(r.traits)) n += v;
+  for (const v of Object.values(r.enzLvl ?? {})) n += v;
+  for (const v of Object.values(r.meta ?? {})) n += v;
+  for (const v of Object.values(r.enzymes)) n += v ? 1 : 0;
+  return n;
+}
+
+/**
+ * Rückkehr nach einer Pause (Feedback 80): Wie viele Käufe sind dann möglich (Kaskade eingeschlossen),
+ * und wie lange dauert es danach, bis wieder etwas bezahlbar ist?
+ */
+/** Schlüssel aller kaufbaren Dinge mit ihrer Stufe (eine „Kaufhandlung“ = ein Ding wurde erhöht, egal um wie viel) */
+function levels(s: GameState): Map<string, number> {
+  const r = s.run;
+  const m = new Map<string, number>();
+  for (const [k, st] of Object.entries(r.structures)) { m.set(k, st.count); m.set(k + 'e', st.eff); m.set(k + 's', st.eff2 ?? 0); m.set(k + 'o', st.eco ?? 0); }
+  for (const [k, v] of Object.entries(r.traits)) m.set('t' + k, v);
+  for (const [k, v] of Object.entries(r.enzLvl ?? {})) m.set('z' + k, v);
+  for (const [k, v] of Object.entries(r.meta ?? {})) m.set('m' + k, v);
+  m.set('creat', r.creatures); m.set('pol', r.dnaBoost.polymerase); m.set('rep', r.dnaBoost.replikation);
+  return m;
+}
+
+function returnTest(s0: GameState, pause: number): { buys: number; items: number; wait: number } {
+  const s = fromJSON(serialize(s0));
+  for (let t = 0; t < pause; t += 2) tick(s, 2);
+  const tr: Tracker = { buys: [], news: [], cover: [], amino: [] };
+  const u0 = units(s);
+  const lv0 = levels(s);
+  for (let k = 0; k < 200; k++) {
+    const before = units(s);
+    bot(s, tr);
+    tick(s, 0.5);
+    if (units(s) === before) break;
+  }
+  const buys = units(s) - u0;
+  const after = levels(s);
+  const items = [...after].filter(([k, v]) => v > (lv0.get(k) ?? 0)).length;
+  let wait = 0;
+  const u1 = units(s);
+  while (wait < 4 * 3600) {
+    for (let i = 0; i < 10; i++) tick(s, 1);
+    wait += 10;
+    bot(s, tr);
+    if (units(s) > u1) break;
+  }
+  return { buys, items, wait };
+}
 
 interface Tracker {
   /** ATP-Deckung (Angebot/Bedarf) je Bot-Zug in der aktiven Phase */
@@ -95,6 +150,9 @@ function bot(s: GameState, tr: Tracker): void {
       const q = quoteEnzymeLevel(s, e.id);
       if (q && !enzymeLevelGate(s, e.id)) opts.push({ res: upgradeRes(s), cost: q.cost.toNumber() * 1.3, buy: () => buyEnzymeLevel(s, e.id), what: r.enzLvl[e.id] === 0 ? `${e.name} Stufe 2` : undefined });
     }
+    if (r.enzymeEra && r.creatures > 0) for (const ce of COMBAT_ENZ) {
+      opts.push({ res: 'enzym', cost: quoteCombatEnz(s, ce.id).cost.toNumber() * 1.2, buy: () => buyCombatEnz(s, ce.id) });
+    }
     for (const m of METAS) {
       if (gateMissing(s, META[m.id].gate)) continue;
       const q = quoteMeta(s, m.id);
@@ -122,7 +180,7 @@ function bot(s: GameState, tr: Tracker): void {
   if (r.creatures > 0 && tr.traitsAtFirst === undefined) tr.traitsAtFirst = Object.values(r.traits).reduce((a, b) => a + b, 0);
   // Spezialisierung, sobald möglich und höchstens die halbe Biomasse kostet
   for (const d of STRUCTURES) {
-    if (d.spec && canSpecialize(s, d.id).ok && r.biomass.mul(0.5).gte(d.spec.biomass) && buy(specialize(s, d.id))) news(d.spec.name);
+    if (d.spec && canSpecialize(s, d.id).ok && r.biomass.mul(0.5).gte(d.spec.biomass)) { const pr = r.proteins.toNumber(); if (buy(specialize(s, d.id))) news(`${d.spec.name} (Proteine ${Math.round(pr)})`); }
   }
   // Zusätzliche Käufe zählen nur einmal pro Zug (ein „Kaufmoment“)
   const last = tr.buys.length;
@@ -152,7 +210,14 @@ function playGeneration(s: GameState, label: string): GenResult {
   let checkGain = 0;
   let lastWave = 0;
   const maxSec = 12 * 3600;
+  let returnLog = '';
   while (s.run.time < maxSec) {
+    if (!returnLog && s.run.time >= 3600) {
+      returnLog = '  Rückkehr nach Pause (ab 1 h): ' + [900, 3600, 14400].map((p) => {
+        const x = returnTest(s, p);
+        return `${fmtTime(p)}: ${x.buys} Stück in ${x.items} Kaufhandlungen, dann ${fmtTime(x.wait)} bis zum nächsten`;
+      }).join(' · ');
+    }
     const active = s.run.time < 2 * 3600;
     const step = active ? 1 : 1800;
     // Grobe Schritte außerhalb der aktiven Phase (wie Offline-Fortschritt)
@@ -200,6 +265,7 @@ function playGeneration(s: GameState, label: string): GenResult {
   log.push(`  DNA-Ausbeute bei Wechsel nach 1 h / 2 h / 3 h: ${[1, 2, 3].map((h) => snaps.get(h) ?? '–').join(' / ')}`);
   log.push(`  Käufe (aktive Phase): ${buyTimes.length}, Abstand Ø ${fmtTime(avg(buyGaps))}, max ${fmtTime(max(buyGaps))}, Lücken > 5 min: ${longBuyGaps}`);
   log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
+  if (returnLog) log.push(returnLog);
   const cv = [...tr.cover].sort((a, b) => a - b);
   const pct = (f: (x: number) => boolean) => Math.round((100 * cv.filter(f).length) / Math.max(1, cv.length));
   const Lv = s.live;

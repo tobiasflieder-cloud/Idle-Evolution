@@ -1,7 +1,7 @@
 import { D, type Num } from './num';
 import {
-  STRUCTURES, ENZYMES, TRAITS, GENES, METAS,
-  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId,
+  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ,
+  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId,
 } from './data';
 
 export const SAVE_VERSION = 1;
@@ -55,6 +55,8 @@ export interface RunState {
   ferment: FermentId;
   creatures: number;
   traits: Record<TraitId, number>;
+  /** Kampf-Enzyme (Stufen) */
+  cEnz: Record<CombatEnzId, number>;
   /** Stufen der DNA-Investitionen in dieser Generation */
   dnaBoost: { polymerase: number; replikation: number };
   highestWave: number;
@@ -176,6 +178,7 @@ export function newRun(prestige?: PrestigeState): RunState {
     ferment: 'keine',
     creatures: 0,
     traits: rec(TRAITS, () => 0),
+    cEnz: rec(COMBAT_ENZ, () => 0),
     dnaBoost: { polymerase: 0, replikation: 0 },
     highestWave: 0,
     battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0 },

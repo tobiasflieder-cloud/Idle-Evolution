@@ -5,6 +5,14 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.14.0': [
+    'Ruhigeres Tempo ab Generation 2: Kosten steigen etwas steiler, die Generationen wachsen gleichmäßiger.',
+    'Gärungswege mit echtem Nachteil: Milchsäure bremst das Wachstum, Ethanol schwächt die eigenen Jägerzellen.',
+    'Kampf-Enzyme Lysozym und Katalase (mit Enzymen bezahlt), Proteinqualitätskontrolle und die Gene dnaK/dnaJ und rpoH für mehr Faltung.',
+    'Spezialisierungen kosten Proteine passend zu deiner Proteinbildung.',
+    'Leiste in festen Spalten mit großer Schrift; mit fünf Werten zeigt ATP nur den Balken (Zahl beim Antippen).',
+    '„Neues Spiel starten“ steht jetzt ganz oben in den Optionen.',
+  ],
   '0.13.0': [
     'Neue Ebene: Enzyme. Das Gen groEL schaltet Chaperone frei, die Proteine zu Enzymen falten.',
     'Mit Enzymen bezahlst du dann die höheren Upgrades: Sparsamkeit, Spezial, Enzym-Stufen und Stoffwechsel-Upgrades.',

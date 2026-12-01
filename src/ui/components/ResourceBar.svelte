@@ -90,6 +90,10 @@
   const bio = $derived(visible.find((c) => c.id === 'biomasse')!);
   const atp = $derived(visible.find((c) => c.id === 'atp'));
   const middle = $derived(visible.filter((c) => c.id !== 'biomasse' && c.id !== 'atp'));
+  /** Kompakte Zahlen für die Leiste: kein Leerzeichen vor der Einheit („5,51k“, „4,22µg“) */
+  const tight = (x: string) => x.replace(/\s+(?=[^\d\s+−-])/g, '');
+  /** Mit fünf Werten zeigt ATP nur Icon und Deckungsbalken, die Zahl erscheint beim Antippen (Feedback 74) */
+  const tightMode = $derived(middle.length >= 3);
   const toggle = (id: ResId) => (open = open === id ? null : id);
 
   let open = $state<ResId | null>(null);
@@ -99,23 +103,22 @@
 <svelte:window onpointerdown={(e) => { if (open && !(e.target as Element).closest('.resbar')) open = null; }} />
 
 <div class="resbar">
-  <div class="bar" class:many={middle.length >= 3}>
+  <!-- Feste Spalten (Feedback 74): Icons stehen an fester Stelle, Zahlen kompakt, Schrift in voller Größe -->
+  <div class="bar" class:tight={tightMode} style:--cols={middle.length}>
     <button class="item bio" class:flash={flash.includes('biomasse')} style:--c={RES.biomasse.color} data-res="biomasse" class:on={open === 'biomasse'} aria-label="Biomasse: {bio.amount}" onclick={() => toggle('biomasse')}>
-      <span class="val serif num"><Icon id="biomasse" size={22} />{bio.short}</span>
-      <span class="rate num">{bio.rate}</span>
+      <span class="line1"><span class="ic"><Icon id="biomasse" size={22} /></span><span class="val serif num">{tight(bio.short)}</span></span>
+      <span class="rate num">{tight(bio.rate ?? '')}</span>
     </button>
-    <div class="mid">
-      {#each middle as c (c.id)}
-        {@const d = RES[c.id]}
-        <button class="item" class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}" onclick={() => toggle(c.id)}>
-          <span class="val num"><Icon id={d.icon} size={17} />{c.short}</span>
-          {#if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{c.rate}</span>{/if}
-        </button>
-      {/each}
-    </div>
+    {#each middle as c (c.id)}
+      {@const d = RES[c.id]}
+      <button class="item" class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}" onclick={() => toggle(c.id)}>
+        <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num">{tight(c.short)}</span></span>
+        {#if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{tight(c.rate)}</span>{/if}
+      </button>
+    {/each}
     {#if atp}
       <button class="item atp" class:flash={flash.includes('atp')} class:low={atp.low} style:--c={atp.low ? 'var(--r-atp-low)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
-        <span class="val num"><Icon id="atp" size={17} />{atp.short}{#if atp.low}<b class="warn">!</b>{/if}</span>
+        <span class="line1"><span class="ic"><Icon id="atp" size={17} /></span>{#if atp.low}<b class="warn">!</b>{/if}{#if !tightMode}<span class="val num">{tight(atp.short)}</span>{/if}</span>
         <span class="cover"><span style:width="{atpRatio * 100}%"></span></span>
       </button>
     {/if}
@@ -137,23 +140,16 @@
 
 <style>
   .resbar { width: 100%; }
-  /* Die „Membran“: eine Zeile, abgerundet, mit grünlichem Rand */
+  /* Die „Membran“: eine Zeile mit festen Spalten */
   .bar {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) repeat(var(--cols), minmax(0, 1fr)) minmax(0, 1.3fr);
     align-items: stretch;
-    gap: 2px;
     background: var(--bar-bg);
     border: 1.5px solid var(--bar-line);
     border-radius: 22px 26px 22px 27px / 26px 22px 27px 22px;
-    padding: 4px 6px;
+    padding: 3px 4px;
     box-shadow: inset 0 0 0 3px var(--bar-bg), inset 0 0 0 4px var(--line-soft);
-  }
-  .mid {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    gap: 2px;
-    justify-content: space-evenly;
   }
   .flash { animation: flash 1.2s ease-out 2; }
   @keyframes flash {
@@ -161,39 +157,34 @@
     100% { background: transparent; box-shadow: none; }
   }
   .item {
-    flex: none;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    align-items: flex-start;
-    gap: 0;
+    align-items: stretch;
+    gap: 1px;
+    min-width: 0;
+    overflow: hidden;
     background: none;
     border: none;
     border-radius: 14px;
-    padding: 3px 5px;
+    padding: 2px 2px;
     min-height: 44px;
+    text-align: left;
     color: var(--c);
   }
   .item.on { background: color-mix(in srgb, var(--c) 16%, transparent); }
-  .val { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; font-size: 0.9rem; color: var(--ink); white-space: nowrap; }
-  .val :global(.icon) { color: var(--c); }
+  .ic { flex: none; display: inline-flex; color: var(--c); }
+  .bar.tight { grid-template-columns: minmax(0, 1.45fr) repeat(var(--cols), minmax(0, 1fr)) minmax(0, 0.62fr); }
+  .line1 { display: flex; align-items: center; gap: 2px; min-width: 0; line-height: 1.15; }
+  .val { font-weight: 700; font-size: 0.9rem; color: var(--ink); white-space: nowrap; letter-spacing: -0.01em; }
   .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
   .bio .val { font-size: 1.2rem; }
-  /* Fünf Werte (mit Enzymen): alles etwas kompakter, damit es auf 360 px passt */
-  .many .item { padding: 3px 3px; }
-  .many .val { font-size: 0.8rem; gap: 2px; }
-  .many .val :global(.icon) { width: 14px !important; height: 14px !important; }
-  .many .rate { font-size: 0.62rem; }
-  .many .bio .val { font-size: 1.02rem; }
-  .many .cover { min-width: 38px; }
-  .mid { overflow: hidden; }
   .rate.neg { color: var(--bad); }
   .rate.pos { color: var(--good); }
   .serif { font-family: var(--serif); }
-  .atp { align-items: flex-end; }
   .atp.low .val { color: var(--c); }
   .warn { color: var(--c); margin-left: 2px; }
-  .cover { display: block; width: 100%; min-width: 46px; height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; margin-top: 3px; }
+  .cover { display: block; width: 100%; min-width: 34px; height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; margin-top: 3px; }
   .cover span { display: block; height: 100%; background: var(--c); border-radius: 99px; box-shadow: 0 0 6px var(--c); }
   .detail {
     display: flex;

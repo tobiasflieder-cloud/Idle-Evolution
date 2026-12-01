@@ -1,8 +1,8 @@
 <script lang="ts">
   import { store, jumpTo } from '../game.svelte';
   import { sfx } from '../sound';
-  import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, wave, type TraitId } from '../../core/data';
-  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate } from '../../core/actions';
+  import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, wave, type TraitId } from '../../core/data';
+  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz } from '../../core/actions';
   import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveBiomass, type CreatureStats } from '../../core/tick';
   import { fmt, fmtMass } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -172,7 +172,11 @@
       {#if traitGate(s)}
         <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> <span class="small muted">(oben in diesem Tab) ›</span> · danach <Amt res="protein" value={fmt(qt.cost)} /></button>
       {:else}
-      <button class="btn violet" class:milestone={nextIsMilestone} disabled={!qt.ok} onclick={() => buyTrait(s, t.id) && sfx(nextIsMilestone ? 'milestone' : 'buy')}>
+      <button class="btn violet" class:milestone={nextIsMilestone} disabled={!qt.ok} onclick={() => {
+        // Meilenstein vor dem Kauf merken: danach bezieht sich nextIsMilestone schon auf die übernächste Stufe (Feedback 71)
+        const ms = nextIsMilestone;
+        if (buyTrait(s, t.id)) sfx(ms ? 'milestone' : 'buy');
+      }}>
         {#if nextIsMilestone}★ <b class="fx">×{fmt(t.mult * TRAIT_BLOCK.mult)}</b> {t.role} (Meilenstein){:else}<b class="fx">×{fmt(t.mult)}</b> {t.role}{/if} · <Amt res="protein" value={fmt(qt.cost)} />
         <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
       </button>
@@ -182,7 +186,41 @@
   </div>
 {/each}
 
+
+<h3 class="h">Enzyme im Kampf <span class="small muted">(bezahlt mit Enzymen)</span></h3>
+{#if !r.enzymeEra}
+  <Membrane dim>
+    <p class="small"><span class="needtxt">Braucht die Enzym-Ebene</span> (Gen <i>groEL</i> im Stammbaum) · danach Lysozym und Katalase.</p>
+  </Membrane>
+{:else}
+  {#each COMBAT_ENZ as ce (ce.id)}
+    {@const lvl = r.cEnz?.[ce.id] ?? 0}
+    {@const q = quoteCombatEnz(s, ce.id)}
+    {@const ms = (lvl + 1) % TRAIT_BLOCK.size === 0}
+    <Membrane tint={lvl > 0 ? 'blue' : 'paper'}>
+      <div class="cr">
+        <Icon id="enzym" size={34} />
+        <div class="grow">
+          <h3>{ce.name} <span class="small muted">· {ce.role} · Stufe {lvl}</span></h3>
+          <div class="small muted">{ce.info} Alle 10 Stufen ×{fmt(TRAIT_BLOCK.mult)}.</div>
+        </div>
+      </div>
+      <div class="actions">
+        {#if r.creatures <= 0}
+          <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> › · danach <Amt res="enzym" value={fmt(q.cost)} /></button>
+        {:else}
+          <button class="btn blue" disabled={!q.ok} onclick={() => { const m = ms; if (buyCombatEnz(s, ce.id)) sfx(m ? 'milestone' : 'buy'); }}>
+            {#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `−${fmt((1 - ce.mult) * 100, 0)} % erlittener Schaden` : `×${fmt(ce.mult)} Schaden`}</b>{#if ms} (Meilenstein){/if} · <Amt res="enzym" value={fmt(q.cost)} />
+            <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
+          </button>
+        {/if}
+      </div>
+    </Membrane>
+  {/each}
+{/if}
+
 <style>
+  .needtxt { color: var(--r-atp-low); font-weight: 700; }
   .stock { margin: 8px 4px 0; }
   .actions .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .fx { color: var(--good); }

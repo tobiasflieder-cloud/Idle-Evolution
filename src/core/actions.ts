@@ -1,6 +1,6 @@
 import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
 import {
-  STRUCT, ENZ, TRAIT, GENE, META, FERMENT, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
+  STRUCT, ENZ, TRAIT, GENE, META, FERMENT, CENZ, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId,
 } from './data';
 import { newRun, type GameState } from './state';
@@ -85,6 +85,18 @@ function quote(budget: Num, base: number, ratio: number, owned: number, want: 1 
   return { n, cost, ok: budget.gte(cost) };
 }
 
+// ---------- Tempo späterer Generationen (Feedback 80) ----------
+/**
+ * Ab Generation 2 wachsen alle Kosten steiler: Der Anstieg pro Stufe (ratio − 1) wird mit
+ * 1 + RATIO_STEP · (Generation − 1) multipliziert, höchstens ×RATIO_MAX. Generation 1 bleibt unverändert.
+ * So gibt es nach einer Pause weniger Käufe und keine Kaufkaskaden.
+ */
+export const TEMPO = { step: 0.03, max: 1.12 };
+export function steep(s: GameState, ratio: number): number {
+  const k = Math.min(TEMPO.max, 1 + TEMPO.step * Math.max(0, s.prestige.generation - 1));
+  return 1 + (ratio - 1) * k;
+}
+
 // ---------- Strukturen ----------
 
 export function quoteStructure(s: GameState, id: StructureId): Quote {
@@ -95,7 +107,7 @@ export function quoteStructure(s: GameState, id: StructureId): Quote {
     const cost = D(d.firstCost);
     return { n: 1, cost, ok: s.run.biomass.gte(cost) };
   }
-  return quote(s.run.biomass, d.baseCost, d.costRatio, s.run.structures[id].count, s.settings.buyAmount);
+  return quote(s.run.biomass, d.baseCost, steep(s, d.costRatio), s.run.structures[id].count, s.settings.buyAmount);
 }
 
 /** Freigeschaltet: von Anfang an da (Kosten 0), per Klick freigeschaltet oder schon gebaut. */
@@ -187,8 +199,8 @@ export function pathRes(s: GameState, p: PathId): UpRes {
 export function quotePath(s: GameState, id: StructureId, p: PathId): Quote | null {
   const e = STRUCT[id][p];
   if (!e) return null;
-  if (p === 'eff') return quote(s.run.proteins, e.baseCost, e.ratio, pathLevel(s, id, p), 1);
-  return quote(upBudget(s), upBase(s, e.baseCost), e.ratio, pathLevel(s, id, p), 1, p === 'eco' ? ECO_MAX : Infinity);
+  if (p === 'eff') return quote(s.run.proteins, e.baseCost, steep(s, e.ratio), pathLevel(s, id, p), 1);
+  return quote(upBudget(s), upBase(s, e.baseCost), steep(s, e.ratio), pathLevel(s, id, p), 1, p === 'eco' ? ECO_MAX : Infinity);
 }
 
 /** Tor eines Pfads für die nächste Stufe (nur Ertrag hat Tore) */
@@ -227,6 +239,21 @@ export function milestonesBetween(id: StructureId, before: number, after: number
   return (STRUCT[id].milestones ?? []).filter((m) => before < m.at && after >= m.at);
 }
 
+/**
+ * Proteinkosten einer Spezialisierung (Feedback 72): mindestens der Grundwert, sonst so viele Proteine,
+ * wie die Ribosomen bei voller Auslastung in SPEC_PROTEIN_SECONDS bilden (auf 2 Stellen gerundet).
+ * So bleibt der Protein-Anteil auch in späteren Generationen fordernd; in Generation 1 gilt meist der Grundwert.
+ */
+export const SPEC_PROTEIN_SECONDS = 1200;
+export function specProteins(s: GameState, id: StructureId): number {
+  const sp = STRUCT[id].spec;
+  if (!sp) return 0;
+  const byRate = (s.live.riboMax / PROD.aminoPerProtein) * SPEC_PROTEIN_SECONDS;
+  if (byRate <= sp.proteins) return sp.proteins;
+  const mag = Math.pow(10, Math.floor(Math.log10(byRate)) - 1);
+  return Math.round(byRate / mag) * mag;
+}
+
 export function canSpecialize(s: GameState, id: StructureId): { ok: boolean; reason?: string } {
   const sp = STRUCT[id].spec;
   const st = s.run.structures[id];
@@ -235,7 +262,7 @@ export function canSpecialize(s: GameState, id: StructureId): { ok: boolean; rea
   if (st.count < sp.at) return { ok: false, reason: `Ab ${sp.at} Stück möglich` };
   const g = gateMissing(s, sp.gate);
   if (g) return { ok: false, reason: g };
-  if (s.run.biomass.lt(sp.biomass) || s.run.proteins.lt(sp.proteins)) return { ok: false, reason: 'Zu wenig Biomasse oder Proteine' };
+  if (s.run.biomass.lt(sp.biomass) || s.run.proteins.lt(specProteins(s, id))) return { ok: false, reason: 'Zu wenig Biomasse oder Proteine' };
   return { ok: true };
 }
 
@@ -243,7 +270,7 @@ export function specialize(s: GameState, id: StructureId): boolean {
   if (!canSpecialize(s, id).ok) return false;
   const sp = STRUCT[id].spec!;
   s.run.biomass = s.run.biomass.sub(sp.biomass);
-  s.run.proteins = s.run.proteins.sub(sp.proteins);
+  s.run.proteins = s.run.proteins.sub(specProteins(s, id));
   s.run.structures[id].spec = true;
   return true;
 }
@@ -266,7 +293,7 @@ export function buyEnzyme(s: GameState, id: EnzymeId): boolean {
 export function quoteEnzymeLevel(s: GameState, id: EnzymeId): Quote | null {
   if (!s.run.enzymes[id]) return null;
   const l = ENZ[id].lvl;
-  return quote(upBudget(s), upBase(s, l.baseCost), l.ratio, s.run.enzLvl[id], 1);
+  return quote(upBudget(s), upBase(s, l.baseCost), steep(s, l.ratio), s.run.enzLvl[id], 1);
 }
 
 export function enzymeLevelGateObj(s: GameState, id: EnzymeId): Gate | null {
@@ -287,7 +314,7 @@ export function buyEnzymeLevel(s: GameState, id: EnzymeId): boolean {
 
 export function quoteMeta(s: GameState, id: MetaId): Quote {
   const d = META[id];
-  return quote(upBudget(s), upBase(s, d.baseCost), d.ratio, s.run.meta[id], 1, d.max);
+  return quote(upBudget(s), upBase(s, d.baseCost), steep(s, d.ratio), s.run.meta[id], 1, d.max);
 }
 
 export function buyMeta(s: GameState, id: MetaId): boolean {
@@ -299,14 +326,14 @@ export function buyMeta(s: GameState, id: MetaId): boolean {
 }
 
 /** Vorschau eines Gärungswegs mit den aktuellen Zahlen (Feedback 58) */
-export interface FermentPreview { atp: number; uptake: number; damage: number; limitedByFood: boolean }
+export interface FermentPreview { atp: number; uptake: number; damage: number; growth: number; hp: number; limitedByFood: boolean }
 export function fermentPreview(s: GameState, id: FermentId): FermentPreview {
   const cur = FERMENT[s.run.ferment ?? 'keine'];
   const f = FERMENT[id];
   const cap = (transportCap(s) / cur.uptake) * f.uptake;
   const env = s.live.envSupply;
   const uptake = Math.min(cap, env);
-  return { atp: uptake * f.atp, uptake, damage: f.damage, limitedByFood: env < cap };
+  return { atp: uptake * f.atp, uptake, damage: f.damage, growth: f.growth, hp: f.hp, limitedByFood: env < cap };
 }
 
 /** Gärungswege stehen nach der Amylase zur Wahl; Wechsel jederzeit, ohne Kosten. */
@@ -324,7 +351,7 @@ export function chooseFerment(s: GameState, id: FermentId): boolean {
 
 export function quoteCreature(s: GameState): Quote {
   if (!combatUnlocked(s)) return { n: 0, cost: D(0), ok: false };
-  return quote(s.run.biomass, CREATURE.baseCost * geneMult(s, 'quorum'), CREATURE.costRatio, s.run.creatures, s.settings.buyAmount);
+  return quote(s.run.biomass, CREATURE.baseCost * geneMult(s, 'quorum'), steep(s, CREATURE.costRatio), s.run.creatures, s.settings.buyAmount);
 }
 
 export function buyCreature(s: GameState): boolean {
@@ -337,7 +364,22 @@ export function buyCreature(s: GameState): boolean {
 
 export function quoteTrait(s: GameState, id: TraitId): Quote {
   const d = TRAIT[id];
-  return quote(s.run.proteins, d.baseCost, d.ratio, s.run.traits[id], 1);
+  return quote(s.run.proteins, d.baseCost, steep(s, d.ratio), s.run.traits[id], 1);
+}
+
+// ---------- Kampf-Enzyme (Feedback 78): nur in der Enzym-Ära, bezahlt mit Enzymen ----------
+export function quoteCombatEnz(s: GameState, id: CombatEnzId): Quote {
+  const d = CENZ[id];
+  return quote(s.run.enzStock ?? D(0), d.baseCost, steep(s, d.ratio), s.run.cEnz?.[id] ?? 0, 1);
+}
+
+export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
+  if (!s.run.enzymeEra || s.run.creatures <= 0) return false;
+  const q = quoteCombatEnz(s, id);
+  if (!q.ok) return false;
+  s.run.enzStock = s.run.enzStock.sub(q.cost);
+  s.run.cEnz[id] += 1;
+  return true;
 }
 
 /** Tor: Merkmale erst, wenn es mindestens eine Jägerzelle gibt (Feedback 59) */
