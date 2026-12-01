@@ -7,6 +7,7 @@
   import Toasts from './components/Toasts.svelte';
   import Tips from './components/Tips.svelte';
   import { VERSION, WHATS_NEW } from './version';
+  import { setSoundSettings } from './sound';
   import ResourceBar from './components/ResourceBar.svelte';
   import Vesicle from './components/Vesicle.svelte';
   import CellTab from './tabs/CellTab.svelte';
@@ -27,6 +28,12 @@
       st.settings.lastSeenVersion = VERSION;
     }
   }
+
+  // Musik/Sound-Einstellungen an die Audio-Engine geben
+  $effect(() => {
+    const st = store.s.settings;
+    setSoundSettings({ music: st.music ?? true, sound: st.sound ?? true, musicVol: st.musicVol ?? 0.5, soundVol: st.soundVol ?? 0.6 });
+  });
 
   // Hell/Dunkel anwenden
   $effect(() => {
@@ -49,6 +56,25 @@
     ).filter((t) => t.show),
   );
   let main: HTMLElement;
+
+  // Sprung zu einem Element (Tor-Hinweise): nach dem Rendern hinscrollen und kurz aufleuchten
+  $effect(() => {
+    const f = store.focus;
+    if (!f) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector(`[data-focus="${f}"]`) as HTMLElement | null;
+      if (el && main) {
+        // Nur den Inhaltsbereich scrollen, nicht die ganze Seite
+        const r = el.getBoundingClientRect();
+        const m = main.getBoundingClientRect();
+        main.scrollBy({ top: r.top - m.top - m.height / 2 + r.height / 2, behavior: 'smooth' });
+        el.classList.add('tip-pulse');
+        setTimeout(() => el.classList.remove('tip-pulse'), 4300);
+      }
+      store.focus = null;
+    }, 120);
+    return () => clearTimeout(t);
+  });
 
   function go(t: Tab) {
     store.tab = t;

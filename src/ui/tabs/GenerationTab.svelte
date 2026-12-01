@@ -9,6 +9,7 @@
   import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
   import GeneTree from '../components/GeneTree.svelte';
+  import { sfx } from '../sound';
 
   const s = $derived(store.s);
   const p = $derived(s.prestige);
@@ -25,8 +26,11 @@
     const g = prestige(s);
     confirm = false;
     if (g <= 0) return;
+    sfx('prestige');
     saveNow();
-    store.tab = 'zelle';
+    // Direkt zum Stammbaum, damit die neue DNA gleich ausgegeben werden kann (Feedback 63)
+    store.showTree = true;
+    store.focus = 'tree';
     toast(`Generation ${s.prestige.generation}: +${fmt(g)} kbp DNA`, 'good');
   }
 </script>
@@ -35,8 +39,7 @@
   <div class="head">
     <Icon id="dna" size={46} />
     <div>
-      <div class="small muted">Generation {p.generation}</div>
-      <h2><span class="num">{fmt(p.dna)}</span> DNA</h2>
+      <h2>Generation {p.generation}</h2>
     </div>
   </div>
   <p class="small">
@@ -44,6 +47,22 @@
     Die Genomgröße wächst mit jeder gewonnenen DNA und sinkt nie, auch nicht, wenn du DNA für Gene ausgibst.
   </p>
 </Membrane>
+
+<!-- Kennzahl-Karten (Feedback 62) -->
+<div class="kpis">
+  <div class="kpi" style:--c="var(--r-dna)">
+    <div class="klabel small"><Icon id="dna" size={18} />DNA</div>
+    <div class="kval num">{fmt(p.dna)}</div>
+    <div class="krate small num">{gain > 0 ? `+${fmt(gain)} beim Wechsel` : 'noch kein Wechsel möglich'}</div>
+  </div>
+  {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0 || s.run.nucleotides.gt(0)}
+    <div class="kpi" style:--c="var(--r-nukleotid)">
+      <div class="klabel small"><Icon id="nukleotid" size={18} />Nukleotide</div>
+      <div class="kval num">{fmt(s.run.nucleotides)}</div>
+      <div class="krate small num" class:pos={s.live.nucleotideRate > 0}>{s.live.nucleotideRate > 0 ? `+${fmt(s.live.nucleotideRate, 2)}/s` : '±0/s · Nukleasen oder De novo nötig'}</div>
+    </div>
+  {/if}
+</div>
 
 <h3 class="h">Generationswechsel</h3>
 <Membrane>
@@ -72,9 +91,6 @@
 
 <h3 class="h">DNA-Ausbeute steigern</h3>
 <p class="small muted intro">Investitionen in diese Generation: Sie gehen beim Wechsel verloren, erhöhen aber die DNA, die du mitnimmst.</p>
-{#if s.run.enzymes.nuklease || s.run.nucleotides.gt(0)}
-  <p class="small intro">Vorrat: <Amt res="nukleotid" value={fmt(s.run.nucleotides)} strong /> Nukleotide <span class="muted num">+{fmt(s.live.nucleotideRate)}/s</span></p>
-{/if}
 {#each boosts as id (id)}
   {@const d = DNA_BOOST[id]}
   {@const lvl = s.run.dnaBoost[id]}
@@ -91,7 +107,7 @@
       </div>
     </div>
     {#if !locked}
-      <button class="btn violet" disabled={!q.ok} onclick={() => buyDnaBoost(s, id)}>
+      <button class="btn violet" disabled={!q.ok} onclick={() => buyDnaBoost(s, id) && sfx('buy')}>
         {id === 'polymerase' ? 'Bilden' : 'Vorrat anlegen'} · <Amt res={d.res} value={fmt(q.cost)} />
       </button>
     {:else}
@@ -104,7 +120,7 @@
 
 <h3 class="h">Gene: Stammbaum</h3>
 <p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). Ganz oben wartet die Kernhülle.</p>
-<GeneTree />
+<div data-focus="tree"><GeneTree /></div>
 
 {#if confirm}
   <Vesicle onclose={() => (confirm = false)}>
@@ -119,6 +135,18 @@
 
 <style>
   .head { display: flex; gap: 12px; align-items: center; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0 0; }
+  .kpi {
+    background: color-mix(in srgb, var(--c) 10%, var(--paper-2));
+    border: 1.5px solid var(--c);
+    border-radius: 18px 22px 19px 23px / 21px 18px 22px 19px;
+    padding: 8px 12px;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--c) 25%, transparent);
+  }
+  .klabel { display: flex; align-items: center; gap: 4px; color: var(--c); font-weight: 600; }
+  .kval { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; color: var(--c); line-height: 1.15; }
+  .krate { color: var(--ink-2); }
+  .krate.pos { color: var(--good); font-weight: 600; }
   .h { margin: 16px 2px 10px; }
   .big { width: 100%; }
   .factors { display: grid; gap: 4px; margin: 8px 0 12px; }

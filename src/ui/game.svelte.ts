@@ -3,6 +3,7 @@ import { newGame, type GameState } from '../core/state';
 import { tick, type GameEvent } from '../core/tick';
 import { simulateOffline, type OfflineReport } from '../core/offline';
 import { load, save, serialize, fromJSON, clearSave } from '../core/save';
+import { sfx, unlockAudio, pauseAudio } from './sound';
 
 export type Tab = 'zelle' | 'stoffwechsel' | 'kampf' | 'generation' | 'optionen';
 
@@ -25,7 +26,20 @@ export const store = $state({
   flash: [] as string[],
   /** Kurzer Effekt in der Zellansicht (Spezialisierung, großer Meilenstein) */
   cellFx: null as { id: string; kind: 'spec' | 'milestone'; n: number } | null,
+  /** Element, zu dem nach einem Tab-Wechsel gesprungen wird (Tor-Hinweise, Feedback 65) */
+  focus: null as string | null,
+  /** Unter-Reiter im Stoffwechsel */
+  metaTab: 'energie' as 'energie' | 'verdauung' | 'aufbau',
+  /** Nach dem Generationswechsel zum Stammbaum springen (Feedback 63) */
+  showTree: false,
 });
+
+/** Zu einem Reiter wechseln und dort ein Element hervorheben */
+export function jumpTo(tab: Tab, focus: string) {
+  if (tab === 'stoffwechsel') store.metaTab = focus.startsWith('enz-') ? 'verdauung' : focus.startsWith('meta-') ? 'aufbau' : store.metaTab;
+  store.tab = tab;
+  store.focus = focus;
+}
 
 let fxN = 0;
 export function cellFx(id: string, kind: 'spec' | 'milestone') {
@@ -52,7 +66,8 @@ export function toast(text: string, kind: 'good' | 'bad' | 'info' = 'info') {
 function handle(events: GameEvent[]) {
   for (const e of events) {
     if (e.type === 'unlock') toast(e.text, 'info');
-    else if (e.type === 'loss' && store.tab === 'kampf') toast(`Niederlage gegen Welle ${e.wave}`, 'bad');
+    else if (e.type === 'loss' && store.tab === 'kampf') { toast(`Niederlage gegen Welle ${e.wave}`, 'bad'); sfx('loss'); }
+    else if (e.type === 'win' && store.tab === 'kampf') sfx('win');
   }
 }
 
@@ -99,7 +114,12 @@ export function startLoop() {
   const persist = () => save(store.s);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') persist();
+    pauseAudio(document.visibilityState === 'hidden');
   });
+  // Ton erst nach der ersten Berührung (Vorgabe der Handy-Browser)
+  const unlock = () => unlockAudio();
+  window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('keydown', unlock);
   window.addEventListener('pagehide', persist);
   navigator.storage?.persist?.().catch(() => {});
 }

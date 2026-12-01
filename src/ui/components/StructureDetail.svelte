@@ -2,7 +2,9 @@
   // Upgrades-Ansicht einer Struktur: Upgrade-Pfade zum Kaufen, Spezialisierung, Meilensteine, kurze Erklärung.
   import { store, toast } from '../game.svelte';
   import { STRUCT, GENE, BOOST_LABEL, type StructureId } from '../../core/data';
-  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGate, gateMissing, type PathId } from '../../core/actions';
+  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGateObj, gateMissing, type PathId } from '../../core/actions';
+  import GateButton from './GateButton.svelte';
+  import { sfx } from '../sound';
   import { atpPerUnit, ecoFactor } from '../../core/tick';
   import { fmt, fmtMass } from '../../core/num';
   import Icon from './Icon.svelte';
@@ -32,7 +34,7 @@
     return `×${fmt(e.mult)} ${MAIN_LABEL[id]}`;
   }
   const MAIN_LABEL: Record<StructureId, string> = {
-    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Nahrungsangebot', plasmid: 'Bonus', nukleoid: 'Bonus',
+    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Erreichbarer Zucker', plasmid: 'Bonus', nukleoid: 'Bonus',
   };
 
   function doSpecialize() {
@@ -51,6 +53,7 @@
       {#if st.spec && d.spec}<div class="small spec-on">Spezialisiert: {d.spec.name}</div>{/if}
     </div>
   </div>
+  {#if id === 'geissel'}<p class="small">Geißeln (Chemotaxis) machen mehr Zucker erreichbar. Aufgenommen wird immer der kleinere Wert aus <b>erreichbarem Zucker</b> und <b>Transport der Membran</b>: jetzt <Amt res="glukose" value="{fmt(s.live.envSupply)}/s" /> erreichbar, <Amt res="glukose" value="{fmt(s.live.transportCap)}/s" /> Transport.</p>{/if}
   <p class="small muted">{d.short} <button class="link" onclick={() => (showInfo = !showInfo)}>{showInfo ? 'weniger' : 'mehr zur Biologie'}</button></p>
   {#if showInfo}<p class="small">{d.info}</p>{/if}
 
@@ -70,10 +73,10 @@
           <button class="btn blocked" disabled><span class="need">Gen <i>{GENE[p.gene!].name}</i> nötig</span>{#if q}&nbsp;· dann <Amt res="protein" value={fmt(q.cost)} />{/if}</button>
         {:else if !q || q.n === 0}
           <span class="small ok">✓ voll ausgebaut</span>
-        {:else if q && pathGate(s, id, p.id)}
-          <button class="btn blocked" disabled><span class="need">Noch {pathGate(s, id, p.id)}</span>&nbsp;· dann <Amt res="protein" value={fmt(q.cost)} /></button>
+        {:else if q && pathGateObj(s, id, p.id)}
+          <GateButton gate={pathGateObj(s, id, p.id)!} onjump={onclose}><Amt res="protein" value={fmt(q.cost)} /></GateButton>
         {:else if q}
-          <button class="btn rose" disabled={!q.ok} onclick={() => buyPath(s, id, p.id)}>
+          <button class="btn rose" disabled={!q.ok} onclick={() => buyPath(s, id, p.id) && sfx('buy')}>
             <b class="fx">{pathFx(p.id)}</b> · <Amt res="protein" value={fmt(q.cost)} />
             <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
           </button>
@@ -92,10 +95,8 @@
       {#if st.spec}
         <div class="small spec-on">✓ Umgebaut</div>
       {:else}
-        {#if gateMissing(s, sp.gate)}
-          <button class="btn blocked" disabled>
-            <span class="need">Noch {gateMissing(s, sp.gate)}{st.count < sp.at ? ` und ${sp.at - st.count} ${d.name}` : ''}</span>&nbsp;· dann <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(sp.proteins)} />
-          </button>
+        {#if sp.gate && gateMissing(s, sp.gate)}
+          <GateButton gate={sp.gate} extra={st.count < sp.at ? ` und ${sp.at} ${d.name} (du hast ${st.count})` : ''} onjump={onclose}><Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(sp.proteins)} /></GateButton>
         {:else if st.count < sp.at}
           <Bar value={st.count / sp.at} color="var(--violet)" height={5} />
           <button class="btn blocked" disabled>

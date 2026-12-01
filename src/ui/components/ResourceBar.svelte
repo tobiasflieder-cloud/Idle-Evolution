@@ -26,6 +26,8 @@
     balance?: { text: string; bad: boolean };
     hint?: string;
     low?: boolean;
+    /** Bilanz negativ: Rate rot */
+    bad?: boolean;
     show: boolean;
   }
   /** Kurz aufleuchten, wenn sich eine Ressource sprunghaft ändert (z. B. Meilenstein) */
@@ -51,17 +53,19 @@
       show: running,
     },
     {
-      id: 'aminosaeure', short: fmt(s.run.amino), amount: `Vorrat ${fmt(s.run.amino)}`, rate: signed(aminoIn - L.aminoUse),
+      // Bilanz aus Bildung und Bedarf (Feedback 57): rot, wenn die Ribosomen mehr wollen als da ist
+      id: 'aminosaeure', short: fmt(s.run.amino), amount: `Vorrat ${fmt(s.run.amino)}`, rate: signed(aminoIn - (hasRibo ? L.riboMax : 0)), bad: hasRibo && aminoIn < L.riboMax * 0.995,
       rows: [
         { label: 'Gebildet im Zytoplasma', value: per(L.aminoProd) },
         ...(L.aminoFromLoot > 0 ? [{ label: 'Aus Beute (Proteasen)', value: per(L.aminoFromLoot) }] : []),
         ...(L.aminoImport > 0 ? [{ label: 'Aufgenommen (Transporter)', value: per(L.aminoImport) }] : []),
+        ...(L.aminoAtt > 1.001 ? [{ label: 'davon durch Attenuation (trpL)', value: `×${fmt(L.aminoAtt)}` }] : []),
         ...(hasRibo ? [{ label: 'Bedarf der Ribosomen', value: per(L.riboMax) }, { label: 'Verbraucht', value: per(L.aminoUse) }] : []),
       ],
       balance: !hasRibo
         ? { text: `Überschuss +${per(aminoIn)}, wird gelagert (noch keine Ribosomen).`, bad: false }
         : aminoIn < L.riboMax * 0.995
-          ? { text: `Es fehlen ${per(L.riboMax - aminoIn)}: Die Ribosomen warten auf Nachschub. Hilft: mehr Zytoplasma, Aminosäure-Synthese oder Proteasen.`, bad: true }
+          ? { text: `Es fehlen ${per(L.riboMax - aminoIn)}: Die Ribosomen warten auf Nachschub. Hilft: mehr Zytoplasma, Aminosäure-Transporter, Proteasen oder das Gen trpL (Attenuation).`, bad: true }
           : { text: `Überschuss +${per(aminoIn - L.riboMax)}, wird gelagert.`, bad: false },
       hint: 'Baustoff: Ribosomen verknüpfen Aminosäuren zu Proteinen (5 : 1).',
       show: running,
@@ -96,7 +100,7 @@
         {@const d = RES[c.id]}
         <button class="item" class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}" onclick={() => toggle(c.id)}>
           <span class="val num"><Icon id={d.icon} size={17} />{c.short}</span>
-          {#if c.rate}<span class="rate num">{c.rate}</span>{/if}
+          {#if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{c.rate}</span>{/if}
         </button>
       {/each}
     </div>
@@ -166,6 +170,8 @@
   .val :global(.icon) { color: var(--c); }
   .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
   .bio .val { font-size: 1.2rem; }
+  .rate.neg { color: var(--bad); }
+  .rate.pos { color: var(--good); }
   .serif { font-family: var(--serif); }
   .atp { align-items: flex-end; }
   .atp.low .val { color: var(--c); }

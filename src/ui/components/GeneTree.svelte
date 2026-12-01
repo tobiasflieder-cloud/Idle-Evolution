@@ -8,6 +8,7 @@
   import Vesicle from './Vesicle.svelte';
   import Amt from './Amt.svelte';
   import Icon from './Icon.svelte';
+  import { sfx } from '../sound';
 
   const s = $derived(store.s);
   const p = $derived(s.prestige);
@@ -44,7 +45,7 @@
   const ownedCount = $derived(GENES.filter((g) => owned(g.id)).length);
 
   /** Wirkung jetzt und nach der nächsten Stufe */
-  function effect(id: GeneId, lvl: number): { label: string; now: string; next?: string } {
+  function geneFx(id: GeneId, lvl: number): { label: string; now: string; next?: string } {
     const g = GENE[id];
     const x = (n: number) => `×${fmt(Math.pow(g.mult, Math.min(n, g.max)))}`;
     switch (id) {
@@ -69,11 +70,30 @@
       case 'tra': return { label: 'Plasmid-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'gyrA': return { label: 'DNA-Bonus der Nukleoide', now: x(lvl), next: x(lvl + 1) };
       case 'kernhuelle': return { label: 'Zellkern', now: 'noch nicht', next: 'kommt mit Stufe 2' };
+      case 'trpL': return { label: 'Aminosäure-Synthese bei Mangel', now: lvl > 0 ? `bis ×${1 + 2 * lvl}` : '–', next: `bis ×${1 + 2 * (lvl + 1)}` };
     }
   }
 
   let sel = $state<GeneId | null>(null);
+  const affordable = $derived(GENES.filter((g) => !g.soon && (p.genes[g.id] ?? 0) < g.max && geneMissingParents(s, g.id).length === 0 && p.dna.gte(geneCost(s, g.id))).length);
+  /** Nach dem Generationswechsel leuchten bezahlbare Knoten kurz auf */
+  let flash = $state(store.showTree);
+  $effect(() => {
+    if (!store.showTree) return;
+    store.showTree = false;
+    flash = true;
+    const t = setTimeout(() => (flash = false), 6000);
+    return () => clearTimeout(t);
+  });
 </script>
+
+<!-- Verfügbare DNA fest oben über dem Baum (Feedback 63) -->
+<div class="dnabar">
+  <Icon id="dna" size={26} />
+  <span class="num big">{fmt(p.dna)}</span>
+  <span class="small">DNA verfügbar</span>
+  {#if affordable > 0}<span class="small hint">· {affordable} {affordable === 1 ? 'Gen' : 'Gene'} bezahlbar</span>{/if}
+</div>
 
 <div class="legend small">
   {#each BRANCHES as b (b.id)}<span style:--c={COLOR[b.id]}><i></i>{b.name}</span>{/each}
@@ -98,9 +118,10 @@
     {@const st = stateOf(g.id)}
     {@const lvl = p.genes[g.id] ?? 0}
     {@const afford = st === 'avail' || (st === 'owned' && lvl < g.max) ? p.dna.gte(geneCost(s, g.id)) : false}
-    <button class="node {st}" class:top={g.id === 'kernhuelle'} class:afford style:--c={COLOR[g.branch]} style:left="{xOf(g.col)}%" style:top="{yOf(g.tier)}px" onclick={() => (sel = g.id)}>
+    <button class="node {st}" class:top={g.id === 'kernhuelle'} class:afford class:flash={flash && afford} style:--c={COLOR[g.branch]} style:left="{xOf(g.col)}%" style:top="{yOf(g.tier)}px" onclick={() => (sel = g.id)}>
       <span class="nm">{#if g.id === 'kernhuelle'}{g.name}{:else}<i>{g.name}</i>{/if}</span>
       <span class="lv num">{st === 'soon' ? 'bald' : g.max > 1 ? `${lvl}/${g.max}` : lvl > 0 ? '✓' : ''}</span>
+      {#if st !== 'soon' && lvl < g.max}<span class="cost num" class:ok={p.dna.gte(geneCost(s, g.id))}><Icon id="dna" size={11} />{fmt(geneCost(s, g.id))}</span>{/if}
       {#if afford}<span class="dot" aria-label="erwerbbar"></span>{/if}
     </button>
   {/each}
@@ -111,7 +132,7 @@
   {@const lvl = p.genes[sel] ?? 0}
   {@const c = geneCost(s, sel)}
   {@const miss = geneMissingParents(s, sel)}
-  {@const ef = effect(sel, lvl)}
+  {@const ef = geneFx(sel, lvl)}
   <Vesicle onclose={() => (sel = null)}>
     <div class="vh" style:--c={COLOR[g.branch]}>
       <Icon id="gen" size={40} />
@@ -131,7 +152,7 @@
       {:else if miss.length}
         <button class="btn blocked" disabled><span class="need">Noch {miss.map((x) => GENE[x].name).join(' und ')} erwerben</span>&nbsp;· dann <Amt res="dna" value={fmt(c)} /></button>
       {:else}
-        <button class="btn violet" disabled={p.dna.lt(c)} onclick={() => buyGene(s, g.id)}>
+        <button class="btn violet" disabled={p.dna.lt(c)} onclick={() => buyGene(s, g.id) && sfx('milestone')}>
           {#if g.max === 1}<b class="gain">freischalten</b>{:else}<b class="gain">{ef.next}</b> {ef.label}{/if} · <Amt res="dna" value={fmt(c)} />
           {#if g.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}
         </button>
@@ -142,6 +163,24 @@
 {/if}
 
 <style>
+  .dnabar {
+    position: sticky;
+    top: -12px;
+    z-index: 5;
+    display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+    margin: 0 -16px 8px;
+    padding: 8px 16px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--r-dna);
+  }
+  .dnabar .big { font-size: 1.5rem; font-weight: 700; font-family: var(--serif); }
+  .dnabar .small { color: var(--ink-2); }
+  .dnabar .hint { color: var(--good); font-weight: 600; }
+  .cost { font-size: 0.68rem; color: var(--r-dna); opacity: 0.7; display: inline-flex; align-items: center; gap: 2px; }
+  .cost.ok { opacity: 1; font-weight: 700; }
+  .node.flash { animation: nodeflash 1s ease-in-out 5; }
+  @keyframes nodeflash { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--r-dna) 60%, transparent), 0 0 18px var(--r-dna); } }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 2px 8px; align-items: center; }
   .legend span { display: inline-flex; align-items: center; gap: 4px; }
   .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }

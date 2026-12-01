@@ -97,7 +97,7 @@ describe('Strukturen freischalten', () => {
     expect(pathUnlocked(s, 'zytoplasma', 'special')).toBe(false);
     s.prestige.genes.paralog = 1;
     expect(buyPath(s, 'zytoplasma', 'special')).toBe(true);
-    expect(structMult(s, 'zytoplasma', 'amino')).toBeCloseTo(1.3);
+    expect(structMult(s, 'zytoplasma', 'amino')).toBeCloseTo(1.1);
   });
   it('Meilensteine und Spezialisierung', () => {
     const s = newGame(0);
@@ -218,8 +218,34 @@ describe('Tore und Stammbaum', () => {
     s.prestige.dna = D(1e9);
     expect(buyGene(s, 'amyE')).toBe(false);
     expect(buyGene(s, 'ptsG')).toBe(true);
+    expect(buyGene(s, 'amyE')).toBe(false); // braucht relA
+    expect(buyGene(s, 'relA')).toBe(true);
     expect(buyGene(s, 'amyE')).toBe(true);
     expect(geneMissingParents(s, 'paralog')).toEqual(['dnaE', 'rrn']);
     expect(buyGene(s, 'kernhuelle')).toBe(false);
+  });
+});
+
+import { traitGate, buyTrait } from './actions';
+describe('Merkmale und Attenuation', () => {
+  it('Merkmale erst mit der ersten Jägerzelle', () => {
+    const s = ng(0);
+    s.run.proteins = D(1e9);
+    expect(traitGate(s)).toBe('erste Jägerzelle');
+    expect(buyTrait(s, 'zellwand')).toBe(false);
+    s.run.creatures = 1;
+    expect(buyTrait(s, 'zellwand')).toBe(true);
+  });
+  it('trpL schließt eine Aminosäure-Lücke', () => {
+    const mk = (trp: number) => {
+      const s = ng(0);
+      s.run.structures.zytoplasma.count = 10;
+      s.run.structures.ribosom.count = 40;
+      s.run.structures.ribosom.eff = 6;
+      s.prestige.genes.trpL = trp;
+      tick(s, 0.1);
+      return s.live.aminoProd;
+    };
+    expect(mk(2)).toBeGreaterThan(mk(0) * 2);
   });
 });

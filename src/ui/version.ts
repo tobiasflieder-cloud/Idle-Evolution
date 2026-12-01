@@ -5,6 +5,14 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.11.0': [
+    'Musik und Sound: ruhige Klänge unter dem Mikroskop. Einstellbar in den Optionen.',
+    'Neues Gen trpL (Attenuation): Fehlen den Ribosomen Aminosäuren, fährt die Zelle die Synthese hoch. Tipp für Generation 2!',
+    'Leiste zeigt bei Aminosäuren die Bilanz: grün = reicht, rot = es fehlt.',
+    'Stoffwechsel mit Unterreitern (Energie, Verdauung, Aufbau); Gärungswege zeigen ihre Wirkung mit Pfeilen.',
+    'Gesperrte Knöpfe sagen, wo die Bedingung zu finden ist; Antippen springt hin.',
+    'Merkmale erst ab der ersten Jägerzelle; amyE sitzt weiter oben im Stammbaum.',
+  ],
   '0.10.0': [
     'Energie ist wieder ein echter Engpass: Wer schneller wächst, braucht mehr ATP. Das Nahrungsangebot schwankt.',
     'Stoffwechsel mit eigenen Upgrades: Enzym-Stufen, Glykogenspeicher, Aminosäure-Transporter, De-novo-Nukleotide.',

@@ -180,25 +180,36 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const nukBio = 1 + PROD.nukleoidBiomass * st.nukleoid.count;
   // Globale Boni (Genom, Plasmide) gelten für Angebot und Bedarf gleichermaßen
   const zytoWork = zytoMult * structMult(s, 'zytoplasma', 'biomass') * nukBio;
-  const aminoPot = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * geneMult(s, 'ilv') * gm;
+  const aminoBase = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * geneMult(s, 'ilv') * gm;
   const riboWork = effMult(s, 'ribosom') * geneMult(s, 'rrn') * structMult(s, 'ribosom', 'ribo');
-  const riboMax = st.ribosom.count * PROD.riboAmino * riboWork;
+  // Der Genom-Bonus gilt für Bildung und Verarbeitung der Aminosäuren gleichermaßen (in Generation 1 = 1)
+  const gen = genomeMult(s);
+  const riboMax = st.ribosom.count * PROD.riboAmino * riboWork * gen;
+  // Attenuation (Gen trpL): Warten die Ribosomen auf Aminosäuren, fährt die Zelle die Synthese hoch.
+  // Schließt den Großteil der Lücke (Verhältnis hoch 0,85), höchstens ×(1 + 2·Stufe).
+  const attLvl = Math.min(s.prestige.genes.trpL ?? 0, GENE.trpL.max);
+  const att = attLvl > 0 && aminoBase > 0 ? Math.min(1 + 2 * attLvl, Math.max(1, Math.pow(riboMax / aminoBase, 0.85))) : 1;
+  const aminoPot = aminoBase * att;
   const meta = r.meta ?? { aaTransport: 0, glykogen: 0, denovo: 0 };
   const aaLvl = meta.aaTransport;
-  const aaPot = aaLvl > 0 ? META_VAL.aaPerLevel * aaLvl * genomeMult(s) : 0;
+  // Transporter: +x % der Aminosäure-Bildung je Stufe (wächst mit, Feedback 67)
+  const aaPot = aaLvl > 0 ? aminoPot * META_VAL.aaPerLevel * aaLvl : 0;
   const nucLvl = meta.denovo;
-  const nucPot = nucLvl > 0 ? META_VAL.nucPerLevel * nucLvl * Math.pow(1.15, nucLvl) : 0;
+  // De novo: ein kleiner Anteil des Aminosäure-Stoffwechsels geht in Nukleotide (wächst mit)
+  const nucPot = nucLvl > 0 ? aminoPot * META_VAL.nucPerLevel * nucLvl : 0;
   const aminoAvail = r.amino.toNumber() / dt + aminoPot + aaPot;
   const riboLoad = riboMax > 0 ? Math.min(1, aminoAvail / riboMax) : 0;
   const geisselWork = effMult(s, 'geissel') * structMult(s, 'geissel', 'env');
 
+  const zytoGrowthAtp = st.zytoplasma.count * atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork, W) * gm;
   const fightingNow = r.battle.active && r.battle.cooldown <= 0;
   const demand: Record<SinkId, number> = {
-    wachstum: st.zytoplasma.count * atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork, W) * gm,
-    protein: st.ribosom.count * atpPerUnit(s, 'ribosom') * riboLoad * Math.pow(riboWork, W),
+    wachstum: zytoGrowthAtp,
+    protein: st.ribosom.count * atpPerUnit(s, 'ribosom') * riboLoad * Math.pow(riboWork, W) * gen,
     bewegung: st.geissel.count * atpPerUnit(s, 'geissel') * Math.pow(geisselWork, W),
     kampf: fightingNow ? r.creatures * CREATURE.atp : 0,
-    synthese: aaPot * META_VAL.aaAtp + nucPot * META_VAL.nucAtp,
+    // Kosten als Anteil am ATP des Wachstums, damit sie mit der Zelle mitwachsen, aber nicht explodieren
+    synthese: zytoGrowthAtp * (META_VAL.aaAtpShare * aaLvl + META_VAL.nucAtpShare * nucLvl),
   };
   const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese;
 
@@ -273,6 +284,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.aminoImport = aminoImport;
   live.nucDeNovo = nucDeNovo;
   live.atpPerGlucose = apg;
+  live.aminoAtt = att;
   live.sinkDemand = demand;
   live.sinkEff = eff;
   live.biomassRate = bioRate;

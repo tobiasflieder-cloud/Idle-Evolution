@@ -5,6 +5,7 @@
   import { structMult, plasmidBonus } from '../../core/tick';
   import StructureDetail from '../components/StructureDetail.svelte';
   import { toast, flashRes, cellFx } from '../game.svelte';
+  import { sfx } from '../sound';
   import Bar from '../components/Bar.svelte';
   import { fmt, fmtMass } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -31,11 +32,13 @@
     const first = id === 'zytoplasma' && starting;
     const before = s.run.structures[id].count;
     if (!buyStructure(s, id)) return;
+    sfx('buy');
     if (first) toast('Der Stoffwechsel läuft! Biomasse wächst jetzt von selbst.', 'good');
     for (const m of milestonesBetween(id, before, s.run.structures[id].count)) {
       toast(`★ ${m.name}: ${Object.entries(m.boosts).map(([k, v]) => `${BOOST_LABEL[k as BoostKind]} ×${fmt(v!)}`).join(', ')}`, 'good');
       flashRes(...Object.keys(m.boosts).map((k) => BOOST_RES[k as BoostKind]));
       if (m.at === 100 || m.at === 500 || m.at === 1000) cellFx(id, 'milestone');
+      sfx('milestone');
     }
   }
 
@@ -46,13 +49,13 @@
   /** Spezialisierung wird erst beim Schließen der Upgrades-Ansicht in der Zelle gezeigt (Feedback 47) */
   let specDone = $state<StructureId | null>(null);
   function closeDetail() {
-    if (specDone) cellFx(specDone, 'spec');
+    if (specDone) { cellFx(specDone, 'spec'); sfx('spec'); }
     specDone = null;
     detail = null;
   }
 
   function unlock(d: StructureDef) {
-    if (unlockStructure(s, d.id)) toast(`Neu: ${d.name}`, 'good');
+    if (unlockStructure(s, d.id)) { toast(`Neu: ${d.name}`, 'good'); sfx('milestone'); }
   }
   let detail = $state<StructureId | null>(null);
 
@@ -86,7 +89,7 @@
       case 'ribosom': return [{ res: 'protein', value: `${fmt(L.proteinRate)}/s` }];
       case 'geissel': {
         const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
-        return [`Nahrung ×${fmt((1 + st.count * PROD.geisselEnv * em * L.sinkEff.bewegung) * structMult(s, 'geissel', 'env'))}`];
+        return ['Erreichbarer Zucker ', { res: 'glukose', value: `${fmt(L.envSupply)}/s` }, ` (×${fmt((1 + st.count * PROD.geisselEnv * em * L.sinkEff.bewegung) * structMult(s, 'geissel', 'env'))})`];
       }
       case 'plasmid': return [`+${fmt(plasmidBonus(s) * 100)} % Produktion`];
       case 'nukleoid': return [`+${fmt(st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * 100)} % DNA`];
@@ -116,7 +119,7 @@
         return {
           segs: ['Aufgenommen: ', { res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }, ` · Kapazität: ${fmt(L.transportCap)}/s`],
           hint: foodShort
-            ? `Mehr Membran bringt gerade nichts, es fehlt Nahrung: ${s.run.enzymes.amylase ? 'Geißeln bauen' : 'Amylase bilden oder Geißeln bauen'}.`
+            ? `Mehr Membran bringt gerade nichts, es fehlt erreichbarer Zucker: ${s.run.enzymes.amylase ? 'Geißeln bauen' : 'Amylase bilden oder Geißeln bauen'}.`
             : undefined,
         };
       }
@@ -125,7 +128,7 @@
         const got = { res: 'aminosaeure' as ResId, value: `${fmt(L.aminoUse)}/s` };
         if (L.riboLimit === 'amino') return {
           segs: ['Könnten ', cap, ' verarbeiten, bekommen aber nur ', got, ' Aminosäuren.'],
-          hint: 'Mehr Ribosomen bringen gerade nichts. Hilft: mehr Zytoplasma, Aminosäure-Synthese oder Proteasen.',
+          hint: 'Mehr Ribosomen bringen gerade nichts. Hilft: mehr Zytoplasma, Aminosäure-Transporter, Proteasen oder das Gen trpL.',
         };
         if (L.riboLimit === 'atp') return {
           segs: ['Könnten ', cap, ' verarbeiten, schaffen wegen ATP-Mangel nur ', got, '.'],
@@ -138,7 +141,7 @@
         const ms = structMult(s, 'geissel', 'env');
         const now = full * L.sinkEff.bewegung;
         return {
-          segs: [`Nahrungsangebot ×${fmt((1 + now / 100) * ms)}${ms > 1 ? ` (davon ×${fmt(ms)} aus Meilensteinen)` : ''}`],
+          segs: ['Erreichbarer Zucker ', { res: 'glukose', value: `${fmt(L.envSupply)}/s` }, ` (×${fmt((1 + now / 100) * ms)}${ms > 1 ? `, davon ×${fmt(ms)} aus Meilensteinen` : ''})`],
           hint: L.sinkEff.bewegung < 0.99 ? `Es fehlt ATP: Bei voller Energie wäre es ×${fmt((1 + full / 100) * ms)}.` : undefined,
         };
       }
@@ -173,7 +176,7 @@
   {@const st = s.run.structures[d.id]}
   {@const q = quoteStructure(s, d.id)}
   {#if !structureUnlocked(s, d.id)}
-    <div class="row locked" class:dim={s.run.biomass.lt(d.unlockCost)}>
+    <div class="row locked" data-focus="struct-{d.id}" class:dim={s.run.biomass.lt(d.unlockCost)}>
       <div class="r1">
         <span class="lockicon"><Icon id={d.id} size={28} /></span>
         <div class="grow"><b>{d.name}</b><div class="small muted">{d.short}</div></div>
@@ -185,7 +188,7 @@
   {:else}
     {@const ef = effectOf(d)}
     {@const nm = nextMilestone(d.id, st.count)}
-    <div class="row">
+    <div class="row" data-focus="struct-{d.id}">
       <div class="r1">
         <button class="name" onclick={() => (detail = d.id)} aria-label="{d.name}: Upgrades">
           <Icon id={d.id} size={28} />

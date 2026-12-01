@@ -1,6 +1,6 @@
 import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
 import {
-  STRUCT, ENZ, TRAIT, GENE, META, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
+  STRUCT, ENZ, TRAIT, GENE, META, FERMENT, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId,
 } from './data';
 import { newRun, type GameState } from './state';
@@ -18,6 +18,45 @@ export function gateMissing(s: GameState, g: Gate | undefined): string | null {
     case 'trait': return r.traits[g.id] >= g.level ? null : `Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`;
     case 'structure': return r.structures[g.id].count >= g.level ? null : `${g.level} ${STRUCT[g.id].name}`;
   }
+}
+
+/** Plural/Singular der Strukturen für Sätze wie „Braucht 3 Nukleoide“ */
+const STRUCT_WORD: Record<StructureId, [string, string]> = {
+  zytoplasma: ['Zytoplasma', 'Zytoplasma'],
+  membran: ['Zellmembran', 'Zellmembran'],
+  ribosom: ['Ribosom', 'Ribosomen'],
+  geissel: ['Geißel', 'Geißeln'],
+  plasmid: ['Plasmid', 'Plasmide'],
+  nukleoid: ['Nukleoid', 'Nukleoide'],
+};
+export function structWord(id: StructureId, n: number): string {
+  return STRUCT_WORD[id][n === 1 ? 0 : 1];
+}
+
+/** Tor als ganzer Satz mit Ort und Sprungziel (Feedback 65) */
+export interface GateInfo {
+  /** „Braucht 3 Nukleoide“ */
+  need: string;
+  /** „Zelle-Tab, du hast 0“ */
+  where: string;
+  tab: 'zelle' | 'stoffwechsel' | 'kampf';
+  /** Element, das beim Sprung hervorgehoben wird */
+  focus: string;
+}
+export function gateInfo(s: GameState, g: Gate): GateInfo {
+  const r = s.run;
+  switch (g.type) {
+    case 'wave': return { need: `Braucht Sieg über Welle ${g.level}`, where: `Kampf-Tab, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
+    case 'enzyme': return { need: `Braucht ${ENZ[g.id].name} Stufe ${g.level}`, where: `Stoffwechsel-Tab, ${enzymeLevel(s, g.id) > 0 ? `du hast Stufe ${enzymeLevel(s, g.id)}` : 'noch nicht gebildet'}`, tab: 'stoffwechsel', focus: `enz-${g.id}` };
+    case 'trait': return { need: `Braucht Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`, where: `Kampf-Tab, du hast Stufe ${r.traits[g.id]}`, tab: 'kampf', focus: `trait-${g.id}` };
+    case 'structure': return { need: `Braucht ${g.level} ${structWord(g.id, g.level)}`, where: `Zelle-Tab, du hast ${r.structures[g.id].count}`, tab: 'zelle', focus: `struct-${g.id}` };
+  }
+}
+
+/** Erstes offenes Tor einer Liste für die nächste Stufe */
+export function openGate(s: GameState, gates: GateAt[] | undefined, nextLevel: number): Gate | null {
+  for (const g of gates ?? []) if (nextLevel >= g.from && gateMissing(s, g.need)) return g.need;
+  return null;
 }
 
 /** Tor für die nächste Stufe (Stufe = jetzige Stufe + 1) */
@@ -129,6 +168,10 @@ export function quotePath(s: GameState, id: StructureId, p: PathId): Quote | nul
 }
 
 /** Tor eines Pfads für die nächste Stufe (nur Ertrag hat Tore) */
+export function pathGateObj(s: GameState, id: StructureId, p: PathId): Gate | null {
+  return p === 'eff' ? openGate(s, STRUCT[id].eff?.gates, pathLevel(s, id, p) + 1) : null;
+}
+
 export function pathGate(s: GameState, id: StructureId, p: PathId): string | null {
   if (p !== 'eff') return null;
   return gateFor(s, STRUCT[id].eff?.gates, pathLevel(s, id, p) + 1);
@@ -201,6 +244,10 @@ export function quoteEnzymeLevel(s: GameState, id: EnzymeId): Quote | null {
   return quote(s.run.proteins, l.baseCost, l.ratio, s.run.enzLvl[id], 1);
 }
 
+export function enzymeLevelGateObj(s: GameState, id: EnzymeId): Gate | null {
+  return openGate(s, ENZ[id].lvl.gates, enzymeLevel(s, id) + 1);
+}
+
 export function enzymeLevelGate(s: GameState, id: EnzymeId): string | null {
   return gateFor(s, ENZ[id].lvl.gates, enzymeLevel(s, id) + 1);
 }
@@ -215,7 +262,7 @@ export function buyEnzymeLevel(s: GameState, id: EnzymeId): boolean {
 
 export function quoteMeta(s: GameState, id: MetaId): Quote {
   const d = META[id];
-  return quote(s.run.proteins, d.baseCost, d.ratio, s.run.meta[id], 1);
+  return quote(s.run.proteins, d.baseCost, d.ratio, s.run.meta[id], 1, d.max);
 }
 
 export function buyMeta(s: GameState, id: MetaId): boolean {
@@ -224,6 +271,17 @@ export function buyMeta(s: GameState, id: MetaId): boolean {
   s.run.proteins = s.run.proteins.sub(q.cost);
   s.run.meta[id] += 1;
   return true;
+}
+
+/** Vorschau eines Gärungswegs mit den aktuellen Zahlen (Feedback 58) */
+export interface FermentPreview { atp: number; uptake: number; damage: number; limitedByFood: boolean }
+export function fermentPreview(s: GameState, id: FermentId): FermentPreview {
+  const cur = FERMENT[s.run.ferment ?? 'keine'];
+  const f = FERMENT[id];
+  const cap = (transportCap(s) / cur.uptake) * f.uptake;
+  const env = s.live.envSupply;
+  const uptake = Math.min(cap, env);
+  return { atp: uptake * f.atp, uptake, damage: f.damage, limitedByFood: env < cap };
 }
 
 /** Gärungswege stehen nach der Amylase zur Wahl; Wechsel jederzeit, ohne Kosten. */
@@ -257,9 +315,14 @@ export function quoteTrait(s: GameState, id: TraitId): Quote {
   return quote(s.run.proteins, d.baseCost, d.ratio, s.run.traits[id], 1);
 }
 
+/** Tor: Merkmale erst, wenn es mindestens eine Jägerzelle gibt (Feedback 59) */
+export function traitGate(s: GameState): string | null {
+  return s.run.creatures > 0 ? null : 'erste Jägerzelle';
+}
+
 export function buyTrait(s: GameState, id: TraitId): boolean {
   const q = quoteTrait(s, id);
-  if (!q.ok) return false;
+  if (!q.ok || traitGate(s)) return false;
   s.run.proteins = s.run.proteins.sub(q.cost);
   s.run.traits[id] += 1;
   return true;

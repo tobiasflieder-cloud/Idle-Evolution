@@ -22,6 +22,7 @@
       toast('Das ist kein gültiger Spielstand', 'bad');
     }
   }
+  import { sfx } from '../sound';
 </script>
 
 <h2 class="h">Optionen</h2>
@@ -54,6 +55,17 @@
 </Membrane>
 
 <Membrane>
+  <h3>Musik und Sound</h3>
+  <p class="small muted">Ruhige Hintergrundmusik und leise Effekte, im Spiel erzeugt. Der Ton startet nach der ersten Berührung.</p>
+  <div class="snd">
+    <label class="toggle"><input type="checkbox" bind:checked={store.s.settings.music} /> Musik</label>
+    <input type="range" min="0" max="1" step="0.05" bind:value={store.s.settings.musicVol} disabled={!store.s.settings.music} aria-label="Lautstärke Musik" />
+    <label class="toggle"><input type="checkbox" bind:checked={store.s.settings.sound} /> Soundeffekte</label>
+    <input type="range" min="0" max="1" step="0.05" bind:value={store.s.settings.soundVol} disabled={!store.s.settings.sound} aria-label="Lautstärke Soundeffekte" onchange={() => sfx('buy')} />
+  </div>
+</Membrane>
+
+<Membrane>
   <h3>Tipps</h3>
   <p class="small muted">Kurze Hinweise, die beim ersten Mal erklären, was neu ist.</p>
   <div class="row">
@@ -82,6 +94,8 @@
 {/if}
 
 <style>
+  .snd { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; }
+  .snd input[type='range'] { width: 100%; accent-color: var(--r-atp); min-height: 32px; }
   .h { margin: 8px 2px 12px; }
   h3 { margin-bottom: 4px; }
   textarea {

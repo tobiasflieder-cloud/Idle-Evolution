@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { store } from '../game.svelte';
+  import { store, jumpTo } from '../game.svelte';
+  import { sfx } from '../sound';
   import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, wave, type TraitId } from '../../core/data';
-  import { quoteCreature, buyCreature, quoteTrait, buyTrait } from '../../core/actions';
+  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate } from '../../core/actions';
   import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveBiomass, type CreatureStats } from '../../core/tick';
   import { fmt, fmtMass } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -57,6 +58,7 @@
   }
 </script>
 
+<div data-focus="wave"></div>
 <Membrane tint="rose" pulse>
   <div class="wavehead">
     <button class="btn ghost arrow" aria-label="Welle zurück" disabled={b.wave <= 1} onclick={() => setWave(-1)}>‹</button>
@@ -125,6 +127,7 @@
   <h2>{CREATURE.name}n</h2>
   <BuyAmount />
 </div>
+<div data-focus="creature">
 <Membrane tint="sage">
   <div class="cr">
     <Icon id="jaeger" size={44} />
@@ -134,11 +137,12 @@
       <div class="small muted">im Kampf je <Amt res="atp" value="{fmt(CREATURE.atp)}/s" /></div>
     </div>
   </div>
-  <button class="btn green" disabled={!q.ok} onclick={() => buyCreature(s)}>+{q.n || 1} · <Amt res="biomasse" value={fmtMass(q.cost)} /></button>
+  <button class="btn green" disabled={!q.ok} onclick={() => buyCreature(s) && sfx('buy')}>+{q.n || 1} · <Amt res="biomasse" value={fmtMass(q.cost)} /></button>
   {#if q.n > 0}
     <div class="small muted delta">Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(cs, r.creatures + q.n))}</b></span></div>
   {/if}
 </Membrane>
+</div>
 
 <h3 class="h">Merkmale <span class="small muted">(alle entwickelten Merkmale wirken immer)</span></h3>
 {#each TRAITS as t (t.id)}
@@ -147,6 +151,7 @@
   {@const up = afterUpgrade(t.id)}
   {@const inBlock = lvl % TRAIT_BLOCK.size}
   {@const nextIsMilestone = (lvl + 1) % TRAIT_BLOCK.size === 0}
+  <div data-focus="trait-{t.id}">
   <Membrane tint={lvl > 0 ? 'violet' : 'paper'}>
     <div class="cr">
       <Icon id={traitIcon[t.id]} size={36} />
@@ -164,12 +169,17 @@
         {#if r.creatures > 0} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}</div>
     </div>
     <div class="actions">
-      <button class="btn violet" class:milestone={nextIsMilestone} disabled={!qt.ok} onclick={() => buyTrait(s, t.id)}>
+      {#if traitGate(s)}
+        <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> <span class="small muted">(oben in diesem Tab) ›</span> · danach <Amt res="protein" value={fmt(qt.cost)} /></button>
+      {:else}
+      <button class="btn violet" class:milestone={nextIsMilestone} disabled={!qt.ok} onclick={() => buyTrait(s, t.id) && sfx(nextIsMilestone ? 'milestone' : 'buy')}>
         {#if nextIsMilestone}★ <b class="fx">×{fmt(t.mult * TRAIT_BLOCK.mult)}</b> {t.role} (Meilenstein){:else}<b class="fx">×{fmt(t.mult)}</b> {t.role}{/if} · <Amt res="protein" value={fmt(qt.cost)} />
         <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
       </button>
+      {/if}
     </div>
   </Membrane>
+  </div>
 {/each}
 
 <style>

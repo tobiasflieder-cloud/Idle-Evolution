@@ -2,6 +2,17 @@
 
 Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgezählt. Die Texte für „Was ist neu“ im Spiel stehen in `src/ui/version.ts`.
 
+## v0.11.0 – Klarere Anzeigen, Aminosäure-Balance, Musik und Sound (Feedback 57–67)
+- Leiste: Aminosäure-Bilanz aus Bildung und Bedarf (grün/rot).
+- Gärungswege mit Pfeil-Vorschau aus den aktuellen Zahlen, ehrlicher Hinweis, wenn eine Option nichts bringt; „★ meiste Energie“.
+- Stoffwechsel nach Funktion: Unterreiter Energie · Verdauung · Aufbau (Aufnahme, Synthese und Speicher).
+- „Erreichbarer Zucker“ statt „Nahrung ×N“, überall einheitlich; Erklärung in der Geißel-Ansicht.
+- Kennzahl-Karten für DNA und Nukleotide; Stammbaum mit fester DNA-Anzeige, Kosten an jedem Knoten, Sprung dorthin nach dem Generationswechsel.
+- Tor-Hinweise als Satz mit Ort und Sprung („Braucht 3 Nukleoide (Zelle-Tab, du hast 2)“).
+- Merkmale erst ab der ersten Jägerzelle und teurer; *amyE* teurer und hinter *relA*.
+- Stoffwechsel-Upgrades prozentual; neues Gen *trpL* (Attenuation); *rrn* ×1,2; Genom-Bonus für Bildung und Verarbeitung gleich; Zytoplasma-Spezial flacher; Genom-Bonus kbp^0,37. Generation 1 unverändert.
+- Musik und Soundeffekte per Web Audio, getrennt schaltbar mit Lautstärke.
+
 ## v0.10.0 – Energie als Engpass, Stoffwechsel-Upgrades, Tore, Gen-Stammbaum (Feedback 51, 53, 54, 56)
 - ATP-Bedarf wächst mit der Arbeit pro Stück; globale Boni wirken auf Angebot und Bedarf. Flachere Membran-/Geißel-Meilensteine, *ptsG* gedeckelt, Sparsamkeit max. 6 Stufen. Nahrungsangebot schwankt ±25 %. Deckung in der Simulation meist 80–150 %.
 - Enzym-Stufen (Amylase, Proteasen, Nukleasen), Glykogenspeicher, Aminosäure-Transporter, De-novo-Nukleotidsynthese, neuer ATP-Verbraucher „Synthese & Transport“.

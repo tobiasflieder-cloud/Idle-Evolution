@@ -20,6 +20,10 @@ import { fmtMass, fmtTime } from './num';
 interface Tracker {
   /** ATP-Deckung (Angebot/Bedarf) je Bot-Zug in der aktiven Phase */
   cover: number[];
+  /** Aminosäure-Deckung (Bildung / Bedarf der Ribosomen) */
+  amino: number[];
+  /** Merkmal-Stufen bei der ersten Jägerzelle */
+  traitsAtFirst?: number;
   buys: number[]; // Zeitpunkte von Käufen
   news: { t: number; what: string }[]; // Zeitpunkte von „etwas Neuem“
 }
@@ -93,7 +97,7 @@ function bot(s: GameState, tr: Tracker): void {
     for (const m of METAS) {
       if (gateMissing(s, META[m.id].gate)) continue;
       const q = quoteMeta(s, m.id);
-      opts.push({ cost: q.cost.toNumber() * (m.id === 'aaTransport' && L.riboLimit === 'amino' ? 0.8 : 1.5), buy: () => buyMeta(s, m.id), what: r.meta[m.id] === 0 ? m.name : undefined });
+      if (q.n > 0) opts.push({ cost: q.cost.toNumber() * (m.id === 'aaTransport' && L.riboLimit === 'amino' ? 0.8 : 1.5), buy: () => buyMeta(s, m.id), what: r.meta[m.id] === 0 ? m.name : undefined });
     }
     opts.sort((a, b) => a.cost - b.cost);
     const o = opts[0];
@@ -107,6 +111,8 @@ function bot(s: GameState, tr: Tracker): void {
     if (r.ferment !== want) { if (r.ferment === 'keine') news('Gärungsweg'); chooseFerment(s, want); }
   }
   if (t < 2 * 3600 && L.atpDemand > 0) tr.cover.push(L.atpSupply / L.atpDemand);
+  if (t < 2 * 3600 && L.riboMax > 0) tr.amino.push((L.aminoProd + L.aminoFromLoot + L.aminoImport) / L.riboMax);
+  if (r.creatures > 0 && tr.traitsAtFirst === undefined) tr.traitsAtFirst = Object.values(r.traits).reduce((a, b) => a + b, 0);
   // Spezialisierung, sobald möglich und höchstens die halbe Biomasse kostet
   for (const d of STRUCTURES) {
     if (d.spec && canSpecialize(s, d.id).ok && r.biomass.mul(0.5).gte(d.spec.biomass) && buy(specialize(s, d.id))) news(d.spec.name);
@@ -131,7 +137,7 @@ interface GenResult {
  * Er wechselt die Generation, wenn die DNA pro Stunde nicht mehr steigt.
  */
 function playGeneration(s: GameState, label: string): GenResult {
-  const tr: Tracker = { buys: [], news: [], cover: [] };
+  const tr: Tracker = { buys: [], news: [], cover: [], amino: [] };
   const marks = new Map<string, number>();
   const mark = (k: string, cond: boolean) => { if (cond && !marks.has(k)) marks.set(k, s.run.time); };
   const snaps = new Map<number, number>();
@@ -191,6 +197,8 @@ function playGeneration(s: GameState, label: string): GenResult {
   const Lv = s.live;
   log.push(`  DNA-Faktoren: ${dnaBreakdown(s).factors.map((f) => `${f.label} ${f.value.toFixed(2)}`).join(' · ')} · Genom ×${genomeMult(s).toFixed(1)} · global ×${globalMult(s).toFixed(1)}`);
   log.push(`  ATP-Diagnose: Kapazität ${Math.round(Lv.transportCap)} · Angebot ${Math.round(Lv.envSupply)} Glukose/s · Bedarf ${JSON.stringify(Object.fromEntries(Object.entries(Lv.sinkDemand).map(([k, v]) => [k, Math.round(v)])))} · Membran-Ertrag ${r.structures.membran.eff} · Zyto-Ertrag ${r.structures.zytoplasma.eff} · Sparsamkeit ${r.structures.zytoplasma.eco}`);
+  const am = [...tr.amino].sort((a, b) => a - b);
+  log.push(`  Aminosäure-Deckung der Ribosomen: Median ${Math.round(100 * (am[Math.floor(am.length / 2)] ?? 0))} %, schlechteste 10 % ${Math.round(100 * (am[Math.floor(am.length / 10)] ?? 0))} %, am Ende ${Math.round((100 * (s.live.aminoProd + s.live.aminoFromLoot + s.live.aminoImport)) / Math.max(1e-9, s.live.riboMax))} % (Bildung ${Math.round(s.live.aminoProd)} · Beute ${Math.round(s.live.aminoFromLoot)} · Transport ${Math.round(s.live.aminoImport)} · Bedarf ${Math.round(s.live.riboMax)}/s · Zyto-Spezial ${s.run.structures.zytoplasma.eff2} · Proteasen ${s.run.enzLvl.protease}) · Merkmal-Stufen bei 1. Jägerzelle: ${tr.traitsAtFirst ?? '–'}`);
   log.push(`  ATP-Deckung (aktive Phase): Median ${Math.round(100 * (cv[Math.floor(cv.length / 2)] ?? 0))} %, unter 80 %: ${pct((x) => x < 0.8)} %, 80–150 %: ${pct((x) => x >= 0.8 && x <= 1.5)} %, über 150 %: ${pct((x) => x > 1.5)} %; am Ende ${Math.round((100 * s.live.atpSupply) / Math.max(1e-9, s.live.atpDemand))} %`);
   log.push(`  Wechsel nach ${fmtTime(r.time)}: max ${fmtMass(r.maxBiomass)}, Welle ${r.highestWave}, ` +
     `Zyto ${r.structures.zytoplasma.count}, Mem ${r.structures.membran.count}, Ribo ${r.structures.ribosom.count}, ` +
@@ -216,7 +224,8 @@ it('Balancing: fünf Generationen', () => {
     expect(gain).toBeGreaterThan(0);
     // Gene kaufen: billigstes zuerst
     for (let k = 0; k < 50; k++) {
-      const c = GENES.filter((x) => s.prestige.genes[x.id] < x.max && !x.soon && geneMissingParents(s, x.id).length === 0).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
+      // Neue Knoten zuerst (Spieler schalten gern Neues frei), sonst das billigste
+      const c = GENES.filter((x) => s.prestige.genes[x.id] < x.max && !x.soon && geneMissingParents(s, x.id).length === 0).sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
       if (!c || !buyGene(s, c.id)) break;
     }
     log.push(`  Gene: ${JSON.stringify(s.prestige.genes)} · Spielzeit gesamt ${fmtTime(total)}`);

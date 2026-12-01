@@ -77,6 +77,11 @@ export interface Settings {
   theme: 'dark' | 'light';
   /** Zuletzt gesehene Version (für „Was ist neu“) */
   lastSeenVersion: string;
+  /** Musik und Soundeffekte (Feedback 66) */
+  music: boolean;
+  sound: boolean;
+  musicVol: number;
+  soundVol: number;
 }
 
 export interface GameState {
@@ -119,6 +124,8 @@ export interface LiveStats {
   nucDeNovo: number;
   /** ATP pro Glukose (je nach Gärungsweg) */
   atpPerGlucose: number;
+  /** Verstärkung der Aminosäure-Synthese durch Attenuation (trpL), 1 = keine */
+  aminoAtt: number;
 }
 
 export function emptyLive(): LiveStats {
@@ -127,7 +134,7 @@ export function emptyLive(): LiveStats {
     sugarUptake: 0, transportCap: 0, envSupply: 0, atpSupply: 0, atpDemand: 0,
     sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1 },
     biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoFromLoot: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
-    envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, atpPerGlucose: 2,
+    envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, atpPerGlucose: 2, aminoAtt: 1,
   };
 }
 
@@ -180,6 +187,10 @@ export function newGame(now = Date.now()): GameState {
       tipsSeen: [],
       theme: 'dark',
       lastSeenVersion: '',
+      music: true,
+      sound: true,
+      musicVol: 0.5,
+      soundVol: 0.6,
     },
     live: emptyLive(),
   };
