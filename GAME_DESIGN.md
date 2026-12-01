@@ -307,6 +307,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
+81. **Hinweistexte springen, wenn sich Zahlen ändern (v0.15.0):** Beispiel ATP-Details oben: „Es fehlen 63,9/s: Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft …“. Je nach Länge der Zahl bricht der Text an anderer Stelle um, die Zeilen springen ständig. Lösung: Zahlen nicht im Fließtext, sondern an fester Stelle (eigene Zeile oder rechtsbündige Spalte mit fester Breite, gleich breite Ziffern), der erklärende Satz darunter bleibt unverändert. Gilt für alle Hinweise mit live wechselnden Zahlen (auch die roten Hinweise auf den Strukturkarten, z. B. „Bei voller Energie wären es 149 pg/s“).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
