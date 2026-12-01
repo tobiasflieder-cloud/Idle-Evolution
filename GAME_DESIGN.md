@@ -314,6 +314,13 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Katalase/Superoxid-Dismutase:** entgiftet reaktive Sauerstoffverbindungen und Gegnergifte: Jägerzellen nehmen weniger Schaden
     - (Später passend zu den Viren beim Eukaryoten: Restriktionsenzyme als Abwehr.)
     - Mit Meilenstein-System der Merkmale (Punkt 24) und Balancing abstimmen.
+79. **Grafiken für den Kampfbildschirm (SVG von Claude Code, zusammen mit Punkt 73 Animationen):** Statt einfacher Kreise eigene Figuren im Fluoreszenz-Stil der neuen Icons, animierbar.
+    - **Eigene Jägerzelle mit sichtbaren Merkmalen:** Geißel, dickere Zellwand, Kapsel als Hülle, Toxin-Bläschen; wachsen mit den Stufen (Prinzip wie in der Zellansicht, Punkt 48). Später Lysozym/Katalase (Punkt 78) als kleine Details.
+    - **Normale Gegner, biologisch passend geformt:** Kokken-Kolonie (Kugeln in Haufen), Stäbchen-Schwarm (Stäbchen), Spirillen (Schrauben), Vibrionen (Kommaform).
+    - **Bosse mit eigenem Look:** Bdellovibrio (kleines, schnelles Räuberbakterium mit Geißel), Myxobakterien-Schwarm, Streptomyces mit Antibiotika-Wolke, Bakteriophage T4 (Kopf, Schwanz, Schwanzfasern), Biofilm-Konsortium, Cyanobakterien-Matte.
+    - Gegner mit steigender Welle leicht stärker aussehen lassen (Farbe/Größe), Bosse deutlich größer.
+    - Übersichtsseite mit allen Kampffiguren zum Prüfen (wie bei den Icons).
+    - Optional später: ein großes Boss-Porträt per KI-Bildgenerator beim Erreichen einer Boss-Welle.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
