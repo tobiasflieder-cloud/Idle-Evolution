@@ -95,7 +95,7 @@ export const STRUCTURES: StructureDef[] = [
       { from: 10, need: { type: 'enzyme', id: 'amylase', level: 2 } },
       { from: 20, need: { type: 'wave', level: 25 } },
     ] },
-    eco: { baseCost: 20, ratio: 2, mult: 0.85, label: 'Sparsame Stoffwechselwege', info: `${ECO_INFO} Enzyme mit höherer Affinität verschwenden weniger Energie.` },
+    eco: { baseCost: 150, ratio: 1.8, mult: 0.85, label: 'Sparsame Stoffwechselwege', info: `${ECO_INFO} Enzyme mit höherer Affinität verschwenden weniger Energie.` },
     special: {
       baseCost: 15, ratio: 2.5, mult: 1.1, kind: 'amino',
       label: 'Aminosäure-Synthese',
@@ -146,7 +146,7 @@ export const STRUCTURES: StructureDef[] = [
     eff: { baseCost: 40, ratio: 2.4, mult: 1.45, label: 'Translationsfaktoren', gates: [
       { from: 10, need: { type: 'enzyme', id: 'protease', level: 3 } },
     ] },
-    eco: { baseCost: 25, ratio: 2, mult: 0.85, label: 'Energiesparende Translation', info: `${ECO_INFO} Weniger GTP-Verbrauch pro verknüpfter Aminosäure.` },
+    eco: { baseCost: 200, ratio: 1.8, mult: 0.85, label: 'Energiesparende Translation', info: `${ECO_INFO} Weniger GTP-Verbrauch pro verknüpfter Aminosäure.` },
     special: {
       baseCost: 25, ratio: 1.9, mult: 1.15, kind: 'protOut',
       label: 'Genauere Translation',
@@ -172,7 +172,7 @@ export const STRUCTURES: StructureDef[] = [
     eff: { baseCost: 25, ratio: 2, mult: 1.25, label: 'Motorproteine', gates: [
       { from: 10, need: { type: 'trait', id: 'geissel', level: 5 } },
     ] },
-    eco: { baseCost: 30, ratio: 2, mult: 0.85, label: 'Effizienter Motor', info: `${ECO_INFO} Der Geißelmotor nutzt den Protonengradienten besser.` },
+    eco: { baseCost: 250, ratio: 1.8, mult: 0.85, label: 'Effizienter Motor', info: `${ECO_INFO} Der Geißelmotor nutzt den Protonengradienten besser.` },
     special: {
       baseCost: 30, ratio: 1.9, mult: 1.25, kind: 'loot',
       label: 'Beute-Chemotaxis',

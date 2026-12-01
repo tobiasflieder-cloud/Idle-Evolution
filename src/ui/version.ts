@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.12.0': [
+    'Neue Icons im Fluoreszenz-Stil: Ribosom mit Untereinheiten, Membran als Lipid-Doppelschicht, ATP mit drei Phosphaten und mehr.',
+    'Der Pfad „Sparsamkeit“ ist am Anfang teurer.',
+  ],
   '0.11.0': [
     'Musik und Sound: ruhige Klänge unter dem Mikroskop. Einstellbar in den Optionen.',
     'Neues Gen trpL (Attenuation): Fehlen den Ribosomen Aminosäuren, fährt die Zelle die Synthese hoch. Tipp für Generation 2!',

@@ -35,6 +35,7 @@
   --r-beutereste: #ff6b8b; --r-beutereste-soft: #4a1a28;
   --r-nukleotid: #5dffc8; --r-nukleotid-soft: #0f4535;
   --r-dna: #ff5fd2; --r-dna-soft: #4a1840;
+  --r-enzym: #6f9bff; --r-enzym-soft: #1b2a5c;
   /* Zellansicht */
   --cell-wall: #173f48;
   --cell-outer: #0f3038;
@@ -90,6 +91,8 @@
   --r-beutereste: #a8574c; --r-beutereste-soft: #efcfc8;
   --r-nukleotid: #3f8f88; --r-nukleotid-soft: #c9e6e2;
   --r-dna: #9a4f82; --r-dna-soft: #efd2e5;
+  --r-enzym: #4a6fbf; --r-enzym-soft: #d3ddf3;
+  --icon-glow: .08;
   --cell-wall: #e8dcc0;
   --cell-outer: #efe4c8;
   --cell-plasma-1: #dfe6cf; --cell-plasma-2: #c3d1b1; --cell-plasma-3: #a9bc95;

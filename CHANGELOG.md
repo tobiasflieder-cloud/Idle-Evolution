@@ -2,6 +2,12 @@
 
 Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgezählt. Die Texte für „Was ist neu“ im Spiel stehen in `src/ui/version.ts`.
 
+## v0.12.0 – Fluoreszenz-Icons, teurere Sparsamkeit (Feedback 68, 69)
+- Alle 27 Icons neu als SVG im Fluoreszenz-Stil (32er-Raster, einheitliche Strichstärke, Leuchten als zweite, breite, transparente Linie). Biologisch vereinfacht: Ribosom mit Untereinheiten und mRNA, Lipid-Doppelschicht mit Transporter, Geißel mit Motor, Plasmid mit Genen, ATP mit drei Phosphaten, Nukleotid, Enzym mit Substrat u. a.
+- Übersichtsseite `icons.html` (dunkel und hell, drei Größen); Erzeugung per `python3 tools/make-icons.py src/assets/icons`.
+- Neue Farbe für die kommende Ressource Enzyme (`--r-enzym`).
+- Sparsamkeit: Startkosten 150/200/250 Proteine (vorher 20/25/30), Anstieg ×1,8 (vorher ×2).
+
 ## v0.11.0 – Klarere Anzeigen, Aminosäure-Balance, Musik und Sound (Feedback 57–67)
 - Leiste: Aminosäure-Bilanz aus Bildung und Bedarf (grün/rot).
 - Gärungswege mit Pfeil-Vorschau aus den aktuellen Zahlen, ehrlicher Hinweis, wenn eine Option nichts bringt; „★ meiste Energie“.
