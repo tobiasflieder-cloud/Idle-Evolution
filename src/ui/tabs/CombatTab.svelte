@@ -19,8 +19,9 @@
   const status = $derived(
     !s.settings.fighting ? 'Pausiert' :
     r.creatures === 0 ? 'Keine Jägerzellen' :
-    b.cooldown > 0 ? (b.squadHp <= 0 ? `Erholung … ${Math.ceil(b.cooldown)} s` : 'Nächste Welle naht …') :
-    b.farm > 0 ? `Sammelt Kraft (noch ${b.farm} Siege bis zum nächsten Versuch)` :
+    b.cooldown > 0 && b.squadHp <= 0 ? `Welle ${b.wave + (b.farm > 0 ? 1 : 0)} verloren. Erholung … ${Math.ceil(b.cooldown)} s` :
+    b.cooldown > 0 ? 'Nächste Welle naht …' :
+    b.farm > 0 ? `Welle ${b.wave + 1} verloren (${wave(b.wave + 1).name}). Sammelt auf Welle ${b.wave} Beute, neuer Versuch in ${b.farm} ${b.farm === 1 ? 'Sieg' : 'Siegen'}.` :
     'Kampf läuft',
   );
   // ---------- Stärke und Vorher/Nachher ----------
@@ -96,7 +97,7 @@
     <div class="small">Gegner <span class="num faint">{fmt(Math.max(0, b.enemyHp))}/{fmt(w.hp)}</span></div>
     <Bar value={b.enemyMaxHp > 0 ? b.enemyHp / b.enemyMaxHp : 1} color="var(--rose)" />
   </div>
-  <div class="status small"><b>{status}</b> · Beute: <Amt res="beutereste" value={fmt(waveLoot(s, b.wave))} /> <Amt res="biomasse" value={fmtMass(waveBiomass(s, b.wave))} /></div>
+  <div class="status small"><b>{status}</b>{#if b.farm > 0}<div class="faint">› oben für einen sofortigen Versuch</div>{/if} Beute: <Amt res="beutereste" value={fmt(waveLoot(s, b.wave))} /> <Amt res="biomasse" value={fmtMass(waveBiomass(s, b.wave))} /></div>
   {#if s.live.sinkEff.kampf < 1 && b.active && b.cooldown <= 0}
     <div class="small warn">Zu wenig ATP für den Kampf: {fmt(s.live.sinkEff.kampf * 100, 0)} % Schlagkraft</div>
   {/if}

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Obere Leiste: alle freigeschalteten Ressourcen nebeneinander, immer sichtbar.
-  // Antippen zeigt Details (Name, Stand, Rate) darunter.
+  // Obere Leiste als „Membran“: links Biomasse, in der Mitte die Baustoffe (wischbar), rechts ATP.
+  // Antippen zeigt Details (Gebildet, Bedarf, Bilanz) darunter. DNA steht nur im Generations-Reiter.
   import { slide } from 'svelte/transition';
   import { store } from '../game.svelte';
   import { fmt, fmtMass } from '../../core/num';
@@ -18,6 +18,8 @@
     id: ResId;
     short: string;
     amount: string;
+    /** Rate klein unter der Zahl, z. B. „+12/s“ */
+    rate?: string;
     /** Gebildet / Bedarf / Verbraucht … */
     rows?: Row[];
     /** Bilanz in Worten: was fehlt oder übrig ist */
@@ -27,17 +29,18 @@
     show: boolean;
   }
   const per = (x: number) => `${fmt(x)}/s`;
+  const signed = (x: number) => (x < -0.0005 ? `−${fmt(-x)}/s` : `+${fmt(Math.max(0, x))}/s`);
   const aminoIn = $derived(L.aminoProd + L.aminoFromLoot);
   const hasRibo = $derived(s.run.structures.ribosom.count > 0);
   const chips = $derived<Chip[]>([
     {
-      id: 'biomasse', short: fmtMass(s.run.biomass), amount: fmtMass(s.run.biomass),
+      id: 'biomasse', short: fmtMass(s.run.biomass), amount: fmtMass(s.run.biomass), rate: `+${fmtMass(L.biomassRate)}/s`,
       rows: [{ label: 'Gebildet', value: `${fmtMass(L.biomassRate)}/s` }],
       hint: 'Hauptwährung: Damit kaufst du Strukturen und Jägerzellen.',
       show: true,
     },
     {
-      id: 'atp', short: `${fmt(atpRatio * 100, 0)} %`, amount: `Deckung ${fmt(atpRatio * 100, 0)} %`,
+      id: 'atp', short: per(L.atpSupply), amount: `${per(L.atpSupply)} · Deckung ${fmt(atpRatio * 100, 0)} %`,
       rows: [{ label: 'Erzeugt', value: per(L.atpSupply) }, { label: 'Bedarf aller Prozesse', value: per(L.atpDemand) }],
       balance: L.atpSupply < L.atpDemand * 0.995
         ? { text: `Es fehlen ${per(L.atpDemand - L.atpSupply)}: Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft (Details im Stoffwechsel).`, bad: true }
@@ -46,7 +49,7 @@
       show: running,
     },
     {
-      id: 'aminosaeure', short: fmt(s.run.amino), amount: `Vorrat ${fmt(s.run.amino)}`,
+      id: 'aminosaeure', short: fmt(s.run.amino), amount: `Vorrat ${fmt(s.run.amino)}`, rate: signed(aminoIn - L.aminoUse),
       rows: [
         { label: 'Gebildet im Zytoplasma', value: per(L.aminoProd) },
         ...(L.aminoFromLoot > 0 ? [{ label: 'Aus Beute (Proteasen)', value: per(L.aminoFromLoot) }] : []),
@@ -61,26 +64,29 @@
       show: running,
     },
     {
-      id: 'protein', short: fmt(s.run.proteins), amount: fmt(s.run.proteins),
+      id: 'protein', short: fmt(s.run.proteins), amount: fmt(s.run.proteins), rate: signed(L.proteinRate),
       rows: [{ label: 'Gebildet', value: per(L.proteinRate) }],
       hint: 'Für Effizienz-Level, Enzyme und Merkmale.',
       show: hasRibo || s.run.proteins.gt(0),
     },
     {
-      id: 'beutereste', short: fmt(s.run.loot), amount: fmt(s.run.loot),
+      id: 'beutereste', short: fmt(s.run.loot), amount: fmt(s.run.loot), rate: L.lootDigest > 0 ? signed(-L.lootDigest) : undefined,
       rows: L.lootDigest > 0 ? [{ label: 'Verdaut', value: per(L.lootDigest) }] : [],
       hint: 'Kommen von besiegten Wellen. Proteasen und Nukleasen verdauen sie zu Aminosäuren und Nukleotiden.',
       show: s.run.highestWave > 0 || s.run.loot.gt(0),
     },
     {
-      id: 'nukleotid', short: fmt(s.run.nucleotides), amount: fmt(s.run.nucleotides),
+      id: 'nukleotid', short: fmt(s.run.nucleotides), amount: fmt(s.run.nucleotides), rate: signed(L.nucleotideRate),
       rows: [{ label: 'Gebildet', value: per(L.nucleotideRate) }],
       hint: 'Investiere sie im Generations-Reiter („Replikation vorbereiten“) für mehr DNA.',
       show: s.run.enzymes.nuklease || s.run.nucleotides.gt(0),
     },
-    { id: 'dna', short: fmt(s.prestige.dna), amount: `${fmt(s.prestige.dna)} DNA`, hint: 'Bleibt beim Generationswechsel erhalten. Damit kaufst du Gene.', show: s.prestige.generation > 1 || s.prestige.dna.gt(0) },
   ]);
   const visible = $derived(chips.filter((c) => c.show));
+  const bio = $derived(visible.find((c) => c.id === 'biomasse')!);
+  const atp = $derived(visible.find((c) => c.id === 'atp'));
+  const middle = $derived(visible.filter((c) => c.id !== 'biomasse' && c.id !== 'atp'));
+  const toggle = (id: ResId) => (open = open === id ? null : id);
 
   let open = $state<ResId | null>(null);
   const detail = $derived(visible.find((c) => c.id === open));
@@ -89,25 +95,26 @@
 <svelte:window onpointerdown={(e) => { if (open && !(e.target as Element).closest('.resbar')) open = null; }} />
 
 <div class="resbar">
-  <div class="chips">
-    {#each visible as c (c.id)}
-      {@const d = RES[c.id]}
-      <button
-        class="chip num"
-        class:main={c.id === 'biomasse'}
-        class:low={c.low}
-        class:on={open === c.id}
-        style:--c={d.color}
-        style:--cs={d.soft}
-        data-res={c.id}
-        aria-label="{d.name}: {c.amount}"
-        aria-expanded={open === c.id}
-        onclick={() => (open = open === c.id ? null : c.id)}
-      >
-        <Icon id={d.icon} size={c.id === 'biomasse' ? 24 : 18} />
-        <span>{c.short}</span>{#if c.low}<span class="warn">!</span>{/if}
+  <div class="bar">
+    <button class="item bio" style:--c={RES.biomasse.color} data-res="biomasse" class:on={open === 'biomasse'} aria-label="Biomasse: {bio.amount}" onclick={() => toggle('biomasse')}>
+      <span class="val serif num"><Icon id="biomasse" size={22} />{bio.short}</span>
+      <span class="rate num">{bio.rate}</span>
+    </button>
+    <div class="mid">
+      {#each middle as c (c.id)}
+        {@const d = RES[c.id]}
+        <button class="item" style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}" onclick={() => toggle(c.id)}>
+          <span class="val num"><Icon id={d.icon} size={17} />{c.short}</span>
+          {#if c.rate}<span class="rate num">{c.rate}</span>{/if}
+        </button>
+      {/each}
+    </div>
+    {#if atp}
+      <button class="item atp" class:low={atp.low} style:--c={atp.low ? 'var(--r-atp-low)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
+        <span class="val num"><Icon id="atp" size={17} />{atp.short}{#if atp.low}<b class="warn">!</b>{/if}</span>
+        <span class="cover"><span style:width="{atpRatio * 100}%"></span></span>
       </button>
-    {/each}
+    {/if}
   </div>
 
   {#if detail}
@@ -126,29 +133,53 @@
 
 <style>
   .resbar { width: 100%; }
-  /* Festes Raster: gleich breite Spalten, damit nichts springt, wenn sich Zahlen ändern */
-  .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; align-items: stretch; }
-  .chip.main { grid-column: span 2; }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    background: var(--cs);
-    border: 1.5px solid var(--c);
-    border-radius: 12px 14px 12px 15px / 14px 12px 15px 12px;
-    padding: 3px 6px 3px 4px;
-    min-height: 34px;
-    min-width: 0;
-    overflow: hidden;
-    font-size: 0.88rem;
-    font-weight: 600;
-    white-space: nowrap;
+  /* Die „Membran“: eine Zeile, abgerundet, mit grünlichem Rand */
+  .bar {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    background: var(--bar-bg);
+    border: 1.5px solid var(--bar-line);
+    border-radius: 22px 26px 22px 27px / 26px 22px 27px 22px;
+    padding: 4px 6px;
+    box-shadow: inset 0 0 0 3px var(--bar-bg), inset 0 0 0 4px var(--line-soft);
   }
-  .chip.main { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; min-height: 40px; }
-  .chip.on { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--c); }
-  .chip.low { border-style: dashed; border-color: var(--bad); }
-  .chip > span:not(.warn) { overflow: hidden; text-overflow: ellipsis; }
-  .warn { color: var(--bad); font-weight: 800; margin-left: auto; }
+  .mid {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(90deg, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
+  }
+  .mid::-webkit-scrollbar { display: none; }
+  .item {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0;
+    background: none;
+    border: none;
+    border-radius: 14px;
+    padding: 3px 5px;
+    min-height: 44px;
+    color: var(--c);
+  }
+  .item.on { background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .val { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; font-size: 0.9rem; color: var(--ink); white-space: nowrap; }
+  .val :global(.icon) { color: var(--c); }
+  .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
+  .bio .val { font-size: 1.2rem; }
+  .serif { font-family: var(--serif); }
+  .atp { align-items: flex-end; }
+  .atp.low .val { color: var(--c); }
+  .warn { color: var(--c); margin-left: 2px; }
+  .cover { display: block; width: 100%; min-width: 46px; height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; margin-top: 3px; }
+  .cover span { display: block; height: 100%; background: var(--c); border-radius: 99px; box-shadow: 0 0 6px var(--c); }
   .detail {
     display: flex;
     gap: 10px;

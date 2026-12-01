@@ -42,12 +42,49 @@
   }
   let detail = $state<StructureId | null>(null);
 
+  // Zellansicht schrumpft beim Scrollen der Liste etwas, bleibt aber sichtbar
+  let shrink = $state(0);
+  $effect(() => {
+    const main = document.querySelector('main');
+    if (!main) return;
+    const on = () => (shrink = Math.min(1, main.scrollTop / 220));
+    on();
+    main.addEventListener('scroll', on, { passive: true });
+    return () => main.removeEventListener('scroll', on);
+  });
+
+  /** Ist hinter „Upgrades“ etwas bezahlbar und freigeschaltet? */
+  function hasUpgrade(d: StructureDef): boolean {
+    for (const p of PATHS) {
+      if (!d[p.id] || !pathUnlocked(s, d.id, p.id)) continue;
+      if (quotePath(s, d.id, p.id)?.ok) return true;
+    }
+    return !!d.spec && canSpecialize(s, d.id).ok;
+  }
+
+  /** Hauptwirkung in einer Zeile (farbcodiert) */
+  function mainEffect(d: StructureDef): Seg[] {
+    const L = s.live;
+    const st = s.run.structures[d.id];
+    switch (d.id) {
+      case 'zytoplasma': return [{ res: 'biomasse', value: `${fmtMass(L.biomassRate)}/s` }, { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }];
+      case 'membran': return [{ res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }];
+      case 'ribosom': return [{ res: 'protein', value: `${fmt(L.proteinRate)}/s` }];
+      case 'geissel': {
+        const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
+        return [`Nahrung ×${fmt((1 + st.count * PROD.geisselEnv * em * L.sinkEff.bewegung) * structMult(s, 'geissel', 'env'))}`];
+      }
+      case 'plasmid': return [`+${fmt(plasmidBonus(s) * 100)} % Produktion`];
+      case 'nukleoid': return [`+${fmt(st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * 100)} % DNA`];
+    }
+  }
+
   type Seg = string | { res: ResId; value: string };
   /**
    * Was die Struktur gerade tut, als Satz aus Text und farbigen Kästchen.
    * Regel: ein Kästchen enthält immer nur eine Menge; Kapazitäten stehen als Text daneben.
    */
-  function effect(d: StructureDef): { segs: Seg[]; hint?: string } {
+  function effectOf(d: StructureDef): { segs: Seg[]; hint?: string } {
     const st = s.run.structures[d.id];
     const L = s.live;
     const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
@@ -97,7 +134,9 @@
   }
 </script>
 
-<CellView />
+<div class="cellpin" style:--shrink={shrink}>
+  <CellView />
+</div>
 
 {#if starting}
   <Membrane tint="ochre" pulse>
@@ -120,64 +159,45 @@
   {@const st = s.run.structures[d.id]}
   {@const q = quoteStructure(s, d.id)}
   {#if !structureUnlocked(s, d.id)}
-    <Membrane dim={s.run.biomass.lt(d.unlockCost)}>
-      <div class="locked">
-        <span class="lockicon"><Icon id={d.id} size={34} /></span>
-        <div class="grow">
-          <h3>{d.name}</h3>
-          <span class="small muted">{d.short}</span>
-        </div>
+    <div class="row locked" class:dim={s.run.biomass.lt(d.unlockCost)}>
+      <div class="r1">
+        <span class="lockicon"><Icon id={d.id} size={28} /></span>
+        <div class="grow"><b>{d.name}</b><div class="small muted">{d.short}</div></div>
+        <button class="btn buy" data-tip="unlock-{d.id}" disabled={s.run.biomass.lt(d.unlockCost)} onclick={() => unlock(d)}>
+          Freischalten <Amt res="biomasse" value={fmtMass(d.unlockCost)} />
+        </button>
       </div>
-      <button class="btn" data-tip="unlock-{d.id}" disabled={s.run.biomass.lt(d.unlockCost)} onclick={() => unlock(d)}>
-        Freischalten · <Amt res="biomasse" value={fmtMass(d.unlockCost)} />
-      </button>
-    </Membrane>
+    </div>
   {:else}
-  <Membrane>
-    <div class="top">
-      <button class="name" onclick={() => (detail = d.id)}>
-        <Icon id={d.id} size={38} />
-        <span>
-          <h3>{d.name} <span class="count num">{st.count}</span>{#if st.spec && d.spec}<span class="specbadge small">{d.spec.name}</span>{/if}</h3>
-          <span class="small muted">{d.short}</span>
-        </span>
-      </button>
-    </div>
-    {@const ef = effect(d)}
-    <div class="small effect">
-      {#each ef.segs as g}{#if typeof g === 'string'}<span>{g}</span>{:else}<Amt res={g.res} value={g.value} />{/if}{/each}
-      {#if d.atp && st.count > 0}<div class="faint">Bedarf: <Amt res="atp" value="{fmt(s.live.sinkDemand[d.sink ?? 'wachstum'])}/s" /></div>{/if}
-      {#if ef.hint}<div class="hint">{ef.hint}</div>{/if}
-      {#each [nextMilestone(d.id, st.count)].filter((x) => x !== null) as nm}
-        <div class="ms">Nächster Meilenstein: <b>{nm.name}</b> bei {nm.at} ({st.count}/{nm.at})</div>
-        <Bar value={st.count / nm.at} color="var(--sage)" height={5} />
-      {/each}
-      {#if d.spec && !st.spec && canSpecialize(s, d.id).ok}<div class="ms spec">Spezialisierung möglich: {d.spec.name} (Details)</div>{/if}
-    </div>
-    <div class="actions">
-      <button class="btn green" disabled={!q.ok} onclick={() => buy(d.id)}>
-        +{q.n || 1} · <Amt res="biomasse" value={fmtMass(q.cost)} />
-      </button>
-      <button class="btn ghost" onclick={() => (detail = d.id)}>Details ›</button>
-    </div>
-    {#if st.count > 0 && (s.run.structures.ribosom.count > 0 || s.run.proteins.gt(0)) && PATHS.some((p) => d[p.id])}
-      <div class="paths">
-        {#each PATHS.filter((p) => d[p.id]) as p (p.id)}
-          {#if pathUnlocked(s, d.id, p.id)}
-            {@const qp = quotePath(s, d.id, p.id)}
-            {#if qp}
-              <button class="btn pbtn" disabled={!qp.ok} onclick={() => buyPath(s, d.id, p.id)} title={d[p.id]?.label}>
-                <span class="pname">{p.name} <span class="plvl num">{pathLevel(s, d.id, p.id)}</span></span>
-                <Amt res="protein" value={fmt(qp.cost)} />
-              </button>
-            {/if}
-          {:else}
-            <span class="plock small">{p.name}: Gen <i>{GENE[p.gene!].name}</i> nötig</span>
-          {/if}
-        {/each}
+    {@const ef = effectOf(d)}
+    {@const nm = nextMilestone(d.id, st.count)}
+    <div class="row">
+      <div class="r1">
+        <button class="name" onclick={() => (detail = d.id)} aria-label="{d.name}: Upgrades">
+          <Icon id={d.id} size={28} />
+          <span class="nm"><b>{d.name}</b> <span class="count num">{st.count}</span>{#if st.spec && d.spec}<span class="specbadge small">{d.spec.name}</span>{/if}</span>
+        </button>
+        <span class="grow"></span>
+        <button class="btn green buy" disabled={!q.ok} onclick={() => buy(d.id)}>
+          +{q.n || 1} <Amt res="biomasse" value={fmtMass(q.cost)} />
+        </button>
       </div>
-    {/if}
-  </Membrane>
+      <div class="r2 small">
+        <div class="grow">
+          <div class="main">
+            {#each mainEffect(d) as g}{#if typeof g === 'string'}<span>{g}</span>{:else}<Amt res={g.res} value={g.value} />{/if}{/each}
+          </div>
+        <span class="pl faint">
+          {#each PATHS.filter((p) => d[p.id]) as p, i (p.id)}{#if i > 0} · {/if}<span class:off={!pathUnlocked(s, d.id, p.id)}>{p.name} {pathUnlocked(s, d.id, p.id) ? pathLevel(s, d.id, p.id) : '–'}</span>{/each}
+        </span>
+        </div>
+        <button class="btn ghost up" onclick={() => (detail = d.id)}>
+          Upgrades{#if hasUpgrade(d)}<span class="dot" aria-label="etwas bezahlbar"></span>{/if}
+        </button>
+      </div>
+      {#if nm}<div class="msbar" title="Nächster Meilenstein: {nm.name} bei {nm.at}"><span style:width="{(st.count / nm.at) * 100}%"></span></div>{/if}
+      {#if ef.hint}<div class="hint small">{ef.hint}</div>{/if}
+    </div>
   {/if}
 {/each}
 
@@ -186,42 +206,62 @@
 {/if}
 
 <style>
-  .prog { margin-top: 4px; text-align: right; }
-  .hint { margin-top: 4px; color: var(--bad); }
-  .locked { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
-  .lockicon { filter: grayscale(1); opacity: 0.6; }
-  .grow { flex: 1; min-width: 0; }
-  .row-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px 12px; }
-  .top { display: flex; align-items: center; }
-  .name {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    background: none;
-    border: none;
-    padding: 0;
-    text-align: left;
-  }
-  .count {
-    font-family: var(--sans);
-    font-size: 0.85rem;
+  /* Zelle fest oben im Reiter */
+  .cellpin {
+    position: sticky;
+    top: -12px;
+    z-index: 3;
+    margin: -12px -16px 4px;
+    padding: 6px 16px 4px;
     background: var(--paper);
+    background-image: var(--bg-image);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .cellpin :global(svg.cell) { height: calc(24dvh * (1 - 0.35 * var(--shrink))); width: 100%; max-height: 220px; transition: height 0.1s linear; }
+  .prog { margin-top: 4px; text-align: right; }
+  .row-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px 8px; }
+  /* Schlanke Zwei-Zeilen-Einträge */
+  .row {
+    border: 1.3px solid var(--line);
+    border-radius: 18px 22px 19px 23px / 21px 18px 22px 19px;
+    background: var(--paper-2);
+    padding: 6px 10px 5px;
+    margin-bottom: 7px;
+  }
+  .row.locked { border-style: dashed; }
+  .row.dim { opacity: 0.6; }
+  .r1 { display: flex; align-items: center; gap: 8px; }
+  .r2 { padding-left: 34px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+  .grow { flex: 1; min-width: 0; }
+  .name { display: flex; gap: 6px; align-items: center; background: none; border: none; padding: 0; text-align: left; min-width: 0; flex: none; }
+  .nm { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .main { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; white-space: nowrap; margin-bottom: 1px; }
+  .r1 .buy { margin-bottom: -2px; }
+  .buy { flex: none; min-height: 38px; padding: 4px 10px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px; }
+  .lockicon { filter: grayscale(1); opacity: 0.6; }
+  .count {
+    font-size: 0.78rem;
     border: 1px solid var(--ink-3);
     border-radius: 999px;
-    padding: 1px 8px;
-    margin-left: 4px;
-    vertical-align: 2px;
+    padding: 0 7px;
   }
-  .effect { margin: 8px 0 10px 48px; line-height: 1.9; }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .actions .btn { display: inline-flex; align-items: center; gap: 4px; }
-  .paths { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
-  .pbtn { min-height: 38px; padding: 4px 10px; font-size: 0.85rem; background: var(--rose-soft); display: inline-flex; align-items: center; gap: 6px; }
-  .pname { display: inline-flex; gap: 4px; align-items: center; }
-  .plvl { font-size: 0.75rem; border: 1px solid var(--ink-3); border-radius: 999px; padding: 0 6px; }
-  .plock { color: var(--ink-3); border: 1px dashed var(--ink-3); border-radius: 999px; padding: 2px 8px; }
-  .ms { margin-top: 4px; }
-  .ms.spec { color: var(--accent); font-weight: 600; }
-  .specbadge { margin-left: 6px; font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 8px; vertical-align: 3px; }
+  .pl .off { opacity: 0.55; }
+  .up { min-height: 32px; padding: 2px 12px; font-size: 0.85rem; position: relative; }
+  .dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--r-atp);
+    box-shadow: 0 0 8px var(--r-atp);
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.45; } }
+  .msbar { height: 3px; border-radius: 99px; background: color-mix(in srgb, var(--sage) 20%, transparent); margin-top: 4px; overflow: hidden; }
+  .msbar span { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
+  .hint { color: var(--bad); margin-top: 3px; }
+  .specbadge { font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 6px; font-size: 0.72rem; }
   p { line-height: 1.45; }
 </style>

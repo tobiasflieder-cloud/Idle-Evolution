@@ -2,6 +2,14 @@
 
 Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgezählt. Die Texte für „Was ist neu“ im Spiel stehen in `src/ui/version.ts`.
 
+## v0.8.0 – Membran-Leiste, feste Zellansicht, klare Sperren (Feedback 38–44)
+- Ressourcenleiste als einzeilige „Membran“: Biomasse links (groß, mit Rate), Aminosäuren/Proteine/Beutereste/Nukleotide in der Mitte (wischbar), ATP rechts mit dünnem Deckungsbalken (orange + „!“ bei Mangel). DNA nur noch im Generations-Reiter. Neue Leuchtfarben.
+- Zellansicht im Zelle-Reiter oben fixiert, schrumpft beim Scrollen; Käufe erscheinen mit kleiner Animation.
+- Strukturen als kompakte Zweizeiler (Name, Anzahl, Haupteffekt, Kaufknopf; Pfade mit Stufe + Knopf „Upgrades“ mit Markierungspunkt), Meilenstein als dünner Balken, Hinweise nur bei Bedarf.
+- Upgrades-Ansicht kurz: Pfade, Spezialisierung, nächste Meilensteine, kurze Erklärung.
+- Knöpfe mit fehlender Bedingung gestrichelt gesperrt, Bedingung zuerst („Noch 15 Zytoplasma · dann …“).
+- Kampfstatus nach Niederlage mit Farm-Welle und Siegen bis zum neuen Versuch.
+
 ## v0.7.0 – Dunkelfeld, Upgrades auf der Karte, Meilensteine bis 1000 (Feedback 33–37)
 - Neues Standard-Design: Dunkelfeld/Fluoreszenz (dunkles Petrol, leuchtende Farben, leuchtende Zelle). Helles Papier-Design als Option.
 - Upgrade-Pfade (Ertrag, Sparsamkeit, Spezial) als kompakte Knöpfe direkt auf der Strukturkarte; Detailansicht nur noch mit Erklärung, Spezialisierung und Meilensteinen (nächste 3, Rest auf Antippen).

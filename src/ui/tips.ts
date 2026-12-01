@@ -18,7 +18,7 @@ export const TIPS: TipDef[] = [
   {
     id: 'zytoplasma',
     text: 'Der Stoffwechsel läuft! Dein Zytoplasma baut jetzt von selbst Biomasse auf. Oben stehen alle Ressourcen: Tippe eine an, um Details zu sehen.',
-    target: '.resbar .chips',
+    target: '.resbar .bar',
     when: running,
   },
   {

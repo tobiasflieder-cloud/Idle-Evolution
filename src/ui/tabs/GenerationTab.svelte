@@ -4,7 +4,7 @@
   import type { ResId } from '../resources';
   import { dnaGain, dnaBreakdown, prestige, geneCost, buyGene, quoteDnaBoost, buyDnaBoost } from '../../core/actions';
   import { genomeMult, genomeMultFor } from '../../core/tick';
-  import { fmt, fmtMass, fmtTime } from '../../core/num';
+  import { D, fmt, fmtMass, fmtTime } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Vesicle from '../components/Vesicle.svelte';
@@ -76,9 +76,13 @@
     {/each}
     <div class="frow total"><span>DNA beim Wechsel</span><Amt res="dna" value={fmt(gain)} strong /></div>
   </div>
-  <button class="btn violet big" disabled={gain <= 0} onclick={() => (confirm = true)}>
-    {#if gain > 0}Neue Generation · <Amt res="dna" value="+{fmt(gain)}" />{:else}Noch nicht möglich{/if}
-  </button>
+  {#if gain > 0}
+    <button class="btn violet big" onclick={() => (confirm = true)}>Neue Generation · <Amt res="dna" value="+{fmt(gain)}" /></button>
+  {:else}
+    <button class="btn blocked big" disabled>
+      <span class="need">Noch <Amt res="biomasse" value={fmtMass(D(PRESTIGE.minBiomass).sub(s.run.maxBiomass))} /> bis {fmtMass(PRESTIGE.minBiomass)} maximale Biomasse</span>
+    </button>
+  {/if}
   {#if gain > 0}<div class="small muted">Danach: ×{fmt(nextMult)} statt ×{fmt(genomeMult(s))}</div>{/if}
 </Membrane>
 
@@ -96,12 +100,16 @@
         <h3>{d.name} <span class="small muted">· Stufe {lvl}</span></h3>
         <div class="small muted">{d.info}</div>
         <div class="small eff">Jede Stufe: DNA <Amt res="dna" value="×{fmt(d.mult)}" icon={false} strong />{#if gain > 0}&nbsp;· <Amt res="dna" value={fmt(breakdown.raw, 1)} /> → <Amt res="dna" value={fmt(gainAfter(id), 1)} strong />{/if}</div>
-        {#if locked}<div class="small faint">Braucht Nukleotide: Nukleasen bilden (ab Welle 3).</div>{/if}
+
       </div>
     </div>
     {#if !locked}
       <button class="btn violet" disabled={!q.ok} onclick={() => buyDnaBoost(s, id)}>
         {id === 'polymerase' ? 'Bilden' : 'Vorrat anlegen'} · <Amt res={d.res} value={fmt(q.cost)} />
+      </button>
+    {:else}
+      <button class="btn blocked" disabled>
+        <span class="need">Nukleasen nötig (ab Welle 3)</span>&nbsp;· dann <Amt res={d.res} value={fmt(q.cost)} />
       </button>
     {/if}
   </Membrane>

@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Detailansicht einer Struktur: Upgrade-Pfade, Spezialisierung und Meilensteine.
+  // Upgrades-Ansicht einer Struktur: Upgrade-Pfade zum Kaufen, Spezialisierung, Meilensteine, kurze Erklärung.
   import { store, toast } from '../game.svelte';
-  import { STRUCT, type StructureId } from '../../core/data';
-  import { canSpecialize, specialize } from '../../core/actions';
+  import { STRUCT, GENE, BOOST_LABEL, type StructureId } from '../../core/data';
+  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, type PathId } from '../../core/actions';
+  import { atpPerUnit } from '../../core/tick';
   import { fmt, fmtMass } from '../../core/num';
   import Icon from './Icon.svelte';
   import Amt from './Amt.svelte';
@@ -15,9 +16,20 @@
   const d = $derived(STRUCT[id]);
   const st = $derived(s.run.structures[id]);
   let showAll = $state(false);
+  let showInfo = $state(false);
 
+  const PATHS: { id: PathId; name: string; gene?: 'relA' | 'paralog' }[] = [
+    { id: 'eff', name: 'Ertrag' },
+    { id: 'eco', name: 'Sparsamkeit', gene: 'relA' },
+    { id: 'special', name: 'Spezial', gene: 'paralog' },
+  ];
 
-
+  function pathEffect(p: PathId): string {
+    const e = d[p]!;
+    if (p === 'eco') return `ATP-Bedarf ×${fmt(e.mult)} je Stufe (jetzt ${fmt(atpPerUnit(s, id))} ATP/s pro Stück)`;
+    if (p === 'special') return `${BOOST_LABEL[d.special!.kind]} ×${fmt(e.mult)} je Stufe`;
+    return `Leistung ×${fmt(e.mult)} je Stufe`;
+  }
 
   function doSpecialize() {
     if (specialize(s, id)) toast(`${d.name} → ${d.spec!.name}`, 'good');
@@ -32,7 +44,29 @@
       {#if st.spec && d.spec}<div class="small spec-on">Spezialisiert: {d.spec.name}</div>{/if}
     </div>
   </div>
-  <p class="small">{d.info}</p>
+  <p class="small muted">{d.short} <button class="link" onclick={() => (showInfo = !showInfo)}>{showInfo ? 'weniger' : 'mehr zur Biologie'}</button></p>
+  {#if showInfo}<p class="small">{d.info}</p>{/if}
+
+  {#if PATHS.some((p) => d[p.id])}
+    <h3 class="h">Upgrades</h3>
+    {#each PATHS.filter((p) => d[p.id]) as p (p.id)}
+      {@const e = d[p.id]!}
+      {@const lvl = pathLevel(s, id, p.id)}
+      {@const open = pathUnlocked(s, id, p.id)}
+      {@const q = quotePath(s, id, p.id)}
+      <div class="prow">
+        <div class="pinfo">
+          <b>{p.name}</b> <span class="small muted">· {e.label} · Stufe {lvl}</span>
+          <div class="small faint">{pathEffect(p.id)}</div>
+        </div>
+        {#if !open}
+          <button class="btn blocked" disabled><span class="need">Gen <i>{GENE[p.gene!].name}</i> nötig</span>{#if q}&nbsp;· dann <Amt res="protein" value={fmt(q.cost)} />{/if}</button>
+        {:else if q}
+          <button class="btn rose" disabled={!q.ok} onclick={() => buyPath(s, id, p.id)}>+1 <Amt res="protein" value={fmt(q.cost)} /></button>
+        {/if}
+      </div>
+    {/each}
+  {/if}
 
   {#if d.spec}
     {@const sp = d.spec}
@@ -40,18 +74,20 @@
     <h3 class="h">Spezialisierung</h3>
     <div class="path spec" class:done={st.spec}>
       <div class="pline"><b>{sp.name}</b><span class="small"><Boosts boosts={sp.boosts} /></span></div>
-      <div class="small faint">{sp.info}</div>
-      <div class="small faint">Gilt bis zum nächsten Generationswechsel.</div>
+      <div class="small faint">{sp.info} Gilt bis zum nächsten Generationswechsel.</div>
       {#if st.spec}
         <div class="small spec-on">✓ Umgebaut</div>
       {:else}
         {#if st.count < sp.at}
-          <div class="small">Ab {sp.at} Stück ({st.count}/{sp.at})</div>
-          <Bar value={st.count / sp.at} color="var(--violet)" height={7} />
+          <Bar value={st.count / sp.at} color="var(--violet)" height={5} />
+          <button class="btn blocked" disabled>
+            <span class="need">Noch {sp.at - st.count} {d.name}</span>&nbsp;· dann <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(sp.proteins)} />
+          </button>
+        {:else}
+          <button class="btn violet" disabled={!cs.ok} onclick={doSpecialize}>
+            Umbauen · <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(sp.proteins)} />
+          </button>
         {/if}
-        <button class="btn violet" disabled={!cs.ok} onclick={doSpecialize}>
-          Umbauen · <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(sp.proteins)} />
-        </button>
       {/if}
     </div>
   {/if}
@@ -100,6 +136,10 @@
   .pline { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
   .spec-on { color: var(--accent); font-weight: 600; }
   .btn { display: inline-flex; align-items: center; gap: 4px; justify-self: start; flex-wrap: wrap; }
+  .prow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line-soft); }
+  .pinfo { min-width: 160px; flex: 1; }
+  .prow .blocked { flex: 1 1 100%; justify-content: flex-start; }
+  .link { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; font-size: inherit; }
   .ms { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
   .ms li { border-left: 3px solid var(--ink-3); padding-left: 8px; }
   .ms li.reached { border-color: var(--sage); }

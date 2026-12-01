@@ -28,6 +28,17 @@
   const nukLoops = $derived(Math.min(4, 1 + st.nukleoid.count));
   const eff = $derived(store.s.live.sinkEff.wachstum);
 
+  // Kurzer Puls, wenn eine Struktur dazukommt
+  let total = 0;
+  $effect(() => {
+    const t = Object.values(st).reduce((a, x) => a + x.count, 0);
+    if (t > total && total > 0) {
+      popping = true;
+      setTimeout(() => (popping = false), 160);
+    }
+    total = t;
+  });
+
   // ---------- Tippen: Nahrung aufnehmen ----------
   let wrap: HTMLDivElement;
   let floats = $state<{ id: number; x: number; y: number; text: string }[]>([]);
@@ -136,7 +147,7 @@
     {/if}
     {#if st.membran.count > 1}
       {#each Array(Math.min(12, st.membran.count)) as _, i}
-        <circle cx={60 + i * 20} cy={i % 2 ? 38.5 : 151.5} r="2.6" fill="var(--cell-transporter)" stroke="var(--cell-line)" stroke-width="0.8" />
+        <circle class="pop" cx={60 + i * 20} cy={i % 2 ? 38.5 : 151.5} r="2.6" fill="var(--cell-transporter)" stroke="var(--cell-line)" stroke-width="0.8" />
       {/each}
     {/if}
 
@@ -149,7 +160,7 @@
 
     <!-- Plasmide -->
     {#each plasmids as p}
-      <circle cx={p.x} cy={p.y} r="6" fill="none" stroke="var(--cell-dna)" stroke-width="1.3" />
+      <circle class="pop" cx={p.x} cy={p.y} r="6" fill="none" stroke="var(--cell-dna)" stroke-width="1.3" />
     {/each}
 
     <!-- Ribosomen -->
@@ -157,7 +168,7 @@
       {#if st.ribosom.spec}
         <circle cx={r.x} cy={r.y} r="4.2" fill="var(--cell-ribo-glow)" opacity="0.45" class="glow" />
       {/if}
-      <circle cx={r.x} cy={r.y} r="2.2" fill="var(--cell-ribo)" opacity="0.75" />
+      <circle class="pop" cx={r.x} cy={r.y} r="2.2" fill="var(--cell-ribo)" opacity="0.75" />
     {/each}
   </g>
 </svg>
@@ -221,6 +232,9 @@
   }
   /* Dunkelfeld: Organellen leuchten leicht (Fluoreszenz) */
   :global(:root:not([data-theme='light'])) .cell { filter: drop-shadow(0 0 6px rgba(120, 240, 210, 0.25)); }
+  /* Neue Organellen tauchen mit kleiner Animation auf */
+  .pop { transform-box: fill-box; transform-origin: center; animation: pop 0.6s ease-out; }
+  @keyframes pop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.8); opacity: 1; } 100% { transform: scale(1); } }
   .glow { animation: glow 1.6s ease-in-out infinite; }
   @keyframes glow { 50% { opacity: 0.15; } }
   @keyframes wiggle {

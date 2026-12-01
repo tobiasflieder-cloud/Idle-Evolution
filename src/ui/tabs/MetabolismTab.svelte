@@ -114,7 +114,7 @@
       <Icon id="enzym" size={34} />
       <div class="grow">
         <h3>{e.name} {#if has}<span class="small ok">✓ aktiv</span>{/if}</h3>
-        <p class="small muted">{avail ? e.info : `Braucht Beutereste: erst Welle ${e.requiresWave} besiegen.`}</p>
+        <p class="small muted">{e.info}</p>
       </div>
     </div>
     {#if avail}
@@ -142,6 +142,10 @@
     {#if !has && avail}
       <button class="btn rose" disabled={s.run.proteins.lt(e.cost)} onclick={() => enzyme(e.id)}>
         Bilden · <Amt res="protein" value={fmt(e.cost)} />
+      </button>
+    {:else if !has}
+      <button class="btn blocked" disabled>
+        <span class="need">Noch Welle {e.requiresWave} besiegen</span>&nbsp;· dann <Amt res="protein" value={fmt(e.cost)} />
       </button>
     {/if}
   </Membrane>
