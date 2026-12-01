@@ -266,7 +266,8 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
-*Zurzeit keine offenen Punkte.*
+57. **Aminosäuren-Rate in der Leiste wirkt falsch (v0.10.0):** Dort steht „+0/s“, obwohl 9,8/s gebildet werden; die Ribosomen verbrauchen nur alles sofort. Die Netto-Rate ist irreführend. In der Leiste stattdessen die **Bildung** zeigen („+9,8/s“) und mit kleinem Zeichen markieren, wenn alles sofort verbraucht wird (z. B. Pfeil „→ Proteine“ oder „alles verbraucht“). Netto, Bedarf und Fehlmenge nur in den Details beim Antippen. Gleiches Prinzip für alle Ressourcen mit Verbrauchern.
+58. **Gärungswege schwer einzuschätzen:** Die Wahl zeigt nur Beschreibungen und Faktoren (Aufnahme ×1,3, 2,5 ATP pro Glukose, Schaden ×1,3). Man sieht nicht, was das gerade konkret bedeutet. Stattdessen für jede Option eine **Vorschau mit den aktuellen Zahlen**, z. B. „ATP: 431/s → 539/s (+25 %)“, „Schaden der Jägerzellen: 12 → 15,6“. Wichtig: Milchsäuregärung (Aufnahme ×1,3) bringt nur etwas, wenn die Membran der Engpass ist, nicht wenn die Nahrung fehlt; das soll die Vorschau ehrlich zeigen („bringt dir gerade nichts: es fehlt Nahrung, nicht Transport“). Die aktuell stärkste Option für Energie dezent markieren. Kurze Vor- und Nachteile in Alltagssprache.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
