@@ -249,6 +249,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
 45. **Meilenstein-Pop-up verdeckt die Ressourcenleiste:** Genau beim Meilenstein will man den Sprung der Zahlen oben sehen. Hinweis deshalb **unten** einblenden (über der Navigationsleiste, kurz und klein) statt oben, und die betroffene Ressource in der Leiste kurz aufleuchten lassen, damit der Sprung auffällt. Gilt für alle kurzen Hinweise, die bisher oben erscheinen.
+46. **Upgrade-Knöpfe zeigen direkt die Wirkung:** In der Upgrades-Ansicht steht auf den Knöpfen „+1“ und die Wirkung klein links daneben. Stattdessen die Wirkung direkt auf den Knopf, z. B. „**×1,25** Biomasse · [Kosten]“ (bzw. „−10 % ATP-Bedarf“ bei Sparsamkeit). Die Stufe (3 → 4) klein dazu. Gleiches Prinzip bei Merkmalen und Genen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
