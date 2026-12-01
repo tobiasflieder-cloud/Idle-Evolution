@@ -283,6 +283,11 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
 68. **Sparsamkeit am Anfang teurer:** Die Sparsamkeits-Pfade der Strukturen sind zu Beginn zu günstig. Startkosten anheben (Kurve danach ggf. flacher), mit der Simulation prüfen. Rückmeldung zu v0.11.0: Sound und Musik passen perfekt.
+69. **Neue Icons im Fluoreszenz-Stil (Weg 1: SVG von Claude Code):** Alle 27 Platzhalter-Icons in `src/assets/icons` neu zeichnen. Große Bilder (Titelbild, Evolutionsstufen, Boss-Gegner) kommen später per KI-Bildgenerator (Weg 2).
+    - **Stil:** passend zum Dunkel-Design wie Fluoreszenzmikroskopie: leuchtende Linien in der jeweiligen Ressourcen-/Akzentfarbe, wenige halbtransparente Flächen, einheitliche Strichstärke und gleiches Raster (z. B. viewBox 32×32), runde Linienenden. Leuchten ohne aufwendige Filter (z. B. zweite, breitere Linie mit geringer Deckkraft), damit es auf dem Handy flüssig bleibt.
+    - **Biologisch korrekt, aber vereinfacht:** z. B. Ribosom mit großer und kleiner Untereinheit und mRNA-Strang · Zellmembran als Ausschnitt einer Lipid-Doppelschicht · Geißel mit Motor und Filament · Plasmid als Ring mit Genmarkierungen · Nukleoid als verdrillte DNA-Schleife · Glukose als Sechsring · Stärke als Kette von Sechsringen · Aminosäure als einzelner Baustein bzw. Perle · Protein als gefaltete Kette · ATP mit drei Phosphaten · DNA als Doppelhelix · Nukleotid (Base, Zucker, Phosphat) · Enzym mit Substrat in der Bindungstasche · Beutereste als zerfallene Zelle · Jägerzelle · Merkmale (Zellwand, Toxin, Kapsel) · Tab-Icons.
+    - Auf kleiner Größe (16–20 px) gut erkennbar, im hellen Design ebenfalls gut sichtbar (Farbvarianten).
+    - Ein Übersichtsbild bzw. eine Testseite mit allen Icons nebeneinander erzeugen, damit Tobi sie auf einen Blick prüfen kann.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
