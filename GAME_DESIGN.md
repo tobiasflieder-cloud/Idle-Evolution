@@ -281,6 +281,13 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - Tore auf den Knöpfen klar anzeigen (Punkt 43: fehlende Bedingung zuerst nennen).
     - Balancing-Ziele und Simulation entsprechend anpassen.
 55. **Kauf-Knopf ragt aus der Strukturkarte (v0.8.0):** Bei längeren Kosten (z. B. „+1 · 2,54 µg“ beim Zytoplasma, auch bei Zellmembran und Ribosomen) ragt der grüne Kauf-Knopf rechts über den Kartenrand hinaus. Layout so anpassen, dass Knopf und Kosten immer innerhalb der Karte bleiben, auch bei langen Zahlen und schmalen Handys (z. B. Knopf-Breite begrenzen, Kosten kompakter, ggf. Knopf unter die Zeile). Außerdem in der Ressourcenleiste links neben dem ATP-Balken ein kleiner Strich bzw. Rest („-|“) sichtbar, prüfen und entfernen. Alle Karten und die Leiste einmal bei 360 px Breite durchsehen.
+56. **Gene als Techtree („Stammbaum“, wie in CIFI):** Die Generations-Upgrades werden zu einem Baum, dargestellt wie ein phylogenetischer Stammbaum:
+    - **Unten die Wurzel** („Erste Zelle“), die Äste verzweigen nach oben. Jeder Knoten ist ein Gen (mit DNA kaufen) und erst kaufbar, wenn der Knoten darunter gekauft ist. Manche Knoten brauchen **zwei Äste** (Kreuzungen).
+    - **Ganz oben die Kernhülle** (Schritt zum Eukaryoten, Punkt aus Stufe 2) als großes Ziel nach 10–15 Generationen.
+    - **Äste:** Wachstum (Biomasse, Genomgröße, Startbonus nach dem Wechsel) · Stoffwechsel (Sparsamkeit-Pfade, Aminosäure-Synthese, Enzym-Stufen) · Kampf (Merkmale, Beute, Jägerzellen) · Erbgut (DNA-Polymerase, Replikation, mehr DNA pro Wechsel).
+    - Alle bisherigen Gene und Freischaltungen per Gen (z. B. Sparsamkeit/Spezial, Punkt 31) in den Baum einsortieren.
+    - **Handy:** senkrecht scrollbar, Knoten antippbar (Details und Kauf), gekaufte Äste leuchten in den Fluoreszenzfarben. Je weiter man ist, desto mehr leuchtet der Baum.
+    - Passt zu den „Toren“ aus Punkt 54. Balancing über viele Generationen prüfen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
