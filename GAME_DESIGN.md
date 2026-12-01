@@ -268,6 +268,18 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 50. **Meilenstein-Balken startet nach jedem Meilenstein bei 0:** Der grüne Fortschrittsbalken an den Strukturen soll den Weg vom letzten zum nächsten Meilenstein zeigen (z. B. 25 → 50: bei 25 leer, bei 50 voll). Bisher springt er nach einem Meilenstein auf die Mitte, das sieht komisch aus.
 51. **Balancing ATP: viel zu viel Überschuss:** Tobi hat 4.830 ATP/s bei einem Bedarf von 170 ATP/s (fast 30-fach). Damit ist Energie als System bedeutungslos. Ziel: Die Deckung liegt meist im Bereich ca. 80–150 %, mit Phasen, in denen Energie knapp wird und man gezielt ATP ausbauen muss. Mögliche Stellschrauben: ATP-Bedarf der Verbraucher wächst mit Anzahl/Stufen stärker mit, Zuckerquellen (Geißel-Bonus, Stärke über Amylase, Membran) wachsen langsamer. Prüfen, welche Quelle den Überschuss verursacht, und mit der Simulation über lange Läufe gegenprüfen. **Entschieden:** Überschuss bekommt vorerst keinen Bonus.
 52. **Generationswechsel braucht die Biomasse im Moment des Wechsels:** Bisher zählt der Höchststand des Laufs („XXX bis 3 µg maximale Biomasse“), Ausgeben senkt ihn nicht. **Entschieden (Tobi):** Man muss die Schwelle (z. B. 3 µg) **aktuell besitzen**, um wechseln zu können. Anzeige entsprechend: „Noch [0,6 µg] bis 3 µg Biomasse“, live mit der aktuellen Biomasse. Die DNA-Ausbeute darf weiter am Höchststand des Laufs hängen (sonst bestraft jeder Kauf die DNA); bei Bedarf mit Tobi abstimmen.
+53. **Stoffwechsel-Tab mit eigenen Upgrades:** Bisher wird der Tab uninteressant, sobald alles freigeschaltet ist. Neu:
+    - **Amylase, Protease, Nuklease mit Stufen** (schnellerer Abbau, mehr Ausbeute)
+    - **Glykogenspeicher:** puffert Phasen mit knapper Nahrung (Bakterien speichern tatsächlich Glykogen)
+    - **De-novo-Nukleotidsynthese:** Nukleotide auch ohne Beute, langsam, aber stetig
+    - **Aminosäure-Transporter:** Aminosäuren direkt aus der Umgebung aufnehmen
+    - **Gärungswege als Wahl,** z. B. Milchsäure- oder Ethanolgärung mit unterschiedlichen Vor- und Nachteilen (kleine strategische Entscheidung)
+    - Achtung Balancing: nicht den ATP-Überschuss (Punkt 51) weiter verschärfen.
+54. **Gestaffelte Kosten und Plateaus statt „alles gleich teuer“:** Bisher wachsen alle Upgrades gleich schnell im Preis, man kauft einmal alles und wartet. Neu:
+    - **Unterschiedliche Kostenkurven:** manche Upgrades billig mit flachem Anstieg, andere teuer mit steilem Anstieg. So gibt es immer etwas Kleines zu kaufen und dazwischen große Ziele.
+    - **„Tore“ zwischen den Bereichen:** Ab bestimmten Stufen braucht ein Upgrade Fortschritt in einem anderen Tab, z. B. Ribosomen-Ertrag über Stufe 10 nur mit Protease Stufe 3 · Amylase Stufe 5 nur ab Welle 20 · Geißel-Spezialisierung nur mit Kampf-Merkmal Geißel Stufe 10. So entstehen Plateaus, in denen man erst in einem anderen Bereich aufholen muss, und Zelle, Stoffwechsel und Kampf hängen stärker zusammen.
+    - Tore auf den Knöpfen klar anzeigen (Punkt 43: fehlende Bedingung zuerst nennen).
+    - Balancing-Ziele und Simulation entsprechend anpassen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
