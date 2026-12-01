@@ -321,6 +321,11 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - Gegner mit steigender Welle leicht stärker aussehen lassen (Farbe/Größe), Bosse deutlich größer.
     - Übersichtsseite mit allen Kampffiguren zum Prüfen (wie bei den Icons).
     - Optional später: ein großes Boss-Porträt per KI-Bildgenerator beim Erreichen einer Boss-Welle.
+80. **Tempo insgesamt ruhiger (Kosten anheben):** Aktuell gibt es oft sehr viel zu tun: Man kommt nach kurzer Pause zurück, hat sehr viele Ressourcen, gibt sie aus, bekommt dadurch einen starken Schub und kann sofort wieder viel kaufen (Kaskade). Ziel für ein Idle Game mit „ein paar Mal am Tag reinschauen“:
+    - Nach einer Pause eine überschaubare Zahl sinnvoller Käufe (Richtwert 5–10), danach ist eine Weile nichts mehr bezahlbar.
+    - Ein Kauf soll den nächsten nicht sofort bezahlbar machen: Kosten steiler wachsen lassen bzw. Boni pro Kauf etwas kleiner, damit keine Kaufkaskaden entstehen.
+    - In der Simulation messen: Anzahl Käufe pro Rückkehr nach 15 min, 1 h und 4 h Pause, und Zeit, bis wieder etwas bezahlbar ist.
+    - Die gute erste Generation (Referenz) möglichst wenig verändern; die Kaskaden treten vor allem später auf. Balancing-Ziele in GAME_DESIGN.md entsprechend ergänzen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
