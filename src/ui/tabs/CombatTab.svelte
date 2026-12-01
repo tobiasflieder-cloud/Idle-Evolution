@@ -10,6 +10,7 @@
   import Bar from '../components/Bar.svelte';
   import BuyAmount from '../components/BuyAmount.svelte';
   import Amt from '../components/Amt.svelte';
+  import BattleArena from '../components/BattleArena.svelte';
 
   const s = $derived(store.s);
   const r = $derived(s.run);
@@ -69,29 +70,7 @@
     <button class="btn ghost arrow" aria-label="Welle vor" disabled={b.wave > r.highestWave} onclick={() => setWave(1)}>›</button>
   </div>
 
-  <svg viewBox="0 0 300 90" class="arena" aria-hidden="true">
-    {#each Array(Math.min(8, r.creatures)) as _, i}
-      <g class="me" style:animation-delay="{i * -0.4}s" opacity={b.squadMaxHp > 0 && i / Math.min(8, r.creatures) < b.squadHp / b.squadMaxHp ? 1 : 0.2}>
-        <ellipse cx={22 + (i % 4) * 30} cy={25 + Math.floor(i / 4) * 36} rx="12" ry="7" fill="var(--sage-soft)" stroke="var(--ink)" stroke-width="1.2" />
-        <path d="M{34 + (i % 4) * 30} {25 + Math.floor(i / 4) * 36} q4 -4 8 0 t8 0" stroke="var(--ink)" fill="none" stroke-width="1" />
-      </g>
-    {/each}
-    {#if b.enemyMaxHp > 0 && b.enemyHp > 0}
-      {#each Array(w.boss ? 1 : 5) as _, i}
-        <circle
-          class="foe"
-          style:animation-delay="{i * -0.5}s"
-          cx={w.boss ? 245 : 200 + (i % 3) * 30}
-          cy={w.boss ? 45 : 25 + Math.floor(i / 3) * 40 + (i % 2) * 6}
-          r={w.boss ? 30 : 11}
-          fill="var(--rose-soft)"
-          stroke="var(--ink)"
-          stroke-width="1.2"
-          opacity={i / 5 < b.enemyHp / b.enemyMaxHp || w.boss ? 1 : 0.2}
-        />
-      {/each}
-    {/if}
-  </svg>
+  <BattleArena />
 
   <div class="bars">
     <div class="small">Deine Zellen <span class="num faint">{fmt(Math.max(0, b.squadHp))}/{fmt(b.squadMaxHp)}</span></div>
@@ -230,10 +209,6 @@
   .btn.milestone:not(:disabled) { background: var(--ochre-soft); border-width: 2px; box-shadow: 0 0 0 3px rgba(201, 154, 75, 0.35), 0 2px 0 rgb(var(--shadow-rgb) / 0.25); }
   .wt { flex: 1; text-align: center; }
   .arrow { width: 44px; height: 44px; min-height: 44px; font-size: 1.5rem; padding: 0; display: grid; place-items: center; line-height: 1; }
-  .arena { width: 100%; height: auto; margin: 6px 0; }
-  .me { animation: bob 2.4s ease-in-out infinite; }
-  .foe { animation: bob 3s ease-in-out infinite; }
-  @keyframes bob { 50% { transform: translateY(3px); } }
   .bars { display: grid; gap: 4px; }
   .status { margin-top: 8px; line-height: 1.9; }
   .warn { color: var(--bad); margin-top: 4px; }

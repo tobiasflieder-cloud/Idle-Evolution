@@ -1,0 +1,132 @@
+// Kampffiguren im Fluoreszenz-Stil (Feedback 79). Jede Funktion liefert SVG-Markup in einem eigenen
+// Koordinatensystem; die Arena setzt sie per <g transform> an ihren Platz. Leuchten wie bei den Icons:
+// dieselbe Linie breiter und durchsichtig darunter, keine Filter.
+
+export interface HunterLook {
+  geissel: number; // Merkmal-Stufen
+  zellwand: number;
+  toxin: number;
+  kapsel: number;
+  lysozym: number;
+  katalase: number;
+}
+
+const glow = (inner: string, color: string, w = 1.6) =>
+  `<g stroke="${color}" stroke-width="${(w * 2.6).toFixed(1)}" fill="none" style="opacity:var(--icon-glow,.22)">${inner}</g>` +
+  `<g stroke="${color}" stroke-width="${w}" fill="none">${inner}</g>`;
+
+const fillShape = (d: string, color: string, op = 0.22) => d.replace('/>', ` fill="${color}" fill-opacity="${op}" stroke="none"/>`);
+
+/** Eigene Jägerzelle (Stäbchen), Mittelpunkt 0,0, Länge ca. 34. Merkmale wachsen mit den Stufen. */
+export function hunter(l: HunterLook): string {
+  const c = 'var(--r-biomasse)';
+  const wall = 1.4 + Math.min(2.2, l.zellwand * 0.09);
+  let out = '';
+  // Kapsel als Schleimhülle
+  if (l.kapsel > 0) {
+    const pad = 3 + Math.min(5, l.kapsel * 0.25);
+    out += `<rect x="${-17 - pad}" y="${-8 - pad}" width="${34 + 2 * pad}" height="${16 + 2 * pad}" rx="${8 + pad}" fill="var(--violet)" fill-opacity=".12" stroke="var(--violet)" stroke-width="1" stroke-dasharray="2.5 2.5" opacity=".8"/>`;
+  }
+  // Geißeln: Anzahl und Länge wachsen
+  const n = Math.min(4, 1 + Math.floor(l.geissel / 6));
+  const len = 1 + Math.min(1, l.geissel * 0.04);
+  let fl = '';
+  for (let i = 0; i < n; i++) {
+    const y = (i - (n - 1) / 2) * 4;
+    fl += `<path class="flag" d="M17 ${y}c4 -4 6 4 ${10 * len} 0s6 4 ${10 * len} 0"/>`;
+  }
+  out += glow(fl, 'var(--cell-line)', 1.2);
+  // Körper mit Zellwand
+  const body = '<rect x="-17" y="-8" width="34" height="16" rx="8"/>';
+  out += fillShape(body, c, 0.25) + glow(body, c, wall);
+  // Toxin-Bläschen
+  const t = Math.min(5, Math.ceil(l.toxin / 3));
+  for (let i = 0; i < t; i++) out += `<circle cx="${-10 + i * 5}" cy="${i % 2 ? 2 : -2}" r="1.5" fill="var(--rose)"/>`;
+  // Lysozym (blaues Enzym) und Katalase (kleines Schild)
+  if (l.lysozym > 0) out += `<path d="M-6 -11.5a3 3 0 1 0 0 5l-1.6-2.5z" fill="var(--r-enzym)"/>`;
+  if (l.katalase > 0) out += `<path d="M3 -13l3 1v2.5c0 1.6-1.3 2.6-3 3.2-1.7-.6-3-1.6-3-3.2V-12z" fill="var(--r-enzym)" fill-opacity=".7"/>`;
+  return out;
+}
+
+/** Farbe der Gegner: mit steigender Welle von Rosa über Rot nach Violett, Bosse kräftiger */
+export function foeColor(n: number, boss: boolean): string {
+  const t = Math.min(1, (n - 1) / 40);
+  const hue = 345 - t * 70; // 345 (rosa) → 275 (violett)
+  return `hsl(${hue.toFixed(0)} ${boss ? 95 : 85}% ${boss ? 66 : 70}%)`;
+}
+
+/** Normale Gegner (eine Figur, Mittelpunkt 0,0, Größe ca. 24) */
+export function foe(name: string, color: string): string {
+  if (name.startsWith('Kokken')) {
+    const pts = [[-6, -4], [3, -6], [7, 3], [-2, 5], [-8, 4]];
+    return pts.map(([x, y]) => fillShape(`<circle cx="${x}" cy="${y}" r="4.6"/>`, color, 0.3) + glow(`<circle cx="${x}" cy="${y}" r="4.6"/>`, color, 1.3)).join('');
+  }
+  if (name.startsWith('Stäbchen')) {
+    return [[-4, -6, -15], [3, 0, 10], [-5, 7, 5]].map(([x, y, a]) =>
+      `<g transform="translate(${x} ${y}) rotate(${a})">${fillShape('<rect x="-8" y="-3.2" width="16" height="6.4" rx="3.2"/>', color, 0.3)}${glow('<rect x="-8" y="-3.2" width="16" height="6.4" rx="3.2"/>', color, 1.3)}</g>`).join('');
+  }
+  if (name.startsWith('Spirillen')) {
+    return glow('<path d="M-12 -3c3-6 6 6 9 0s6 6 9 0 6 6 9 0"/><path d="M-10 6c3-5 5 5 8 0s5 5 8 0 5 5 8 0"/>', color, 1.8);
+  }
+  if (name.startsWith('Vibrionen')) {
+    const v = '<path d="M-8 4c-2-6 2-11 8-11 3 0 5 1 6 3-3-1-6 0-7 3s0 6 3 7c-4 2-8 1-10-2z"/>';
+    return fillShape(v, color, 0.3) + glow(v, color, 1.4) + glow('<path d="M6 -4c3-2 5 2 8 0"/>', color, 1);
+  }
+  // Rivalen-Kolonie (allgemein)
+  const blob = '<path d="M-11 0c0-7 6-11 11-10s11 4 11 10-5 10-11 10-11-3-11-10z"/>';
+  return fillShape(blob, color, 0.25) + glow(blob, color, 1.5) + `<circle cx="-3" cy="-2" r="2" fill="${color}"/><circle cx="4" cy="3" r="2" fill="${color}"/>`;
+}
+
+/** Bosse (Mittelpunkt 0,0, Größe ca. 60) */
+export function boss(name: string, color: string): string {
+  if (name.startsWith('Bdellovibrio')) {
+    const b = '<path d="M-10 6c-4-8 2-16 12-15 5 0 8 2 9 5-5-2-10 0-11 4s1 8 5 9c-6 3-12 1-15-3z"/>';
+    return `<g transform="scale(1.6)">${fillShape(b, color, 0.3)}${glow(b, color, 1.4)}${glow('<path class="flag" d="M10 -6c5-4 8 4 13 0s8 4 13 0"/>', color, 1.1)}</g>`;
+  }
+  if (name.startsWith('Myxobakterien')) {
+    let o = '';
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const r = 10 + (i % 3) * 7;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.7 - 4;
+      o += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(a * 57).toFixed(0)})">${glow('<rect x="-5" y="-1.8" width="10" height="3.6" rx="1.8"/>', color, 1.1)}</g>`;
+    }
+    return o + glow('<path d="M-6 22c0-10 3-16 6-18 3 2 6 8 6 18"/>', color, 1.6);
+  }
+  if (name.startsWith('Streptomyces')) {
+    const hy = '<path d="M-26 20c6-8 10-14 18-18M-8 2c4-8 10-12 18-14M-8 2c8 2 14 8 18 16M10 -12c6-2 10-8 12-14M10 -12c4 4 10 6 16 4"/>';
+    let dots = '';
+    for (let i = 0; i < 14; i++) dots += `<circle class="cloud" style="animation-delay:${(-i * 0.3).toFixed(1)}s" cx="${(-20 + (i * 37) % 50).toFixed(0)}" cy="${(-22 + (i * 23) % 44).toFixed(0)}" r="1.5" fill="var(--r-atp)"/>`;
+    return glow(hy, color, 2) + dots;
+  }
+  if (name.startsWith('Bakteriophagen')) {
+    const head = '<path d="M0 -30l12 7v14l-12 7-12-7v-14z"/>';
+    const tail = '<path d="M0 -2v22M-4 0h8M-4 6h8M-4 12h8M-4 18h8"/><path d="M-8 20h16"/><path d="M-6 20l-8 10M6 20l8 10M-3 20l-3 12M3 20l3 12"/>';
+    return fillShape(head, color, 0.3) + glow(head, color, 1.8) + glow(tail, color, 1.4);
+  }
+  if (name.startsWith('Biofilm')) {
+    const m = '<path d="M-30 14c-2-14 8-24 18-22 4-10 20-10 24 0 10-2 20 8 16 22z"/>';
+    let o = fillShape(m, color, 0.18) + glow(m, color, 1.6);
+    const cells = [[-14, 4], [-4, -4], [8, 2], [18, 8], [0, 9], [-20, 10]];
+    for (const [x, y] of cells) o += glow(`<rect x="${x - 4}" y="${y - 2}" width="8" height="4" rx="2"/>`, 'var(--r-glukose)', 1);
+    return o;
+  }
+  if (name.startsWith('Cyanobakterien')) {
+    let o = '';
+    for (let row = 0; row < 3; row++) {
+      let fil = '';
+      for (let k = 0; k < 7; k++) fil += `<rect x="${-28 + k * 8}" y="${-16 + row * 12 + (k % 2)}" width="7" height="6" rx="2.5"/>`;
+      o += fillShape(fil.replace(/\/>/g, '/>'), 'var(--r-biomasse)', 0.2) + glow(fil, row === 1 ? 'var(--r-biomasse)' : color, 1.2);
+    }
+    return o;
+  }
+  // Allgemeiner Boss: große Rivalen-Kolonie
+  return `<g transform="scale(2.4)">${foe('Rivalen', color)}</g>`;
+}
+
+/** Alle Gegnerformen für die Übersichtsseite */
+export const FOE_NAMES = ['Kokken-Kolonie', 'Stäbchen-Schwarm', 'Spirillen', 'Vibrionen', 'Rivalen-Kolonie'];
+export const BOSS_NAMES = [
+  'Bdellovibrio (Räuberbakterium)', 'Myxobakterien-Schwarm', 'Streptomyces (Antibiotika)',
+  'Bakteriophagen T4', 'Biofilm-Konsortium', 'Cyanobakterien-Matte', 'Rivalen-Kolonie 35',
+];

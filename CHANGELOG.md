@@ -9,7 +9,13 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.11.0 | `1eb5dad` |
 | v0.12.0 | `19b7f88` |
 | v0.13.0 | `ca467a5` |
-| v0.14.0 | Commit „v0.14.0: …“ (Tag lokal) |
+| v0.14.0 | `c21e405` |
+| v0.15.0 | Commit „v0.15.0: …“ (Tag lokal) |
+
+## v0.15.0 – Kampfbildschirm (Feedback 73, 79)
+- Kampffiguren als SVG im Fluoreszenz-Stil (`src/ui/combatArt.ts`): Jägerzelle mit wachsenden Merkmalen (Geißeln, Zellwand, Kapsel, Toxin-Bläschen, Lysozym, Katalase), Gegner (Kokken-Kolonie, Stäbchen-Schwarm, Spirillen, Vibrionen, Rivalen-Kolonie), Bosse (Bdellovibrio, Myxobakterien, Streptomyces mit Antibiotika-Wolke, Phage T4, Biofilm, Cyanobakterien-Matte). Gegnerfarbe wandert mit der Welle von Rosa nach Violett, Größe wächst leicht; Bosse groß.
+- Animationen: Schwimmen, Vorstoß, Treffer-Aufblitzen, Toxin-Partikel, aufsteigende Schadenszahlen, Lyse mit Bruchstücken, Siegesleuchten; aus bei „Animationen reduzieren“.
+- Übersichtsseite `kampffiguren.html` (dunkel und hell).
 
 ## v0.14.0 – Ruhigeres Tempo, Nachteile der Gärung, Kampf-Enzyme (Feedback 71, 72, 74, 75, 76, 78, 80)
 - Tempo (80): Ab Generation 2 wächst der Anstieg aller Kosten pro Stufe leicht (×(1 + 0,03 je Generation), höchstens ×1,12). Simulation misst jetzt Käufe nach einer Pause (15 min / 1 h / 4 h) und die Zeit bis zum nächsten bezahlbaren Kauf. Abwärtsspirale (ATP-Mangel → schwächere Geißeln → weniger Zucker) begrenzt.

@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.15.0': [
+    'Neuer Kampfbildschirm: Deine Jägerzellen zeigen ihre Merkmale (Geißeln, Zellwand, Kapsel, Toxine, Kampf-Enzyme).',
+    'Gegner in echten Bakterienformen: Kokken, Stäbchen, Spirillen, Vibrionen. Bosse wie Bdellovibrio, Phage T4 oder Streptomyces.',
+    'Kleine Animationen: Schwimmen, Vorstoß, Treffer, Toxinwolke, Schadenszahlen und Lyse beim Sieg.',
+  ],
   '0.14.0': [
     'Ruhigeres Tempo ab Generation 2: Kosten steigen etwas steiler, die Generationen wachsen gleichmäßiger.',
     'Gärungswege mit echtem Nachteil: Milchsäure bremst das Wachstum, Ethanol schwächt die eigenen Jägerzellen.',

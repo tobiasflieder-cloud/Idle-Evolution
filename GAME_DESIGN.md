@@ -98,6 +98,7 @@ Es gibt ein echtes Ende (z. B. Besiedlung des Planeten). Danach kann man weiters
 - **Stammbaum (Feedback 63):** Die verfügbare DNA steht fest oben über dem Baum (groß in DNA-Farbe, „10 Gene bezahlbar“), an jedem Knoten die Kosten in DNA-Farbe. Nach dem Generationswechsel springt das Spiel direkt zum Stammbaum, bezahlbare Knoten leuchten kurz auf.
 - **Musik und Sound (Feedback 66):** komplett per Web Audio erzeugt: ruhige Akkordflächen (D-Dur-Umfeld, langsame Wechsel, Hall) mit gelegentlichen Bläschen; Effekte für Kauf („Blubb“, bei „Max“ nur einmal), Meilenstein (heller Glockenton), Spezialisierung (Arpeggio), Sieg/Niederlage (nur im Kampf-Reiter), Generationswechsel. Start erst nach der ersten Berührung, pausiert im Hintergrund. In den Optionen Musik und Sound getrennt mit Lautstärke.
 - **Icons (Feedback 69):** Alle UI-Icons als SVG im Fluoreszenz-Stil (viewBox 32×32, Strich 1,8, runde Enden). Leuchten ohne Filter: dieselbe Form als zweite, 2,6-fach breitere Linie mit geringer Deckkraft (`--icon-glow`, hell schwächer). Farben aus den Ressourcen-Variablen; Tab-Icons nutzen die Textfarbe. Erzeugt mit `tools/make-icons.py`, Übersicht unter `icons.html`.
+- **Kampfbildschirm (Feedback 73, 79):** Figuren im Stil der Icons (Leuchten als breite, durchsichtige Linie). Eigene Jägerzellen (bis 6 sichtbar) zeigen ihre Merkmale: Geißeln (1–4, länger mit der Stufe), Zellwand (dicker), Kapsel (gestrichelte Hülle, wächst), Toxin-Bläschen, Lysozym und Katalase als kleine Symbole. Gegnerformen nach Name (Kokken-Haufen, Stäbchen, Schrauben, Kommaform), Bosse eigen (Bdellovibrio mit Geißel, Myxobakterien-Fruchtkörper, Streptomyces-Hyphen mit Antibiotika-Wolke, Phage T4 mit Kopf, Schwanz und Schwanzfasern, Biofilm-Matrix mit eingebetteten Zellen, Cyanobakterien-Fäden). Farbe von Rosa (Welle 1) nach Violett (ab Welle 40), Größe bis +35 %. Animationen per CSS: Schwimmen, Vorstoß, Treffer-Aufblitzen, Toxin-Partikel, Schadenszahlen (alle 0,8 s), Lyse und Siegesleuchten; bei „Animationen reduzieren“ aus. Übersicht: `kampffiguren.html`.
 - **Grafiken:** Große Illustrationen kommen später aus Leonardo AI, UI-Icons ggf. aus Recraft (SVG). **Im Prototyp baut Claude einfache SVG-Platzhalter**, die später austauschbar sind (Assets zentral ablegen).
 
 ## Technik (bestätigt)
@@ -179,7 +180,7 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
   - **Upgrades-Ansicht:** Kurzbeschreibung (Biologie auf Antippen), Upgrade-Pfade mit Kauf-Knopf, Spezialisierung, die nächsten 3 Meilensteine (alle auf Antippen).
 - **Kampf-Status nach Niederlage (Feedback 42):** „Welle 2 verloren (Name). Sammelt auf Welle 1 Beute, neuer Versuch in 6 Siegen.“ und darunter „› oben für einen sofortigen Versuch“.
 - **Generations-Reiter (Feedback 34):** DNA-Faktoren, DNA-Polymerase/Replikation („×1,08“ und DNA vorher → nachher) und Gene farbcodiert; jedes Gen zeigt seine Wirkung vorher → nachher.
-- **Version (Feedback 37):** Versionsnummer, Build (kurzer Commit) und Datum in den Optionen, „v0.14.0“ klein am unteren Rand. Nach einem Update einmal „Was ist neu“ (nicht bei einem neuen Spielstand).
+- **Version (Feedback 37):** Versionsnummer, Build (kurzer Commit) und Datum in den Optionen, „v0.15.0“ klein am unteren Rand. Nach einem Update einmal „Was ist neu“ (nicht bei einem neuen Spielstand).
 - **Spezialisierung (Feedback 29):** Dichtes Zytoplasma (ab 50, 3 µg + 4.000 Proteine, Biomasse ×2), Doppelmembran (ab 25, 1,5 µg + 2.500 Proteine, Zuckeraufnahme ×2), Bindungsbooster (ab 25, 2 µg + 3.000 Proteine, Proteinsynthese ×2), Peritriche Begeißelung (ab 15, 2 µg + 3.000 Proteine, Nahrungsangebot ×2). Gilt nur bis zum Generationswechsel. Neues Aussehen in der Zelle: dichteres, gesprenkeltes Zytoplasma, gestrichelte äußere Membran, leuchtende Ribosomen, Geißeln rundum.
 - **Population:** In Stufe 1 wird keine Zellzahl angezeigt (sie wäre nur Biomasse ÷ 1 pg). Zellmasse und Zellteilung kommen als eigene Mechanik beim Eukaryoten bzw. Vielzeller.
 - **Generationswechsel:** möglich, wenn man **im Moment** mindestens 3 µg Biomasse besitzt (Feedback 52; vorher zählte der Höchststand). Die DNA-Ausbeute hängt weiter am Höchststand des Laufs, damit Käufe die DNA nicht senken. DNA = Basis × Faktoren, im Generations-Reiter aufgeschlüsselt:
@@ -305,38 +306,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
-71. ✅ **Meilenstein-Ton im Kampf eine Stufe zu früh (Fehler):** Beim Verbessern eines Merkmals ertönt der Meilenstein-Klang schon bei der Stufe **vor** dem Meilenstein. Der Klang soll genau dann kommen, wenn die Meilenstein-Stufe gekauft wird. Ursache vermutlich in `CombatTab.svelte`: `nextIsMilestone` wird erst nach `buyTrait()` ausgewertet und bezieht sich dann schon auf die nächste Stufe. Wert vor dem Kauf merken. Gleiche Stelle bei Strukturen/Upgrades prüfen.
-72. ✅ **Proteinkosten der Spezialisierungen viel zu niedrig:** Beispiel: Biomasse-Anteil 2 µg ist gerade so erreichbar, der Protein-Anteil liegt bei 3k, vorhanden sind aber 2M Proteine. Der Protein-Anteil spielt dadurch keine Rolle. Proteinkosten so anheben, dass beide Anteile ähnlich fordernd sind (Verhältnis zum typischen Vorrat zum Zeitpunkt der Freischaltung). Ggf. mit Punkt 70 prüfen, ob Spezialisierungen in Enzymen statt Proteinen bezahlt werden.
-73. **Kleine Animationen im Kampf:** Den Kampf lebendiger machen, ohne das Handy zu belasten: Zellen schwimmen bzw. wackeln leicht, kurzer Vorstoß beim Angriff, Treffer lassen das Ziel kurz aufblitzen, besiegte Gegner zerplatzen (Lyse) bzw. werden verschlungen (Phagozytose, später), Toxin als kleine Partikelwolke, kleine Schadenszahlen, die aufsteigen und verblassen, kurzes Leuchten bei Sieg. Dezent halten, passend zum Fluoreszenz-Stil. Bei „Animationen reduzieren“ (Systemeinstellung) abschaltbar.
-74. ✅ **Zahlen in der Leiste wieder größer:** Seit v0.13.0 (fünfter Wert Enzyme) wird die Schrift in der Leiste verkleinert (`.many`: Werte 0,8 rem, Raten 0,62 rem), das ist schlechter lesbar. Schriftgrößen wie vorher beibehalten und den Platz anders gewinnen: Abstände und Innenrand verringern, Zahlen kompakter (höchstens 3 gültige Stellen, z. B. „13,7k“), Biomasse-Bereich schmaler. **Icons nicht verkleinern** (Tobi). **Ruhiges Layout:** Jeder Wert bekommt eine feste Spalte bzw. Breite, Icons stehen an fester Position und wandern nicht nach links oder rechts, wenn sich die Länge der Zahl ändert (feste Spaltenbreiten, gleich breite Ziffern, Zahl innerhalb der Spalte ausgerichtet). Erst wenn es dann noch nicht passt, über eine Alternative nachdenken (z. B. ATP nur als Balken mit Zahl beim Antippen).
-75. ✅ **Chaperone ausbauen und Faltung sichtbar machen:**
-    - **Stoffwechsel, Bereich „Synthese und Speicher“ (Aufbau):** neues Upgrade für die Chaperone, z. B. „Proteinqualitätskontrolle“: mehr Enzyme pro gefaltetem Protein bzw. schnellere Faltung (prozentual, ca. +1–2 % pro Stufe wie Punkt 67).
-    - **Stammbaum:** im Ast der Enzym-Ebene weitere Gene, z. B. **dnaK/dnaJ** (zweite große Chaperon-Familie, Hsp70) als Multiplikator auf die Faltung, ggf. ein Hitzeschock-Gen (rpoH) als Kreuzung.
-    - **Anzeige:** Klar zeigen, dass gefaltete Proteine verbraucht werden: bei den Chaperonen „faltet [X Proteine/s] → [Y Enzyme/s]“, und in den Protein-Details den Verbrauch durch Faltung als eigene Zeile.
-76. ✅ **Jeder Gärungsweg mit klarem Vor- und Nachteil:** Bisher ist Milchsäure der einfachen Gärung immer überlegen (gleich viel ATP, Aufnahme ×1,3, kein Nachteil), Ethanol hat ebenfalls keinen Nachteil. Neu:
-    - **Einfache Gärung:** kein Bonus, kein Nachteil (sichere Wahl)
-    - **Milchsäuregärung:** Aufnahme ×1,3, aber Lactat säuert die Umgebung an: Biomasse-Wachstum ca. −10 %
-    - **Gemischte Säuregärung:** bleibt (2,5 ATP pro Glukose, Aufnahme ×0,9)
-    - **Ethanolgärung:** Schaden ×1,3, aber Ethanol ist auch für die eigene Zelle giftig: Lebenspunkte der Jägerzellen ca. −15 %
-    - Werte per Balancing; die Wertezeile mit grünen/roten Pfeilen (Punkt 58) zeigt beides.
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
-78. ✅ **Kampf-Upgrades mit Enzymen:** 1–2 zusätzliche Kampf-Upgrades, die mit Enzymen bezahlt werden (ab Enzym-Ära), z. B.:
-    - **Lysozym:** spaltet die Zellwände der Gegner (Peptidoglykan): mehr Schaden, besonders gegen gepanzerte Gegner
-    - **Katalase/Superoxid-Dismutase:** entgiftet reaktive Sauerstoffverbindungen und Gegnergifte: Jägerzellen nehmen weniger Schaden
-    - (Später passend zu den Viren beim Eukaryoten: Restriktionsenzyme als Abwehr.)
-    - Mit Meilenstein-System der Merkmale (Punkt 24) und Balancing abstimmen.
-79. **Grafiken für den Kampfbildschirm (SVG von Claude Code, zusammen mit Punkt 73 Animationen):** Statt einfacher Kreise eigene Figuren im Fluoreszenz-Stil der neuen Icons, animierbar.
-    - **Eigene Jägerzelle mit sichtbaren Merkmalen:** Geißel, dickere Zellwand, Kapsel als Hülle, Toxin-Bläschen; wachsen mit den Stufen (Prinzip wie in der Zellansicht, Punkt 48). Später Lysozym/Katalase (Punkt 78) als kleine Details.
-    - **Normale Gegner, biologisch passend geformt:** Kokken-Kolonie (Kugeln in Haufen), Stäbchen-Schwarm (Stäbchen), Spirillen (Schrauben), Vibrionen (Kommaform).
-    - **Bosse mit eigenem Look:** Bdellovibrio (kleines, schnelles Räuberbakterium mit Geißel), Myxobakterien-Schwarm, Streptomyces mit Antibiotika-Wolke, Bakteriophage T4 (Kopf, Schwanz, Schwanzfasern), Biofilm-Konsortium, Cyanobakterien-Matte.
-    - Gegner mit steigender Welle leicht stärker aussehen lassen (Farbe/Größe), Bosse deutlich größer.
-    - Übersichtsseite mit allen Kampffiguren zum Prüfen (wie bei den Icons).
-    - Optional später: ein großes Boss-Porträt per KI-Bildgenerator beim Erreichen einer Boss-Welle.
-80. ✅ **Tempo insgesamt ruhiger (Kosten anheben):** Aktuell gibt es oft sehr viel zu tun: Man kommt nach kurzer Pause zurück, hat sehr viele Ressourcen, gibt sie aus, bekommt dadurch einen starken Schub und kann sofort wieder viel kaufen (Kaskade). Ziel für ein Idle Game mit „ein paar Mal am Tag reinschauen“:
-    - Nach einer Pause eine überschaubare Zahl sinnvoller Käufe (Richtwert 5–10), danach ist eine Weile nichts mehr bezahlbar.
-    - Ein Kauf soll den nächsten nicht sofort bezahlbar machen: Kosten steiler wachsen lassen bzw. Boni pro Kauf etwas kleiner, damit keine Kaufkaskaden entstehen.
-    - In der Simulation messen: Anzahl Käufe pro Rückkehr nach 15 min, 1 h und 4 h Pause, und Zeit, bis wieder etwas bezahlbar ist.
-    - Die gute erste Generation (Referenz) möglichst wenig verändern; die Kaskaden treten vor allem später auf. Balancing-Ziele in GAME_DESIGN.md entsprechend ergänzen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
@@ -517,3 +487,34 @@ Umgesetzte Punkte aus der Feedback-Liste (Details zur Umsetzung oben unter „Um
     - **Name:** Ressource heißt „Enzyme“; der Bereich mit Amylase/Protease/Nuklease heißt „Verdauung“ (Punkt 60), damit es keine Verwechslung gibt.
     - **Leiste:** dann fünf Werte (Biomasse, Aminosäuren, Proteine, Enzyme, ATP) in einer Zeile, Enzyme erst ab Freischaltung. Eigene Fluoreszenzfarbe und Icon (Enzym mit Substrat).
     - Bilanz-Anzeige (Punkt 57), Tore (Punkt 54) und Balancing über mehrere Generationen einbeziehen.
+71. ✅ **Meilenstein-Ton im Kampf eine Stufe zu früh (Fehler):** Beim Verbessern eines Merkmals ertönt der Meilenstein-Klang schon bei der Stufe **vor** dem Meilenstein. Der Klang soll genau dann kommen, wenn die Meilenstein-Stufe gekauft wird. Ursache vermutlich in `CombatTab.svelte`: `nextIsMilestone` wird erst nach `buyTrait()` ausgewertet und bezieht sich dann schon auf die nächste Stufe. Wert vor dem Kauf merken. Gleiche Stelle bei Strukturen/Upgrades prüfen.
+72. ✅ **Proteinkosten der Spezialisierungen viel zu niedrig:** Beispiel: Biomasse-Anteil 2 µg ist gerade so erreichbar, der Protein-Anteil liegt bei 3k, vorhanden sind aber 2M Proteine. Der Protein-Anteil spielt dadurch keine Rolle. Proteinkosten so anheben, dass beide Anteile ähnlich fordernd sind (Verhältnis zum typischen Vorrat zum Zeitpunkt der Freischaltung). Ggf. mit Punkt 70 prüfen, ob Spezialisierungen in Enzymen statt Proteinen bezahlt werden.
+73. ✅ **Kleine Animationen im Kampf:** Den Kampf lebendiger machen, ohne das Handy zu belasten: Zellen schwimmen bzw. wackeln leicht, kurzer Vorstoß beim Angriff, Treffer lassen das Ziel kurz aufblitzen, besiegte Gegner zerplatzen (Lyse) bzw. werden verschlungen (Phagozytose, später), Toxin als kleine Partikelwolke, kleine Schadenszahlen, die aufsteigen und verblassen, kurzes Leuchten bei Sieg. Dezent halten, passend zum Fluoreszenz-Stil. Bei „Animationen reduzieren“ (Systemeinstellung) abschaltbar.
+74. ✅ **Zahlen in der Leiste wieder größer:** Seit v0.13.0 (fünfter Wert Enzyme) wird die Schrift in der Leiste verkleinert (`.many`: Werte 0,8 rem, Raten 0,62 rem), das ist schlechter lesbar. Schriftgrößen wie vorher beibehalten und den Platz anders gewinnen: Abstände und Innenrand verringern, Zahlen kompakter (höchstens 3 gültige Stellen, z. B. „13,7k“), Biomasse-Bereich schmaler. **Icons nicht verkleinern** (Tobi). **Ruhiges Layout:** Jeder Wert bekommt eine feste Spalte bzw. Breite, Icons stehen an fester Position und wandern nicht nach links oder rechts, wenn sich die Länge der Zahl ändert (feste Spaltenbreiten, gleich breite Ziffern, Zahl innerhalb der Spalte ausgerichtet). Erst wenn es dann noch nicht passt, über eine Alternative nachdenken (z. B. ATP nur als Balken mit Zahl beim Antippen).
+75. ✅ **Chaperone ausbauen und Faltung sichtbar machen:**
+    - **Stoffwechsel, Bereich „Synthese und Speicher“ (Aufbau):** neues Upgrade für die Chaperone, z. B. „Proteinqualitätskontrolle“: mehr Enzyme pro gefaltetem Protein bzw. schnellere Faltung (prozentual, ca. +1–2 % pro Stufe wie Punkt 67).
+    - **Stammbaum:** im Ast der Enzym-Ebene weitere Gene, z. B. **dnaK/dnaJ** (zweite große Chaperon-Familie, Hsp70) als Multiplikator auf die Faltung, ggf. ein Hitzeschock-Gen (rpoH) als Kreuzung.
+    - **Anzeige:** Klar zeigen, dass gefaltete Proteine verbraucht werden: bei den Chaperonen „faltet [X Proteine/s] → [Y Enzyme/s]“, und in den Protein-Details den Verbrauch durch Faltung als eigene Zeile.
+76. ✅ **Jeder Gärungsweg mit klarem Vor- und Nachteil:** Bisher ist Milchsäure der einfachen Gärung immer überlegen (gleich viel ATP, Aufnahme ×1,3, kein Nachteil), Ethanol hat ebenfalls keinen Nachteil. Neu:
+    - **Einfache Gärung:** kein Bonus, kein Nachteil (sichere Wahl)
+    - **Milchsäuregärung:** Aufnahme ×1,3, aber Lactat säuert die Umgebung an: Biomasse-Wachstum ca. −10 %
+    - **Gemischte Säuregärung:** bleibt (2,5 ATP pro Glukose, Aufnahme ×0,9)
+    - **Ethanolgärung:** Schaden ×1,3, aber Ethanol ist auch für die eigene Zelle giftig: Lebenspunkte der Jägerzellen ca. −15 %
+    - Werte per Balancing; die Wertezeile mit grünen/roten Pfeilen (Punkt 58) zeigt beides.
+78. ✅ **Kampf-Upgrades mit Enzymen:** 1–2 zusätzliche Kampf-Upgrades, die mit Enzymen bezahlt werden (ab Enzym-Ära), z. B.:
+    - **Lysozym:** spaltet die Zellwände der Gegner (Peptidoglykan): mehr Schaden, besonders gegen gepanzerte Gegner
+    - **Katalase/Superoxid-Dismutase:** entgiftet reaktive Sauerstoffverbindungen und Gegnergifte: Jägerzellen nehmen weniger Schaden
+    - (Später passend zu den Viren beim Eukaryoten: Restriktionsenzyme als Abwehr.)
+    - Mit Meilenstein-System der Merkmale (Punkt 24) und Balancing abstimmen.
+79. ✅ **Grafiken für den Kampfbildschirm (SVG von Claude Code, zusammen mit Punkt 73 Animationen):** Statt einfacher Kreise eigene Figuren im Fluoreszenz-Stil der neuen Icons, animierbar.
+    - **Eigene Jägerzelle mit sichtbaren Merkmalen:** Geißel, dickere Zellwand, Kapsel als Hülle, Toxin-Bläschen; wachsen mit den Stufen (Prinzip wie in der Zellansicht, Punkt 48). Später Lysozym/Katalase (Punkt 78) als kleine Details.
+    - **Normale Gegner, biologisch passend geformt:** Kokken-Kolonie (Kugeln in Haufen), Stäbchen-Schwarm (Stäbchen), Spirillen (Schrauben), Vibrionen (Kommaform).
+    - **Bosse mit eigenem Look:** Bdellovibrio (kleines, schnelles Räuberbakterium mit Geißel), Myxobakterien-Schwarm, Streptomyces mit Antibiotika-Wolke, Bakteriophage T4 (Kopf, Schwanz, Schwanzfasern), Biofilm-Konsortium, Cyanobakterien-Matte.
+    - Gegner mit steigender Welle leicht stärker aussehen lassen (Farbe/Größe), Bosse deutlich größer.
+    - Übersichtsseite mit allen Kampffiguren zum Prüfen (wie bei den Icons).
+    - Optional später: ein großes Boss-Porträt per KI-Bildgenerator beim Erreichen einer Boss-Welle.
+80. ✅ **Tempo insgesamt ruhiger (Kosten anheben):** Aktuell gibt es oft sehr viel zu tun: Man kommt nach kurzer Pause zurück, hat sehr viele Ressourcen, gibt sie aus, bekommt dadurch einen starken Schub und kann sofort wieder viel kaufen (Kaskade). Ziel für ein Idle Game mit „ein paar Mal am Tag reinschauen“:
+    - Nach einer Pause eine überschaubare Zahl sinnvoller Käufe (Richtwert 5–10), danach ist eine Weile nichts mehr bezahlbar.
+    - Ein Kauf soll den nächsten nicht sofort bezahlbar machen: Kosten steiler wachsen lassen bzw. Boni pro Kauf etwas kleiner, damit keine Kaufkaskaden entstehen.
+    - In der Simulation messen: Anzahl Käufe pro Rückkehr nach 15 min, 1 h und 4 h Pause, und Zeit, bis wieder etwas bezahlbar ist.
+    - Die gute erste Generation (Referenz) möglichst wenig verändern; die Kaskaden treten vor allem später auf. Balancing-Ziele in GAME_DESIGN.md entsprechend ergänzen.

@@ -22,6 +22,8 @@ export default defineConfig({
   },
   // Relativer Pfad, damit es unter https://<user>.github.io/<repo>/ läuft
   base: './',
+  // Zweite Seite: Übersicht der Kampffiguren
+  build: { rollupOptions: { input: { main: 'index.html', figuren: 'kampffiguren.html' } } },
   plugins: [
     svelte(),
     VitePWA({
