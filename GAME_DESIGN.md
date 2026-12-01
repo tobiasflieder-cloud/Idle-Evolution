@@ -255,6 +255,12 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Grundsatz (Tobi):** Jeder Kauf soll in der Zelle sichtbar sein, auch über die Grenzen hinaus. Das Aussehen wird mit dem Fortschritt immer etwas anders.
     - **Umsetzungsidee:** Ist die Höchstzahl erreicht, werden die vorhandenen Elemente nacheinander verstärkt, statt neue hinzuzufügen. Beispiel Geißel: Die 7. Geißel macht die erste vorhandene Geißel etwas dicker bzw. länger, die 8. die zweite usw.; danach beginnt eine neue Runde. Entsprechend: Ribosomen-Punkte werden größer/heller bzw. bilden Cluster, Plasmide größer, Nukleoid dichter gewunden, Membran-Transporter kräftiger.
     - Die Limits selbst ggf. anheben, soweit es auf dem Handy noch gut aussieht.
+    - **Feste Verstärkungs-Runden (Tobi):** Jede Runde geht einmal reihum durch alle sichtbaren Elemente (bei Geißeln also 6 Käufe pro Runde):
+      1. Runde: dicker
+      2. Runde: länger
+      3. Runde und folgende: **Farbstufen** nach einer typischen Rang-Reihenfolge (wie Gürtelfarben bzw. Seltenheitsstufen): weiß → gelb → blau → orange → lila → grün → … Jede Farbe zweimal: erst als feste Farbe, in der nächsten Runde **pulsierend leuchtend** (weiß, weiß pulsierend, gelb, gelb pulsierend, …).
+    - **Gilt sinngemäß für alle Elemente** (Ribosomen, Plasmide, Nukleoid, Membran-Transporter, Zytoplasma-Partikel): jeweils passende Eigenschaften statt „dicker/länger“ (z. B. Ribosomen größer, Nukleoid dichter gewunden), danach dieselben Farb- und Pulsstufen.
+    - **Damit es bis 1000 reicht:** Die Farbliste verlängern und spätere Runden mehr Käufe pro Schritt brauchen lassen (z. B. ab Runde 6 jeder 2. Kauf, später jeder 5.), damit die Stufen auch bei sehr großen Anzahlen nicht ausgehen. Farben so wählen, dass sie im Dunkel-Design gut aussehen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
