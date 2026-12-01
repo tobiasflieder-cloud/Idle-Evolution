@@ -302,6 +302,18 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Stoffwechsel, Bereich „Synthese und Speicher“ (Aufbau):** neues Upgrade für die Chaperone, z. B. „Proteinqualitätskontrolle“: mehr Enzyme pro gefaltetem Protein bzw. schnellere Faltung (prozentual, ca. +1–2 % pro Stufe wie Punkt 67).
     - **Stammbaum:** im Ast der Enzym-Ebene weitere Gene, z. B. **dnaK/dnaJ** (zweite große Chaperon-Familie, Hsp70) als Multiplikator auf die Faltung, ggf. ein Hitzeschock-Gen (rpoH) als Kreuzung.
     - **Anzeige:** Klar zeigen, dass gefaltete Proteine verbraucht werden: bei den Chaperonen „faltet [X Proteine/s] → [Y Enzyme/s]“, und in den Protein-Details den Verbrauch durch Faltung als eigene Zeile.
+76. **Jeder Gärungsweg mit klarem Vor- und Nachteil:** Bisher ist Milchsäure der einfachen Gärung immer überlegen (gleich viel ATP, Aufnahme ×1,3, kein Nachteil), Ethanol hat ebenfalls keinen Nachteil. Neu:
+    - **Einfache Gärung:** kein Bonus, kein Nachteil (sichere Wahl)
+    - **Milchsäuregärung:** Aufnahme ×1,3, aber Lactat säuert die Umgebung an: Biomasse-Wachstum ca. −10 %
+    - **Gemischte Säuregärung:** bleibt (2,5 ATP pro Glukose, Aufnahme ×0,9)
+    - **Ethanolgärung:** Schaden ×1,3, aber Ethanol ist auch für die eigene Zelle giftig: Lebenspunkte der Jägerzellen ca. −15 %
+    - Werte per Balancing; die Wertezeile mit grünen/roten Pfeilen (Punkt 58) zeigt beides.
+77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
+78. **Kampf-Upgrades mit Enzymen:** 1–2 zusätzliche Kampf-Upgrades, die mit Enzymen bezahlt werden (ab Enzym-Ära), z. B.:
+    - **Lysozym:** spaltet die Zellwände der Gegner (Peptidoglykan): mehr Schaden, besonders gegen gepanzerte Gegner
+    - **Katalase/Superoxid-Dismutase:** entgiftet reaktive Sauerstoffverbindungen und Gegnergifte: Jägerzellen nehmen weniger Schaden
+    - (Später passend zu den Viren beim Eukaryoten: Restriktionsenzyme als Abwehr.)
+    - Mit Meilenstein-System der Merkmale (Punkt 24) und Balancing abstimmen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
