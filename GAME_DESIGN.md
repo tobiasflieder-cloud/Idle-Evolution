@@ -282,7 +282,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
-*Zurzeit keine offenen Punkte.*
+68. **Sparsamkeit am Anfang teurer:** Die Sparsamkeits-Pfade der Strukturen sind zu Beginn zu günstig. Startkosten anheben (Kurve danach ggf. flacher), mit der Simulation prüfen. Rückmeldung zu v0.11.0: Sound und Musik passen perfekt.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
