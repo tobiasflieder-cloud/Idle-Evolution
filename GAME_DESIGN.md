@@ -280,6 +280,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **„Tore“ zwischen den Bereichen:** Ab bestimmten Stufen braucht ein Upgrade Fortschritt in einem anderen Tab, z. B. Ribosomen-Ertrag über Stufe 10 nur mit Protease Stufe 3 · Amylase Stufe 5 nur ab Welle 20 · Geißel-Spezialisierung nur mit Kampf-Merkmal Geißel Stufe 10. So entstehen Plateaus, in denen man erst in einem anderen Bereich aufholen muss, und Zelle, Stoffwechsel und Kampf hängen stärker zusammen.
     - Tore auf den Knöpfen klar anzeigen (Punkt 43: fehlende Bedingung zuerst nennen).
     - Balancing-Ziele und Simulation entsprechend anpassen.
+55. **Kauf-Knopf ragt aus der Strukturkarte (v0.8.0):** Bei längeren Kosten (z. B. „+1 · 2,54 µg“ beim Zytoplasma, auch bei Zellmembran und Ribosomen) ragt der grüne Kauf-Knopf rechts über den Kartenrand hinaus. Layout so anpassen, dass Knopf und Kosten immer innerhalb der Karte bleiben, auch bei langen Zahlen und schmalen Handys (z. B. Knopf-Breite begrenzen, Kosten kompakter, ggf. Knopf unter die Zeile). Außerdem in der Ressourcenleiste links neben dem ATP-Balken ein kleiner Strich bzw. Rest („-|“) sichtbar, prüfen und entfernen. Alle Karten und die Leiste einmal bei 360 px Breite durchsehen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
