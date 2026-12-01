@@ -276,6 +276,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Gärungsweg** bleibt als eigener Block (Wahl, kein Upgrade)
     - Optional: Der Stoffwechsel-Tab bekommt oben kleine Reiter (z. B. Energie · Verdauung · Aufbau), damit er nicht zu lang wird.
 61. **Geißel-Wirkung verständlich anzeigen:** „Nahrung ×162“ ist kryptisch. Stattdessen die echte Menge in Glukose-Farbe, z. B. „**Erreichbarer Zucker:** [1.944/s] (×162)“. Kurze Erklärung in der Upgrades-Ansicht: Geißeln (Chemotaxis) machen mehr Zucker erreichbar; aufgenommen wird immer der kleinere Wert aus erreichbarem Zucker und Membran-Transport. Den Begriff „Nahrungsangebot“ überall einheitlich durch „Erreichbarer Zucker“ ersetzen (später, wenn andere Nährstoffe dazukommen, ggf. „Erreichbare Nahrung“).
+62. **Nukleotide prominenter zeigen:** Die Stelle, an der Vorrat und Rate der Nukleotide stehen, ist gut, aber zu unauffällig. Vorrat groß in Nukleotid-Farbe, Rate gut lesbar darunter (Bilanz grün/rot wie Punkt 57), z. B. als eigene kleine Kennzahl-Karte. Gleiches für die DNA im Generations-Tab prüfen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
