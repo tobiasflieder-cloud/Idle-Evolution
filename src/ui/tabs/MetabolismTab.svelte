@@ -4,7 +4,7 @@
   import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
   import {
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
-    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview,
+    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes,
   } from '../../core/actions';
   import { enzymeLevel, enzymePower } from '../../core/tick';
   import { fmt } from '../../core/num';
@@ -34,7 +34,8 @@
     (id === 'protein' && s.run.structures.ribosom.count > 0) ||
     (id === 'bewegung' && s.run.structures.geissel.count > 0) ||
     (id === 'kampf' && s.run.creatures > 0) ||
-    (id === 'synthese' && (s.run.meta.aaTransport > 0 || s.run.meta.denovo > 0));
+    (id === 'synthese' && (s.run.meta.aaTransport > 0 || s.run.meta.denovo > 0)) ||
+    (id === 'faltung' && s.run.structures.chaperon.count > 0);
 
   /** Wirkung der nächsten Stufe (prozentual, wächst mit, Feedback 67) */
   function metaFx(id: MetaId): string {
@@ -224,10 +225,10 @@
         {@const q = quoteEnzymeLevel(s, e.id)}
         {@const gate = enzymeLevelGateObj(s, e.id)}
         {#if q && gate}
-          <GateButton {gate}><Amt res="protein" value={fmt(q.cost)} /></GateButton>
+          <GateButton {gate}><Amt res={upgradeRes(s)} value={fmt(q.cost)} /></GateButton>
         {:else if q}
           <button class="btn rose" disabled={!q.ok} onclick={() => buyEnzymeLevel(s, e.id) && sfx('buy')}>
-            <b class="gain">×{fmt(e.lvl.mult)}</b> {e.lvl.label} · <Amt res="protein" value={fmt(q.cost)} />
+            <b class="gain">×{fmt(e.lvl.mult)}</b> {e.lvl.label} · <Amt res={upgradeRes(s)} value={fmt(q.cost)} />
             <span class="lvl">Stufe {lv} → {lv + 1}{#if enzymePower(s, e.id) > 1} · jetzt ×{fmt(enzymePower(s, e.id))}{/if}</span>
           </button>
         {/if}
@@ -290,12 +291,12 @@
       </div>
     </div>
     {#if gate}
-      <GateButton {gate}><Amt res="protein" value={fmt(q.cost)} /></GateButton>
+      <GateButton {gate}><Amt res={upgradeRes(s)} value={fmt(q.cost)} /></GateButton>
     {:else if q.n === 0}
       <span class="small ok">✓ voll ausgebaut</span>
     {:else}
       <button class="btn rose" disabled={!q.ok} onclick={() => buyMeta(s, m.id) && sfx('buy')}>
-        <b class="gain">{metaFx(m.id)}</b> · <Amt res="protein" value={fmt(q.cost)} />
+        <b class="gain">{metaFx(m.id)}</b> · <Amt res={upgradeRes(s)} value={fmt(q.cost)} />
         <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
       </button>
     {/if}

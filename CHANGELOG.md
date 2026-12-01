@@ -2,6 +2,20 @@
 
 Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgezählt. Die Texte für „Was ist neu“ im Spiel stehen in `src/ui/version.ts`.
 
+**Zu einer älteren Version zurück:** Jede Version ist ein Git-Tag (`v0.11.0`, `v0.12.0`, …). Falls ein Tag auf GitHub fehlt, steht hier der Commit:
+
+| Version | Commit |
+|---|---|
+| v0.11.0 | `1eb5dad` |
+| v0.12.0 | `19b7f88` |
+| v0.13.0 | siehe Tag `v0.13.0` bzw. der Commit „v0.13.0: …“ |
+
+## v0.13.0 – Neue Ebene Enzyme (Feedback 70)
+- Neue Ressource **Enzyme** und neue Struktur **Chaperone** (GroEL/GroES): falten einen Teil der neu gebildeten Proteine zu Enzymen (2 Proteine → 1 Enzym), kosten ATP (neuer Verbraucher „Faltung“). Der Proteinvorrat wird nie angetastet.
+- Freischaltung über das Gen **groEL/groES** im Stoffwechsel-Ast (nach *relA*, vor *amyE*). Gekauft in den ersten 10 Minuten einer Generation: gilt sofort, sonst ab der nächsten. So wechselt die Währung nie mitten im Lauf.
+- In der Enzym-Ära kosten Sparsamkeit, Spezial-Pfade, Enzym-Stufen und Stoffwechsel-Upgrades Enzyme (gleiche Zahlen wie vorher in Proteinen). Ertrag-Pfade, Merkmale und das erste Bilden der Verdauungsenzyme bleiben bei Proteinen. Generation 1 unverändert.
+- Leiste mit fünf Werten (kompakter), Protein-Bilanz zeigt den Rest nach der Faltung; Chaperone-Fässer in der Zellansicht; Meilensteine der Chaperone; Icon im Fluoreszenz-Stil.
+
 ## v0.12.0 – Fluoreszenz-Icons, teurere Sparsamkeit (Feedback 68, 69)
 - Alle 27 Icons neu als SVG im Fluoreszenz-Stil (32er-Raster, einheitliche Strichstärke, Leuchten als zweite, breite, transparente Linie). Biologisch vereinfacht: Ribosom mit Untereinheiten und mRNA, Lipid-Doppelschicht mit Transporter, Geißel mit Motor, Plasmid mit Genen, ATP mit drei Phosphaten, Nukleotid, Enzym mit Substrat u. a.
 - Übersichtsseite `icons.html` (dunkel und hell, drei Größen); Erzeugung per `python3 tools/make-icons.py src/assets/icons`.

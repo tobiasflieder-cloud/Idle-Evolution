@@ -17,6 +17,8 @@
   const zytoLooks = $derived(looks(st.zytoplasma.count, 30));
   const plasLooks = $derived(looks(st.plasmid.count, 6, 1));
   const nukLooks = $derived(looks(st.nukleoid.count, 4, 1));
+  const chapLooks = $derived(looks(st.chaperon?.count ?? 0, 8));
+  const chapPos = Array.from({ length: 8 }, (_, i) => ({ x: 62 + (i % 4) * 12 + (i > 3 ? 6 : 0), y: i > 3 ? 108 : 76 }));
   const col = (l: Look, base: string) => (l.color < 0 ? base : `var(--rank-${l.color})`);
   const riboPos = Array.from({ length: 24 }, (_, i) => {
     const a = rand(i) * Math.PI * 2;
@@ -199,6 +201,15 @@
     <!-- Plasmide -->
     {#each plasLooks as l, i (i + ':' + l.stage)}
       <circle class="pop" class:pulse={l.pulse} cx={plasPos[i].x} cy={plasPos[i].y} r={6 * l.len} fill="none" stroke={col(l, 'var(--cell-dna)')} stroke-width={1.3 * l.w} />
+    {/each}
+
+    <!-- Chaperone (GroEL/GroES): kleine Fässer -->
+    {#each chapLooks as l, i (i + ':' + l.stage)}
+      {@const p = chapPos[i]}
+      <g class="pop" class:pulse={l.pulse} stroke={col(l, 'var(--r-enzym)')} stroke-width={0.9 * l.w} fill="var(--r-enzym)" fill-opacity="0.25">
+        <rect x={p.x - 3} y={p.y - 4 * l.len} width="6" height={8 * l.len} rx="1.6" />
+        <path d="M{p.x - 3} {p.y}h6" fill="none" />
+      </g>
     {/each}
 
     <!-- Ribosomen: ab „länger“ als Polysomen-Kette -->

@@ -2,7 +2,7 @@
   // Upgrades-Ansicht einer Struktur: Upgrade-Pfade zum Kaufen, Spezialisierung, Meilensteine, kurze Erklärung.
   import { store, toast } from '../game.svelte';
   import { STRUCT, GENE, BOOST_LABEL, type StructureId } from '../../core/data';
-  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGateObj, gateMissing, type PathId } from '../../core/actions';
+  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGateObj, gateMissing, pathRes, type PathId } from '../../core/actions';
   import GateButton from './GateButton.svelte';
   import { sfx } from '../sound';
   import { atpPerUnit, ecoFactor } from '../../core/tick';
@@ -34,7 +34,7 @@
     return `×${fmt(e.mult)} ${MAIN_LABEL[id]}`;
   }
   const MAIN_LABEL: Record<StructureId, string> = {
-    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Erreichbarer Zucker', plasmid: 'Bonus', nukleoid: 'Bonus',
+    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Erreichbarer Zucker', chaperon: 'Faltung', plasmid: 'Bonus', nukleoid: 'Bonus',
   };
 
   function doSpecialize() {
@@ -74,10 +74,10 @@
         {:else if !q || q.n === 0}
           <span class="small ok">✓ voll ausgebaut</span>
         {:else if q && pathGateObj(s, id, p.id)}
-          <GateButton gate={pathGateObj(s, id, p.id)!} onjump={onclose}><Amt res="protein" value={fmt(q.cost)} /></GateButton>
+          <GateButton gate={pathGateObj(s, id, p.id)!} onjump={onclose}><Amt res={pathRes(s, p.id)} value={fmt(q.cost)} /></GateButton>
         {:else if q}
           <button class="btn rose" disabled={!q.ok} onclick={() => buyPath(s, id, p.id) && sfx('buy')}>
-            <b class="fx">{pathFx(p.id)}</b> · <Amt res="protein" value={fmt(q.cost)} />
+            <b class="fx">{pathFx(p.id)}</b> · <Amt res={pathRes(s, p.id)} value={fmt(q.cost)} />
             <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
           </button>
         {/if}

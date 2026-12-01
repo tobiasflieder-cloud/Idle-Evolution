@@ -155,7 +155,7 @@ export function waveStrength(n: number): number {
 export function allocate(supply: number, demand: Record<SinkId, number>): Record<SinkId, number> {
   const total = SINKS.reduce((a, k) => a + demand[k.id], 0);
   const f = total > 0 ? Math.min(1, supply / total) : 1;
-  return { wachstum: f, protein: f, bewegung: f, kampf: f, synthese: f };
+  return { wachstum: f, protein: f, bewegung: f, kampf: f, synthese: f, faltung: f };
 }
 
 // ---------- Tick ----------
@@ -201,6 +201,9 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const riboLoad = riboMax > 0 ? Math.min(1, aminoAvail / riboMax) : 0;
   const geisselWork = effMult(s, 'geissel') * structMult(s, 'geissel', 'env');
 
+  // Chaperone (Enzym-Ära): falten einen Teil der neu gebildeten Proteine zu Enzymen
+  const chapWork = effMult(s, 'chaperon') * structMult(s, 'chaperon', 'fold');
+  const foldMax = r.enzymeEra ? st.chaperon.count * PROD.chapProtein * chapWork * gm : 0;
   const zytoGrowthAtp = st.zytoplasma.count * atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork, W) * gm;
   const fightingNow = r.battle.active && r.battle.cooldown <= 0;
   const demand: Record<SinkId, number> = {
@@ -210,8 +213,9 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     kampf: fightingNow ? r.creatures * CREATURE.atp : 0,
     // Kosten als Anteil am ATP des Wachstums, damit sie mit der Zelle mitwachsen, aber nicht explodieren
     synthese: zytoGrowthAtp * (META_VAL.aaAtpShare * aaLvl + META_VAL.nucAtpShare * nucLvl),
+    faltung: r.enzymeEra ? st.chaperon.count * atpPerUnit(s, 'chaperon') * Math.pow(chapWork, W) * gm : 0,
   };
-  const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese;
+  const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung;
 
   // Glykogen: Überschuss einlagern, bei Mangel abbauen
   const glyCap = meta.glykogen * META_VAL.glyStoreSeconds * cap;
@@ -262,7 +266,11 @@ export function tick(s: GameState, dt: number): GameEvent[] {
 
   r.biomass = r.biomass.add(bioRate.mul(dt));
   r.amino = D(Math.max(0, amino));
-  r.proteins = r.proteins.add(proteinRate * dt);
+  // Faltung nur aus dem laufenden Zufluss, nie aus dem Vorrat: Proteine bleiben für Käufe verfügbar
+  const foldUse = Math.min(foldMax * eff.faltung, proteinRate);
+  const enzymeRate = foldUse * PROD.enzymePerProtein;
+  r.proteins = r.proteins.add((proteinRate - foldUse) * dt);
+  if (enzymeRate > 0) r.enzStock = (r.enzStock ?? D(0)).add(enzymeRate * dt);
 
   // Kampf
   combat(s, dt, eff.kampf, ev);
@@ -285,6 +293,10 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.nucDeNovo = nucDeNovo;
   live.atpPerGlucose = apg;
   live.aminoAtt = att;
+  live.foldUse = foldUse;
+  live.foldMax = foldMax;
+  live.enzymeRate = enzymeRate;
+  live.proteinNet = proteinRate - foldUse;
   live.sinkDemand = demand;
   live.sinkEff = eff;
   live.biomassRate = bioRate;

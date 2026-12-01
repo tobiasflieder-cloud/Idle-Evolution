@@ -28,6 +28,7 @@ const STRUCT_WORD: Record<StructureId, [string, string]> = {
   geissel: ['Geißel', 'Geißeln'],
   plasmid: ['Plasmid', 'Plasmide'],
   nukleoid: ['Nukleoid', 'Nukleoide'],
+  chaperon: ['Chaperon', 'Chaperone'],
 };
 export function structWord(id: StructureId, n: number): string {
   return STRUCT_WORD[id][n === 1 ? 0 : 1];
@@ -104,6 +105,7 @@ export function structureUnlocked(s: GameState, id: StructureId): boolean {
 
 /** Sichtbar (gebaut oder als Freischalt-Karte), sobald der Stoffwechsel läuft. Zytoplasma immer. */
 export function structureVisible(s: GameState, id: StructureId): boolean {
+  if (id === 'chaperon') return s.run.enzymeEra && s.run.structures.zytoplasma.count > 0;
   return id === 'zytoplasma' || s.run.structures.zytoplasma.count > 0;
 }
 
@@ -161,10 +163,32 @@ export function pathUnlocked(s: GameState, id: StructureId, p: PathId): boolean 
   return true;
 }
 
+// ---------- Währung der höheren Upgrades (Feedback 70) ----------
+/** In der Enzym-Ära kosten Sparsamkeit, Spezial, Enzym-Stufen und Stoffwechsel-Upgrades Enzyme statt Proteine. */
+export type UpRes = 'protein' | 'enzym';
+export function upgradeRes(s: GameState): UpRes {
+  return s.run.enzymeEra ? 'enzym' : 'protein';
+}
+function upBudget(s: GameState): Num {
+  return s.run.enzymeEra ? (s.run.enzStock ?? D(0)) : s.run.proteins;
+}
+function upBase(s: GameState, base: number): number {
+  return s.run.enzymeEra ? base * PROD.enzymeCostFactor : base;
+}
+function upPay(s: GameState, cost: Num) {
+  if (s.run.enzymeEra) s.run.enzStock = s.run.enzStock.sub(cost);
+  else s.run.proteins = s.run.proteins.sub(cost);
+}
+/** Welche Währung ein Pfad kostet (Ertrag immer Proteine) */
+export function pathRes(s: GameState, p: PathId): UpRes {
+  return p === 'eff' ? 'protein' : upgradeRes(s);
+}
+
 export function quotePath(s: GameState, id: StructureId, p: PathId): Quote | null {
   const e = STRUCT[id][p];
   if (!e) return null;
-  return quote(s.run.proteins, e.baseCost, e.ratio, pathLevel(s, id, p), 1, p === 'eco' ? ECO_MAX : Infinity);
+  if (p === 'eff') return quote(s.run.proteins, e.baseCost, e.ratio, pathLevel(s, id, p), 1);
+  return quote(upBudget(s), upBase(s, e.baseCost), e.ratio, pathLevel(s, id, p), 1, p === 'eco' ? ECO_MAX : Infinity);
 }
 
 /** Tor eines Pfads für die nächste Stufe (nur Ertrag hat Tore) */
@@ -181,7 +205,8 @@ export function buyPath(s: GameState, id: StructureId, p: PathId): boolean {
   if (!pathUnlocked(s, id, p) || pathGate(s, id, p)) return false;
   const q = quotePath(s, id, p);
   if (!q || !q.ok) return false;
-  s.run.proteins = s.run.proteins.sub(q.cost);
+  if (p === 'eff') s.run.proteins = s.run.proteins.sub(q.cost);
+  else upPay(s, q.cost);
   s.run.structures[id][pathField(p)] = pathLevel(s, id, p) + q.n;
   return true;
 }
@@ -241,7 +266,7 @@ export function buyEnzyme(s: GameState, id: EnzymeId): boolean {
 export function quoteEnzymeLevel(s: GameState, id: EnzymeId): Quote | null {
   if (!s.run.enzymes[id]) return null;
   const l = ENZ[id].lvl;
-  return quote(s.run.proteins, l.baseCost, l.ratio, s.run.enzLvl[id], 1);
+  return quote(upBudget(s), upBase(s, l.baseCost), l.ratio, s.run.enzLvl[id], 1);
 }
 
 export function enzymeLevelGateObj(s: GameState, id: EnzymeId): Gate | null {
@@ -255,20 +280,20 @@ export function enzymeLevelGate(s: GameState, id: EnzymeId): string | null {
 export function buyEnzymeLevel(s: GameState, id: EnzymeId): boolean {
   const q = quoteEnzymeLevel(s, id);
   if (!q || !q.ok || enzymeLevelGate(s, id)) return false;
-  s.run.proteins = s.run.proteins.sub(q.cost);
+  upPay(s, q.cost);
   s.run.enzLvl[id] += 1;
   return true;
 }
 
 export function quoteMeta(s: GameState, id: MetaId): Quote {
   const d = META[id];
-  return quote(s.run.proteins, d.baseCost, d.ratio, s.run.meta[id], 1, d.max);
+  return quote(upBudget(s), upBase(s, d.baseCost), d.ratio, s.run.meta[id], 1, d.max);
 }
 
 export function buyMeta(s: GameState, id: MetaId): boolean {
   const q = quoteMeta(s, id);
   if (!q.ok || gateMissing(s, META[id].gate)) return false;
-  s.run.proteins = s.run.proteins.sub(q.cost);
+  upPay(s, q.cost);
   s.run.meta[id] += 1;
   return true;
 }
@@ -403,6 +428,11 @@ export function geneCost(s: GameState, id: GeneId): Num {
   return D(g.baseCost).mul(D(g.ratio).pow(s.prestige.genes[id]));
 }
 
+/** Frühe Phase einer Generation (erste 10 Minuten): groEL wirkt dann sofort */
+export function groelNow(s: GameState): boolean {
+  return s.run.time < 600;
+}
+
 /** Stammbaum: fehlende Eltern-Gene (leer = erwerbbar) */
 export function geneMissingParents(s: GameState, id: GeneId): GeneId[] {
   return GENE[id].parents.filter((p) => (s.prestige.genes[p] ?? 0) <= 0);
@@ -417,6 +447,8 @@ export function buyGene(s: GameState, id: GeneId): boolean {
   s.prestige.dna = s.prestige.dna.sub(c);
   s.prestige.genes[id] = lvl + 1;
   if (id === 'amyE') s.run.enzymes.amylase = true;
+  // groEL direkt nach dem Generationswechsel gekauft: gilt sofort, sonst ab der nächsten Generation
+  if (id === 'groEL' && groelNow(s)) s.run.enzymeEra = true;
   return true;
 }
 

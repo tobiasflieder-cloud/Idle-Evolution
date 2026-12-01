@@ -12,7 +12,7 @@ import {
   structureVisible, structureUnlocked, unlockStructure, combatUnlocked, tap,
   quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, chooseFerment, fermentAvailable,
-  geneMissingParents,
+  geneMissingParents, upgradeRes,
 } from './actions';
 import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, META, type StructureId } from './data';
 import { fmtMass, fmtTime } from './num';
@@ -49,6 +49,7 @@ function bot(s: GameState, tr: Tracker): void {
     const short = L.atpSupply < L.atpDemand * 0.95;
     if (short) want.push(L.envSupply <= L.transportCap ? 'geissel' : 'membran');
     if (r.structures.ribosom.count < r.structures.zytoplasma.count / 3) want.push('ribosom');
+    if (r.enzymeEra && r.structures.chaperon.count < r.structures.zytoplasma.count / 6) want.push('chaperon');
     want.push('zytoplasma');
     for (const id of ['plasmid', 'nukleoid'] as StructureId[]) {
       if (structureUnlocked(s, id) && quoteStructure(s, id).cost.lt(r.biomass.mul(0.25))) want.unshift(id);
@@ -70,7 +71,7 @@ function bot(s: GameState, tr: Tracker): void {
   // Proteine: billigstes Effizienz-Level, Merkmal oder Polymerase (Enzyme haben Vorrang)
   const pendingEnz = ENZYMES.find((e) => !r.enzymes[e.id] && enzymeAvailable(s, e.id));
   for (let k = 0; k < 10 && !pendingEnz; k++) {
-    const opts: { cost: number; buy: () => boolean; what?: string }[] = [];
+    const opts: { cost: number; buy: () => boolean; what?: string; res?: 'protein' | 'enzym' }[] = [];
     for (const d of STRUCTURES) {
       const q = quoteEff(s, d.id);
       if (q && r.structures[d.id].count > 0 && !pathGate(s, d.id, 'eff')) opts.push({ cost: q.cost.toNumber(), buy: () => buyEff(s, d.id) });
@@ -82,7 +83,7 @@ function bot(s: GameState, tr: Tracker): void {
       for (const p of ['eco', 'special'] as const) {
         if (!pathUnlocked(s, d.id, p)) continue;
         const q = quotePath(s, d.id, p);
-        if (q && q.n > 0) opts.push({ cost: q.cost.toNumber() * (p === 'special' && d.id === 'zytoplasma' && L.riboLimit === 'amino' ? 0.7 : 1.2), buy: () => buyPath(s, d.id, p) });
+        if (q && q.n > 0) opts.push({ res: upgradeRes(s), cost: q.cost.toNumber() * (p === 'special' && d.id === 'zytoplasma' && L.riboLimit === 'amino' ? 0.7 : 1.2), buy: () => buyPath(s, d.id, p) });
       }
     }
     if (r.creatures > 0) for (const tr2 of TRAITS) {
@@ -92,17 +93,23 @@ function bot(s: GameState, tr: Tracker): void {
     // Enzym-Stufen und Stoffwechsel-Upgrades
     for (const e of ENZYMES) {
       const q = quoteEnzymeLevel(s, e.id);
-      if (q && !enzymeLevelGate(s, e.id)) opts.push({ cost: q.cost.toNumber() * 1.3, buy: () => buyEnzymeLevel(s, e.id), what: r.enzLvl[e.id] === 0 ? `${e.name} Stufe 2` : undefined });
+      if (q && !enzymeLevelGate(s, e.id)) opts.push({ res: upgradeRes(s), cost: q.cost.toNumber() * 1.3, buy: () => buyEnzymeLevel(s, e.id), what: r.enzLvl[e.id] === 0 ? `${e.name} Stufe 2` : undefined });
     }
     for (const m of METAS) {
       if (gateMissing(s, META[m.id].gate)) continue;
       const q = quoteMeta(s, m.id);
-      if (q.n > 0) opts.push({ cost: q.cost.toNumber() * (m.id === 'aaTransport' && L.riboLimit === 'amino' ? 0.8 : 1.5), buy: () => buyMeta(s, m.id), what: r.meta[m.id] === 0 ? m.name : undefined });
+      if (q.n > 0) opts.push({ res: upgradeRes(s), cost: q.cost.toNumber() * (m.id === 'aaTransport' && L.riboLimit === 'amino' ? 0.8 : 1.5), buy: () => buyMeta(s, m.id), what: r.meta[m.id] === 0 ? m.name : undefined });
     }
     opts.sort((a, b) => a.cost - b.cost);
-    const o = opts[0];
-    if (!o || !buy(o.buy())) break;
-    if (o.what) news(`Merkmal ${o.what}`);
+    // Je Kasse (Proteine, Enzyme) wie bisher: die billigste Option kaufen, sonst darauf sparen
+    let o: (typeof opts)[number] | undefined;
+    for (const kasse of ['protein', 'enzym'] as const) {
+      const c = opts.find((x) => (x.res ?? 'protein') === kasse);
+      if (c && c.buy()) { o = c; break; }
+    }
+    if (!o) break;
+    buy(true);
+    if (o.what) news(o.what.includes('Stufe') || METAS.some((m) => m.name === o.what) ? o.what : `Merkmal ${o.what}`);
   }
   while (buy(buyDnaBoost(s, 'replikation')));
   // Gärungsweg: gemischte Säuregärung bei ATP-Mangel, sonst Milchsäure (schnellere Aufnahme)
@@ -162,6 +169,7 @@ function playGeneration(s: GameState, label: string): GenResult {
     mark('1. Jägerzelle', r.creatures > 0);
     mark('Welle 1', r.highestWave >= 1);
     mark('Welle 10', r.highestWave >= 10);
+    mark('1. Chaperon', r.structures.chaperon.count > 0);
     mark('Wechsel möglich', dnaGain(s) > 0);
     for (const h of [1, 2, 3]) if (Math.abs(r.time - h * 3600) < 1 && !snaps.has(h)) snaps.set(h, dnaGain(s));
     // Wechsel, wenn die DNA-Ausbeute in 30 Minuten um weniger als 40 % gestiegen ist
@@ -203,7 +211,7 @@ function playGeneration(s: GameState, label: string): GenResult {
   log.push(`  Wechsel nach ${fmtTime(r.time)}: max ${fmtMass(r.maxBiomass)}, Welle ${r.highestWave}, ` +
     `Zyto ${r.structures.zytoplasma.count}, Mem ${r.structures.membran.count}, Ribo ${r.structures.ribosom.count}, ` +
     `Geißel ${r.structures.geissel.count}, Plasm ${r.structures.plasmid.count}, Nuk ${r.structures.nukleoid.count}, ` +
-    `Jäger ${r.creatures}, Spez ${STRUCTURES.filter((d) => r.structures[d.id].spec).map((d) => d.id).join('/') || '–'}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation}, Enzymstufen ${JSON.stringify(r.enzLvl)}, Stoffwechsel ${JSON.stringify(r.meta)}, Gärung ${r.ferment} → DNA ${dnaGain(s)}`);
+    `Jäger ${r.creatures}, Spez ${STRUCTURES.filter((d) => r.structures[d.id].spec).map((d) => d.id).join('/') || '–'}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation}, Enzymstufen ${JSON.stringify(r.enzLvl)}, Stoffwechsel ${JSON.stringify(r.meta)}, Gärung ${r.ferment}, Chaperone ${r.structures.chaperon.count}, Enzyme ${Math.round(r.enzStock.toNumber())} (+${Math.round(s.live.enzymeRate)}/s) → DNA ${dnaGain(s)}`);
   if (label.endsWith(' 1')) log.push('  Neues: ' + tr.news.filter((n) => active(n.t)).map((n) => `${fmtTime(n.t)} ${n.what}`).join(', '));
   return { seconds: r.time, dna: dnaGain(s), log };
 }

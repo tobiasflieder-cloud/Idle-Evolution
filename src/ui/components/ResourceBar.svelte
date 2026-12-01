@@ -71,10 +71,19 @@
       show: running,
     },
     {
-      id: 'protein', short: fmt(s.run.proteins), amount: fmt(s.run.proteins), rate: signed(L.proteinRate),
-      rows: [{ label: 'Gebildet', value: per(L.proteinRate) }],
-      hint: 'Für Effizienz-Level, Enzyme und Merkmale.',
+      id: 'protein', short: fmt(s.run.proteins), amount: fmt(s.run.proteins), rate: signed(L.proteinNet),
+      rows: [
+        { label: 'Gebildet', value: per(L.proteinRate) },
+        ...(L.foldUse > 0 ? [{ label: 'Gefaltet zu Enzymen (Chaperone)', value: per(L.foldUse) }, { label: 'Bleibt übrig', value: per(L.proteinNet) }] : []),
+      ],
+      hint: s.run.enzymeEra ? 'Für Ertrag-Pfade, Merkmale und das Bilden der Verdauungsenzyme. Chaperone falten einen Teil zu Enzymen.' : 'Für Effizienz-Level, Enzyme und Merkmale.',
       show: hasRibo || s.run.proteins.gt(0),
+    },
+    {
+      id: 'enzym', short: fmt(s.run.enzStock), amount: fmt(s.run.enzStock), rate: signed(L.enzymeRate),
+      rows: [{ label: 'Gefaltet von Chaperonen', value: per(L.enzymeRate) }],
+      hint: 'Gefaltete, aktive Proteine. Damit bezahlst du die höheren Upgrades: Sparsamkeit, Spezial, Enzym-Stufen und Stoffwechsel-Upgrades.',
+      show: s.run.enzymeEra,
     },
   ]);
   const visible = $derived(chips.filter((c) => c.show));
@@ -90,7 +99,7 @@
 <svelte:window onpointerdown={(e) => { if (open && !(e.target as Element).closest('.resbar')) open = null; }} />
 
 <div class="resbar">
-  <div class="bar">
+  <div class="bar" class:many={middle.length >= 3}>
     <button class="item bio" class:flash={flash.includes('biomasse')} style:--c={RES.biomasse.color} data-res="biomasse" class:on={open === 'biomasse'} aria-label="Biomasse: {bio.amount}" onclick={() => toggle('biomasse')}>
       <span class="val serif num"><Icon id="biomasse" size={22} />{bio.short}</span>
       <span class="rate num">{bio.rate}</span>
@@ -170,6 +179,14 @@
   .val :global(.icon) { color: var(--c); }
   .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
   .bio .val { font-size: 1.2rem; }
+  /* Fünf Werte (mit Enzymen): alles etwas kompakter, damit es auf 360 px passt */
+  .many .item { padding: 3px 3px; }
+  .many .val { font-size: 0.8rem; gap: 2px; }
+  .many .val :global(.icon) { width: 14px !important; height: 14px !important; }
+  .many .rate { font-size: 0.62rem; }
+  .many .bio .val { font-size: 1.02rem; }
+  .many .cover { min-width: 38px; }
+  .mid { overflow: hidden; }
   .rate.neg { color: var(--bad); }
   .rate.pos { color: var(--good); }
   .serif { font-family: var(--serif); }

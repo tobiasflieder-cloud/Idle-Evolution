@@ -3,8 +3,8 @@ import { MILESTONES } from './milestones';
 // Alle Inhalte als Datentabellen. Balancing passiert hier.
 
 // ---------- Strukturen (Stufe 1: Prokaryot) ----------
-export type StructureId = 'zytoplasma' | 'membran' | 'ribosom' | 'geissel' | 'plasmid' | 'nukleoid';
-export type SinkId = 'wachstum' | 'protein' | 'bewegung' | 'kampf' | 'synthese';
+export type StructureId = 'zytoplasma' | 'membran' | 'ribosom' | 'geissel' | 'plasmid' | 'nukleoid' | 'chaperon';
+export type SinkId = 'wachstum' | 'protein' | 'bewegung' | 'kampf' | 'synthese' | 'faltung';
 
 /**
  * „Tor“: Bedingung aus einem anderen Bereich (Feedback 54). Ab einer bestimmten Stufe braucht ein Upgrade
@@ -45,7 +45,7 @@ export interface StructureDef {
 }
 
 /** Wofür ein Boost gilt */
-export type BoostKind = 'biomass' | 'amino' | 'uptake' | 'env' | 'ribo' | 'protOut' | 'plasmid' | 'nukDna' | 'loot';
+export type BoostKind = 'biomass' | 'amino' | 'uptake' | 'env' | 'ribo' | 'protOut' | 'plasmid' | 'nukDna' | 'loot' | 'fold';
 
 export const BOOST_LABEL: Record<BoostKind, string> = {
   biomass: 'Biomasse',
@@ -57,6 +57,7 @@ export const BOOST_LABEL: Record<BoostKind, string> = {
   plasmid: 'Plasmid-Bonus',
   nukDna: 'DNA-Bonus der Nukleoide',
   loot: 'Beutereste',
+  fold: 'Faltung zu Enzymen',
 };
 
 export interface Milestone {
@@ -207,6 +208,19 @@ export const STRUCTURES: StructureDef[] = [
     unlockCost: 20000,
     milestones: MILESTONES.nukleoid,
   },
+  {
+    id: 'chaperon',
+    name: 'Chaperone',
+    short: 'Falten Proteine zu aktiven Enzymen',
+    info: 'GroEL/GroES bilden ein Fass mit Deckel: Ein ungefaltetes Protein wird darin eingeschlossen und kann sich ungestört in seine aktive Form falten. Jeder Durchgang kostet ATP. Im Spiel werden so Proteine zu Enzymen, mit denen du die höheren Upgrades bezahlst.',
+    baseCost: 50000,
+    costRatio: 1.3,
+    unlockCost: 100000,
+    eff: { baseCost: 400, ratio: 2, mult: 1.25, label: 'Schnellere Faltungszyklen' },
+    milestones: MILESTONES.chaperon,
+    sink: 'faltung',
+    atp: 3,
+  },
 ];
 
 export const STRUCT = Object.fromEntries(STRUCTURES.map((s) => [s.id, s])) as Record<StructureId, StructureDef>;
@@ -228,6 +242,10 @@ export const PROD = {
   lootDigestRate: 0.08, // Anteil Beutereste pro Sekunde
   proteaseAmino: 4, // Aminosäuren pro Beuterest
   nukleaseNuc: 0.5, // Nukleotide pro Beuterest
+  chapProtein: 1, // Proteine/s, die ein Chaperon höchstens faltet
+  enzymePerProtein: 0.5, // Enzyme pro gefaltetem Protein
+  /** Höhere Upgrades kosten in der Enzym-Ära Enzyme statt Proteine: Proteinpreis × Faktor */
+  enzymeCostFactor: 1,
   /**
    * ATP-Bedarf wächst mit der Arbeit (Feedback 51): Bedarf pro Stück × (Leistung pro Stück)^atpWorkExp.
    * Wer schneller Biomasse aufbaut, verbraucht auch mehr ATP.
@@ -295,6 +313,7 @@ export const SINKS: { id: SinkId; name: string; info: string }[] = [
   { id: 'bewegung', name: 'Bewegung', info: 'Geißeln: mehr erreichbarer Zucker' },
   { id: 'kampf', name: 'Kampf', info: 'Jägerzellen im Gefecht' },
   { id: 'synthese', name: 'Synthese & Transport', info: 'Aminosäure-Transporter und De-novo-Nukleotide' },
+  { id: 'faltung', name: 'Faltung', info: 'Chaperone falten Proteine zu Enzymen' },
 ];
 
 // ---------- Enzyme ----------
@@ -413,7 +432,7 @@ export function wave(n: number): WaveDef {
 // ---------- Prestige: Gene ----------
 export type GeneId =
   | 'ptsG' | 'rrn' | 'amyE' | 'bacteriocin' | 'mur' | 'spo0A' | 'relA' | 'paralog'
-  | 'trpL' | 'phaC' | 'isel' | 'crp' | 'ilv' | 'exo' | 'quorum' | 'dnaE' | 'tra' | 'gyrA' | 'kernhuelle';
+  | 'trpL' | 'groEL' | 'phaC' | 'isel' | 'crp' | 'ilv' | 'exo' | 'quorum' | 'dnaE' | 'tra' | 'gyrA' | 'kernhuelle';
 /** Äste des Stammbaums (Feedback 56) */
 export type BranchId = 'wachstum' | 'stoffwechsel' | 'kampf' | 'erbgut';
 export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
@@ -455,13 +474,14 @@ export const GENES: GeneDef[] = [
   // Ebene 3
   { id: 'spo0A', name: 'spo0A', title: 'Sporulation', info: 'Als Endospore übersteht die Zelle lange Pausen: +4 h Offline-Fortschritt pro Stufe.', baseCost: 8, ratio: 3, max: 4, mult: 1, branch: 'wachstum', tier: 4, col: 0, parents: ['phaC'] },
   { id: 'relA', name: 'relA', title: 'Stringente Antwort', info: 'Schaltet den Pfad „Sparsamkeit“ frei: Strukturen brauchen weniger ATP. RelA steuert, wie die Zelle bei Mangel Ressourcen spart.', baseCost: 40, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 2, col: 1, parents: ['ptsG'] },
+  { id: 'groEL', name: 'groEL/groES', title: 'Chaperonin', info: 'Das Fass-Chaperon GroEL mit Deckel GroES faltet Proteine. Schaltet die Struktur Chaperone und die Ressource Enzyme frei (in den ersten 10 Minuten einer Generation sofort, sonst ab der nächsten): Sparsamkeit, Spezial-Pfade, Enzym-Stufen und Stoffwechsel-Upgrades kosten dann Enzyme statt Proteine.', baseCost: 60, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['relA'] },
   { id: 'trpL', name: 'trpL', title: 'Attenuation', info: 'Leader-Peptide wie beim trp-Operon messen, ob die Ribosomen auf Aminosäuren warten. Stocken sie, wird die Aminosäure-Synthese hochgefahren: Die Lücke zum Bedarf der Ribosomen schließt sich größtenteils, höchstens ×(1 + 2 je Stufe).', baseCost: 25, ratio: 2.5, max: 6, mult: 1, branch: 'wachstum', tier: 2, col: 0, parents: ['rrn'] },
-  { id: 'amyE', name: 'amyE', title: 'Amylase-Gen', info: 'Amylase ist ab Beginn jeder Generation vorhanden. Spart die ganze erste Phase einer Generation, darum teuer.', baseCost: 300, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['relA'] },
+  { id: 'amyE', name: 'amyE', title: 'Amylase-Gen', info: 'Amylase ist ab Beginn jeder Generation vorhanden. Spart die ganze erste Phase einer Generation, darum teuer.', baseCost: 300, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1, parents: ['groEL'] },
   { id: 'exo', name: 'Exoenzyme', title: 'Lytische Exoenzyme', info: 'Ausgeschiedene Enzyme lösen besiegte Zellen auf: +25 % Beutereste pro Stufe.', baseCost: 30, ratio: 2.8, max: 10, mult: 1.25, branch: 'kampf', tier: 3, col: 2, parents: ['mur'] },
   { id: 'tra', name: 'tra-Gene', title: 'Konjugation', info: 'Horizontaler Gentransfer: Plasmide werden zwischen Zellen weitergegeben. +10 % Plasmid-Bonus pro Stufe. Kreuzung aus Kampf und Erbgut.', baseCost: 120, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['paralog', 'mur'] },
   // Ebene 4
   { id: 'isel', name: 'IS-Elemente', title: 'Transposons', info: 'Springende Gene vergrößern und verändern das Genom: Genom-Bonus ×1,1 pro Stufe. Kreuzung aus Wachstum und Erbgut.', baseCost: 400, ratio: 3, max: 5, mult: 1.1, branch: 'wachstum', tier: 5, col: 0, parents: ['spo0A', 'paralog'] },
-  { id: 'crp', name: 'crp', title: 'cAMP-Rezeptorprotein', info: 'Globaler Regulator der Katabolitrepression: Amylase, Proteasen und Nukleasen wirken +20 % stärker pro Stufe.', baseCost: 300, ratio: 3, max: 5, mult: 1.2, branch: 'stoffwechsel', tier: 4, col: 1, parents: ['amyE'] },
+  { id: 'crp', name: 'crp', title: 'cAMP-Rezeptorprotein', info: 'Globaler Regulator der Katabolitrepression: Amylase, Proteasen und Nukleasen wirken +20 % stärker pro Stufe.', baseCost: 300, ratio: 3, max: 5, mult: 1.2, branch: 'stoffwechsel', tier: 5, col: 1, parents: ['amyE'] },
   { id: 'quorum', name: 'luxI/luxR', title: 'Quorum Sensing', info: 'Zellen messen ihre Dichte über Signalstoffe und greifen gemeinsam an: Jägerzellen kosten −15 % pro Stufe.', baseCost: 350, ratio: 3, max: 5, mult: 0.85, branch: 'kampf', tier: 4, col: 2, parents: ['exo'] },
   { id: 'gyrA', name: 'gyrA', title: 'DNA-Gyrase', info: 'Die Gyrase verdrillt die DNA (Supercoiling) und verdichtet so das Nukleoid: DNA-Bonus der Nukleoide +10 % pro Stufe.', baseCost: 500, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 4, col: 3, parents: ['tra'] },
   // Ebene 5

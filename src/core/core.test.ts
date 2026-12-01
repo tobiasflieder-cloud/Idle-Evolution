@@ -11,12 +11,12 @@ import { atpPerUnit, structMult, traitMult } from './tick';
 
 describe('Energieverteilung', () => {
   it('bei Mangel laufen alle Prozesse gleichmäßig langsamer', () => {
-    const e = allocate(12, { wachstum: 4, protein: 20, bewegung: 0, kampf: 0, synthese: 0 });
+    const e = allocate(12, { wachstum: 4, protein: 20, bewegung: 0, kampf: 0, synthese: 0, faltung: 0 });
     expect(e.wachstum).toBeCloseTo(0.5);
     expect(e.protein).toBeCloseTo(0.5);
   });
   it('genug Energie: alles läuft voll', () => {
-    const e = allocate(100, { wachstum: 4, protein: 2, bewegung: 0, kampf: 0, synthese: 0 });
+    const e = allocate(100, { wachstum: 4, protein: 2, bewegung: 0, kampf: 0, synthese: 0, faltung: 0 });
     expect(e.wachstum).toBe(1);
     expect(e.protein).toBe(1);
   });
@@ -220,6 +220,8 @@ describe('Tore und Stammbaum', () => {
     expect(buyGene(s, 'ptsG')).toBe(true);
     expect(buyGene(s, 'amyE')).toBe(false); // braucht relA
     expect(buyGene(s, 'relA')).toBe(true);
+    expect(buyGene(s, 'amyE')).toBe(false); // braucht groEL
+    expect(buyGene(s, 'groEL')).toBe(true);
     expect(buyGene(s, 'amyE')).toBe(true);
     expect(geneMissingParents(s, 'paralog')).toEqual(['dnaE', 'rrn']);
     expect(buyGene(s, 'kernhuelle')).toBe(false);
@@ -247,5 +249,41 @@ describe('Merkmale und Attenuation', () => {
       return s.live.aminoProd;
     };
     expect(mk(2)).toBeGreaterThan(mk(0) * 2);
+  });
+});
+
+import { newRun } from './state';
+import { quotePath, buyPath as bp, upgradeRes } from './actions';
+describe('Enzym-Ebene', () => {
+  it('groEL wirkt erst ab der nächsten Generation, dann kosten höhere Upgrades Enzyme', () => {
+    const s = ng(0);
+    s.run.time = 3600;
+    s.prestige.dna = D(1e6);
+    s.prestige.genes.ptsG = 1; s.prestige.genes.relA = 1;
+    expect(buyGene(s, 'groEL')).toBe(true);
+    expect(upgradeRes(s)).toBe('protein'); // mitten im Lauf: unverändert
+    s.run = newRun(s.prestige);
+    expect(upgradeRes(s)).toBe('enzym');
+    s.prestige.genes.relA = 1;
+    s.run.structures.zytoplasma.count = 5;
+    s.run.proteins = D(1e9);
+    expect(bp(s, 'zytoplasma', 'eco')).toBe(false); // keine Enzyme
+    s.run.enzStock = D(1e6);
+    const q = quotePath(s, 'zytoplasma', 'eco')!;
+    expect(bp(s, 'zytoplasma', 'eco')).toBe(true);
+    expect(s.run.enzStock.toNumber()).toBeCloseTo(1e6 - q.cost.toNumber());
+    expect(s.run.proteins.toNumber()).toBe(1e9);
+  });
+  it('Chaperone falten nur aus dem Zufluss', () => {
+    const s = ng(0);
+    s.prestige.genes.groEL = 1;
+    s.run = newRun(s.prestige);
+    s.run.structures.zytoplasma.count = 20;
+    s.run.structures.ribosom.count = 5;
+    s.run.structures.chaperon.count = 50;
+    s.run.proteins = D(1000);
+    for (let i = 0; i < 50; i++) tick(s, 0.1);
+    expect(s.run.enzStock.toNumber()).toBeGreaterThan(0);
+    expect(s.run.proteins.toNumber()).toBeGreaterThanOrEqual(999.99);
   });
 });

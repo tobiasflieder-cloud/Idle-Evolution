@@ -3,7 +3,7 @@
   // Ein Gen ist erst erwerbbar, wenn seine Eltern erworben sind; Kreuzungen brauchen zwei Äste.
   import { store } from '../game.svelte';
   import { GENES, GENE, BRANCHES, PRESTIGE, type GeneId, type BranchId } from '../../core/data';
-  import { geneCost, buyGene, geneMissingParents } from '../../core/actions';
+  import { geneCost, buyGene, geneMissingParents, groelNow } from '../../core/actions';
   import { fmt, fmtMass } from '../../core/num';
   import Vesicle from './Vesicle.svelte';
   import Amt from './Amt.svelte';
@@ -69,6 +69,7 @@
       case 'dnaE': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
       case 'tra': return { label: 'Plasmid-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'gyrA': return { label: 'DNA-Bonus der Nukleoide', now: x(lvl), next: x(lvl + 1) };
+      case 'groEL': return { label: 'Chaperone und Enzyme', now: lvl > 0 ? 'frei' : 'gesperrt', next: groelNow(s) ? 'frei (ab sofort)' : 'frei (ab der nächsten Generation)' };
       case 'kernhuelle': return { label: 'Zellkern', now: 'noch nicht', next: 'kommt mit Stufe 2' };
       case 'trpL': return { label: 'Aminosäure-Synthese bei Mangel', now: lvl > 0 ? `bis ×${1 + 2 * lvl}` : '–', next: `bis ×${1 + 2 * (lvl + 1)}` };
     }

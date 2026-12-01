@@ -71,4 +71,11 @@ export const MILESTONES: Record<StructureId, Milestone[]> = {
     m(15, 'Mehrfache Replikationsgabeln', 'Bei schnellem Wachstum startet eine neue Runde der Replikation, bevor die alte fertig ist.', { nukDna: 1.3 }),
     m(20, 'Chromosomen-Segregation', 'Das ParABS-System verteilt die Kopien sauber auf beide Tochterzellen.', { nukDna: 1.3 }),
   ],
+  chaperon: [
+    m(5, 'Hsp70-System', 'DnaK und DnaJ halten frisch gebildete Ketten in Form, bevor GroEL sie übernimmt.', { fold: 1.3 }),
+    m(10, 'Triggerfaktor', 'Ein Chaperon direkt am Ribosom fängt die neue Kette schon beim Austritt ab.', { fold: 1.5 }),
+    m(25, 'Faltungs-Fabrik', 'Viele GroEL-Fässer arbeiten parallel; kaum ein Protein faltet sich falsch.', { fold: 2 }),
+    m(50, 'Disaggregasen', 'ClpB löst verklumpte Proteine wieder auf und gibt ihnen eine zweite Chance.', { fold: 1.5 }),
+    m(100, 'Perfekte Proteostase', 'Bildung, Faltung und Abbau der Proteine sind fein aufeinander abgestimmt.', { fold: 3 }),
+  ],
 };

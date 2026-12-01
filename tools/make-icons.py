@@ -165,6 +165,11 @@ I['sauerstoff'] = icon(C['blue'],
   '<circle cx="9" cy="16" r="5.5"/><circle cx="23" cy="16" r="5.5"/><path d="M14.5 14h3M14.5 18h3"/>',
   fill(C['blue'], '<circle cx="9" cy="16" r="5.5"/>', .2) + fill(C['blue'], '<circle cx="23" cy="16" r="5.5"/>', .2))
 
+# Chaperon (GroEL/GroES): Fass aus zwei Ringen mit Deckel, darin ein faltendes Protein
+I['chaperon'] = icon(C['enz'],
+  '<rect x="8" y="9" width="16" height="9" rx="3"/><rect x="8" y="18" width="16" height="9" rx="3"/><path d="M10 6.5h12"/><path d="M13 13c2-2 4 2 6 0M13 22c2 2 4-2 6 0"/>',
+  fill(C['enz'], '<rect x="8" y="9" width="16" height="18" rx="3"/>', .2))
+
 for k, v in I.items():
     open(os.path.join(OUT, k + '.svg'), 'w').write(v + '\n')
 print(len(I), 'Icons')

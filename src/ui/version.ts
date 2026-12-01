@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.13.0': [
+    'Neue Ebene: Enzyme. Das Gen groEL schaltet Chaperone frei, die Proteine zu Enzymen falten.',
+    'Mit Enzymen bezahlst du dann die höheren Upgrades: Sparsamkeit, Spezial, Enzym-Stufen und Stoffwechsel-Upgrades.',
+    'Tipp: groEL direkt nach dem Generationswechsel kaufen, dann gilt es sofort.',
+  ],
   '0.12.0': [
     'Neue Icons im Fluoreszenz-Stil: Ribosom mit Untereinheiten, Membran als Lipid-Doppelschicht, ATP mit drei Phosphaten und mehr.',
     'Der Pfad „Sparsamkeit“ ist am Anfang teurer.',

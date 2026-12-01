@@ -44,7 +44,7 @@
 
   /** Welche Ressource in der Leiste aufleuchtet, wenn ein Meilenstein diesen Wert verstärkt */
   const BOOST_RES: Record<BoostKind, string> = {
-    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'atp', env: 'atp', ribo: 'protein', protOut: 'protein', plasmid: 'biomasse', nukDna: 'dna', loot: 'beutereste',
+    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'atp', env: 'atp', ribo: 'protein', protOut: 'protein', plasmid: 'biomasse', nukDna: 'dna', loot: 'beutereste', fold: 'enzym',
   };
   /** Spezialisierung wird erst beim Schließen der Upgrades-Ansicht in der Zelle gezeigt (Feedback 47) */
   let specDone = $state<StructureId | null>(null);
@@ -93,6 +93,7 @@
       }
       case 'plasmid': return [`+${fmt(plasmidBonus(s) * 100)} % Produktion`];
       case 'nukleoid': return [`+${fmt(st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * 100)} % DNA`];
+      case 'chaperon': return [{ res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }];
     }
   }
 
@@ -146,6 +147,10 @@
         };
       }
       case 'plasmid': return { segs: [`+${fmt(plasmidBonus(s) * 100)} % Produktion`] };
+      case 'chaperon': return {
+        segs: ['Falten ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' zu ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · möglich ${fmt(L.foldMax)}/s`],
+        hint: L.foldUse < L.foldMax * L.sinkEff.faltung * 0.98 ? 'Mehr Chaperone bringen gerade nichts: Sie falten nur, was die Ribosomen an Proteinen nachliefern.' : L.sinkEff.faltung < 0.99 ? 'Es fehlt ATP: Die Chaperone arbeiten langsamer.' : undefined,
+      };
       case 'nukleoid': return { segs: [`+${fmt(st.count * PROD.nukleoidBiomass * 100)} % Biomasse, +${fmt(st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * 100)} % DNA beim Generationswechsel`] };
     }
   }

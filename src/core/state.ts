@@ -37,6 +37,10 @@ export interface RunState {
   proteins: Num;
   loot: Num;
   nucleotides: Num;
+  /** Ressource Enzyme (gefaltete Proteine, Feedback 70) */
+  enzStock: Num;
+  /** Enzym-Ära: groEL war beim Start dieser Generation vorhanden (kein Währungswechsel mitten im Lauf) */
+  enzymeEra: boolean;
   structures: Record<StructureId, StructureState>;
   /** Per Klick freigeschaltete Strukturen */
   unlocked: Record<StructureId, boolean>;
@@ -126,15 +130,21 @@ export interface LiveStats {
   atpPerGlucose: number;
   /** Verstärkung der Aminosäure-Synthese durch Attenuation (trpL), 1 = keine */
   aminoAtt: number;
+  /** Chaperone: gefaltete Proteine/s, mögliche Faltung, gebildete Enzyme/s */
+  foldUse: number;
+  foldMax: number;
+  enzymeRate: number;
+  /** Proteine, die netto übrig bleiben (Bildung − Faltung) */
+  proteinNet: number;
 }
 
 export function emptyLive(): LiveStats {
-  const z = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0, synthese: 0 };
+  const z = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0, synthese: 0, faltung: 0 };
   return {
     sugarUptake: 0, transportCap: 0, envSupply: 0, atpSupply: 0, atpDemand: 0,
-    sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1 },
+    sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1 },
     biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoFromLoot: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
-    envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, atpPerGlucose: 2, aminoAtt: 1,
+    envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
   };
 }
 
@@ -155,6 +165,8 @@ export function newRun(prestige?: PrestigeState): RunState {
     proteins: D(0),
     loot: D(0),
     nucleotides: D(0),
+    enzStock: D(0),
+    enzymeEra: (prestige?.genes.groEL ?? 0) > 0,
     structures,
     unlocked: rec(STRUCTURES, () => false),
     enzymes,
