@@ -294,7 +294,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
-*Zurzeit keine offenen Punkte.*
+71. **Meilenstein-Ton im Kampf eine Stufe zu früh (Fehler):** Beim Verbessern eines Merkmals ertönt der Meilenstein-Klang schon bei der Stufe **vor** dem Meilenstein. Der Klang soll genau dann kommen, wenn die Meilenstein-Stufe gekauft wird. Ursache vermutlich in `CombatTab.svelte`: `nextIsMilestone` wird erst nach `buyTrait()` ausgewertet und bezieht sich dann schon auf die nächste Stufe. Wert vor dem Kauf merken. Gleiche Stelle bei Strukturen/Upgrades prüfen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
