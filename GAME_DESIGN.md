@@ -371,6 +371,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - Beim Freischalten der Chaperone ist ein Mangel normal; der Tipp darf da sein, soll aber nicht alarmieren.
     - **Nur die Anzeige ändern, nicht das Balancing** (Tobi): Die Chaperone werden jetzt voll genutzt, die Werte passen so.
 102. **Enzym-Upgrades am Anfang der Enzym-Ära zu günstig:** Sobald groEL gekauft ist, kosten Enzym-Stufen, Sparsamkeit, Spezial und Stoffwechsel-Upgrades Enzyme (`upBase` in `actions.ts`, Faktor `PROD.enzymeCostFactor`). Zu Beginn sind diese Upgrades zu billig, man kann sofort viel kaufen. Kosten in Enzymen anheben (Startwert und/oder Faktor), sodass sich die Enzym-Ära wie eine neue, gut gepacte Phase anfühlt und nicht wie ein Rabatt. Die Chaperone selbst (Punkt 101) nicht verändern. Mit der Simulation prüfen.
+103. **Enzym-Upgrades im Kampf ohne Meilenstein-Balken:** Lysozym und Katalase/Superoxid-Dismutase (Punkt 78) haben keinen Fortschrittsbalken bis zum nächsten Meilenstein, anders als die Merkmale. Gleiches Meilenstein-System (10er-Blöcke, Startwert ×2) und gleiche Anzeige wie bei den Merkmalen: Fortschritt „7/10 · bei 10: ×2 …“ und Balken, Meilenstein-Kauf hervorgehoben, Meilenstein-Ton (Punkt 71).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
