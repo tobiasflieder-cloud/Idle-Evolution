@@ -362,6 +362,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
+98. **Nukleotide beim „Replikation vorbereiten“ nicht sichtbar (v0.20.0):** Der Vorrat an Nukleotiden steht nur oben im Generations-Tab; unten bei „Replikation vorbereiten“ (kostet Nukleotide) muss man erst wieder hochscrollen. Lösung: direkt auf der Karte den aktuellen Vorrat und die Rate zeigen, z. B. „Vorrat: [4,2k Nukleotide] (+12/s)“, und wenn es nicht reicht: „Noch [1,9k] Nukleotide“ (Regel Punkt 43). Allgemein: Im Generations-Tab DNA und Nukleotide fest oben sichtbar halten, solange man im Tab scrollt (wie die DNA im Stammbaum).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
