@@ -1,8 +1,10 @@
 <script lang="ts">
   import { store, toast, saveNow } from '../game.svelte';
-  import { PRESTIGE, DNA_BOOST, type DnaBoostId } from '../../core/data';
-  import { dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost } from '../../core/actions';
-  import { genomeMult, genomeMultFor, geneMult } from '../../core/tick';
+  import { DNA_BOOST, ASGARD, ALPHA, type DnaBoostId } from '../../core/data';
+  import { dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen } from '../../core/actions';
+  import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';
+  import Bar from '../components/Bar.svelte';
+  import GateButton from '../components/GateButton.svelte';
   import { D, fmt, fmtMass, fmtTime, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -19,7 +21,26 @@
   function gainAfter(id: DnaBoostId): number {
     return breakdown.raw * DNA_BOOST[id].mult;
   }
-  const nextMult = $derived(genomeMultFor(p.genome.toNumber() + gain) * geneMult(s, 'isel'));
+  const nextMult = $derived(genomeMultFor(p.genome.toNumber() + gain) * geneMult(s, 'isel') * geneMult(s, 'spliceo'));
+  const minBio = $derived(minBiomassOf(s));
+  const stage = $derived(stageOf(s));
+  /** Nächster großer Schritt (prominent): Stufe 1 → Kernhülle, Stufe 2 → Mitochondrium */
+  const goal = $derived(stage === 1
+    ? { id: 'kernhuelle' as const, title: 'Schritt zum Eukaryoten', won: p.asgard, boss: `${ASGARD.name} (Welle ${ASGARD.wave})`, gate: { type: 'boss' as const }, btn: 'Evolution: Proto-Eukaryot',
+        preview: 'Zellkern und raues ER, eine viel größere Zelle ohne Wand, Lipide als neues Baumaterial, der Golgi-Apparat, ein neuer Stammbaum und neue Gegner. DNA und alle Gene bleiben.' }
+    : p.genes.mito > 0 ? null
+    : { id: 'mito' as const, title: 'Endosymbiose: Mitochondrium', won: p.alpha, boss: `${ALPHA.name} (Welle ${ALPHA.wave})`, gate: { type: 'alpha' as const }, btn: 'Endosymbiose: Mitochondrium',
+        preview: 'Das besiegte Alphaproteobakterium bleibt in der Zelle und wird zum Mitochondrium. Damit endet der Proto-Eukaryot; die Stufe Eukaryot (Zellatmung, Phagozytose) kommt später.' });
+  const goalCost = $derived(goal ? geneCost(s, goal.id) : null);
+  function goEvolve() {
+    // Ziel vorher merken: Nach dem Kauf zeigt `goal` schon auf den nächsten Schritt
+    const id = goal?.id;
+    if (!id || !buyGene(s, id)) return;
+    sfx('milestone');
+    saveNow();
+    if (id === 'kernhuelle') store.evolving = true;
+    else store.endosymbiosis = true;
+  }
   let confirm = $state(false);
 
   function doPrestige() {
@@ -48,6 +69,27 @@
   </p>
 </Membrane>
 
+{#if goal && goalCost}
+  <!-- Der große Schritt der Stufe, prominent (Stufe 2, Entscheidung „Kernhülle“) -->
+  <div class="goal">
+    <Membrane tint="rose" pulse>
+      <div class="head"><Icon id={goal.id === 'kernhuelle' ? 'eukaryot' : 'mito'} size={42} /><div><div class="small muted">Nächste Evolution</div><h2>{goal.title}</h2></div></div>
+      <p class="small">{goal.preview}</p>
+      <div class="conds small">
+        <div class="cond" class:met={goal.won}>{goal.won ? '✓' : '✗'} Sieg über das {goal.boss}</div>
+        <div class="cond" class:met={p.dna.gte(goalCost)}>{p.dna.gte(goalCost) ? '✓' : '✗'} DNA <span class="num">{fmt(p.dna)} / {fmt(goalCost)}</span></div>
+      </div>
+      <Bar value={Math.min(1, p.dna.div(goalCost).toNumber())} color="var(--r-dna)" height={6} />
+      {#if !goal.won}<GateButton gate={goal.gate} />{/if}
+      {#if goal.won && geneOpen(s, goal.id)}
+        <button class="btn violet big" disabled={p.dna.lt(goalCost)} onclick={goEvolve}>{goal.btn} · <Amt res="dna" value={fmt(goalCost)} /></button>
+      {:else if goal.won}
+        <p class="small faint">Dafür fehlen noch Gene darunter im Stammbaum.</p>
+      {/if}
+    </Membrane>
+  </div>
+{/if}
+
 <!-- Kennzahl-Karten (Feedback 62) -->
 <div class="kpis">
   <div class="kpi" style:--c="var(--r-dna)">
@@ -68,7 +110,7 @@
 <Membrane>
   <p class="small muted">
     Die Zelle teilt sich, eine neue Generation beginnt. <b>Alles wird zurückgesetzt außer der DNA.</b>
-    Möglich, sobald du <Amt res="biomasse" value={fmtMass(PRESTIGE.minBiomass)} /> Biomasse <b>besitzt</b>. Die DNA richtet sich nach dem Höchststand dieser Generation. Dauer: <b>{fmtTime(s.run.time)}</b>.
+    Möglich, sobald du <Amt res="biomasse" value={fmtMass(minBio)} /> Biomasse <b>besitzt</b>. Die DNA richtet sich nach dem Höchststand dieser Generation. Dauer: <b>{fmtTime(s.run.time)}</b>.
   </p>
   <div class="small factors">
     {#each breakdown.factors as f, i}
@@ -83,7 +125,7 @@
     <button class="btn violet big" onclick={() => (confirm = true)}>Neue Generation · <Amt res="dna" value="+{fmt(gain)}" /></button>
   {:else}
     <button class="btn blocked big" disabled>
-      <span class="need">Noch <Amt res="biomasse" value={fmtMass(D(PRESTIGE.minBiomass).sub(s.run.biomass))} /> bis {fmtMass(PRESTIGE.minBiomass)} Biomasse</span>{#if gain > 0}&nbsp;· dann <Amt res="dna" value="+{fmt(gain)}" />{/if}
+      <span class="need">Noch <Amt res="biomasse" value={fmtMass(D(minBio).sub(s.run.biomass))} /> bis {fmtMass(minBio)} Biomasse</span>{#if gain > 0}&nbsp;· dann <Amt res="dna" value="+{fmt(gain)}" />{/if}
     </button>
   {/if}
   {#if canPrestige(s)}<div class="small muted">Danach: {fmtFactor(nextMult)} statt {fmtFactor(genomeMult(s))}</div>{/if}
@@ -119,7 +161,7 @@
 {/each}
 
 <h3 class="h">Gene: Stammbaum</h3>
-<p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). Ganz oben wartet die Kernhülle.</p>
+<p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). {stage === 1 ? 'Ganz oben wartet die Kernhülle.' : 'Der Proto-Eukaryot hat einen eigenen Baum; ganz oben wartet das Mitochondrium. Der alte Baum wirkt weiter.'}</p>
 <div data-focus="tree"><GeneTree /></div>
 
 {#if confirm}
@@ -135,6 +177,11 @@
 
 <style>
   .head { display: flex; gap: 12px; align-items: center; }
+  .goal { margin-top: 10px; }
+  .goal h2 { margin: 0; }
+  .conds { display: grid; gap: 3px; margin: 6px 0; }
+  .cond { color: var(--bad); }
+  .cond.met { color: var(--good); }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0 0; }
   .kpi {
     background: color-mix(in srgb, var(--c) 10%, var(--paper-2));

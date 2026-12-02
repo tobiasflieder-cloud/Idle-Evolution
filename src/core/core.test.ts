@@ -328,3 +328,60 @@ describe('Alle +1 (Feedback 88)', () => {
     expect(s.run.biomass.toNumber()).toBeCloseTo(0, 6);
   });
 });
+
+describe('Stufe 2: Proto-Eukaryot', () => {
+  it('Kernhülle braucht den Asgard-Sieg; Evolution behält DNA und Gene, setzt den Lauf zurück', async () => {
+    const { buyGene, geneOpen, structuresOf, quoteStructure, lipidCostFor, minBiomassOf } = await import('./actions');
+    const s = newGame(0);
+    for (const id of ['ilv', 'quorum', 'gyrA'] as const) s.prestige.genes[id] = 1;
+    s.prestige.dna = D(1e9);
+    s.run.structures.zytoplasma.count = 30;
+    expect(geneOpen(s, 'kernhuelle')).toBe(false); // Asgard fehlt
+    s.prestige.asgard = true;
+    expect(buyGene(s, 'kernhuelle')).toBe(true);
+    expect(s.prestige.stage).toBe(2);
+    expect(s.prestige.dna.toNumber()).toBe(1e9 - 2e8);
+    expect(s.prestige.genes.ilv).toBe(1);
+    expect(s.run.structures.zytoplasma.count).toBe(0);
+    expect(s.run.enzymeEra).toBe(true);
+    // Umbau: Plasmide weg, Golgi und Fettsäure-Transporter neu, Nukleoid heißt Zellkern
+    const ids = structuresOf(s).map((d) => d.id);
+    expect(ids).not.toContain('plasmid');
+    expect(ids).toContain('golgi');
+    expect(structuresOf(s).find((d) => d.id === 'nukleoid')!.name).toBe('Zellkern');
+    // Preise und Wechsel-Schwelle im Maßstab der Stufe
+    expect(quoteStructure(s, 'zytoplasma').cost.toNumber()).toBe(150 * 300);
+    expect(minBiomassOf(s)).toBe(3e6 * 300);
+    // Lipide als Baumaterial erst ab dem 10. Stück
+    expect(lipidCostFor(s, 'membran', 5, 1).toNumber()).toBe(0);
+    expect(lipidCostFor(s, 'membran', 9, 1).toNumber()).toBe(60);
+    expect(lipidCostFor(s, 'zytoplasma', 20, 1).toNumber()).toBe(0);
+  });
+
+  it('Lipide werden gebildet und am Speicher gedeckelt; Mitochondrium braucht den Alpha-Sieg', async () => {
+    const { buyGene, geneOpen, evolve } = await import('./actions');
+    const s = newGame(0);
+    evolve(s);
+    s.run.structures.zytoplasma.count = 10;
+    s.run.structures.fettsaeure.count = 5;
+    for (let i = 0; i < 100; i++) tick(s, 1);
+    expect(s.live.lipidRate).toBeGreaterThan(0);
+    for (let i = 0; i < 100000; i += 100) tick(s, 100);
+    expect(s.run.lipids.toNumber()).toBeLessThanOrEqual(s.live.lipidCap + 1e-6);
+    for (const id of ['srp', 'dynein', 'spliceo'] as const) s.prestige.genes[id] = 1;
+    s.prestige.dna = D(1e12);
+    expect(geneOpen(s, 'mito')).toBe(false);
+    s.prestige.alpha = true;
+    expect(buyGene(s, 'mito')).toBe(true);
+  });
+
+  it('Alter Spielstand ohne Stufe lädt als Stufe 1', () => {
+    const s = newGame(0);
+    const raw = JSON.parse(serialize(s));
+    delete raw.prestige.stage;
+    delete raw.run.lipids;
+    const back = fromJSON(JSON.stringify(raw));
+    expect(back.prestige.stage).toBe(1);
+    expect(back.run.lipids.toNumber()).toBe(0);
+  });
+});

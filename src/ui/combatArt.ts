@@ -17,6 +17,30 @@ const glow = (inner: string, color: string, w = 1.6) =>
 
 const fillShape = (d: string, color: string, op = 0.22) => d.replace('/>', ` fill="${color}" fill-opacity="${op}" stroke="none"/>`);
 
+/**
+ * Jägerzelle des Proto-Eukaryoten: runde Zelle ohne Wand mit Zellkern, Aktin-Kortex, Glykokalyx
+ * als Zuckerhülle und einer langen eukaryotischen Geißel. Gleiche Merkmal-Stufen wie in Stufe 1.
+ */
+export function hunter2(l: HunterLook): string {
+  const c = 'var(--r-biomasse)';
+  const cortex = 1.3 + Math.min(2, l.zellwand * 0.08);
+  let out = '';
+  if (l.kapsel > 0) {
+    const pad = 3 + Math.min(5, l.kapsel * 0.25);
+    out += `<ellipse cx="0" cy="0" rx="${15 + pad}" ry="${11 + pad}" fill="var(--violet)" fill-opacity=".1" stroke="var(--violet)" stroke-width="1" stroke-dasharray="1.5 2.5" opacity=".8"/>`;
+  }
+  const len = 1 + Math.min(1, l.geissel * 0.04);
+  out += glow(`<path class="flag" d="M14 0c5-6 9 6 ${12 * len} 0s9 6 ${12 * len} 0"/>`, 'var(--cell-line)', 1.4);
+  const body = '<path d="M-15 0c0-8 6-12 15-11s15 5 14 12-7 10-15 10-14-3-14-11z"/>';
+  out += fillShape(body, c, 0.22) + glow(body, c, cortex);
+  out += fillShape('<circle cx="-3" cy="0" r="5"/>', 'var(--cell-dna)', 0.35) + glow('<circle cx="-3" cy="0" r="5"/>', 'var(--cell-dna)', 0.9);
+  const t = Math.min(5, Math.ceil(l.toxin / 3));
+  for (let i = 0; i < t; i++) out += `<circle cx="${5 + (i % 3) * 3}" cy="${i % 2 ? 4 : -4}" r="1.3" fill="var(--rose)"/>`;
+  if (l.lysozym > 0) out += `<path d="M-6 -13.5a3 3 0 1 0 0 5l-1.6-2.5z" fill="var(--r-enzym)"/>`;
+  if (l.katalase > 0) out += `<path d="M5 -15l3 1v2.5c0 1.6-1.3 2.6-3 3.2-1.7-.6-3-1.6-3-3.2V-14z" fill="var(--r-enzym)" fill-opacity=".7"/>`;
+  return out;
+}
+
 /** Eigene Jägerzelle (Stäbchen), Mittelpunkt 0,0, Länge ca. 34. Merkmale wachsen mit den Stufen. */
 export function hunter(l: HunterLook): string {
   const c = 'var(--r-biomasse)';
@@ -67,6 +91,26 @@ export function foe(name: string, color: string): string {
   }
   if (name.startsWith('Spirillen')) {
     return glow('<path d="M-12 -3c3-6 6 6 9 0s6 6 9 0 6 6 9 0"/><path d="M-10 6c3-5 5 5 8 0s5 5 8 0 5 5 8 0"/>', color, 1.8);
+  }
+  if (name.startsWith('Streptokokken')) {
+    // Kette aus runden Zellen
+    let o = '';
+    for (let i = 0; i < 5; i++) { const x = -12 + i * 6, y = Math.sin(i * 1.1) * 3; o += fillShape(`<circle cx="${x}" cy="${y.toFixed(1)}" r="3.2"/>`, color, 0.3) + glow(`<circle cx="${x}" cy="${y.toFixed(1)}" r="3.2"/>`, color, 1.1); }
+    return o;
+  }
+  if (name.startsWith('Staphylokokken')) {
+    // Traube
+    const pts = [[-6, -5], [0, -6], [6, -4], [-8, 1], [-2, 0], [4, 2], [-4, 6], [2, 7], [8, 4]];
+    return pts.map(([x, y]) => fillShape(`<circle cx="${x}" cy="${y}" r="3.4"/>`, color, 0.28) + glow(`<circle cx="${x}" cy="${y}" r="3.4"/>`, color, 1)).join('');
+  }
+  if (name.startsWith('Spirochäten')) {
+    // lang und eng gewunden
+    return glow('<path d="M-14 -2c1.5-3 3 3 4.5 0s3 3 4.5 0 3 3 4.5 0 3 3 4.5 0 3 3 4.5 0 3 3 4.5 0"/><path d="M-12 6c1.5-3 3 3 4.5 0s3 3 4.5 0 3 3 4.5 0 3 3 4.5 0 3 3 4.5 0"/>', color, 1.3);
+  }
+  if (name.startsWith('Myxobakterien')) {
+    // Stäbchen, die gemeinsam gleiten
+    return [[-7, -6, 20], [2, -4, 10], [-4, 2, 15], [5, 4, 5], [-2, 9, 18]].map(([x, y, a]) =>
+      `<g transform="translate(${x} ${y}) rotate(${a})">${glow('<rect x="-5" y="-1.6" width="10" height="3.2" rx="1.6"/>', color, 1.1)}</g>`).join('');
   }
   if (name.startsWith('Vibrionen')) {
     const v = '<path d="M-8 4c-2-6 2-11 8-11 3 0 5 1 6 3-3-1-6 0-7 3s0 6 3 7c-4 2-8 1-10-2z"/>';
@@ -121,15 +165,40 @@ export function boss(name: string, color: string): string {
     return o;
   }
   if (name.startsWith('Asgard')) return asgard();
+  if (name.startsWith('Alphaproteobakterium')) return alpha();
+  if (name.startsWith('Streptokokken')) {
+    let o = '';
+    for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) {
+      const x = -24 + i * 8 + (k % 2) * 4, y = -18 + k * 11 + Math.sin(i) * 2;
+      o += fillShape(`<circle cx="${x}" cy="${y.toFixed(1)}" r="3.6"/>`, color, 0.25) + glow(`<circle cx="${x}" cy="${y.toFixed(1)}" r="3.6"/>`, color, 1.1);
+    }
+    const m = '<path d="M-32 18c-2-12 6-28 32-30 26 2 34 18 32 30z"/>';
+    return fillShape(m, color, 0.1) + o;
+  }
+  if (name.startsWith('Spirochäten')) {
+    let o = '';
+    for (let k = 0; k < 6; k++) { const a = k * 30; o += `<g transform="rotate(${a})">${glow('<path d="M-26 0c2-4 4 4 6 0s4 4 6 0 4 4 6 0 4 4 6 0 4 4 6 0 4 4 6 0 4 4 6 0 4 4 6 0"/>', color, 1.3)}</g>`; }
+    return o;
+  }
+  if (name.startsWith('Myxobakterien-Fruchtkörper')) {
+    // Fruchtkörper: Stiel mit Sporenköpfchen
+    const stalk = '<path d="M-3 28c0-14 1-26 3-34 2 8 3 20 3 34z"/>';
+    let o = fillShape(stalk, color, 0.25) + glow(stalk, color, 1.4);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; o += fillShape(`<circle cx="${(Math.cos(a) * 9).toFixed(1)}" cy="${(-14 + Math.sin(a) * 7).toFixed(1)}" r="4.2"/>`, color, 0.3) + glow(`<circle cx="${(Math.cos(a) * 9).toFixed(1)}" cy="${(-14 + Math.sin(a) * 7).toFixed(1)}" r="4.2"/>`, color, 1.1); }
+    return o;
+  }
+  if (name.startsWith('Staphylokokken')) return `<g transform="scale(2.4)">${foe('Staphylokokken', color)}</g>`;
+  if (name.startsWith('Bdellovibrio-Rudel')) return `<g transform="translate(-14 -6)">${boss('Bdellovibrio', color)}</g><g transform="translate(18 14) scale(.7)">${boss('Bdellovibrio', color)}</g>`;
   // Allgemeiner Boss: große Rivalen-Kolonie
   return `<g transform="scale(2.4)">${foe('Rivalen', color)}</g>`;
 }
 
 /** Alle Gegnerformen für die Übersichtsseite */
-export const FOE_NAMES = ['Kokken-Kolonie', 'Stäbchen-Schwarm', 'Spirillen', 'Vibrionen', 'Rivalen-Kolonie'];
+export const FOE_NAMES = ['Kokken-Kolonie', 'Stäbchen-Schwarm', 'Spirillen', 'Vibrionen', 'Rivalen-Kolonie', 'Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien'];
 export const BOSS_NAMES = [
   'Bdellovibrio (Räuberbakterium)', 'Myxobakterien-Schwarm', 'Streptomyces (Antibiotika)',
   'Bakteriophagen T4', 'Biofilm-Konsortium', 'Cyanobakterien-Matte', 'Rivalen-Kolonie 35', 'Asgard-Archaeon',
+  'Streptokokken-Biofilm', 'Spirochäten-Knäuel', 'Myxobakterien-Fruchtkörper', 'Staphylokokken-Kolonie', 'Bdellovibrio-Rudel', 'Alphaproteobakterium',
 ];
 
 /**
@@ -155,4 +224,17 @@ export function asgard(): string {
     fillShape('<circle cx="0" cy="0" r="20"/>', mag, 0.18) + glow('<circle cx="0" cy="0" r="20"/>', mag, 2) +
     `<g opacity=".35">${glow(lattice, mag, 0.6)}</g>` +
     glow(fil, 'var(--r-aminosaeure)', 1.1);
+}
+
+/**
+ * Finale der Stufe 2: Alphaproteobakterium (passend zum Porträt, orange-rot wie eine MitoTracker-Färbung):
+ * Stäbchen mit Doppelmembran, Einstülpungen der inneren Membran (Vorläufer der Cristae) und einer Geißel.
+ */
+export function alpha(): string {
+  const c = 'var(--r-glukose)';
+  const outer = '<rect x="-30" y="-15" width="60" height="30" rx="15"/>';
+  const inner = '<rect x="-26" y="-11" width="52" height="22" rx="11"/>';
+  const cristae = '<path d="M-18 -11v9M-10 11v-9M-2 -11v9M6 11v-9M14 -11v9"/>';
+  return glow('<path class="prot" d="M30 0c6-8 10 8 16 0s10 8 16 0"/>', c, 1.4) +
+    fillShape(outer, c, 0.16) + glow(outer, c, 1.8) + glow(inner, c, 1.1) + glow(cristae, c, 1.1);
 }

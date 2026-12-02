@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.19.0': [
+    'Neue Stufe: der Proto-Eukaryot. Nach dem Sieg über das Asgard-Archaeon führt das Gen Kernhülle zur Evolution: Zellkern, raues ER, größere Zelle ohne Wand.',
+    'Neu: Lipide als Baumaterial (Fettsäure-Transporter), der Golgi-Apparat und ein eigener Stammbaum mit Umschalter zum alten.',
+    'Neue Gegner: Streptokokken, Staphylokokken, Spirochäten, Myxobakterien. Finale: das Alphaproteobakterium, der Vorfahr der Mitochondrien.',
+  ],
   '0.18.0': [
     'Neu: Knöpfe „Alle +1“. Ein Tipp hebt alle Strukturen, alle Ertrag-Pfade, alle Merkmale usw. um eine Stufe; am Knopf stehen die Gesamtkosten.',
     'Neue Leiste: vier feste Spalten (Biomasse, Aminosäuren, Proteine, Enzyme), darunter ATP als Energiebalken mit Zahl.',

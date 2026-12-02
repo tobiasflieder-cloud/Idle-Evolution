@@ -1,6 +1,6 @@
 import { D, type Num } from './num';
 import {
-  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ,
+  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, STAGE2, type Stage,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId,
 } from './data';
 
@@ -39,6 +39,8 @@ export interface RunState {
   nucleotides: Num;
   /** Ressource Enzyme (gefaltete Proteine, Feedback 70) */
   enzStock: Num;
+  /** Lipide (Stufe 2): Baumaterial für Membranen, begrenzter Speicher */
+  lipids: Num;
   /** Enzym-Ära: groEL war beim Start dieser Generation vorhanden (kein Währungswechsel mitten im Lauf) */
   enzymeEra: boolean;
   structures: Record<StructureId, StructureState>;
@@ -72,6 +74,10 @@ export interface PrestigeState {
   generation: number;
   /** Endboss Asgard-Archaeon besiegt (bleibt über alle Generationen) */
   asgard: boolean;
+  /** Evolutionsstufe: 1 = Prokaryot, 2 = Proto-Eukaryot (dauerhaft) */
+  stage: Stage;
+  /** Finale der Stufe 2: Alphaproteobakterium besiegt (bleibt) */
+  alpha: boolean;
 }
 
 export interface Settings {
@@ -94,6 +100,8 @@ export interface Settings {
   energySaver: boolean;
   /** Intro des Endbosses gesehen */
   seenAsgard: boolean;
+  /** Intro des Alphaproteobakteriums gesehen */
+  seenAlpha: boolean;
 }
 
 export interface GameState {
@@ -144,6 +152,11 @@ export interface LiveStats {
   enzymeRate: number;
   /** Proteine, die netto übrig bleiben (Bildung − Faltung) */
   proteinNet: number;
+  /** Lipide (Stufe 2): Aufnahme/Bildung je Quelle und Speichergrenze */
+  lipidRate: number;
+  lipidZyto: number;
+  lipidTrans: number;
+  lipidCap: number;
 }
 
 export function emptyLive(): LiveStats {
@@ -153,6 +166,7 @@ export function emptyLive(): LiveStats {
     sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1 },
     biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoFromLoot: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
     envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
+    lipidRate: 0, lipidZyto: 0, lipidTrans: 0, lipidCap: 0,
   };
 }
 
@@ -165,16 +179,20 @@ export function newRun(prestige?: PrestigeState): RunState {
   structures.membran.count = 1;
   const enzymes = rec(ENZYMES, () => false);
   if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
-  // phaC: PHB-Vorrat für die Tochterzelle
+  // phaC: PHB-Vorrat für die Tochterzelle (in Stufe 2 im Maßstab der Stufe)
   const pha = prestige?.genes.phaC ?? 0;
+  const stage2 = (prestige?.stage ?? 1) === 2;
+  const startBio = pha > 0 ? 2e4 * Math.pow(4, pha - 1) * (stage2 ? STAGE2.scale.bio : 1) : 0;
   return {
-    biomass: D(pha > 0 ? 2e4 * Math.pow(4, pha - 1) : 0),
+    biomass: D(startBio),
     amino: D(0),
     proteins: D(0),
     loot: D(0),
     nucleotides: D(0),
     enzStock: D(0),
-    enzymeEra: (prestige?.genes.groEL ?? 0) > 0,
+    lipids: D(0),
+    // Stufe 2: Chaperone und Enzyme gehören von Anfang an dazu
+    enzymeEra: stage2 || (prestige?.genes.groEL ?? 0) > 0,
     structures,
     unlocked: rec(STRUCTURES, () => false),
     enzymes,
@@ -188,13 +206,13 @@ export function newRun(prestige?: PrestigeState): RunState {
     dnaBoost: { polymerase: 0, replikation: 0 },
     highestWave: 0,
     battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0 },
-    maxBiomass: D(pha > 0 ? 2e4 * Math.pow(4, pha - 1) : 0),
+    maxBiomass: D(startBio),
     time: 0,
   };
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false };
   return {
     version: SAVE_VERSION,
     lastSaved: now,
@@ -214,6 +232,7 @@ export function newGame(now = Date.now()): GameState {
       soundVol: 0.6,
       energySaver: false,
       seenAsgard: false,
+      seenAlpha: false,
     },
     live: emptyLive(),
   };

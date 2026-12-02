@@ -1,7 +1,7 @@
 // Übersichtsseite aller Kampffiguren (Feedback 79), dunkel und hell nebeneinander.
 import './app.css';
 import appCss from './app.css?raw';
-import { hunter, foe, boss, foeColor, FOE_NAMES, BOSS_NAMES, type HunterLook } from './ui/combatArt';
+import { hunter, hunter2, foe, boss, foeColor, FOE_NAMES, BOSS_NAMES, type HunterLook } from './ui/combatArt';
 
 const looks: [string, HunterLook][] = [
   ['Jägerzelle, Stufe 0', { geissel: 0, zellwand: 0, toxin: 0, kapsel: 0, lysozym: 0, katalase: 0 }],
@@ -15,6 +15,7 @@ const card = (svg: string, label: string, vb: string) =>
 function section(theme: 'dark' | 'light') {
   let html = `<section data-theme="${theme}"><h2>${theme === 'dark' ? 'Dunkel' : 'Hell'}</h2><h3>Eigene Jägerzelle</h3><div class="grid">`;
   for (const [l, lk] of looks) html += card(`<g transform="translate(30 25)">${hunter(lk)}</g>`, l, '0 0 70 50');
+  for (const [l, lk] of looks) html += card(`<g transform="translate(26 25)">${hunter2(lk)}</g>`, `Proto-Eukaryot: ${l}`, '0 0 70 50');
   html += '</div><h3>Gegner (Welle 1 und Welle 30)</h3><div class="grid">';
   for (const n of FOE_NAMES) {
     html += card(`<g transform="translate(20 20)">${foe(n, foeColor(1, false))}</g><g transform="translate(55 20) scale(1.3)">${foe(n, foeColor(30, false))}</g>`, n, '0 0 75 40');

@@ -1,8 +1,10 @@
 <script lang="ts">
   // Upgrades-Ansicht einer Struktur: Upgrade-Pfade zum Kaufen, Spezialisierung, Meilensteine, kurze Erklärung.
   import { store, toast } from '../game.svelte';
-  import { STRUCT, GENE, BOOST_LABEL, type StructureId } from '../../core/data';
-  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGateObj, gateMissing, pathRes, specProteins, specGate, type PathId } from '../../core/actions';
+  import { GENE, BOOST_LABEL, type StructureId } from '../../core/data';
+  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGateObj, gateMissing, pathRes, specProteins, specGate, structDef, specBiomass, type PathId } from '../../core/actions';
+  import { stageOf } from '../../core/tick';
+  import { structIcon } from '../resources';
   import GateButton from './GateButton.svelte';
   import { sfx } from '../sound';
   import { atpPerUnit, ecoFactor } from '../../core/tick';
@@ -15,7 +17,8 @@
 
   let { id, onclose, onspecialized }: { id: StructureId; onclose: () => void; onspecialized?: (id: StructureId) => void } = $props();
   const s = $derived(store.s);
-  const d = $derived(STRUCT[id]);
+  const d = $derived(structDef(s, id));
+  const stage = $derived(stageOf(s));
   const st = $derived(s.run.structures[id]);
   let showAll = $state(false);
   let showInfo = $state(false);
@@ -34,7 +37,7 @@
     return `${fmtFactor(e.mult)} ${MAIN_LABEL[id]}`;
   }
   const MAIN_LABEL: Record<StructureId, string> = {
-    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Erreichbarer Zucker', chaperon: 'Faltung', plasmid: 'Bonus', nukleoid: 'Bonus',
+    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Erreichbarer Zucker', chaperon: 'Faltung', plasmid: 'Bonus', nukleoid: 'Bonus', fettsaeure: 'Lipid-Aufnahme', golgi: 'Golgi-Wirkung',
   };
 
   function doSpecialize() {
@@ -47,13 +50,13 @@
 
 <Vesicle {onclose}>
   <div class="vhead">
-    <Icon id={id} size={46} />
+    <Icon id={structIcon(id, stage)} size={46} />
     <div>
       <h2>{d.name} <span class="count num">{st.count}</span></h2>
       {#if st.spec && d.spec}<div class="small spec-on">Spezialisiert: {d.spec.name}</div>{/if}
     </div>
   </div>
-  {#if id === 'geissel'}<p class="small">Geißeln (Chemotaxis) machen mehr Zucker erreichbar. Aufgenommen wird immer der kleinere Wert aus <b>erreichbarem Zucker</b> und <b>Transport der Membran</b>: jetzt <Amt res="glukose" value="{fmt(s.live.envSupply)}/s" /> erreichbar, <Amt res="glukose" value="{fmt(s.live.transportCap)}/s" /> Transport.</p>{/if}
+  {#if id === 'geissel'}<p class="small">Geißeln {stage === 2 ? '' : '(Chemotaxis) '}machen mehr Zucker erreichbar. Aufgenommen wird immer der kleinere Wert aus <b>erreichbarem Zucker</b> und <b>Transport der Membran</b>: jetzt <Amt res="glukose" value="{fmt(s.live.envSupply)}/s" /> erreichbar, <Amt res="glukose" value="{fmt(s.live.transportCap)}/s" /> Transport.</p>{/if}
   <p class="small muted">{d.short} <button class="link" onclick={() => (showInfo = !showInfo)}>{showInfo ? 'weniger' : 'mehr zur Biologie'}</button></p>
   {#if showInfo}<p class="small">{d.info}</p>{/if}
 
@@ -96,15 +99,15 @@
         <div class="small spec-on">✓ Umgebaut</div>
       {:else}
         {#if specGate(s, id)}
-          <GateButton gate={specGate(s, id)!} extra={st.count < sp.at ? ` und ${sp.at} ${d.name} (du hast ${st.count})` : ''} onjump={onclose}><Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(specProteins(s, id))} /></GateButton>
+          <GateButton gate={specGate(s, id)!} extra={st.count < sp.at ? ` und ${sp.at} ${d.name} (du hast ${st.count})` : ''} onjump={onclose}><Amt res="biomasse" value={fmtMass(specBiomass(s, id))} /> <Amt res="protein" value={fmt(specProteins(s, id))} /></GateButton>
         {:else if st.count < sp.at}
           <Bar value={st.count / sp.at} color="var(--violet)" height={5} />
           <button class="btn blocked" disabled>
-            <span class="need">Noch {sp.at - st.count} {d.name}</span>&nbsp;· dann <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(specProteins(s, id))} />
+            <span class="need">Noch {sp.at - st.count} {d.name}</span>&nbsp;· dann <Amt res="biomasse" value={fmtMass(specBiomass(s, id))} /> <Amt res="protein" value={fmt(specProteins(s, id))} />
           </button>
         {:else}
           <button class="btn violet" disabled={!cs.ok} onclick={doSpecialize}>
-            Umbauen · <Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(specProteins(s, id))} />
+            Umbauen · <Amt res="biomasse" value={fmtMass(specBiomass(s, id))} /> <Amt res="protein" value={fmt(specProteins(s, id))} />
           </button>
         {/if}
       {/if}

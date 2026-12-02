@@ -2,7 +2,7 @@
 // Farben als CSS-Variablen (app.css), damit sie im hellen und im dunklen Design passen; das Icon steht immer mit dabei,
 // damit man die Ressource nicht nur an der Farbe erkennen muss.
 
-export type ResId = 'biomasse' | 'atp' | 'glukose' | 'aminosaeure' | 'protein' | 'enzym' | 'beutereste' | 'nukleotid' | 'dna';
+export type ResId = 'biomasse' | 'atp' | 'glukose' | 'aminosaeure' | 'protein' | 'enzym' | 'beutereste' | 'nukleotid' | 'dna' | 'lipid';
 
 export interface ResDef {
   name: string;
@@ -23,4 +23,11 @@ export const RES: Record<ResId, ResDef> = {
   beutereste: { name: 'Beutereste', icon: 'beutereste', color: 'var(--r-beutereste)', soft: 'var(--r-beutereste-soft)' },
   nukleotid: { name: 'Nukleotide', icon: 'nukleotid', color: 'var(--r-nukleotid)', soft: 'var(--r-nukleotid-soft)' },
   dna: { name: 'DNA', icon: 'dna', color: 'var(--r-dna)', soft: 'var(--r-dna-soft)' },
+  lipid: { name: 'Lipide', icon: 'lipid', color: 'var(--r-lipid)', soft: 'var(--r-lipid-soft)' },
 };
+
+/** Icons der Strukturen je Stufe (Stufe 2: eukaryotische Gegenstücke) */
+const ICON2: Record<string, string> = { nukleoid: 'zellkern', ribosom: 'er', geissel: 'geissel2' };
+export function structIcon(id: string, stage: number): string {
+  return stage === 2 ? ICON2[id] ?? id : id;
+}

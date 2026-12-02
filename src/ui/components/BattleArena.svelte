@@ -3,22 +3,23 @@
   // und Bosse, dezente Animationen (Schwimmen, Vorstoß, Treffer, Toxin, Schadenszahlen, Lyse, Siegesleuchten).
   // Bei „Animationen reduzieren“ (Systemeinstellung) laufen keine Animationen und keine Schadenszahlen.
   import { store } from '../game.svelte';
-  import { wave } from '../../core/data';
-  import { creatureStats } from '../../core/tick';
+  import { creatureStats, waveOf, stageOf } from '../../core/tick';
   import { fmt } from '../../core/num';
-  import { hunter, foe, boss, foeColor, asgard } from '../combatArt';
-  import { ASGARD } from '../../core/data';
+  import { hunter, hunter2, foe, boss, foeColor, asgard, alpha } from '../combatArt';
+  import { ASGARD, ALPHA } from '../../core/data';
 
   const s = $derived(store.s);
   const r = $derived(s.run);
   const b = $derived(r.battle);
-  const w = $derived(wave(b.wave));
+  const w = $derived(waveOf(s, b.wave));
+  const stage = $derived(stageOf(s));
   const color = $derived(foeColor(b.wave, w.boss));
   const look = $derived({ ...r.traits, lysozym: r.cEnz?.lysozym ?? 0, katalase: r.cEnz?.katalase ?? 0 });
-  const hunterSvg = $derived(hunter(look));
+  const hunterSvg = $derived(stage === 2 ? hunter2(look) : hunter(look));
   const foeSvg = $derived(w.boss ? boss(w.name, color) : foe(w.name, color));
-  const isAsgard = $derived(b.wave === ASGARD.wave);
-  const asgardSvg = asgard();
+  /** Endbosse mit Porträt: Asgard-Archaeon (Stufe 1) und Alphaproteobakterium (Stufe 2) */
+  const portrait = $derived(stage === 1 && b.wave === ASGARD.wave ? { img: 'bosses/asgard.webp', svg: asgard() }
+    : stage === 2 && b.wave === ALPHA.wave ? { img: 'bosses/alphaproteobakterium.webp', svg: alpha() } : null);
   const scale = $derived(1 + Math.min(0.35, (b.wave - 1) * 0.01));
 
   const fighting = $derived(s.settings.fighting && r.creatures > 0 && b.active && b.cooldown <= 0 && b.enemyHp > 0);
@@ -83,11 +84,11 @@
 
   <!-- Gegner -->
   {#if b.enemyMaxHp > 0 && (b.enemyHp > 0 || won)}
-    {#if isAsgard}
-      <!-- Endboss: Porträt mit weichem Rand (radiale Maske) und schwingende Ausstülpungen darüber -->
+    {#if portrait}
+      <!-- Endboss: Porträt mit weichem Rand (radiale Maske) und die leuchtende Figur darüber -->
       <g class="swim slow" class:lyse={won}>
-        <image href="bosses/asgard.webp" x="186" y="-6" width="122" height="122" mask="url(#softedge)" preserveAspectRatio="xMidYMid slice" />
-        <g transform="translate(247 55) scale(1.25)" class="hitfx" opacity="0.55">{@html asgardSvg}</g>
+        <image href={portrait.img} x="186" y="-6" width="122" height="122" mask="url(#softedge)" preserveAspectRatio="xMidYMid slice" />
+        <g transform="translate(247 55) scale(1.25)" class="hitfx" opacity="0.55">{@html portrait.svg}</g>
       </g>
     {:else if w.boss}
       <g transform="translate(245 55) scale({scale})">

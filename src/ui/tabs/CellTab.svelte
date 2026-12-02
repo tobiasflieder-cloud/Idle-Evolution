@@ -1,8 +1,11 @@
 <script lang="ts">
   import { store } from '../game.svelte';
   import { STRUCTURES, PROD, BOOST_LABEL, type StructureDef, type StructureId, type BoostKind } from '../../core/data';
-  import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGate, type PathId } from '../../core/actions';
-  import { structMult, plasmidBonus } from '../../core/tick';
+  import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGate, structuresOf, unlockCostOf, type PathId } from '../../core/actions';
+  import { structMult, plasmidBonus, stageOf, golgiBonus, golgiWork } from '../../core/tick';
+  import { GOLGI } from '../../core/data';
+  import CellView2 from '../components/CellView2.svelte';
+  import { structIcon } from '../resources';
   import StructureDetail from '../components/StructureDetail.svelte';
   import { toast, flashRes, cellFx } from '../game.svelte';
   import { sfx } from '../sound';
@@ -24,9 +27,10 @@
   ];
 
   const s = $derived(store.s);
-  const visible = $derived(STRUCTURES.filter((d) => structureVisible(s, d.id)));
+  const stage = $derived(stageOf(s));
+  const visible = $derived(structuresOf(s).filter((d) => structureVisible(s, d.id)));
   const starting = $derived(s.run.structures.zytoplasma.count === 0);
-  const firstCost = STRUCTURES[0].firstCost ?? 0;
+  const firstCost = $derived(quoteStructure(s, 'zytoplasma').cost.toNumber());
 
   function buy(id: StructureId) {
     const first = id === 'zytoplasma' && starting;
@@ -34,7 +38,7 @@
     if (!buyStructure(s, id)) return;
     sfx('buy');
     if (first) toast('Der Stoffwechsel läuft! Biomasse wächst jetzt von selbst.', 'good');
-    for (const m of milestonesBetween(id, before, s.run.structures[id].count)) {
+    for (const m of milestonesBetween(id, before, s.run.structures[id].count, stage)) {
       toast(`★ ${m.name}: ${Object.entries(m.boosts).map(([k, v]) => `${BOOST_LABEL[k as BoostKind]} ${fmtFactor(v!)}`).join(', ')}`, 'good');
       flashRes(...Object.keys(m.boosts).map((k) => BOOST_RES[k as BoostKind]));
       if (m.at === 100 || m.at === 500 || m.at === 1000) cellFx(id, 'milestone');
@@ -44,7 +48,7 @@
 
   /** Welche Ressource in der Leiste aufleuchtet, wenn ein Meilenstein diesen Wert verstärkt */
   const BOOST_RES: Record<BoostKind, string> = {
-    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'atp', env: 'atp', ribo: 'protein', protOut: 'protein', plasmid: 'biomasse', nukDna: 'dna', loot: 'beutereste', fold: 'enzym',
+    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'atp', env: 'atp', ribo: 'protein', protOut: 'protein', plasmid: 'biomasse', nukDna: 'dna', loot: 'beutereste', fold: 'enzym', lipid: 'lipid', golgi: 'enzym',
   };
   /** Spezialisierung wird erst beim Schließen der Upgrades-Ansicht in der Zelle gezeigt (Feedback 47) */
   let specDone = $state<StructureId | null>(null);
@@ -94,6 +98,8 @@
       case 'plasmid': return [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`];
       case 'nukleoid': return [`DNA ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`];
       case 'chaperon': return ['faltet ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' → ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · Kapazität ${fmt(L.foldMax)}/s`];
+      case 'fettsaeure': return [{ res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }];
+      case 'golgi': { const g = golgiBonus(s); return [`Enzyme ${fmtFactor(g.enz)} · Schaden ${fmtFactor(g.dmg)}`]; }
     }
   }
 
@@ -163,12 +169,24 @@
         };
       }
       case 'nukleoid': return { segs: [`Biomasse ${fmtFactor(1 + st.count * PROD.nukleoidBiomass)}, DNA beim Generationswechsel ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`] };
+      case 'fettsaeure': {
+        const full = L.lipidRate >= L.lipidCap * 0.999 && L.lipidCap > 0;
+        const atCap = s.run.lipids.toNumber() >= L.lipidCap * 0.999 && L.lipidCap > 0;
+        return {
+          segs: ['Nehmen auf: ', { res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }, ` · aus dem Zytoplasma ${fmt(L.lipidZyto)}/s`],
+          hint: atCap || full ? { text: 'Der Lipid-Speicher ist voll: Lipidtröpfchen (Stoffwechsel) vergrößern ihn.', label: 'Speicher', value: `${fmt(L.lipidCap)}` } : L.sinkEff.synthese < 0.99 ? 'Es fehlt ATP: Die Transporter arbeiten langsamer.' : undefined,
+        };
+      }
+      case 'golgi': {
+        const g = golgiBonus(s);
+        return { segs: [`Enzyme ${fmtFactor(g.enz)} · Schaden der Jägerzellen ${fmtFactor(g.dmg)}`, ` · je Stapel +${fmt(GOLGI.enzPer * golgiWork(s) * 100, 1)} % / +${fmt(GOLGI.dmgPer * golgiWork(s) * 100, 1)} %`] };
+      }
     }
   }
 </script>
 
 <div class="cellpin" style:--shrink={shrink}>
-  <CellView />
+  {#if stage === 2}<CellView2 />{:else}<CellView />{/if}
 </div>
 
 {#if starting}
@@ -176,7 +194,7 @@
     <h3>Tippe auf die Zelle</h3>
     <p class="small muted">
       Jeder Tipp nimmt Nahrung auf, die sofort zu Biomasse wird. Mit dem ersten <b>Zytoplasma</b>
-      läuft der Stoffwechsel von selbst.
+      läuft der Stoffwechsel von selbst.{#if stage === 2}{' '}Die Zelle ist jetzt viel größer: Alles kostet mehr, aber alle Gene wirken weiter.{/if}
     </p>
     <Bar value={s.run.biomass.toNumber() / firstCost} color="var(--ochre)" height={10} />
     <div class="small muted num prog"><Amt res="biomasse" value={fmtMass(s.run.biomass)} /> von {fmtMass(firstCost)} für das erste Zytoplasma</div>
@@ -193,26 +211,27 @@
   {@const st = s.run.structures[d.id]}
   {@const q = quoteStructure(s, d.id)}
   {#if !structureUnlocked(s, d.id)}
-    <div class="row locked" data-focus="struct-{d.id}" class:dim={s.run.biomass.lt(d.unlockCost)}>
+    {@const uc = unlockCostOf(s, d.id)}
+    <div class="row locked" data-focus="struct-{d.id}" class:dim={s.run.biomass.lt(uc)}>
       <div class="r1">
-        <span class="lockicon"><Icon id={d.id} size={28} /></span>
+        <span class="lockicon"><Icon id={structIcon(d.id, stage)} size={28} /></span>
         <div class="grow"><b>{d.name}</b><div class="small muted">{d.short}</div></div>
-        <button class="btn buy" data-tip="unlock-{d.id}" disabled={s.run.biomass.lt(d.unlockCost)} onclick={() => unlock(d)}>
-          Freischalten <Amt res="biomasse" value={fmtMass(d.unlockCost)} />
+        <button class="btn buy" data-tip="unlock-{d.id}" disabled={s.run.biomass.lt(uc)} onclick={() => unlock(d)}>
+          Freischalten <Amt res="biomasse" value={fmtMass(uc)} />
         </button>
       </div>
     </div>
   {:else}
     {@const ef = effectOf(d)}
-    {@const nm = nextMilestone(d.id, st.count)}
+    {@const nm = nextMilestone(d.id, st.count, stage)}
     <div class="row" data-focus="struct-{d.id}">
       <div class="r1">
         <button class="name" onclick={() => (detail = d.id)} aria-label="{d.name}: Upgrades">
-          <Icon id={d.id} size={28} />
+          <Icon id={structIcon(d.id, stage)} size={28} />
           <span class="nm"><b>{d.name}</b> <span class="count num">{st.count}</span>{#if st.spec && d.spec}<span class="specbadge small">{d.spec.name}</span>{/if}</span>
         </button>
         <button class="btn green buy" disabled={!q.ok} onclick={() => buy(d.id)}>
-          +{q.n || 1} <Amt res="biomasse" value={fmtMass(q.cost)} />
+          +{q.n || 1} <Amt res="biomasse" value={fmtMass(q.cost)} />{#if q.lipids && q.lipids.gt(0)}<Amt res="lipid" value={fmt(q.lipids)} />{/if}
         </button>
       </div>
       <div class="r2 small">
@@ -278,6 +297,8 @@
   .main { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; white-space: nowrap; margin-bottom: 1px; }
   .r1 .buy { margin-bottom: -2px; }
   .buy { flex: 0 1 auto; max-width: 58%; min-height: 38px; padding: 4px 8px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  /* Stufe 2: zweite Zeile für Lipide statt den Namen abzuschneiden */
+  .buy { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
   .buy :global(.amt) { padding-left: 4px; padding-right: 6px; }
   .lockicon { filter: grayscale(1); opacity: 0.6; }
   .count {

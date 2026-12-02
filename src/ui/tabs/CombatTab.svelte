@@ -1,9 +1,9 @@
 <script lang="ts">
   import { store, jumpTo } from '../game.svelte';
   import { sfx } from '../sound';
-  import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, wave, type TraitId } from '../../core/data';
-  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz } from '../../core/actions';
-  import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveBiomass, type CreatureStats } from '../../core/tick';
+  import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, type TraitId } from '../../core/data';
+  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText } from '../../core/actions';
+  import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveBiomass, waveOf, stageOf, type CreatureStats } from '../../core/tick';
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -16,7 +16,7 @@
   const s = $derived(store.s);
   const r = $derived(s.run);
   const b = $derived(r.battle);
-  const w = $derived(wave(b.wave));
+  const w = $derived(waveOf(s, b.wave));
   const cs = $derived(creatureStats(s));
   const q = $derived(quoteCreature(s));
   const status = $derived(
@@ -24,14 +24,14 @@
     r.creatures === 0 ? 'Keine Jägerzellen' :
     b.cooldown > 0 && b.squadHp <= 0 ? `Welle ${b.wave + (b.farm > 0 ? 1 : 0)} verloren. Erholung … ${Math.ceil(b.cooldown)} s` :
     b.cooldown > 0 ? 'Nächste Welle naht …' :
-    b.farm > 0 ? `Welle ${b.wave + 1} verloren (${wave(b.wave + 1).name}). Sammelt auf Welle ${b.wave} Beute, neuer Versuch in ${b.farm} ${b.farm === 1 ? 'Sieg' : 'Siegen'}.` :
+    b.farm > 0 ? `Welle ${b.wave + 1} verloren (${waveOf(s, b.wave + 1).name}). Sammelt auf Welle ${b.wave} Beute, neuer Versuch in ${b.farm} ${b.farm === 1 ? 'Sieg' : 'Siegen'}.` :
     'Kampf läuft',
   );
   // ---------- Stärke und Vorher/Nachher ----------
   const energy = $derived(Math.max(0.05, s.live.sinkEff.kampf));
   const strength = (c: CreatureStats, n = r.creatures) => squadStrength(s, { ...c, dps: c.dps * energy }, n);
   const ours = $derived(strength(cs));
-  const theirs = $derived(waveStrength(b.wave));
+  const theirs = $derived(waveStrength(b.wave, stageOf(s)));
   const verdict = $derived(
     r.creatures === 0 ? '' :
     ours >= theirs * 1.15 ? 'Sieg sicher' :
@@ -137,8 +137,8 @@
     <div class="cr">
       <Icon id={traitIcon[t.id]} size={36} />
       <div class="grow">
-        <h3>{t.name} <span class="small muted">· {t.role} · Stufe {lvl}</span></h3>
-        <div class="small muted">{t.info} {t.id === 'kapsel' ? `Jede Stufe: erlittener Schaden ${fmtFactor(1 / TRAIT[t.id].mult)}.` : `Jede Stufe: ${fmtFactor(TRAIT[t.id].mult)}.`}</div>
+        <h3>{traitText(s, t.id).name} <span class="small muted">· {t.role} · Stufe {lvl}</span></h3>
+        <div class="small muted">{traitText(s, t.id).info} {t.id === 'kapsel' ? `Jede Stufe: erlittener Schaden ${fmtFactor(1 / TRAIT[t.id].mult)}.` : `Jede Stufe: ${fmtFactor(TRAIT[t.id].mult)}.`}</div>
       </div>
     </div>
     <div class="small block">

@@ -13,8 +13,10 @@ import {
   quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, chooseFerment, fermentAvailable,
   geneMissingParents, upgradeRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
+  unlockCostOf, specBiomass, geneOpen,
 } from './actions';
-import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, META, COMBAT_ENZ, ASGARD, type StructureId } from './data';
+import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, META, COMBAT_ENZ, ASGARD, ALPHA, type StructureId } from './data';
+import { stageOf } from './tick';
 import { fmtMass, fmtTime } from './num';
 import { serialize, fromJSON } from './save';
 
@@ -114,7 +116,7 @@ function bot(s: GameState, tr: Tracker): void {
 
   // Freischalten, sobald es höchstens ein Drittel der Biomasse kostet
   for (const d of STRUCTURES) {
-    if (structureVisible(s, d.id) && !structureUnlocked(s, d.id) && r.biomass.mul(0.34).gte(d.unlockCost) && buy(unlockStructure(s, d.id))) news(d.name);
+    if (structureVisible(s, d.id) && !structureUnlocked(s, d.id) && r.biomass.mul(0.34).gte(unlockCostOf(s, d.id)) && buy(unlockStructure(s, d.id))) news(d.name);
   }
 
   // Biomasse: Engpass zuerst
@@ -124,6 +126,11 @@ function bot(s: GameState, tr: Tracker): void {
     if (short) want.push(L.envSupply <= L.transportCap ? 'geissel' : 'membran');
     if (r.structures.ribosom.count < r.structures.zytoplasma.count / 3) want.push('ribosom');
     if (r.enzymeEra && r.structures.chaperon.count < r.structures.zytoplasma.count / 6) want.push('chaperon');
+    // Stufe 2: Lipide als Baumaterial (Transporter) und Golgi
+    if (stageOf(s) === 2) {
+      if (r.structures.fettsaeure.count < r.structures.zytoplasma.count / 4) want.push('fettsaeure');
+      if (r.structures.golgi.count < r.structures.zytoplasma.count / 8) want.push('golgi');
+    }
     want.push('zytoplasma');
     for (const id of ['plasmid', 'nukleoid'] as StructureId[]) {
       if (structureUnlocked(s, id) && quoteStructure(s, id).cost.lt(r.biomass.mul(0.25))) want.unshift(id);
@@ -199,7 +206,7 @@ function bot(s: GameState, tr: Tracker): void {
   if (r.creatures > 0 && tr.traitsAtFirst === undefined) tr.traitsAtFirst = Object.values(r.traits).reduce((a, b) => a + b, 0);
   // Spezialisierung, sobald möglich und höchstens die halbe Biomasse kostet
   for (const d of STRUCTURES) {
-    if (d.spec && canSpecialize(s, d.id).ok && r.biomass.mul(0.5).gte(d.spec.biomass)) { const pr = r.proteins.toNumber(); if (buy(specialize(s, d.id))) news(`${d.spec.name} (Proteine ${Math.round(pr)})`); }
+    if (d.spec && canSpecialize(s, d.id).ok && r.biomass.mul(0.5).gte(specBiomass(s, d.id))) { const pr = r.proteins.toNumber(); if (buy(specialize(s, d.id))) news(`${d.spec.name} (Proteine ${Math.round(pr)})`); }
   }
   // Zusätzliche Käufe zählen nur einmal pro Zug (ein „Kaufmoment“)
   const last = tr.buys.length;
@@ -282,13 +289,14 @@ function playGeneration(s: GameState, label: string): GenResult {
 
   const r = s.run;
   const log: string[] = [];
-  log.push(`--- ${label} (Genom ${s.prestige.genome.toNumber()} kbp) ---`);
+  log.push(`--- ${label}${stageOf(s) === 2 ? ' [Proto-Eukaryot]' : ''} (Genom ${s.prestige.genome.toNumber()} kbp) ---`);
   log.push('  ' + [...marks].map(([k, t]) => `${k} ${fmtTime(t)}`).join(' · '));
   log.push(`  DNA-Ausbeute bei Wechsel nach 1 h / 2 h / 3 h: ${[1, 2, 3].map((h) => snaps.get(h) ?? '–').join(' / ')}`);
   log.push(`  Käufe (aktive Phase): ${buyTimes.length}, Abstand Ø ${fmtTime(avg(buyGaps))}, max ${fmtTime(max(buyGaps))}, Lücken > 5 min: ${longBuyGaps}`);
   log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
   if (returnLog) log.push(returnLog);
-  log.push(`  Endboss: ${s.prestige.asgard ? 'besiegt' : 'offen'} · Stärke Schwarm/Asgard ${(squadStrength(s) / waveStrength(ASGARD.wave)).toExponential(2)} · höchste Welle ${s.run.highestWave}`);
+  if (stageOf(s) === 1) log.push(`  Endboss: ${s.prestige.asgard ? 'besiegt' : 'offen'} · Stärke Schwarm/Asgard ${(squadStrength(s) / waveStrength(ASGARD.wave)).toExponential(2)} · höchste Welle ${s.run.highestWave}`);
+  else log.push(`  Stufe 2 · Alphaproteobakterium: ${s.prestige.alpha ? 'besiegt' : 'offen'} · Stärke Schwarm/Alpha ${(squadStrength(s) / waveStrength(ALPHA.wave, 2)).toExponential(2)} · höchste Welle ${s.run.highestWave} · Lipide ${Math.round(s.run.lipids.toNumber())}/${Math.round(s.live.lipidCap)} (+${s.live.lipidRate.toFixed(1)}/s) · Fettsäure-T. ${s.run.structures.fettsaeure.count} · Golgi ${s.run.structures.golgi.count}`);
   const cv = [...tr.cover].sort((a, b) => a - b);
   const pct = (f: (x: number) => boolean) => Math.round((100 * cv.filter(f).length) / Math.max(1, cv.length));
   const Lv = s.live;
@@ -319,19 +327,24 @@ it('Balancing: fünf Generationen', () => {
     while (!canPrestige(s) && wait < 3 * 3600) { tick(s, 2); wait += 2; }
     if (wait > 0) log.push(`  Gewartet auf Wechsel-Schwelle: ${fmtTime(wait)}`);
     const gain = prestige(s);
-    expect(gain).toBeGreaterThan(0);
+    if (gain <= 0) { log.push(`  !!! Kein Generationswechsel möglich (max ${fmtMass(s.run.maxBiomass)}, jetzt ${fmtMass(s.run.biomass)})`); break; }
     // Gene kaufen: billigstes zuerst
     const before = Object.values(s.prestige.genes).reduce((a, b) => a + b, 0);
     const dnaHad = s.prestige.dna.toNumber();
     for (let k = 0; k < 50; k++) {
       // Erbgut zuerst: dnaE erhöht die DNA jeder weiteren Generation (so würde ein Spieler es auch machen)
+      // Evolution zum Proto-Eukaryoten bzw. Endosymbiose, sobald möglich
+      if (geneOpen(s, 'kernhuelle') && buyGene(s, 'kernhuelle')) { log.push(`  >>> Evolution zum Proto-Eukaryoten nach Generation ${g}`); continue; }
+      if (geneOpen(s, 'mito') && buyGene(s, 'mito')) { log.push(`  >>> Endosymbiose: Mitochondrium nach Generation ${g}`); continue; }
       if (s.prestige.genes.dnaE < GENES.find((x) => x.id === 'dnaE')!.max && geneCost(s, 'dnaE').lte(s.prestige.dna.mul(0.5)) && buyGene(s, 'dnaE')) continue;
+      if (stageOf(s) === 2 && s.prestige.genes.histon < 6 && geneCost(s, 'histon').lte(s.prestige.dna.mul(0.5)) && buyGene(s, 'histon')) continue;
       // Neue Knoten zuerst (Spieler schalten gern Neues frei), sonst das billigste
-      const c = GENES.filter((x) => s.prestige.genes[x.id] < x.max && !x.soon && geneMissingParents(s, x.id).length === 0).sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
+      const c = GENES.filter((x) => geneOpen(s, x.id) && x.id !== 'kernhuelle' && x.id !== 'mito').sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
       if (!c || !buyGene(s, c.id)) break;
     }
     const bought = Object.values(s.prestige.genes).reduce((a, b) => a + b, 0) - before;
     log.push(`  Gene nach Wechsel ${g}: ${bought} Käufe mit ${Math.round(dnaHad)} DNA (neu ${gain}) · ${JSON.stringify(Object.fromEntries(Object.entries(s.prestige.genes).filter(([, v]) => v > 0)))} · Spielzeit gesamt ${fmtTime(total)}`);
   }
   console.log(log.join('\n'));
-}, 300_000);
+  expect(log.some((l) => l.includes('!!!'))).toBe(false);
+}, 600_000);

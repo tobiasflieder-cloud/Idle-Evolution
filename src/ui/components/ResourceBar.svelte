@@ -6,6 +6,7 @@
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import { RES, type ResId } from '../resources';
   import Icon from './Icon.svelte';
+  import { stageOf } from '../../core/tick';
 
   const s = $derived(store.s);
   const L = $derived(s.live);
@@ -28,6 +29,8 @@
     /** Engpass: Vorrat praktisch leer, Bedarf größer als Bildung (Feedback 86) */
     empty?: { missing: number };
     hint?: string;
+    /** Stufe 2: Engpass eines Zwischenprodukts (Aminosäuren) als Warnung unter diesem Stoff */
+    warn?: string;
     low?: boolean;
     /** Bilanz negativ: Rate rot */
     bad?: boolean;
@@ -39,6 +42,8 @@
   const signed = (x: number) => (x < -0.0005 ? `−${fmt(-x)}/s` : `+${fmt(Math.max(0, x))}/s`);
   const aminoIn = $derived(L.aminoProd + L.aminoFromLoot + L.aminoImport);
   const hasRibo = $derived(s.run.structures.ribosom.count > 0);
+  const stage2 = $derived(stageOf(s) === 2);
+  const aminoShort = $derived(hasRibo && aminoIn < L.riboMax * 0.995);
   const chips = $derived<Chip[]>([
     {
       id: 'biomasse', short: fmtMass(s.run.biomass), amount: fmtMass(s.run.biomass), rate: `+${fmtMass(L.biomassRate)}/s`,
@@ -77,10 +82,14 @@
     },
     {
       id: 'protein', short: fmt(s.run.proteins), amount: fmt(s.run.proteins), rate: signed(L.proteinNet),
+      // Stufe 2: Aminosäuren stehen nicht fest in der Leiste, nur als Warnung unter den Proteinen
+      warn: stage2 && aminoShort ? `AS −${fmt(L.riboMax - aminoIn)}/s` : undefined,
       rows: [
         { label: 'Gebildet', value: per(L.proteinRate) },
         ...(L.foldUse > 0 ? [{ label: 'Gefaltet zu Enzymen (Chaperone)', value: per(L.foldUse) }, { label: 'Bleibt übrig', value: per(L.proteinNet) }] : []),
+        ...(stage2 ? [{ label: 'Aminosäuren gebildet', value: per(aminoIn) }, { label: 'Bedarf der Ribosomen', value: per(L.riboMax) }] : []),
       ],
+      balance: stage2 && aminoShort ? { label: 'Aminosäuren fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Aminosäuren. Hilft: mehr Zytoplasma, Aminosäure-Transporter, Proteasen oder das Gen trpL.', bad: true } : undefined,
       hint: s.run.enzymeEra ? 'Für Ertrag-Pfade, Merkmale und das Bilden der Verdauungsenzyme. Chaperone falten einen Teil zu Enzymen.' : 'Für Effizienz-Level, Enzyme und Merkmale.',
       show: hasRibo || s.run.proteins.gt(0),
     },
@@ -90,11 +99,22 @@
       hint: 'Gefaltete, aktive Proteine. Damit bezahlst du die höheren Upgrades: Sparsamkeit, Spezial, Enzym-Stufen und Stoffwechsel-Upgrades.',
       show: s.run.enzymeEra,
     },
+    {
+      id: 'lipid', short: fmt(s.run.lipids), amount: `${fmt(s.run.lipids)} von ${fmt(L.lipidCap)}`, rate: `+${fmt(L.lipidRate)}/s`,
+      rows: [
+        { label: 'Fettsäure-Transporter', value: per(L.lipidTrans) },
+        { label: 'Aus dem Zytoplasma', value: per(L.lipidZyto) },
+        { label: 'Speicher', value: fmt(L.lipidCap) },
+      ],
+      hint: 'Baumaterial für Membranen: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide. Der Speicher wächst mit Lipidtröpfchen (Stoffwechsel).',
+      low: s.run.lipids.toNumber() >= L.lipidCap * 0.999 && L.lipidCap > 0,
+      show: stage2,
+    },
   ]);
   const visible = $derived(chips.filter((c) => c.show));
   const atp = $derived(visible.find((c) => c.id === 'atp'));
   /** Vier feste Spalten (Feedback 92): Biomasse · Aminosäuren · Proteine · Enzyme. Noch nicht freie Stoffe lassen ihre Spalte leer. */
-  const COLS: ResId[] = ['biomasse', 'aminosaeure', 'protein', 'enzym'];
+  const COLS = $derived<ResId[]>(stage2 ? ['biomasse', 'protein', 'enzym', 'lipid'] : ['biomasse', 'aminosaeure', 'protein', 'enzym']);
   const cols = $derived(COLS.map((id) => chips.find((c) => c.id === id && c.show) ?? null));
   /** Kompakte Zahlen für die Leiste: kein Leerzeichen vor der Einheit („5,51k“, „4,22µg“) */
   const tight = (x: string) => x.replace(/\s+(?=[^\d\s+−-])/g, '');
@@ -119,7 +139,8 @@
               <span class="rate num neg">−{tight(fmt(c.empty.missing))}/s</span>
             {:else}
               <span class="line1"><span class="ic"><Icon id={d.icon} size={c.id === 'biomasse' ? 22 : 17} /></span><span class="val num" class:serif={c.id === 'biomasse'}>{tight(c.short)}</span></span>
-              {#if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{tight(c.rate)}</span>{/if}
+              {#if c.warn}<span class="rate num neg">{tight(c.warn)}</span>
+              {:else if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{tight(c.rate)}</span>{/if}
             {/if}
           </button>
         {:else}

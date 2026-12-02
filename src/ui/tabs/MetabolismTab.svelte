@@ -4,9 +4,9 @@
   import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
   import {
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
-    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes,
+    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes, enzymeCost,
   } from '../../core/actions';
-  import { enzymeLevel, enzymePower } from '../../core/tick';
+  import { enzymeLevel, enzymePower, stageOf } from '../../core/tick';
   import { fmt, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -35,7 +35,7 @@
     (id === 'protein' && s.run.structures.ribosom.count > 0) ||
     (id === 'bewegung' && s.run.structures.geissel.count > 0) ||
     (id === 'kampf' && s.run.creatures > 0) ||
-    (id === 'synthese' && (s.run.meta.aaTransport > 0 || s.run.meta.denovo > 0)) ||
+    (id === 'synthese' && (s.run.meta.aaTransport > 0 || s.run.meta.denovo > 0 || s.run.structures.fettsaeure.count > 0 || s.run.structures.golgi.count > 0)) ||
     (id === 'faltung' && s.run.structures.chaperon.count > 0);
 
   /** Wirkung der nächsten Stufe (prozentual, wächst mit, Feedback 67) */
@@ -45,6 +45,7 @@
       case 'glykogen': return `+${fmt(META_VAL.glyStoreSeconds)} s Vorrat`;
       case 'denovo': return `+${fmt(L.aminoProd * META_VAL.nucPerLevel, 2)} Nukleotide/s`;
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel)}`;
+      case 'lipidtropfen': return `Speicher ${fmtFactor(META_VAL.lipidDrop)}`;
     }
   }
   /** Jetziger Zustand */
@@ -56,6 +57,7 @@
       case 'glykogen': return `Vorrat ${fmt(s.run.glycogen)} von ${fmt(L.glyCap)} Glukose · ${L.glyFlow > 0.001 ? `lagert ${fmt(L.glyFlow)}/s ein` : L.glyFlow < -0.001 ? `baut ${fmt(-L.glyFlow)}/s ab` : 'ruht'}`;
       case 'denovo': return `Bildet ${fmt(L.nucDeNovo, 2)} Nukleotide/s · kostet ${fmt(grow * META_VAL.nucAtpShare * l)} ATP/s`;
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel * l)}: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} Enzyme/s`;
+      case 'lipidtropfen': return `Speicher ${fmt(L.lipidCap)} Lipide · jetzt ${fmt(s.run.lipids)}`;
     }
   }
 
@@ -243,11 +245,11 @@
           </button>
         {/if}
       {:else if avail}
-        <button class="btn rose" disabled={s.run.proteins.lt(e.cost)} onclick={() => enzyme(e.id)}>
-          Bilden · <Amt res="protein" value={fmt(e.cost)} />
+        <button class="btn rose" disabled={s.run.proteins.lt(enzymeCost(s, e.id))} onclick={() => enzyme(e.id)}>
+          Bilden · <Amt res="protein" value={fmt(enzymeCost(s, e.id))} />
         </button>
       {:else}
-        <GateButton gate={{ type: 'wave', level: e.requiresWave }}><Amt res="protein" value={fmt(e.cost)} /></GateButton>
+        <GateButton gate={{ type: 'wave', level: e.requiresWave }}><Amt res="protein" value={fmt(enzymeCost(s, e.id))} /></GateButton>
       {/if}
     </Membrane>
     </div>
@@ -259,7 +261,12 @@
       <li><Icon id="glukose" size={22} /> Glukose <span class="ok">nutzbar</span></li>
       <li><Icon id="staerke" size={22} /> Stärke {#if s.run.enzymes.amylase}<span class="ok">nutzbar</span>{:else}<span class="faint">braucht Amylase</span>{/if}</li>
       <li><Icon id="beutereste" size={22} /> Beutereste <Amt res="beutereste" value={fmt(s.run.loot)} /> {#if s.run.enzymes.protease || s.run.enzymes.nuklease}<span class="ok">werden verdaut&nbsp;{#if L.lootDigest > 0} (−{fmt(L.lootDigest)}/s){/if}</span>{:else}<span class="faint">braucht Proteasen/Nukleasen</span>{/if}</li>
-      <li class="faint"><Icon id="sauerstoff" size={22} /> Lipide, Sauerstoff, Licht … später</li>
+      {#if stageOf(s) === 2}
+        <li><Icon id="lipid" size={22} /> Fettsäuren {#if s.run.structures.fettsaeure.count > 0}<span class="ok">werden aufgenommen ({fmt(L.lipidRate)}/s)</span>{:else}<span class="faint">brauchen Fettsäure-Transporter</span>{/if}</li>
+        <li class="faint"><Icon id="sauerstoff" size={22} /> Sauerstoff, Licht … später</li>
+      {:else}
+        <li class="faint"><Icon id="sauerstoff" size={22} /> Lipide, Sauerstoff, Licht … später</li>
+      {/if}
     </ul>
   </Membrane>
 {:else}
@@ -270,7 +277,7 @@
 
   <h2 class="h sec"><Icon id="nukleotid" size={24} />Synthese und Speicher</h2>
   <p class="small muted lead">Die Zelle baut Bausteine selbst auf oder legt Vorräte für schlechte Zeiten an.</p>
-  {#each METAS.filter((m) => m.id !== 'aaTransport') as m (m.id)}{@render meta(m)}{/each}
+  {#each METAS.filter((m) => m.id !== 'aaTransport' && (!m.stage || m.stage === stageOf(s))) as m (m.id)}{@render meta(m)}{/each}
 
   <h3 class="h">Baustoffe</h3>
   <Membrane tint="rose">
@@ -279,11 +286,14 @@
         <span class="small num" class:gain={L.aminoProd + L.aminoFromLoot + L.aminoImport >= L.riboMax} class:warn={L.aminoProd + L.aminoFromLoot + L.aminoImport < L.riboMax}>Bilanz {fmt(L.aminoProd + L.aminoFromLoot + L.aminoImport - L.riboMax)}/s</span></div>
       {#if L.aminoAtt > 1.001}<div class="small muted">Attenuation (<i>trpL</i>) fährt die Synthese gerade {fmtFactor(L.aminoAtt)} hoch.</div>{/if}
       <div><Amt res="protein" value={fmt(s.run.proteins)} size="md" strong /> Proteine <span class="small muted num">+{fmt(L.proteinRate)}/s</span></div>
+      {#if stageOf(s) === 2}
+        <div><Amt res="lipid" value={fmt(s.run.lipids)} size="md" strong /> Lipide <span class="small muted num">+{fmt(L.lipidRate)}/s · Speicher {fmt(L.lipidCap)}</span></div>
+      {/if}
       {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0}
         <div><Amt res="nukleotid" value={fmt(s.run.nucleotides)} size="md" strong /> Nukleotide <span class="small muted num">+{fmt(L.nucleotideRate, 2)}/s</span></div>
       {/if}
     </div>
-    <p class="small muted">{PROD.aminoPerProtein} Aminosäuren ergeben eine Einheit Protein.</p>
+    <p class="small muted">{PROD.aminoPerProtein} Aminosäuren ergeben eine Einheit Protein.{#if stageOf(s) === 2} Lipide sind Baumaterial: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide.{/if}</p>
   </Membrane>
 {/if}
 
@@ -294,7 +304,7 @@
   <div data-focus="meta-{m.id}">
   <Membrane tint={lvl > 0 ? 'sage' : 'paper'} dim={!!gate}>
     <div class="enz">
-      <Icon id={m.id === 'glykogen' ? 'glukose' : m.id === 'denovo' ? 'nukleotid' : m.id === 'qualitaet' ? 'chaperon' : 'aminosaeure'} size={34} />
+      <Icon id={m.id === 'glykogen' ? 'glukose' : m.id === 'denovo' ? 'nukleotid' : m.id === 'qualitaet' ? 'chaperon' : m.id === 'lipidtropfen' ? 'lipid' : 'aminosaeure'} size={34} />
       <div class="grow">
         <h3>{m.name} {#if lvl > 0}<span class="small ok">Stufe {lvl}/{m.max}</span>{/if}</h3>
         <p class="small muted">{m.short}. {m.info}</p>

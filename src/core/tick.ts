@@ -1,7 +1,7 @@
 import { D } from './num';
 import {
-  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, wave,
-  type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId,
+  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, ALPHA, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, LIPID, GOLGI, STAGE2, wave,
+  type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId, type Stage, type WaveDef,
 } from './data';
 import type { GameState } from './state';
 
@@ -9,6 +9,22 @@ export type GameEvent =
   | { type: 'win'; wave: number; name: string; firstTime: boolean }
   | { type: 'loss'; wave: number; name: string }
   | { type: 'unlock'; text: string };
+
+// ---------- Stufe ----------
+
+export function stageOf(s: GameState): Stage {
+  return s.prestige.stage ?? 1;
+}
+
+/** Preis-Maßstab der Stufe (Stufe 1 = 1): Stufe 2 fühlt sich wie ein frischer Start an */
+export function scaleOf(s: GameState, res: 'bio' | 'prot' | 'enz'): number {
+  return stageOf(s) === 2 ? STAGE2.scale[res] : 1;
+}
+
+/** Welle in der aktuellen Stufe */
+export function waveOf(s: GameState, n: number): WaveDef {
+  return wave(n, stageOf(s));
+}
 
 // ---------- Multiplikatoren ----------
 
@@ -18,7 +34,7 @@ export function genomeMultFor(genomeKbp: number): number {
 }
 
 export function genomeMult(s: GameState): number {
-  return genomeMultFor(s.prestige.genome.toNumber()) * geneMult(s, 'isel');
+  return genomeMultFor(s.prestige.genome.toNumber()) * geneMult(s, 'isel') * geneMult(s, 'spliceo');
 }
 
 /** Wirkung eines Gens: Multiplikator hoch Stufe (höchstens bis zur Maximalstufe) */
@@ -89,7 +105,24 @@ export function transportCap(s: GameState): number {
 export function envSupply(s: GameState, moveEff: number, t = s.run.time): number {
   const base = (PROD.envGlucose + (s.run.enzymes.amylase ? PROD.envStarch * enzymePower(s, 'amylase') : 0)) * envFactor(t);
   const g = s.run.structures.geissel.count;
-  return base * (1 + PROD.geisselEnv * g * effMult(s, 'geissel') * Math.max(0.6, moveEff)) * structMult(s, 'membran', 'env') * structMult(s, 'geissel', 'env') * globalMult(s);
+  return base * (1 + PROD.geisselEnv * g * effMult(s, 'geissel') * geneMult(s, 'dynein') * Math.max(0.6, moveEff)) * structMult(s, 'membran', 'env') * structMult(s, 'geissel', 'env') * globalMult(s);
+}
+
+/** Golgi-Apparat (Stufe 2): Wirkung je Stück aus Ausbau, Meilensteinen und Gen COPII */
+export function golgiWork(s: GameState): number {
+  return effMult(s, 'golgi') * structMult(s, 'golgi', 'golgi') * geneMult(s, 'copii');
+}
+/** Golgi: Faktor auf die Enzyme und auf den Schaden der Jägerzellen */
+export function golgiBonus(s: GameState): { enz: number; dmg: number } {
+  const n = s.run.structures.golgi?.count ?? 0;
+  if (n <= 0) return { enz: 1, dmg: 1 };
+  const w = golgiWork(s);
+  return { enz: 1 + GOLGI.enzPer * n * w, dmg: 1 + GOLGI.dmgPer * n * w };
+}
+
+/** Lipid-Speicher (Stufe 2): Grundwert × Lipidtröpfchen × Gen Seipin */
+export function lipidCap(s: GameState): number {
+  return LIPID.capBase * Math.pow(META_VAL.lipidDrop, s.run.meta.lipidtropfen ?? 0) * geneMult(s, 'seipin');
 }
 
 // ---------- Kampfwerte ----------
@@ -104,8 +137,8 @@ export interface CreatureStats {
 /** Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche). */
 export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>): CreatureStats {
   const m = (t: TraitId) => traitMult(t, traits[t]);
-  const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur') * geneMult(s, 'rpoH') * FERMENT[s.run.ferment ?? 'keine'].hp;
-  let dpsOut = CREATURE.dps * m('geissel') * m('toxin') * geneMult(s, 'bacteriocin') * FERMENT[s.run.ferment ?? 'keine'].damage;
+  const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur') * geneMult(s, 'rpoH') * geneMult(s, 'tubulin') * FERMENT[s.run.ferment ?? 'keine'].hp;
+  let dpsOut = CREATURE.dps * m('geissel') * m('toxin') * geneMult(s, 'bacteriocin') * geneMult(s, 'aktin') * golgiBonus(s).dmg * FERMENT[s.run.ferment ?? 'keine'].damage;
   // Kampf-Enzyme: Stufenwirkung mit dem Meilenstein-System der Merkmale (alle 10 Stufen ×2)
   const ce = s.run.cEnz ?? { lysozym: 0, katalase: 0 };
   const lys = Math.pow(CENZ.lysozym.mult, ce.lysozym) * Math.pow(TRAIT_BLOCK.mult, Math.floor(ce.lysozym / TRAIT_BLOCK.size));
@@ -134,7 +167,7 @@ export function squadStrength(s: GameState, cs: CreatureStats = creatureStats(s)
 
 /** Beutereste einer Welle (inkl. Spezial-Pfad der Geißel) */
 export function waveLoot(s: GameState, n: number): number {
-  return wave(n).loot * structMult(s, 'geissel', 'loot') * geneMult(s, 'exo');
+  return waveOf(s, n).loot * structMult(s, 'geissel', 'loot') * geneMult(s, 'exo');
 }
 
 /**
@@ -142,15 +175,15 @@ export function waveLoot(s: GameState, n: number): number {
  * aber mindestens der Grundwert. So bleibt der Kampf lohnend, ohne die Wirtschaft zu überholen.
  */
 export function waveBiomass(s: GameState, n: number) {
-  const w = wave(n);
+  const w = waveOf(s, n);
   const secs = Math.max(20, 2 * n) * (w.boss ? 3 : 1);
   const fromRate = s.live.biomassRate.mul(secs);
-  const base = D(15 * (w.boss ? 3 : 1) * genomeMult(s));
+  const base = D(15 * (w.boss ? 3 : 1) * genomeMult(s) * scaleOf(s, 'bio'));
   return fromRate.gt(base) ? fromRate : base;
 }
 
-export function waveStrength(n: number): number {
-  const w = wave(n);
+export function waveStrength(n: number, stage: Stage = 1): number {
+  const w = wave(n, stage);
   return Math.sqrt(w.hp * w.dps);
 }
 
@@ -187,7 +220,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Globale Boni (Genom, Plasmide) gelten für Angebot und Bedarf gleichermaßen
   const zytoWork = zytoMult * structMult(s, 'zytoplasma', 'biomass') * nukBio;
   const aminoBase = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * geneMult(s, 'ilv') * gm;
-  const riboWork = effMult(s, 'ribosom') * geneMult(s, 'rrn') * structMult(s, 'ribosom', 'ribo');
+  const riboWork = effMult(s, 'ribosom') * geneMult(s, 'rrn') * geneMult(s, 'sec61') * structMult(s, 'ribosom', 'ribo');
   // Der Genom-Bonus gilt für Bildung und Verarbeitung der Aminosäuren gleichermaßen (in Generation 1 = 1)
   const gen = genomeMult(s);
   const riboMax = st.ribosom.count * PROD.riboAmino * riboWork * gen;
@@ -211,6 +244,12 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const chapWork = effMult(s, 'chaperon') * structMult(s, 'chaperon', 'fold') * geneMult(s, 'dnaK') * geneMult(s, 'rpoH');
   const foldMax = r.enzymeEra ? st.chaperon.count * PROD.chapProtein * chapWork * gm : 0;
   const zytoGrowthAtp = st.zytoplasma.count * atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork, W) * gm;
+  // Stufe 2: Fettsäure-Transporter und Golgi arbeiten mit ATP (Verbraucher „Synthese & Transport“)
+  const stage2 = stageOf(s) === 2;
+  const fatWork = effMult(s, 'fettsaeure') * structMult(s, 'fettsaeure', 'lipid') * geneMult(s, 'fatp');
+  const s2Atp = stage2
+    ? ((st.fettsaeure?.count ?? 0) * atpPerUnit(s, 'fettsaeure') * Math.pow(effMult(s, 'fettsaeure'), W) + (st.golgi?.count ?? 0) * atpPerUnit(s, 'golgi') * Math.pow(effMult(s, 'golgi'), W)) * gm
+    : 0;
   const fightingNow = r.battle.active && r.battle.cooldown <= 0;
   const demand: Record<SinkId, number> = {
     wachstum: zytoGrowthAtp,
@@ -218,7 +257,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     bewegung: st.geissel.count * atpPerUnit(s, 'geissel') * Math.pow(geisselWork, W),
     kampf: fightingNow ? r.creatures * CREATURE.atp : 0,
     // Kosten als Anteil am ATP des Wachstums, damit sie mit der Zelle mitwachsen, aber nicht explodieren
-    synthese: zytoGrowthAtp * (META_VAL.aaAtpShare * aaLvl + META_VAL.nucAtpShare * nucLvl),
+    synthese: zytoGrowthAtp * (META_VAL.aaAtpShare * aaLvl + META_VAL.nucAtpShare * nucLvl) + s2Atp,
     faltung: r.enzymeEra ? st.chaperon.count * atpPerUnit(s, 'chaperon') * Math.pow(chapWork, W) * gm : 0,
   };
   const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung;
@@ -276,9 +315,19 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Höchstens die Hälfte der neuen Proteine wird gefaltet, sonst blieben keine für Ertrag und Merkmale
   // (entspricht „ausgeglichen“ aus Feedback 77; ein Schalter folgt erst bei Bedarf)
   const foldUse = Math.min(foldMax * eff.faltung, proteinRate * PROD.foldShareMax);
-  const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * (meta.qualitaet ?? 0));
+  const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * (meta.qualitaet ?? 0)) * golgiBonus(s).enz * geneMult(s, 'srp');
   r.proteins = r.proteins.add((proteinRate - foldUse) * dt);
   if (enzymeRate > 0) r.enzStock = (r.enzStock ?? D(0)).add(enzymeRate * dt);
+
+  // Lipide (Stufe 2): kleiner Teil aus dem Zytoplasma, Großteil über Fettsäure-Transporter; begrenzter Speicher
+  let lipZ = 0, lipT = 0, lCap = 0;
+  if (stage2) {
+    lipZ = st.zytoplasma.count * PROD.zytoLipid * zytoMult * eff.wachstum;
+    lipT = (st.fettsaeure?.count ?? 0) * PROD.transLipid * fatWork * eff.synthese;
+    lCap = lipidCap(s);
+    const l = (r.lipids ?? D(0)).add((lipZ + lipT) * dt);
+    r.lipids = l.gt(lCap) ? D(lCap) : l;
+  }
 
   // Kampf
   combat(s, dt, eff.kampf, ev);
@@ -315,6 +364,10 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.aminoUse = aminoUse;
   live.riboMax = riboMax;
   live.riboLimit = riboMax <= 0 ? 'none' : riboLoad < 0.98 ? 'amino' : eff.protein < 0.98 ? 'atp' : 'none';
+  live.lipidZyto = lipZ;
+  live.lipidTrans = lipT;
+  live.lipidRate = lipZ + lipT;
+  live.lipidCap = lCap;
   live.lootDigest = lootDigest;
   live.nucleotideRate = nucRate;
   live.globalMult = gm;
@@ -323,7 +376,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
 
 function startWave(s: GameState) {
   const b = s.run.battle;
-  const w = wave(b.wave);
+  const w = waveOf(s, b.wave);
   const cs = creatureStats(s);
   b.active = true;
   b.enemyMaxHp = w.hp;
@@ -354,7 +407,7 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
     }
     const h = Math.min(0.25, t);
     t -= h;
-    const w = wave(b.wave);
+    const w = waveOf(s, b.wave);
     const cs = creatureStats(s);
     // Neue Kreaturen oder Merkmale während des Kampfes übernehmen
     const max = r.creatures * cs.hp;
@@ -374,9 +427,13 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
       r.loot = r.loot.add(waveLoot(s, b.wave));
       r.biomass = r.biomass.add(waveBiomass(s, b.wave));
       if (first) r.highestWave = b.wave;
-      if (b.wave === ASGARD.wave && !s.prestige.asgard) {
+      if (stageOf(s) === 1 && b.wave === ASGARD.wave && !s.prestige.asgard) {
         s.prestige.asgard = true;
         ev.push({ type: 'unlock', text: 'Das Asgard-Archaeon ist besiegt! Die Kernhülle rückt in Reichweite.' });
+      }
+      if (stageOf(s) === 2 && b.wave === ALPHA.wave && !s.prestige.alpha) {
+        s.prestige.alpha = true;
+        ev.push({ type: 'unlock', text: 'Das Alphaproteobakterium ist besiegt! Mit dem Gen Mitochondrium bleibt es in der Zelle.' });
       }
       ev.push({ type: 'win', wave: b.wave, name: w.name, firstTime: first });
       if (s.settings.autoAdvance) {

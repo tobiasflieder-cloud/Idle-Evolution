@@ -1,9 +1,11 @@
 <script lang="ts">
   // Gene als Stammbaum (Feedback 56): unten die Wurzel „Erste Zelle“, die Äste verzweigen nach oben.
   // Ein Gen ist erst erwerbbar, wenn seine Eltern erworben sind; Kreuzungen brauchen zwei Äste.
+  // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“); der alte bleibt über den Umschalter einsehbar.
   import { store } from '../game.svelte';
-  import { GENES, GENE, BRANCHES, PRESTIGE, type GeneId, type BranchId } from '../../core/data';
-  import { geneCost, buyGene, geneMissingParents, groelNow } from '../../core/actions';
+  import { GENE, BRANCHES, PRESTIGE, ALPHA, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
+  import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen } from '../../core/actions';
+  import { stageOf } from '../../core/tick';
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Vesicle from './Vesicle.svelte';
   import Amt from './Amt.svelte';
@@ -14,9 +16,12 @@
 
   const s = $derived(store.s);
   const p = $derived(s.prestige);
-  const MAX_TIER = Math.max(...GENES.map((g) => g.tier));
+  /** Angezeigter Baum: Standard ist die aktuelle Stufe */
+  let view = $state<Stage>(stageOf(store.s));
+  const GENES = $derived(genesOf(view));
+  const MAX_TIER = $derived(Math.max(...GENES.map((g) => g.tier)));
   const ROW = 100; // px je Ebene (Platz für Zwischen-Ebenen wie rpoS)
-  const H = (MAX_TIER + 1) * ROW;
+  const H = $derived((MAX_TIER + 1) * ROW);
   const COLOR: Record<BranchId, string> = {
     wachstum: 'var(--r-biomasse)',
     stoffwechsel: 'var(--r-atp)',
@@ -25,7 +30,7 @@
   };
   const xOf = (col: number) => (col + 0.5) * 25; // Prozent
   const yOf = (tier: number) => (MAX_TIER - tier) * ROW + ROW / 2;
-  const ROOT = { x: 50, y: yOf(0) };
+  const ROOT = $derived({ x: 50, y: yOf(0) });
 
   const owned = (id: GeneId) => (p.genes[id] ?? 0) > 0;
   type State = 'owned' | 'avail' | 'locked' | 'soon';
@@ -33,6 +38,7 @@
     const g = GENE[id];
     if (g.soon) return 'soon';
     if (owned(id)) return 'owned';
+    if ((g.stage ?? 1) > stageOf(s)) return 'locked';
     return geneMissingParents(s, id).length === 0 ? 'avail' : 'locked';
   }
 
@@ -41,7 +47,7 @@
     GENES.flatMap((g) => {
       const to = { x: xOf(g.col), y: yOf(g.tier) };
       const from = g.parents.length ? g.parents.map((pid) => ({ x: xOf(GENE[pid].col), y: yOf(GENE[pid].tier), lit: owned(pid) })) : [{ ...ROOT, lit: true }];
-      return from.map((f) => ({ id: g.id, from: f, to, color: COLOR[g.branch], on: f.lit && owned(g.id), ready: f.lit && !owned(g.id) && !g.soon }));
+      return from.map((f) => ({ id: g.id, from: f, to, color: COLOR[g.branch], on: f.lit && owned(g.id), ready: f.lit && !owned(g.id) && !g.soon && stateOf(g.id) !== 'locked' }));
     }),
   );
   const ownedCount = $derived(GENES.filter((g) => owned(g.id)).length);
@@ -74,14 +80,34 @@
       case 'dnaK': return { label: 'Faltung der Chaperone', now: x(lvl), next: x(lvl + 1) };
       case 'rpoH': return { label: 'Faltung und Lebenspunkte', now: x(lvl), next: x(lvl + 1) };
       case 'groEL': return { label: 'Chaperone und Enzyme', now: lvl > 0 ? 'frei' : 'gesperrt', next: groelNow(s) ? 'frei (ab sofort)' : 'frei (ab der nächsten Generation)' };
-      case 'kernhuelle': return { label: 'Zellkern', now: 'noch nicht', next: 'kommt mit Stufe 2' };
+      case 'kernhuelle': return { label: 'Evolution', now: lvl > 0 ? 'Proto-Eukaryot' : 'Bakterium', next: 'Proto-Eukaryot' };
+      case 'sec61': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
+      case 'fatp': return { label: 'Lipid-Aufnahme', now: x(lvl), next: x(lvl + 1) };
+      case 'aktin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'tubulin': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'histon': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
+      case 'copii': return { label: 'Golgi-Wirkung', now: x(lvl), next: x(lvl + 1) };
+      case 'seipin': return { label: 'Lipid-Speicher', now: x(lvl), next: x(lvl + 1) };
+      case 'topo2': return { label: 'DNA-Bonus des Zellkerns', now: x(lvl), next: x(lvl + 1) };
+      case 'srp': return { label: 'Enzyme', now: x(lvl), next: x(lvl + 1) };
+      case 'dynein': return { label: 'Wirkung der Geißeln', now: x(lvl), next: x(lvl + 1) };
+      case 'spliceo': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
+      case 'mito': return { label: 'Mitochondrium', now: lvl > 0 ? 'aufgenommen' : 'noch nicht', next: 'aufgenommen' };
+      case 'eukaryot': return { label: 'Nächste Stufe', now: 'noch nicht', next: 'kommt später' };
       case 'rpoS': return { label: 'Spezialisierungen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'trpL': return { label: 'Aminosäure-Synthese bei Mangel', now: lvl > 0 ? `bis ×${1 + 2 * lvl}` : '–', next: `bis ×${1 + 2 * (lvl + 1)}` };
     }
   }
 
   let sel = $state<GeneId | null>(null);
-  const affordable = $derived(GENES.filter((g) => !g.soon && (p.genes[g.id] ?? 0) < g.max && geneMissingParents(s, g.id).length === 0 && p.dna.gte(geneCost(s, g.id))).length);
+  const affordable = $derived(genesOf(stageOf(s)).concat(stageOf(s) === 2 ? genesOf(1) : []).filter((g) => geneOpen(s, g.id) && p.dna.gte(geneCost(s, g.id))).length);
+  /** Kernhülle kaufen = Evolution zum Proto-Eukaryoten (großes Ereignis) */
+  function buy(id: GeneId) {
+    if (!buyGene(s, id)) return;
+    sfx('milestone');
+    if (id === 'kernhuelle') { sel = null; view = 2; store.evolving = true; }
+    if (id === 'mito') { sel = null; store.endosymbiosis = true; }
+  }
   /** Nach dem Generationswechsel leuchten bezahlbare Knoten kurz auf */
   let flash = $state(store.showTree);
   $effect(() => {
@@ -101,9 +127,16 @@
   {#if affordable > 0}<span class="small hint">· {affordable} {affordable === 1 ? 'Gen' : 'Gene'} bezahlbar</span>{/if}
 </div>
 
+{#if stageOf(s) >= 2}
+  <div class="seg small" role="group" aria-label="Stammbaum wählen">
+    <button class:on={view === 1} onclick={() => (view = 1)}>Stufe 1 · Bakterium</button>
+    <button class:on={view === 2} onclick={() => (view = 2)}>Stufe 2 · Proto-Eukaryot</button>
+  </div>
+{/if}
+
 <div class="legend small">
   {#each BRANCHES as b (b.id)}<span style:--c={COLOR[b.id]}><i></i>{b.name}</span>{/each}
-  <span class="muted">· {ownedCount} von {GENES.length - 1} Genen</span>
+  <span class="muted">· {ownedCount} von {GENES.filter((g) => !g.soon).length} Genen</span>
 </div>
 
 <div class="tree" style:height="{H}px" role="group" aria-label="Stammbaum der Gene">
@@ -116,17 +149,17 @@
     {/each}
   </svg>
 
-  <div class="root" style:left="{ROOT.x}%" style:top="{ROOT.y}px">
-    <Icon id="zytoplasma" size={26} />
-    <span class="small">Erste Zelle</span>
+  <div class="root" class:nuc={view === 2} style:left="{ROOT.x}%" style:top="{ROOT.y}px">
+    <Icon id={view === 2 ? 'zellkern' : 'zytoplasma'} size={26} />
+    <span class="small">{view === 2 ? 'Kernhülle' : 'Erste Zelle'}</span>
   </div>
 
   {#each GENES as g (g.id)}
     {@const st = stateOf(g.id)}
     {@const lvl = p.genes[g.id] ?? 0}
     {@const afford = st === 'avail' || (st === 'owned' && lvl < g.max) ? p.dna.gte(geneCost(s, g.id)) : false}
-    <button class="node {st}" class:top={g.id === 'kernhuelle'} class:afford class:flash={flash && afford} style:--c={COLOR[g.branch]} style:left="{xOf(g.col)}%" style:top="{yOf(g.tier)}px" onclick={() => (sel = g.id)}>
-      <span class="nm">{#if g.id === 'kernhuelle'}{g.name}{:else}<i>{g.name}</i>{/if}</span>
+    <button class="node {st}" class:top={g.id === 'kernhuelle' || g.id === 'mito' || g.id === 'eukaryot'} class:afford class:flash={flash && afford} style:--c={COLOR[g.branch]} style:left="{xOf(g.col)}%" style:top="{yOf(g.tier)}px" onclick={() => (sel = g.id)}>
+      <span class="nm">{#if g.stage === 2 || g.id === 'kernhuelle'}{g.name}{:else}<i>{g.name}</i>{/if}</span>
       <span class="lv num">{st === 'soon' ? 'bald' : g.max > 1 ? `${lvl}/${g.max}` : lvl > 0 ? '✓' : ''}</span>
       {#if st !== 'soon' && lvl < g.max}<span class="cost num" class:ok={p.dna.gte(geneCost(s, g.id))}><Icon id="dna" size={11} />{fmt(geneCost(s, g.id))}</span>{/if}
       {#if afford}<span class="dot" aria-label="erwerbbar"></span>{/if}
@@ -144,7 +177,7 @@
     <div class="vh" style:--c={COLOR[g.branch]}>
       <Icon id="gen" size={40} />
       <div>
-        <h2>{#if g.id === 'kernhuelle'}{g.name}{:else}<i>{g.name}</i>{/if}</h2>
+        <h2>{#if g.stage === 2 || g.id === 'kernhuelle'}{g.name}{:else}<i>{g.name}</i>{/if}</h2>
         <div class="small muted">{g.title} · Ast {BRANCHES.find((b) => b.id === g.branch)?.name}{g.max > 1 ? ` · Stufe ${lvl}/${g.max}` : ''}</div>
       </div>
     </div>
@@ -153,21 +186,29 @@
     {#if g.parents.length}<div class="small faint">Braucht: {g.parents.map((x) => GENE[x].name).join(' + ')}{g.parents.length > 1 ? ' (Kreuzung)' : ''}</div>{/if}
     <div class="acts">
       {#if g.soon}
-        {#if g.id === 'kernhuelle'}
-          <!-- Beide Bedingungen der Kernhülle (Feedback 84) -->
-          <div class="conds small">
-            <div class="cond" class:met={p.asgard}><span>{p.asgard ? '✓' : '✗'} Sieg über das {ASGARD.name} (Welle {ASGARD.wave})</span></div>
-            <div class="cond" class:met={p.dna.gte(c)}><span>{p.dna.gte(c) ? '✓' : '✗'} DNA</span><Amt res="dna" value={fmt(c)} /></div>
-          </div>
-          {#if !p.asgard}<GateButton gate={{ type: 'boss' }} onjump={() => (sel = null)} />{/if}
-        {/if}
-        <button class="btn blocked" disabled><span class="need">Kommt mit Stufe 2 (Eukaryot)</span></button>
+        <button class="btn blocked" disabled><span class="need">Kommt später</span></button>
+      {:else if (g.stage ?? 1) > stageOf(s)}
+        <button class="btn blocked" disabled><span class="need">Erst nach der Evolution zum Proto-Eukaryoten (Kernhülle)</span></button>
+      {:else if (g.id === 'kernhuelle' || g.id === 'mito') && lvl < g.max}
+        <!-- Beide Bedingungen sichtbar (Feedback 84): Sieg über den Endboss und DNA -->
+        {@const won = g.id === 'kernhuelle' ? p.asgard : p.alpha}
+        {@const bossName = g.id === 'kernhuelle' ? `das ${ASGARD.name} (Welle ${ASGARD.wave})` : `das ${ALPHA.name} (Welle ${ALPHA.wave} der Stufe 2)`}
+        <div class="conds small">
+          <div class="cond" class:met={won}><span>{won ? '✓' : '✗'} Sieg über {bossName}</span></div>
+          {#if miss.length}<div class="cond"><span>✗ Noch {miss.map((x) => GENE[x].name).join(', ')}</span></div>{/if}
+          <div class="cond" class:met={p.dna.gte(c)}><span>{p.dna.gte(c) ? '✓' : '✗'} DNA</span><Amt res="dna" value={fmt(c)} /></div>
+        </div>
+        {#if !won}<GateButton gate={{ type: g.id === 'kernhuelle' ? 'boss' : 'alpha' }} onjump={() => (sel = null)} />{/if}
+        <button class="btn violet" disabled={!geneOpen(s, g.id) || p.dna.lt(c)} onclick={() => buy(g.id)}>
+          {g.id === 'kernhuelle' ? 'Evolution: Proto-Eukaryot' : 'Endosymbiose: Mitochondrium'} · <Amt res="dna" value={fmt(c)} />
+        </button>
+        {#if g.id === 'kernhuelle'}<div class="small faint">Dauerhaft: DNA, Genomgröße und alle Gene bleiben; alle Anzahlen und Vorräte fallen auf 0. Danach startet jede Generation als Proto-Eukaryot.</div>{/if}
       {:else if lvl >= g.max}
         <span class="small ok">✓ Voll ausgebaut</span>
       {:else if miss.length}
         <button class="btn blocked" disabled><span class="need">Noch {miss.map((x) => GENE[x].name).join(' und ')} erwerben</span>&nbsp;· dann <Amt res="dna" value={fmt(c)} /></button>
       {:else}
-        <button class="btn violet" disabled={p.dna.lt(c)} onclick={() => buyGene(s, g.id) && sfx('milestone')}>
+        <button class="btn violet" disabled={p.dna.lt(c)} onclick={() => buy(g.id)}>
           {#if g.max === 1}<b class="gain">freischalten</b>{:else}<b class="gain">{ef.next}</b> {ef.label}{/if} · <Amt res="dna" value={fmt(c)} />
           {#if g.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}
         </button>
@@ -208,6 +249,11 @@
     color: var(--r-biomasse);
   }
   .root span { color: var(--ink-2); }
+  .root.nuc { color: var(--cell-dna); }
+  .seg { display: flex; border: 1.4px solid var(--line); border-radius: 999px; overflow: hidden; margin: 0 2px 8px; }
+  .seg button { flex: 1; border: none; background: transparent; padding: 6px 8px; min-height: 36px; font-weight: 600; }
+  .seg button + button { border-left: 1px solid var(--ink-3); }
+  .seg .on { background: var(--violet-soft, var(--ochre-soft)); }
   .node {
     position: absolute;
     transform: translate(-50%, -50%);

@@ -7,6 +7,7 @@
   import Toasts from './components/Toasts.svelte';
   import Tips from './components/Tips.svelte';
   import BossIntro from './components/BossIntro.svelte';
+  import EvolutionEvent from './components/EvolutionEvent.svelte';
   import { VERSION, WHATS_NEW } from './version';
   import { setSoundSettings } from './sound';
   import ResourceBar from './components/ResourceBar.svelte';
@@ -124,6 +125,7 @@
 {/if}
 <Tips />
 <BossIntro />
+<EvolutionEvent />
 
 {#if store.offline}
   {@const o = store.offline}

@@ -36,6 +36,7 @@
   --r-nukleotid: #5dffc8; --r-nukleotid-soft: #0f4535;
   --r-dna: #ff5fd2; --r-dna-soft: #4a1840;
   --r-enzym: #6f9bff; --r-enzym-soft: #1b2a5c;
+  --r-lipid: #c9f25a; --r-lipid-soft: #2c3a10;
   /* Zellansicht */
   --cell-wall: #173f48;
   --cell-outer: #0f3038;
@@ -92,6 +93,7 @@
   --r-nukleotid: #3f8f88; --r-nukleotid-soft: #c9e6e2;
   --r-dna: #9a4f82; --r-dna-soft: #efd2e5;
   --r-enzym: #4a6fbf; --r-enzym-soft: #d3ddf3;
+  --r-lipid: #6f8a1e; --r-lipid-soft: #e2ecc0;
   --icon-glow: .08;
   --cell-wall: #e8dcc0;
   --cell-outer: #efe4c8;

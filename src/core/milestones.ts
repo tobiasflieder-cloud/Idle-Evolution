@@ -5,6 +5,19 @@ import type { Milestone, StructureId } from './data';
 const m = (at: number, name: string, info: string, boosts: Milestone['boosts']): Milestone => ({ at, name, info, boosts });
 
 export const MILESTONES: Record<StructureId, Milestone[]> = {
+  fettsaeure: [
+    m(10, 'Acyl-CoA-Synthetasen', 'Aufgenommene Fettsäuren werden sofort aktiviert und können die Zelle nicht mehr verlassen.', { lipid: 1.5 }),
+    m(25, 'Fettsäure-Bindeproteine', 'Kleine Proteine fangen Fettsäuren an der Membran ab und reichen sie weiter.', { lipid: 1.5 }),
+    m(50, 'Membrankontaktstellen', 'ER und Plasmamembran liegen eng beieinander; Lipide wandern direkt hinüber.', { lipid: 2 }),
+    m(100, 'Lipid-Fließband', 'Aufnahme, Aktivierung und Einbau laufen ohne Umwege.', { lipid: 3 }),
+  ],
+  golgi: [
+    m(5, 'Cis- und Trans-Seite', 'Der Stapel hat eine Eingangs- und eine Ausgangsseite; Proteine durchlaufen ihn der Reihe nach.', { golgi: 1.3 }),
+    m(10, 'Glykosyltransferasen', 'Enzyme hängen Zuckerketten Schritt für Schritt an Proteine.', { golgi: 1.5 }),
+    m(25, 'Sortierung im Trans-Golgi', 'Fertige Proteine werden nach Ziel verpackt: Membran, Ausschüttung oder Speicher.', { golgi: 2 }),
+    m(50, 'Sekretorische Granula', 'Wirkstoffe werden in Vesikeln gesammelt und bei Bedarf schlagartig ausgeschüttet.', { golgi: 1.5 }),
+    m(100, 'Hochleistungs-Golgi', 'Viele Stapel arbeiten parallel.', { golgi: 3 }),
+  ],
   zytoplasma: [
     m(10, 'Glykolyse-Enzymkomplexe', 'Die Enzyme der Glykolyse lagern sich zusammen; Zwischenprodukte wandern direkt weiter.', { biomass: 1.5 }),
     m(25, 'Metabolon', 'Enzyme aufeinanderfolgender Schritte arbeiten im Verbund, auch bei der Aminosäure-Synthese.', { amino: 1.5 }),
@@ -78,4 +91,65 @@ export const MILESTONES: Record<StructureId, Milestone[]> = {
     m(50, 'Disaggregasen', 'ClpB löst verklumpte Proteine wieder auf und gibt ihnen eine zweite Chance.', { fold: 1.5 }),
     m(100, 'Perfekte Proteostase', 'Bildung, Faltung und Abbau der Proteine sind fein aufeinander abgestimmt.', { fold: 3 }),
   ],
+};
+
+/**
+ * Stufe 2 (Proto-Eukaryot): gleiche Schwellen und Wirkungen, aber eukaryotische Biologie.
+ * Zytoplasma, Fettsäure-Transporter und Golgi bleiben wie oben.
+ */
+const rename = (list: Milestone[], names: [string, string][]): Milestone[] => list.map((x, i) => ({ ...x, name: names[i]?.[0] ?? x.name, info: names[i]?.[1] ?? x.info }));
+export const MILESTONES2: Partial<Record<StructureId, Milestone[]>> = {
+  membran: rename(MILESTONES.membran, [
+    ['Glukose-Transporter (GLUT)', 'Uniporter lassen Zucker entlang des Gefälles in die Zelle.'],
+    ['ABC-Transporter', 'Transporter, die Stoffe unter ATP-Verbrauch durch die Membran pumpen.'],
+    ['Natrium-Symporter', 'Zucker wird zusammen mit Natrium-Ionen aufgenommen, auch gegen ein Gefälle.'],
+    ['Transporter-Teppich', 'Die Membran ist dicht mit Transportern besetzt.'],
+    ['Membran-Mikrodomänen', 'Transporter und Enzyme sammeln sich in Inseln der Membran und arbeiten dort zusammen.'],
+    ['Protonen-Symporter', 'Symporter nutzen einen Protonengradienten, den eine Protonenpumpe der Membran aufbaut.'],
+    ['Angepasste Membranfluidität', 'Die Zelle stellt ihre Lipide so ein, dass Transporter optimal beweglich bleiben.'],
+    ['Zuckersensoren', 'Rezeptoren melden, welcher Zucker draußen vorhanden ist; passende Transporter werden eingebaut.'],
+    ['Hochaffine Transporter', 'Transporter binden Zucker selbst bei winzigen Konzentrationen.'],
+    ['Sekretorischer Weg', 'Über ER und Golgi ausgeschüttete Enzyme spalten Nährstoffe in der Umgebung.'],
+    ['Transport am Diffusionslimit', 'Jedes Zuckermolekül, das die Zelle trifft, wird aufgenommen.'],
+  ]),
+  ribosom: rename(MILESTONES.ribosom, [
+    ['Cap-Erkennung', 'Der Initiationsfaktor eIF4E erkennt die Kappe am Anfang der mRNA; das Ribosom findet schneller den Start.'],
+    ['Polysomen am ER', 'Viele Ribosomen lesen dieselbe mRNA gleichzeitig ab, aufgereiht auf der ER-Membran.'],
+    ['Ringförmige mRNA', 'Kappe und Poly-A-Schwanz der mRNA verbinden sich; Ribosomen starten nach dem Ende gleich wieder vorn.'],
+    ['ER-Fabrik', 'Große Teile der Zelle sind mit rauem ER durchzogen.'],
+    ['Calnexin-Zyklus', 'Chaperone im ER prüfen neue Proteine und halten sie fest, bis sie richtig gefaltet sind.'],
+    ['Angepasster tRNA-Vorrat', 'Für häufige Codons stehen genug beladene tRNAs bereit.'],
+    ['BiP im ER', 'Das Chaperon BiP faltet Proteine direkt beim Eintritt ins ER.'],
+    ['Ribosomen-Recycling', 'Fertige Ribosomen werden sofort getrennt und für die nächste mRNA frei.'],
+    ['Maximale Elongationsrate', 'Einige Aminosäuren pro Sekunde und Ribosom, dafür sehr viele Ribosomen gleichzeitig.'],
+    ['ERAD', 'Fehlgefaltete Proteine werden aus dem ER zurückgeholt und im Proteasom abgebaut; ihre Aminosäuren werden wiederverwertet.'],
+    ['Ribosomen-Überfluss', 'Eine Hefezelle besitzt rund 200.000 Ribosomen.'],
+  ]),
+  geissel: rename(MILESTONES.geissel, [
+    ['Augenfleck', 'Ein lichtempfindlicher Fleck nahe der Geißelbasis lenkt die Zelle (Phototaxis).'],
+    ['Basalkörper', 'Die Geißel wurzelt fest in einem Basalkörper aus Mikrotubuli-Tripletts.'],
+    ['Wellenschlag', 'Die Geißel schlägt in Wellen von der Basis zur Spitze und schiebt die Zelle voran.'],
+    ['Schwimmen am Limit', 'Die Zelle findet zielsicher jede Nahrungsquelle.'],
+    ['Intraflagellarer Transport', 'Motorproteine bringen Baumaterial an die Spitze der Geißel.'],
+    ['Rezeptoren auf der Geißel', 'Die Geißel ist zugleich Antenne und spürt Lockstoffe.'],
+    ['Radialspeichen', 'Speichen zwischen den Mikrotubuli steuern den Schlag fein.'],
+    ['Energietaxis', 'Die Zelle schwimmt dorthin, wo sie am meisten Energie gewinnt.'],
+    ['Koordinierter Schlag', 'Mehrere Geißeln schlagen im Takt.'],
+    ['Beute-Witterung', 'Rezeptoren erkennen Abbauprodukte toter Zellen und führen zu Beuteresten.'],
+    ['Navigation am Limit', 'Keine Nahrungsquelle in Reichweite bleibt unentdeckt.'],
+  ]),
+  nukleoid: rename(MILESTONES.nukleoid, [
+    ['Kernporen', 'Große Porenkomplexe lassen mRNA hinaus und Proteine hinein.'],
+    ['Nukleosomen', 'Histone ordnen die DNA in Perlschnüren; Gene lassen sich gezielt an- und abschalten.'],
+    ['Kernlamina', 'Ein Netz unter der Kernhülle gibt dem Kern Form.'],
+    ['Viele Replikationsursprünge', 'Lange, lineare Chromosomen werden an vielen Stellen gleichzeitig kopiert.'],
+    ['Telomere', 'Schutzkappen an den Chromosomenenden verhindern, dass sie bei jeder Kopie kürzer werden.'],
+  ]),
+  chaperon: rename(MILESTONES.chaperon, [
+    ['Hsp70-System', 'Hsp70 hält frisch gebildete Ketten in Form, bevor TRiC sie übernimmt.'],
+    ['Prefoldin', 'Ein kleines Chaperon reicht Aktin und Tubulin an TRiC weiter.'],
+    ['Faltungs-Fabrik', 'Viele TRiC-Komplexe arbeiten parallel; kaum ein Protein faltet sich falsch.'],
+    ['Hsp104', 'Löst verklumpte Proteine wieder auf und gibt ihnen eine zweite Chance.'],
+    ['Perfekte Proteostase', 'Bildung, Faltung und Abbau der Proteine sind fein aufeinander abgestimmt.'],
+  ]),
 };

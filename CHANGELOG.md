@@ -13,7 +13,18 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.15.0 | `3b688bf` |
 | v0.16.0 | `98dbd31` |
 | v0.17.0 | `f45a41e` |
-| v0.18.0 | Commit „v0.18.0: …“ (Tag lokal) |
+| v0.18.0 | `1df3da9` |
+| v0.19.0 | Commit „v0.19.0: …“ (Tag lokal) |
+
+## v0.19.0 – Evolution zum Proto-Eukaryoten
+- **Übergang:** Asgard-Sieg + Gen *Kernhülle* (jetzt 200 Mio. DNA, bindet die Rest-DNA der Bakterienzeit) → großes Evolutions-Ereignis mit Animation (die Kernhülle schließt sich um das Nukleoid, das raue ER wächst). DNA, Genomgröße und alle Gene bleiben, alle Anzahlen und Vorräte fallen auf 0; jede weitere Generation startet als Proto-Eukaryot. Im Generations-Tab steht der nächste große Schritt prominent mit beiden Bedingungen.
+- **Umbau der Strukturen:** Nukleoid → Zellkern, Ribosomen → Raues ER, Zellmembran → Plasmamembran, Geißel → Geißel (9+2), Chaperone (jetzt TRiC), Zytoplasma bleibt, Plasmide fallen weg. Eukaryotische Meilensteine und Spezialisierungen (Endozytose, Elongationsfaktoren, Zwei Geißeln). Neu: **Fettsäure-Transporter** und **Golgi-Apparat** (Enzyme und Schaden der Jägerzellen). Eigene Zellansicht mit Zellkern, Kernporen, ER, Golgi-Stapeln und Lipidtröpfchen; neue Icons.
+- **Lipide:** neue Ressource (kleiner Teil aus dem Zytoplasma, Großteil über Fettsäure-Transporter), begrenzter Speicher (Stoffwechsel-Upgrade Lipidtröpfchen, Gen Seipin). Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide, ab dem 50. dreimal so viel.
+- **Leiste in Stufe 2:** Biomasse · Proteine · Enzyme · Lipide; Aminosäuren nur als Warnung unter Proteine („AS −…/s“).
+- **Neuer Stammbaum** (Wurzel Kernhülle) mit Umschalter Stufe 1/2: Sec61, FATP, Aktin, Histone, COPII, Seipin, Tubulin, Topoisomerase II, SRP, Dynein, Spleißosom, an der Spitze Mitochondrium (braucht den Alpha-Sieg), darüber „Eukaryot: bald“.
+- **Kampf:** Wellen neu ab 1 mit Streptokokken, Staphylokokken, Spirochäten, Myxobakterien und neuen Bossen; Finale **Alphaproteobakterium** in Welle 30 mit Porträt, Intro und Leuchtfigur. Merkmale heißen eukaryotisch (Zellkortex, Porenbildner, Glykokalyx), eigene Jägerzellen-Figur.
+- **Balancing (Simulation über 22 Generationen):** Alle Preise und die Wechsel-Schwelle in Stufe 2 ×300 (die Gene der Bakterienzeit wirken weiter), DNA-Faktor „Eukaryotisches Genom“ ×10.000. Evolution nach Generation 11; erste Proto-Eukaryot-Generation: Wechsel möglich nach 1 h 43 min, Kauf alle 19 s, 26-mal etwas Neues (vgl. Generation 1: 2 h 30 min). Alphaproteobakterium besiegt in Generation 19, also nach 8 Generationen als Proto-Eukaryot.
+- Alte Spielstände laden als Stufe 1.
 
 ## v0.18.0 – Alle +1, neue Leiste, Stammbaum-Balancing (Feedback 88–94)
 - **Alle +1 (88):** Je Art von Upgrade ein Knopf: Strukturen, Ertrag, Sparsamkeit, Spezial (Zelle), Enzym-Stufen und Stoffwechsel (Stoffwechsel), Merkmale und Kampf-Enzyme (Kampf). Am Knopf stehen die Gesamtkosten in einer Währung; er geht nur, wenn das ganze +1 bezahlbar ist, sonst steht darunter, was fehlt. Gesperrtes (Gen fehlt, Tor offen, Höchststufe) zählt nicht mit. Gene haben keinen solchen Knopf.

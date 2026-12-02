@@ -3,7 +3,9 @@ import { MILESTONES } from './milestones';
 // Alle Inhalte als Datentabellen. Balancing passiert hier.
 
 // ---------- Strukturen (Stufe 1: Prokaryot) ----------
-export type StructureId = 'zytoplasma' | 'membran' | 'ribosom' | 'geissel' | 'plasmid' | 'nukleoid' | 'chaperon';
+export type StructureId = 'zytoplasma' | 'membran' | 'ribosom' | 'geissel' | 'plasmid' | 'nukleoid' | 'chaperon' | 'fettsaeure' | 'golgi';
+/** Evolutionsstufe: 1 = Prokaryot, 2 = Proto-Eukaryot */
+export type Stage = 1 | 2;
 export type SinkId = 'wachstum' | 'protein' | 'bewegung' | 'kampf' | 'synthese' | 'faltung';
 
 /**
@@ -16,7 +18,8 @@ export type Gate =
   | { type: 'trait'; id: TraitId; level: number }
   | { type: 'structure'; id: StructureId; level: number }
   | { type: 'gene'; id: GeneId }
-  | { type: 'boss' };
+  | { type: 'boss' }
+  | { type: 'alpha' };
 /** Tor ab einer Stufe: Für Stufe `from` und höher wird `need` verlangt. */
 export interface GateAt { from: number; need: Gate }
 
@@ -44,10 +47,14 @@ export interface StructureDef {
   sink?: SinkId;
   /** ATP/s Bedarf pro Stück (wenn sink gesetzt) */
   atp?: number;
+  /** Nur in dieser Stufe vorhanden (sonst in allen) */
+  stage?: Stage;
+  /** Lipide als Baumaterial ab Anzahl 10 (Stufe 2): Grundbedarf pro Stück */
+  lipid?: number;
 }
 
 /** Wofür ein Boost gilt */
-export type BoostKind = 'biomass' | 'amino' | 'uptake' | 'env' | 'ribo' | 'protOut' | 'plasmid' | 'nukDna' | 'loot' | 'fold';
+export type BoostKind = 'biomass' | 'amino' | 'uptake' | 'env' | 'ribo' | 'protOut' | 'plasmid' | 'nukDna' | 'loot' | 'fold' | 'lipid' | 'golgi';
 
 export const BOOST_LABEL: Record<BoostKind, string> = {
   biomass: 'Biomasse',
@@ -60,6 +67,8 @@ export const BOOST_LABEL: Record<BoostKind, string> = {
   nukDna: 'DNA-Bonus der Nukleoide',
   loot: 'Beutereste',
   fold: 'Faltung zu Enzymen',
+  lipid: 'Lipid-Aufnahme',
+  golgi: 'Golgi-Wirkung',
 };
 
 export interface Milestone {
@@ -131,6 +140,7 @@ export const STRUCTURES: StructureDef[] = [
       info: 'Bindeproteine fangen Zucker auch bei niedriger Konzentration ein und reichen ihn an die Transporter weiter: mehr nutzbare Nahrung.',
     },
     milestones: MILESTONES.membran,
+    lipid: 60,
     spec: {
       gate: { type: 'enzyme', id: 'amylase', level: 2 },
       name: 'Doppelmembran', at: 25, biomass: 1.5e6, proteins: 2500, boosts: { uptake: 1.5 },
@@ -156,6 +166,7 @@ export const STRUCTURES: StructureDef[] = [
       info: 'Weniger fehlerhafte Proteine, die wieder abgebaut werden müssen: Aus denselben Aminosäuren entstehen mehr brauchbare Proteine.',
     },
     milestones: MILESTONES.ribosom,
+    lipid: 40,
     spec: {
       gate: { type: 'enzyme', id: 'protease', level: 2 },
       name: 'Bindungsbooster', at: 25, biomass: 2e6, proteins: 3000, boosts: { ribo: 2 },
@@ -182,6 +193,7 @@ export const STRUCTURES: StructureDef[] = [
       info: 'Die Zelle folgt den Spuren besiegter Gegner: mehr Beutereste pro Welle.',
     },
     milestones: MILESTONES.geissel,
+    lipid: 80,
     spec: {
       gate: { type: 'trait', id: 'geissel', level: 10 },
       name: 'Peritriche Begeißelung', at: 15, biomass: 2e6, proteins: 3000, boosts: { env: 1.5 },
@@ -199,6 +211,7 @@ export const STRUCTURES: StructureDef[] = [
     costRatio: 2.3,
     unlockCost: 800,
     milestones: MILESTONES.plasmid,
+    stage: 1,
   },
   {
     id: 'nukleoid',
@@ -209,6 +222,7 @@ export const STRUCTURES: StructureDef[] = [
     costRatio: 3.8,
     unlockCost: 20000,
     milestones: MILESTONES.nukleoid,
+    lipid: 800,
   },
   {
     id: 'chaperon',
@@ -223,7 +237,76 @@ export const STRUCTURES: StructureDef[] = [
     sink: 'faltung',
     atp: 3,
   },
+  // ---------- nur Stufe 2 (Proto-Eukaryot) ----------
+  {
+    id: 'fettsaeure',
+    name: 'Fettsäure-Transporter',
+    short: 'Nehmen Fettsäuren auf: Lipide',
+    info: 'Transportproteine in der Plasmamembran (wie FATP) holen Fettsäuren aus der Umgebung. Daraus baut die Zelle Phospholipide für ihre vielen Membranen: Kernhülle, ER, Golgi.',
+    baseCost: 800,
+    costRatio: 1.2,
+    unlockCost: 1500,
+    eff: { baseCost: 60, ratio: 2, mult: 1.25, label: 'Transporter-Affinität' },
+    milestones: MILESTONES.fettsaeure,
+    sink: 'synthese',
+    atp: 1.5,
+    stage: 2,
+  },
+  {
+    id: 'golgi',
+    name: 'Golgi-Apparat',
+    short: 'Sortiert und exportiert Proteine: mehr Enzyme, mehr Schaden',
+    info: 'Gestapelte Membransäckchen. Proteine aus dem ER werden hier verändert (z. B. mit Zuckerketten versehen), sortiert und in Vesikeln verschickt. Bessere Verarbeitung heißt mehr aktive Enzyme; ausgeschüttete Stoffe helfen den Jägerzellen.',
+    baseCost: 3000,
+    costRatio: 1.25,
+    unlockCost: 40000,
+    eff: { baseCost: 200, ratio: 2.2, mult: 1.2, label: 'Glykosylierung' },
+    milestones: MILESTONES.golgi,
+    sink: 'synthese',
+    atp: 2,
+    stage: 2,
+    lipid: 120,
+  },
 ];
+
+/**
+ * Umbau der Strukturen in Stufe 2 (Proto-Eukaryot): gleiche Mechanik, eukaryotische Gegenstücke.
+ * Nur Texte, Meilensteine und Spezialisierungen ändern sich; Zahlen bleiben gleich.
+ */
+export const STAGE2_STRUCT: Partial<Record<StructureId, Partial<StructureDef>>> = {
+  zytoplasma: {
+    info: 'Im Zytoplasma laufen Glykolyse und die Synthese von Aminosäuren und Zellbausteinen, nun in einer viel größeren Zelle. Ein kleiner Teil der Fettsäuren entsteht hier selbst.',
+  },
+  membran: {
+    name: 'Plasmamembran',
+    short: 'Transportkapazität für Zucker',
+    info: 'Die äußere Membran der Zelle, ohne starre Zellwand. Transporter nehmen Zucker auf; die Membran ist beweglich und kann sich einstülpen.',
+    spec: { gate: { type: 'enzyme', id: 'amylase', level: 2 }, name: 'Endozytose', at: 25, biomass: 1.5e6, proteins: 2500, boosts: { uptake: 1.5 },
+      info: 'Die Membran stülpt sich ein und schnürt Bläschen mit Nahrung ab (z. B. mit Clathrin). So kommt mehr Zucker in die Zelle; ein Vorläufer des späteren Verschlingens.' },
+  },
+  ribosom: {
+    name: 'Raues ER',
+    short: 'Ribosomen am ER: Proteinsynthese',
+    info: 'Ribosomen (80S) sitzen auf dem rauen endoplasmatischen Retikulum, einem Membrannetz, das an die Kernhülle anschließt. Neue Proteine wandern direkt ins ER, werden dort gefaltet und weitergeschickt.',
+    spec: { gate: { type: 'enzyme', id: 'protease', level: 2 }, name: 'Elongationsfaktoren', at: 25, biomass: 2e6, proteins: 3000, boosts: { ribo: 2 },
+      info: 'eEF1A bringt beladene tRNAs, eEF2 schiebt das Ribosom weiter: Jeder Schritt der Translation läuft schneller.' },
+  },
+  geissel: {
+    name: 'Geißel (9+2)',
+    short: 'Schwimmen: macht mehr Zucker erreichbar',
+    info: 'Eine eukaryotische Geißel ist ganz anders gebaut als die bakterielle: ein Bündel aus 9 + 2 Mikrotubuli, von Membran umhüllt. Dynein-Motoren verbiegen es und verbrauchen dabei direkt ATP.',
+    spec: { gate: { type: 'trait', id: 'geissel', level: 10 }, name: 'Zwei Geißeln', at: 15, biomass: 2e6, proteins: 3000, boosts: { env: 1.5 },
+      info: 'Viele Einzeller haben zwei Geißeln, die unterschiedlich schlagen: eine zieht, eine steuert.' },
+  },
+  nukleoid: {
+    name: 'Zellkern',
+    short: 'Biomasse und DNA beim Generationswechsel ×1,1 je Ausbaustufe (Boni addieren sich)',
+    info: 'Die Kernhülle, eine Doppelmembran mit Kernporen, umschließt das Erbgut. Jede Ausbaustufe bringt mehr Kernporen und geordnetes Chromatin: mehr Genexpression und mehr DNA beim Generationswechsel.',
+  },
+  chaperon: {
+    info: 'Im Zytoplasma der Eukaryoten faltet das Chaperonin TRiC (CCT) Proteine, ein Verwandter von GroEL mit acht verschiedenen Untereinheiten. Im Spiel werden so Proteine zu Enzymen.',
+  },
+};
 
 export const STRUCT = Object.fromEntries(STRUCTURES.map((s) => [s.id, s])) as Record<StructureId, StructureDef>;
 
@@ -247,6 +330,8 @@ export const PROD = {
   chapProtein: 1, // Proteine/s, die ein Chaperon höchstens faltet
   enzymePerProtein: 0.5, // Enzyme pro gefaltetem Protein
   foldShareMax: 0.5, // höchstens dieser Anteil der neuen Proteine wird gefaltet
+  zytoLipid: 0.005, // Lipide/s je Zytoplasma (Stufe 2, kleiner Teil)
+  transLipid: 0.1, // Lipide/s je Fettsäure-Transporter (Stufe 2, Großteil)
   /** Höhere Upgrades kosten in der Enzym-Ära Enzyme statt Proteine: Proteinpreis × Faktor */
   enzymeCostFactor: 1,
   /**
@@ -260,7 +345,7 @@ export const PROD = {
 };
 
 // ---------- Stoffwechsel-Upgrades (Feedback 53) ----------
-export type MetaId = 'glykogen' | 'denovo' | 'aaTransport' | 'qualitaet';
+export type MetaId = 'glykogen' | 'denovo' | 'aaTransport' | 'qualitaet' | 'lipidtropfen';
 export interface MetaDef {
   id: MetaId;
   name: string;
@@ -271,6 +356,7 @@ export interface MetaDef {
   /** Höchststufe */
   max: number;
   gate?: Gate;
+  stage?: Stage;
 }
 export const METAS: MetaDef[] = [
   {
@@ -293,6 +379,11 @@ export const METAS: MetaDef[] = [
     info: 'Proteasen wie Lon und ClpXP bauen fehlgefaltete Proteine ab, bevor sie verklumpen; ihre Bausteine gehen in neue Faltungsversuche. Jede Stufe: Enzyme pro gefaltetem Protein ×1,02 (Stufen addieren sich).',
     baseCost: 600, ratio: 1.6, max: 25, gate: { type: 'structure', id: 'chaperon', level: 1 },
   },
+  {
+    id: 'lipidtropfen', name: 'Lipidtröpfchen', short: 'Größerer Speicher für Lipide',
+    info: 'Überschüssige Fettsäuren werden als Neutralfette in Tröpfchen gespeichert, umhüllt von einer einzelnen Lipidschicht. Jede Stufe: Lipid-Speicher ×1,5.',
+    baseCost: 300, ratio: 1.9, max: 20, stage: 2, gate: { type: 'structure', id: 'fettsaeure', level: 1 },
+  },
 ];
 export const META = Object.fromEntries(METAS.map((m) => [m.id, m])) as Record<MetaId, MetaDef>;
 /** Werte der Stoffwechsel-Upgrades pro Stufe */
@@ -304,7 +395,22 @@ export const META_VAL = {
   nucPerLevel: 0.002, // Nukleotide/s je Stufe: 0,2 % der Aminosäure-Bildung
   qualPerLevel: 0.02, // Enzyme pro gefaltetem Protein ×1,02 je Stufe
   nucAtpShare: 0.01, // ATP-Kosten je Stufe: +1 % des ATP-Bedarfs fürs Wachstum (de novo ist teuer)
+  lipidDrop: 1.5, // Lipid-Speicher je Stufe Lipidtröpfchen
 };
+
+/** Lipide (Stufe 2): Speicher und Baumaterial */
+export const LIPID = {
+  capBase: 400,
+  /** Strukturen ab dieser Anzahl brauchen zusätzlich Lipide (Membranen) */
+  from: 10,
+  ratio: 1.12,
+  /** ab 50 Stück dreifacher Lipidbedarf */
+  bigFrom: 50,
+  bigMult: 3,
+};
+
+/** Golgi-Apparat: Wirkung pro Stück (addiert, × Ausbau) */
+export const GOLGI = { enzPer: 0.04, dmgPer: 0.03 };
 
 // ---------- Gärungswege (Wahl) ----------
 export type FermentId = 'keine' | 'milch' | 'gemischt' | 'ethanol';
@@ -322,7 +428,7 @@ export const SINKS: { id: SinkId; name: string; info: string }[] = [
   { id: 'protein', name: 'Proteinsynthese', info: 'Ribosomen: Aminosäuren → Proteine' },
   { id: 'bewegung', name: 'Bewegung', info: 'Geißeln: mehr erreichbarer Zucker' },
   { id: 'kampf', name: 'Kampf', info: 'Jägerzellen im Gefecht' },
-  { id: 'synthese', name: 'Synthese & Transport', info: 'Aminosäure-Transporter und De-novo-Nukleotide' },
+  { id: 'synthese', name: 'Synthese & Transport', info: 'Aminosäure-Transporter, De-novo-Nukleotide, Fettsäure-Transporter und Golgi' },
   { id: 'faltung', name: 'Faltung', info: 'Chaperone falten Proteine zu Enzymen' },
 ];
 
@@ -402,6 +508,13 @@ export const CENZ = Object.fromEntries(COMBAT_ENZ.map((e) => [e.id, e])) as Reco
 /** Meilensteine der Merkmale: alle 10 Stufen ein großer Bonus */
 export const TRAIT_BLOCK = { size: 10, mult: 2 };
 export const TRAIT = Object.fromEntries(TRAITS.map((t) => [t.id, t])) as Record<TraitId, TraitDef>;
+/** Merkmale in Stufe 2: Eukaryoten haben keine Zellwand und keine Bakteriozine; gleiche Wirkung, andere Biologie */
+export const TRAIT2: Record<TraitId, { name: string; info: string }> = {
+  geissel: { name: 'Geißel (9+2)', info: 'Ein kräftiger Geißelschlag bringt die Zelle schneller an den Gegner: mehr Angriffe pro Sekunde.' },
+  zellwand: { name: 'Zellkortex', info: 'Ein dichtes Netz aus Aktin direkt unter der Membran macht die Zelle widerstandsfähig, ganz ohne starre Wand.' },
+  toxin: { name: 'Porenbildner', info: 'Peptide wie die Amoebaporen der Amöben stanzen Löcher in die Membran von Bakterien.' },
+  kapsel: { name: 'Glykokalyx', info: 'Eine Hülle aus Zuckerketten auf der Membran fängt Angriffe ab.' },
+};
 
 export const CREATURE = {
   name: 'Jägerzelle',
@@ -452,7 +565,43 @@ export const ASGARD = {
   info: 'Ein Archaeon aus der Asgard-Gruppe, vermutlich nah am Vorfahren aller Eukaryoten. Lange, verzweigte Ausstülpungen wie bei Prometheoarchaeum, eine Hülle aus einem S-Layer-Gitter und Aktin-ähnliche Fäden im Inneren, aber kein Zellkern.',
 };
 
-export function wave(n: number): WaveDef {
+/**
+ * Stufe 2 (Proto-Eukaryot): neue Gegner, Wellen neu ab 1. Finale ist das Alphaproteobakterium:
+ * Nach dem Sieg (und mit dem Gen Mitochondrium) wird es aufgenommen statt verdaut.
+ */
+export const ALPHA = {
+  wave: 30,
+  name: 'Alphaproteobakterium',
+  strength: 1e3,
+  info: 'Ein frei lebendes Alphaproteobakterium, der Vorfahr der Mitochondrien. Es hat zwei Membranen, bei manchen Arten mit Einstülpungen der inneren Membran (Vorläufer der Cristae), und eine Geißel. Nach dem Sieg wird es nicht verdaut, sondern bleibt als Gast in der Zelle.',
+};
+const ENEMY2 = ['Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien'];
+const BOSSES2: Record<number, string> = {
+  5: 'Streptokokken-Biofilm',
+  10: 'Spirochäten-Knäuel',
+  15: 'Myxobakterien-Fruchtkörper',
+  20: 'Staphylokokken-Kolonie',
+  25: 'Bdellovibrio-Rudel',
+};
+/** Stufe 2: Gegner so stark wie Welle n + offset der Stufe 1 (die Gene der Bakterienzeit wirken weiter) */
+export const STAGE2_WAVE = { offset: 25 };
+
+export function wave(n: number, stage: Stage = 1): WaveDef {
+  if (stage === 2) {
+    const boss = n % 5 === 0;
+    const alpha = n === ALPHA.wave;
+    const m = n + STAGE2_WAVE.offset;
+    const am = alpha ? ALPHA.strength : 1;
+    return {
+      n,
+      name: alpha ? ALPHA.name : BOSSES2[n] ?? (boss ? `Rivalen-Kolonie ${n}` : ENEMY2[(n - 1) % ENEMY2.length]),
+      boss,
+      hp: 30 * Math.pow(1.5, m - 1) * (boss ? 2.5 : 1) * am,
+      dps: 1.5 * Math.pow(1.42, m - 1) * (boss ? 1.6 : 1) * am,
+      loot: 3 * Math.pow(m, 1.5) * (boss ? 3 : 1) * (alpha ? 20 : 1),
+      biomass: 15 * Math.pow(1.35, n - 1) * (boss ? 3 : 1),
+    };
+  }
   const boss = n % 5 === 0;
   const asgard = n === ASGARD.wave;
   const name = asgard ? ASGARD.name : BOSSES[n] ?? (boss ? `Rivalen-Kolonie ${n}` : ENEMY_NAMES[(n - 1) % ENEMY_NAMES.length]);
@@ -472,7 +621,9 @@ export function wave(n: number): WaveDef {
 // ---------- Prestige: Gene ----------
 export type GeneId =
   | 'ptsG' | 'rrn' | 'amyE' | 'bacteriocin' | 'mur' | 'spo0A' | 'relA' | 'paralog'
-  | 'trpL' | 'rpoS' | 'groEL' | 'dnaK' | 'rpoH' | 'phaC' | 'isel' | 'crp' | 'ilv' | 'exo' | 'quorum' | 'dnaE' | 'tra' | 'gyrA' | 'kernhuelle';
+  | 'trpL' | 'rpoS' | 'groEL' | 'dnaK' | 'rpoH' | 'phaC' | 'isel' | 'crp' | 'ilv' | 'exo' | 'quorum' | 'dnaE' | 'tra' | 'gyrA' | 'kernhuelle'
+  // Stufe 2 (Proto-Eukaryot), Wurzel Kernhülle
+  | 'sec61' | 'fatp' | 'aktin' | 'histon' | 'copii' | 'seipin' | 'tubulin' | 'topo2' | 'srp' | 'dynein' | 'spliceo' | 'mito' | 'eukaryot';
 /** Äste des Stammbaums (Feedback 56) */
 export type BranchId = 'wachstum' | 'stoffwechsel' | 'kampf' | 'erbgut';
 export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
@@ -500,6 +651,10 @@ export interface GeneDef {
   parents: GeneId[];
   /** Noch nicht erwerbbar (Ausblick) */
   soon?: boolean;
+  /** Stammbaum der Stufe (Standard 1) */
+  stage?: Stage;
+  /** Zusätzliche Bedingung (Sieg über einen Endboss) */
+  gate?: Gate;
 }
 export const GENES: GeneDef[] = [
   // Ebene 1: direkt an der Wurzel
@@ -531,9 +686,26 @@ export const GENES: GeneDef[] = [
   // Ebene 5
   { id: 'ilv', name: 'ilv-Operon', title: 'Aminosäure-Synthese', info: 'Gene für den Aufbau verzweigter Aminosäuren (Isoleucin, Leucin, Valin): Aminosäure-Bildung ×1,25 pro Stufe. Kreuzung aus Stoffwechsel und Wachstum.', baseCost: 1500, ratio: 3, max: 5, mult: 1.25, branch: 'stoffwechsel', tier: 6, col: 0.5, parents: ['crp', 'isel'] },
   // Spitze
-  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Kommt mit Stufe 2.', baseCost: 1e6, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], soon: true },
+  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 2e8, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' } },
+
+  // ---------- Stammbaum Stufe 2 (Proto-Eukaryot), Wurzel „Kernhülle“ ----------
+  { id: 'sec61', stage: 2, name: 'Sec61', title: 'Translokon', info: 'Der Kanal in der ER-Membran, durch den neue Proteine schon während der Synthese ins ER gleiten. Proteinsynthese ×1,2 pro Stufe.', baseCost: 1.5e7, ratio: 2.5, max: 10, mult: 1.2, branch: 'wachstum', tier: 1, col: 0, parents: [] },
+  { id: 'fatp', stage: 2, name: 'FATP', title: 'Fettsäure-Transportprotein', info: 'Bringt mehr Fettsäure-Transporter in die Membran. Lipid-Aufnahme ×1,25 pro Stufe.', baseCost: 1e7, ratio: 2.5, max: 10, mult: 1.25, branch: 'stoffwechsel', tier: 1, col: 1, parents: [] },
+  { id: 'aktin', stage: 2, name: 'Aktin', title: 'Zytoskelett', info: 'Aktinfäden lassen die Zelle Ausstülpungen bilden und Gegner packen. Schaden der Jägerzellen ×1,25 pro Stufe.', baseCost: 1.5e7, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 1, col: 2, parents: [] },
+  { id: 'histon', stage: 2, name: 'Histone', title: 'Chromatin', info: 'Histone wickeln die DNA zu Nukleosomen auf: Viel mehr Erbgut passt geordnet in den Kern. DNA beim Generationswechsel ×1,5 pro Stufe.', baseCost: 2e7, ratio: 2.5, max: 6, mult: 1.5, branch: 'erbgut', tier: 1, col: 3, parents: [] },
+  { id: 'copii', stage: 2, name: 'COPII', title: 'Vesikeltransport ER → Golgi', info: 'Hüllproteine schnüren Vesikel vom ER ab und schicken Proteine zum Golgi-Apparat. Golgi-Wirkung ×1,25 pro Stufe.', baseCost: 8e7, ratio: 2.8, max: 10, mult: 1.25, branch: 'wachstum', tier: 2, col: 0, parents: ['sec61'] },
+  { id: 'seipin', stage: 2, name: 'Seipin', title: 'Lipidtröpfchen', info: 'Seipin sitzt in der ER-Membran und lässt dort Lipidtröpfchen entstehen. Lipid-Speicher ×2 pro Stufe.', baseCost: 6e7, ratio: 3, max: 4, mult: 2, branch: 'stoffwechsel', tier: 2, col: 1, parents: ['fatp'] },
+  { id: 'tubulin', stage: 2, name: 'Tubulin', title: 'Mikrotubuli', info: 'Mikrotubuli geben der Zelle innen Halt und verteilen Organellen. Lebenspunkte der Jägerzellen ×1,25 pro Stufe.', baseCost: 8e7, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 2, col: 2, parents: ['aktin'] },
+  { id: 'topo2', stage: 2, name: 'Topo II', title: 'Topoisomerase II: Chromosomen entwirren', info: 'Schneidet beide DNA-Stränge und führt einen anderen hindurch: Lange, lineare Chromosomen lassen sich so trennen. DNA-Bonus des Zellkerns ×1,1 pro Stufe.', baseCost: 1e8, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 2, col: 3, parents: ['histon'] },
+  { id: 'srp', stage: 2, name: 'SRP', title: 'Signalerkennungspartikel', info: 'Erkennt die Signalsequenz neuer Proteine und lenkt das Ribosom zum ER. Mehr Proteine kommen richtig gefaltet an: Enzyme ×1,15 pro Stufe. Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 5e8, ratio: 3, max: 5, mult: 1.15, branch: 'wachstum', tier: 3, col: 0.5, parents: ['copii', 'seipin'] },
+  { id: 'dynein', stage: 2, name: 'Dynein', title: 'Geißelmotor', info: 'Dynein-Motoren lassen die Mikrotubuli der Geißel aneinander vorbeigleiten. Wirkung der Geißeln ×1,2 pro Stufe.', baseCost: 4e8, ratio: 3, max: 5, mult: 1.2, branch: 'kampf', tier: 3, col: 2, parents: ['tubulin'] },
+  { id: 'spliceo', stage: 2, name: 'Spleiß\u00ADosom', title: 'Introns herausschneiden', info: 'Schneidet Introns aus der mRNA; aus einem Gen können so mehrere Proteinvarianten entstehen. Genom-Bonus ×1,1 pro Stufe.', baseCost: 6e8, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['topo2'] },
+  { id: 'mito', stage: 2, name: 'Mitochondrium', title: 'Endosymbiose', info: 'Das besiegte Alphaproteobakterium wird aufgenommen, aber nicht verdaut: Es lebt in der Zelle weiter und wird zum Mitochondrium. Braucht einen Sieg über das Alphaproteobakterium und viel DNA. Die Zellatmung und damit viel mehr Energie kommen mit der nächsten Stufe (Eukaryot).', baseCost: 3e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1.5, parents: ['srp', 'dynein', 'spliceo'], gate: { type: 'alpha' } },
+  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Nächste Stufe', info: 'Mit dem Mitochondrium beginnt die Stufe Eukaryot: Zellatmung, Phagozytose und mehr. Kommt später.', baseCost: 1e12, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'], soon: true },
 ];
 export const GENE = Object.fromEntries(GENES.map((g) => [g.id, g])) as Record<GeneId, GeneDef>;
+/** Gene eines Stammbaums */
+export const genesOf = (stage: Stage) => GENES.filter((g) => (g.stage ?? 1) === stage);
 
 /** Investitionen in die DNA-Ausbeute (gelten für die laufende Generation) */
 export const DNA_BOOST = {
@@ -566,6 +738,16 @@ export const PRESTIGE = {
   dnaExp: 1 / 3,
   offlineBaseHours: 8,
   offlinePerSpo0A: 4,
+};
+
+/**
+ * Stufe 2 fühlt sich wie ein frischer Start an: Alle Gene der Bakterienzeit wirken weiter, darum sind
+ * alle Preise (und die Schwelle für den Generationswechsel) um feste Faktoren höher (per Simulation eingestellt).
+ */
+export const STAGE2 = {
+  scale: { bio: 300, prot: 300, enz: 300 },
+  /** DNA beim Generationswechsel: Eukaryoten haben ein viel größeres Genom (sichtbarer Faktor in der Aufschlüsselung) */
+  dna: 1e4,
 };
 
 /** Sichtbarkeit von Tabs/Systemen nach maximaler Biomasse im Run (Kampf: nach Amylase) */
