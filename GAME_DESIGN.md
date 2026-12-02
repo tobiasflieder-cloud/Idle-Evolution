@@ -328,6 +328,10 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Gene (Stammbaum) bekommen keinen solchen Knopf.**
     - Name: **„Alle +1“**.
     - In der Simulation zählt ein Klick als eine Kaufhandlung (Messung wie bei Punkt 80).
+88. **Nach Generation 1 zu viel im Stammbaum kaufbar (v0.17.0):** Mit der DNA aus dem ersten Wechsel ließen sich groEL/groES (also direkt die Enzym-Ebene), relA, rpoS sowie je eine Stufe rrn-Operons, ptsG (2×), Bakteriozin-Cluster, mur-Gene und dnaE kaufen. Das ist zu viel und nimmt den späteren Generationen die Ziele (Enzym-Ebene war für Generation 2–3 geplant, Punkt 70).
+    - **Weg (Tobi):** DNA-Ertrag am Anfang etwas senken und dafür über die Erbgut-Gene (dnaE, Polymerase, Replikation …) stärker steigern; zusätzlich Kosten der wichtigen Freischalt-Gene (groEL, relA, rpoS, Spezialisierungs-Gene) anheben.
+    - **Richtwert:** Nach Generation 1 etwa 2–4 Käufe, typischerweise der erste Erbgut-Knoten und ein, zwei kleine Boni. groEL realistisch in Generation 2–3.
+    - In der Simulation über mehrere Generationen prüfen (DNA pro Wechsel, gekaufte Knoten nach Gen 1/2/3/5/10) und in den Balancing-Zielen festhalten. Erste Generation selbst (Referenz) nicht verändern.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
