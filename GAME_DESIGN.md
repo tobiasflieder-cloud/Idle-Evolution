@@ -369,6 +369,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Grundregel für alle Hinweise:** Rot nur für echte Probleme (etwas läuft langsamer oder fehlt). Ausbau-Möglichkeiten als **neutraler bzw. positiver Tipp** (z. B. gedämpftes Grün oder Blau mit Pfeil-Symbol), nicht als Warnung.
     - Text klar mit Einheit und Bedeutung, z. B. „**Ausbau möglich:** Mehr Chaperone könnten bis zu [42,6 Proteine/s] falten (jetzt [23,8/s]).“
     - Beim Freischalten der Chaperone ist ein Mangel normal; der Tipp darf da sein, soll aber nicht alarmieren.
+    - **Nur die Anzeige ändern, nicht das Balancing** (Tobi): Die Chaperone werden jetzt voll genutzt, die Werte passen so.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
