@@ -283,7 +283,7 @@ Noch nicht bauen. Hier wird das Design gesammelt, bis Tobi „bauen bitte“ sag
 - **Late-Late-Game (Idee für später):** Eventuell gibt es irgendwann eine noch höhere Ebene, bei der man wieder ganz von vorne anfangen muss (eine Prestige-Ebene über den Generationen).
 - **Umbau statt neuer Systeme:** Die Prokaryoten-Strukturen werden zu ihren eukaryotischen Gegenstücken umgebaut, die Grundmechanik (Anzahl kaufen, Upgrade-Pfade, Meilensteine, Spezialisierung, ATP, Aminosäuren/Proteine) bleibt erhalten. Kein extra Bonus beim Übergang, weil er eine Art Neustart ist. **Beim Übergang fallen alle Anzahlen auf 0** (wie bei einem Generationswechsel), danach kauft man die eukaryotischen Strukturen neu.
   - Nukleoid → Zellkern · Ribosomen → 80S-Ribosomen mit rauem ER · Zellmembran → Plasmamembran plus Endomembransystem · Geißel → eukaryotische Geißel bzw. Zilien · **Plasmide fallen weg** (keine besondere Fähigkeit)
-- **Freischaltung über ein teures Gen „Kernhülle“** (mit DNA kaufen). Erreichbar im Schnitt nach **10–15 Generationen**. Das in die Balancing-Ziele übernehmen. **Keine weitere Bedingung im Lauf:** Der Schritt zum Eukaryoten ist einfach ein Upgrade, das man mit genug DNA kauft. Dafür wird er **prominent dargestellt** (eigener, auffälliger Bereich im Generations-Tab mit Fortschritt in DNA und kurzer Vorschau, was einen erwartet).
+- **Freischaltung über ein teures Gen „Kernhülle“** (mit DNA kaufen). Erreichbar im Schnitt nach **10–15 Generationen**. **Zusätzlich muss der Endboss der Prokaryoten-Stufe einmal besiegt werden** (Asgard-Archaeon, siehe Feedback 84); ein Sieg reicht und gilt für alle folgenden Generationen. Das in die Balancing-Ziele übernehmen. **Keine weitere Bedingung im Lauf:** Der Schritt zum Eukaryoten ist einfach ein Upgrade, das man mit genug DNA kauft. Dafür wird er **prominent dargestellt** (eigener, auffälliger Bereich im Generations-Tab mit Fortschritt in DNA und kurzer Vorschau, was einen erwartet).
 - **Phagozytose:** Eukaryotische Jägerzellen können Gegner direkt verschlingen (neue Angriffsart bzw. neues Merkmal).
 - **Neue Gegner im Kampf:** Mit dem Eukaryoten ändern sich die Gegner: eine Reihe **neuer Bakterien** (andere als in der Prokaryoten-Stufe) und **Viren**. Ideen: Streptokokken (Ketten), Staphylokokken (Trauben), Spirochäten (schnell, schraubig), Myxobakterien (jagen im Rudel), Bdellovibrio (Räuberbakterium, das andere Bakterien befällt); bei den Viren z. B. Riesenviren wie das Mimivirus, die Einzeller befallen. Viren könnten eine eigene Mechanik bekommen (befallen die Zelle statt direkt zu kämpfen, z. B. Produktion sinkt, bis die Infektion abgewehrt ist).
 
@@ -315,6 +315,11 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Animationen nur im sichtbaren Tab:** Zellansicht, Kampf und Stammbaum animieren nur, wenn sie gerade angezeigt werden.
     - **Energiesparmodus in den Optionen** (optional): weniger Animationen, seltenere Aktualisierung.
     - Vorher/Nachher kurz messen (z. B. Bildrate und CPU-Last im Browser), Ergebnis im CHANGELOG notieren. Optisch soll nichts verloren gehen.
+84. **Endboss der Prokaryoten-Stufe als Bedingung für den Eukaryoten:** Neuer Boss **Asgard-Archaeon** (z. B. Lokiarchaeota) nach der Cyanobakterien-Matte, etwa Welle 35 oder 40 (per Balancing passend zu 10–15 Generationen). Biologischer Hintergrund: Der Vorfahr der Eukaryoten war sehr wahrscheinlich ein Asgard-Archaeon, das später ein Alphaproteobakterium aufnahm (unser Mitochondrium-Boss). Im Spiel: Nach dem Sieg „übernimmt“ man seine Fähigkeiten (Aktin-ähnliche Proteine, Membranausstülpungen), damit wird die Kernhülle möglich.
+    - **Ein Sieg reicht** und bleibt über alle Generationen gespeichert.
+    - Kernhülle-Knoten im Stammbaum zeigt beide Bedingungen (Boss besiegt ✓/✗, DNA-Kosten), Tor-Hinweis nach Punkt 65.
+    - Eigener Look im Kampf (Fluoreszenz-Stil, mit Membranausstülpungen), größer als andere Bosse.
+    - Der Eukaryot selbst wird weiterhin noch nicht gebaut; der Knoten bleibt „bald“, bis Stufe 2 freigegeben ist.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
