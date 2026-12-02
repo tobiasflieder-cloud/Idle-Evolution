@@ -26,7 +26,7 @@ Grundlage: Abschnitt **„Stufe 2: Eukaryot (in Planung)“** in GAME_DESIGN.md,
 3. **Lipide:** neue Ressource mit Quellen (Zytoplasma klein, Fettsäure-Transporter groß) und Verwendung als Baumaterial (Tore bei Organellen-Stufen) und Speicher. Eigene Farbe und Icon.
 4. **Leiste in Stufe 2:** Biomasse · Proteine · Enzyme · Lipide + ATP-Balken; Aminosäuren nur als Engpass-Warnung unter Proteine.
 5. **Neuer Stammbaum für Stufe 2** (Wurzel Kernhülle) mit Umschalter zum alten Baum; Mitochondrium-Gen an der Spitze.
-6. **Kampf:** neue Gegner (Streptokokken, Staphylokokken, Spirochäten, Myxobakterien) mit eigenen Figuren, Wellen neu ab 1, Finale **Alphaproteobakterium** (Sieg + Gen = Mitochondrium; danach Knoten „Eukaryot: bald“).
+6. **Kampf:** neue Gegner (Streptokokken, Staphylokokken, Spirochäten, Myxobakterien) mit eigenen Figuren, Wellen neu ab 1, Finale **Alphaproteobakterium** (Sieg + Gen = Mitochondrium; danach Knoten „Eukaryot: bald“). Boss-Porträt: `public/bosses/alphaproteobakterium.webp` (Intro mit Name und einem Satz Biologie: Vorfahr der Mitochondrien, Doppelmembran und Cristae-Vorläufer; im Kampf als großer Boss; weiche Kanten wie beim Asgard-Bild).
 7. **Balancing:** Proto-Eukaryot soll sich wieder wie ein frischer, gut gepacter Start anfühlen (vgl. Referenz erste Generation), Dauer bis zum Mitochondrium im Rahmen der Balancing-Ziele (mehrere Generationen, nicht in jeder etwas Neues). Simulation.
 8. Alte Spielstände sauber übernehmen.
 
