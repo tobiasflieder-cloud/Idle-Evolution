@@ -383,6 +383,10 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Der Boss-Kampf läuft sofort los**; als Tobi im Kampf-Tab ankam, war er schon verloren.
     - **Neu:** Vor jeder Boss-Welle pausiert der Kampf automatisch (auch bei „Automatisch weiter“). Man sieht den Boss, seine Stärke im Vergleich zum eigenen Schwarm (Stärkebalken wie bei normalen Wellen, plus kurze Einschätzung, z. B. „deutlich stärker als dein Schwarm“) und startet den Kampf selbst mit „Kampf beginnen“. Alternativ „Später“ (Schwarm bleibt auf der Welle davor und sammelt Beute).
     - „Zum Kampf“ im Boss-Fenster springt direkt in den Kampf-Tab zur pausierten Boss-Welle.
+108. **Asgard-Boss ist ein Sprung um den Faktor 60 Milliarden:** In `data.ts` steht `ASGARD.strength: 6e10` als Faktor auf die Stärke einer normalen Boss-Welle 40. Welle 39 ist in 2 Sekunden erledigt, beim Boss stirbt man in unter einer Sekunde. Das ist keine Herausforderung, sondern eine Wand ohne Rückmeldung.
+    - **Stärke:** Boss deutlich stärker als die Welle davor, aber in einem Bereich, den man über einige Generationen gezielt erreichen kann (Richtwert: grob 10- bis 100-mal eine normale Welle 40; per Simulation so wählen, dass er etwa nach 10–15 Generationen fällt, passend zu Punkt 106). Der Weg dorthin kommt über die steileren Wellen (Punkt 106), nicht über einen einzelnen riesigen Sprung.
+    - **Kampfdauer:** Kämpfe sollen nicht in unter einer Sekunde vorbei sein. Boss-Kämpfe dauern sichtbar länger (z. B. mindestens 20–30 Sekunden bei ausgeglichener Stärke), normale Wellen ein paar Sekunden; Tempo über die Kampfgeschwindigkeit regeln, nicht über die Stärke.
+    - **Einschätzung anzeigen:** Vor dem Boss (Pause aus Punkt 107) klar zeigen, wie viel stärker er ist, z. B. „Boss ist etwa 30× stärker als dein Schwarm“, und nach einer Niederlage, wie weit man gekommen ist (z. B. „Boss bei 62 % Lebenspunkten“).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
