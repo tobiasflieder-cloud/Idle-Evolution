@@ -370,6 +370,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - Text klar mit Einheit und Bedeutung, z. B. „**Ausbau möglich:** Mehr Chaperone könnten bis zu [42,6 Proteine/s] falten (jetzt [23,8/s]).“
     - Beim Freischalten der Chaperone ist ein Mangel normal; der Tipp darf da sein, soll aber nicht alarmieren.
     - **Nur die Anzeige ändern, nicht das Balancing** (Tobi): Die Chaperone werden jetzt voll genutzt, die Werte passen so.
+102. **Enzym-Upgrades am Anfang der Enzym-Ära zu günstig:** Sobald groEL gekauft ist, kosten Enzym-Stufen, Sparsamkeit, Spezial und Stoffwechsel-Upgrades Enzyme (`upBase` in `actions.ts`, Faktor `PROD.enzymeCostFactor`). Zu Beginn sind diese Upgrades zu billig, man kann sofort viel kaufen. Kosten in Enzymen anheben (Startwert und/oder Faktor), sodass sich die Enzym-Ära wie eine neue, gut gepacte Phase anfühlt und nicht wie ein Rabatt. Die Chaperone selbst (Punkt 101) nicht verändern. Mit der Simulation prüfen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
