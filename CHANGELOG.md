@@ -12,7 +12,18 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.14.0 | `c21e405` |
 | v0.15.0 | `3b688bf` |
 | v0.16.0 | `98dbd31` |
-| v0.17.0 | Commit „v0.17.0: …“ (Tag lokal) |
+| v0.17.0 | `f45a41e` |
+| v0.18.0 | Commit „v0.18.0: …“ (Tag lokal) |
+
+## v0.18.0 – Alle +1, neue Leiste, Stammbaum-Balancing (Feedback 88–94)
+- **Alle +1 (88):** Je Art von Upgrade ein Knopf: Strukturen, Ertrag, Sparsamkeit, Spezial (Zelle), Enzym-Stufen und Stoffwechsel (Stoffwechsel), Merkmale und Kampf-Enzyme (Kampf). Am Knopf stehen die Gesamtkosten in einer Währung; er geht nur, wenn das ganze +1 bezahlbar ist, sonst steht darunter, was fehlt. Gesperrtes (Gen fehlt, Tor offen, Höchststufe) zählt nicht mit. Gene haben keinen solchen Knopf.
+  - Simulation, Rückkehr nach einer Pause in Generation 1: 15 min → 4 Tipps statt 9 Kaufhandlungen, 1 h → 9 statt 13, 4 h → 16 statt 20 (spätere Generationen 4–26 statt 13–27).
+- **Stammbaum nach Generation 1 (89):** DNA-Basis 10 → 2; *dnaE* ×1,5 je Stufe (vorher ×1,1, max. 6, 12 DNA), DNA-Polymerase und Replikation ×1,1 je Stufe (vorher ×1,06). Teurer: *rrn* 10, *ptsG* 8, Bakteriozin 10, *mur* 10, *rpoS* 40, *relA* 50, *groEL* 80, Paraloge Gene 300.
+  - Simulation: nach Generation 1 41 DNA, 4 Käufe (*dnaE*, *rrn*, *ptsG*, Bakteriozin-Cluster). DNA beim Wechsel 41 / 129 / 341 / 583 / 3.931 / 115.000 / 2,8 Mio. *relA* + *groEL* (130 DNA) sind nach Generation 2 erreichbar; der Bot kauft sie nach Generation 3.
+  - Endboss neu eingestellt (Stärke ×6·10⁹): in der Simulation besiegt in Generation 11.
+- **Neue Leiste (92, löst 90 und 91):** Oben vier feste Spalten (Biomasse · Aminosäuren · Proteine · Enzyme, noch nicht freie bleiben leer), darunter ATP als Energiebalken über die ganze Breite mit Zahl, bei Mangel orange mit Deckung. Engpass: „leer“ und „−1,16/s“ in Rot; alle Raten mit „/s“.
+- **Chaperone (93):** Karte zeigt die Kapazität („faltet … → … · Kapazität …“). Hinweis „Zu wenig Chaperone“ mit der möglichen Menge; beim Höchstwert (die Hälfte der neuen Proteine) neutral „Mehr Enzyme gibt es nur mit mehr Ribosomen“. Die Enzym-Kosten bleiben: In der Simulation stapeln sich Enzyme ab Generation 4 eher (Überschuss), es gibt keinen Mangel.
+- **Flüssig (94):** Alle Daueranimationen (Geißeln, Pulsieren, Leuchten, Kampf, Vesikel) wieder weich statt in Stufen. Sie ändern nur `transform`/`opacity`; der Energiesparmodus schaltet sie weiterhin ganz ab.
 
 ## v0.17.0 – Endboss Asgard-Archaeon (Feedback 84)
 - Neuer Endboss der Bakterienzeit in **Welle 40**: das Asgard-Archaeon, vermutlich nah am Vorfahren aller Eukaryoten. Stärke ×2,2·10⁸ gegenüber einer normalen Welle 40, Beute ×20.

@@ -12,7 +12,7 @@ import {
   structureVisible, structureUnlocked, unlockStructure, combatUnlocked, tap,
   quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, chooseFerment, fermentAvailable,
-  geneMissingParents, upgradeRes, quoteCombatEnz, buyCombatEnz,
+  geneMissingParents, upgradeRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
 } from './actions';
 import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, META, COMBAT_ENZ, ASGARD, type StructureId } from './data';
 import { fmtMass, fmtTime } from './num';
@@ -70,6 +70,25 @@ function returnTest(s0: GameState, pause: number): { buys: number; items: number
     if (units(s) > u1) break;
   }
   return { buys, items, wait };
+}
+
+/**
+ * Rückkehr mit „Alle +1“ (Feedback 88): Der Spieler tippt nur noch die Knöpfe „Alle +1“, solange einer bezahlbar ist.
+ * Ein Tipp = eine Kaufhandlung.
+ */
+const BULKS: BulkId[] = ['struct', 'eff', 'eco', 'special', 'trait', 'enzLvl', 'meta', 'cenz'];
+function returnBulk(s0: GameState, pause: number): { clicks: number; buys: number } {
+  const s = fromJSON(serialize(s0));
+  for (let t = 0; t < pause; t += 2) tick(s, 2);
+  const u0 = units(s);
+  let clicks = 0;
+  for (let k = 0; k < 300; k++) {
+    const ok = BULKS.filter((b) => bulkPlan(s, b).ok);
+    if (!ok.length) break;
+    for (const b of ok) if (buyBulk(s, b) > 0) clicks++;
+    tick(s, 0.5);
+  }
+  return { clicks, buys: units(s) - u0 };
 }
 
 interface Tracker {
@@ -216,6 +235,9 @@ function playGeneration(s: GameState, label: string): GenResult {
       returnLog = '  Rückkehr nach Pause (ab 1 h): ' + [900, 3600, 14400].map((p) => {
         const x = returnTest(s, p);
         return `${fmtTime(p)}: ${x.buys} Stück in ${x.items} Kaufhandlungen, dann ${fmtTime(x.wait)} bis zum nächsten`;
+      }).join(' · ') + '\n  Rückkehr nur mit „Alle +1“: ' + [900, 3600, 14400].map((p) => {
+        const x = returnBulk(s, p);
+        return `${fmtTime(p)}: ${x.clicks} Tipps für ${x.buys} Stück`;
       }).join(' · ');
     }
     const active = s.run.time < 2 * 3600;
@@ -299,12 +321,17 @@ it('Balancing: fünf Generationen', () => {
     const gain = prestige(s);
     expect(gain).toBeGreaterThan(0);
     // Gene kaufen: billigstes zuerst
+    const before = Object.values(s.prestige.genes).reduce((a, b) => a + b, 0);
+    const dnaHad = s.prestige.dna.toNumber();
     for (let k = 0; k < 50; k++) {
+      // Erbgut zuerst: dnaE erhöht die DNA jeder weiteren Generation (so würde ein Spieler es auch machen)
+      if (s.prestige.genes.dnaE < GENES.find((x) => x.id === 'dnaE')!.max && geneCost(s, 'dnaE').lte(s.prestige.dna.mul(0.5)) && buyGene(s, 'dnaE')) continue;
       // Neue Knoten zuerst (Spieler schalten gern Neues frei), sonst das billigste
       const c = GENES.filter((x) => s.prestige.genes[x.id] < x.max && !x.soon && geneMissingParents(s, x.id).length === 0).sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
       if (!c || !buyGene(s, c.id)) break;
     }
-    log.push(`  Gene: ${JSON.stringify(s.prestige.genes)} · Spielzeit gesamt ${fmtTime(total)}`);
+    const bought = Object.values(s.prestige.genes).reduce((a, b) => a + b, 0) - before;
+    log.push(`  Gene nach Wechsel ${g}: ${bought} Käufe mit ${Math.round(dnaHad)} DNA (neu ${gain}) · ${JSON.stringify(Object.fromEntries(Object.entries(s.prestige.genes).filter(([, v]) => v > 0)))} · Spielzeit gesamt ${fmtTime(total)}`);
   }
   console.log(log.join('\n'));
 }, 300_000);

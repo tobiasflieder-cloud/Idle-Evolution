@@ -13,6 +13,7 @@
   import Bar from '../components/Bar.svelte';
   import Amt from '../components/Amt.svelte';
   import GateButton from '../components/GateButton.svelte';
+  import BulkBar from '../components/BulkBar.svelte';
   import { sfx } from '../sound';
   import type { ResId } from '../resources';
 
@@ -194,6 +195,7 @@
 {:else if store.metaTab === 'verdauung'}
   <h2 class="h sec"><Icon id="enzym" size={24} />Verdauung</h2>
   <p class="small muted lead">Enzyme, die die Zelle nach außen abgibt: Sie erschließen neue Nahrung und verdauen Beute.</p>
+  <BulkBar kinds={['enzLvl']} />
   {#each ENZYMES as e (e.id)}
     {@const has = s.run.enzymes[e.id]}
     {@const avail = enzymeAvailable(s, e.id)}
@@ -263,6 +265,7 @@
 {:else}
   <h2 class="h sec"><Icon id="aminosaeure" size={24} />Aufnahme</h2>
   <p class="small muted lead">Transporter in der Membran holen fertige Bausteine aus der Umgebung.</p>
+  <BulkBar kinds={['meta']} />
   {#each METAS.filter((m) => m.id === 'aaTransport') as m (m.id)}{@render meta(m)}{/each}
 
   <h2 class="h sec"><Icon id="nukleotid" size={24} />Synthese und Speicher</h2>

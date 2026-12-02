@@ -448,7 +448,7 @@ export const ASGARD = {
   wave: 40,
   name: 'Asgard-Archaeon',
   /** Faktor auf die Stärke (Wurzel aus LP × Schaden) gegenüber einer normalen Boss-Welle 40 */
-  strength: 2.2e8,
+  strength: 6e9,
   info: 'Ein Archaeon aus der Asgard-Gruppe, vermutlich nah am Vorfahren aller Eukaryoten. Lange, verzweigte Ausstülpungen wie bei Prometheoarchaeum, eine Hülle aus einem S-Layer-Gitter und Aktin-ähnliche Fäden im Inneren, aber kein Zellkern.',
 };
 
@@ -503,20 +503,20 @@ export interface GeneDef {
 }
 export const GENES: GeneDef[] = [
   // Ebene 1: direkt an der Wurzel
-  { id: 'rrn', name: 'rrn-Operons', title: 'Ribosomale RNA', info: '×1,2 Proteinsynthese pro Stufe. E. coli hat 7 rrn-Operons.', baseCost: 5, ratio: 2.5, max: 7, mult: 1.2, branch: 'wachstum', tier: 1, col: 0, parents: [] },
-  { id: 'ptsG', name: 'ptsG', title: 'Glukose-Transporter', info: '×1,15 Zuckeraufnahme der Membran pro Stufe (höchstens 10 Stufen).', baseCost: 3, ratio: 2.5, max: 10, mult: 1.15, branch: 'stoffwechsel', tier: 1, col: 1, parents: [] },
+  { id: 'rrn', name: 'rrn-Operons', title: 'Ribosomale RNA', info: '×1,2 Proteinsynthese pro Stufe. E. coli hat 7 rrn-Operons.', baseCost: 10, ratio: 2.5, max: 7, mult: 1.2, branch: 'wachstum', tier: 1, col: 0, parents: [] },
+  { id: 'ptsG', name: 'ptsG', title: 'Glukose-Transporter', info: '×1,15 Zuckeraufnahme der Membran pro Stufe (höchstens 10 Stufen).', baseCost: 8, ratio: 2.5, max: 10, mult: 1.15, branch: 'stoffwechsel', tier: 1, col: 1, parents: [] },
   // Zwischen Ebene 1 und 2: Kreuzung aus Wachstum und Stoffwechsel, frühestens für Generation 2 erreichbar (Feedback 87)
-  { id: 'rpoS', name: 'rpoS', title: 'Sigmafaktor σS', info: 'Der Stationärphase-Sigmafaktor schaltet ganze Genprogramme um, mit denen Zellen sich dauerhaft umbauen. Schaltet die Spezialisierungen aller Strukturen frei (Dichtes Zytoplasma, Doppelmembran, Bindungsbooster, Peritriche Begeißelung). Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 25, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 1.5, col: 1.5, parents: ['rrn', 'ptsG'] },
-  { id: 'bacteriocin', name: 'Bakteriozin-Cluster', title: 'Toxin-Gene', info: '×1,25 Schaden der Jägerzellen pro Stufe.', baseCost: 4, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 1, col: 2, parents: [] },
-  { id: 'dnaE', name: 'dnaE', title: 'DNA-Polymerase III', info: 'Das Hauptenzym der Replikation in Bakterien. ×1,1 DNA beim Generationswechsel pro Stufe.', baseCost: 6, ratio: 2.6, max: 5, mult: 1.1, branch: 'erbgut', tier: 1, col: 3, parents: [] },
+  { id: 'rpoS', name: 'rpoS', title: 'Sigmafaktor σS', info: 'Der Stationärphase-Sigmafaktor schaltet ganze Genprogramme um, mit denen Zellen sich dauerhaft umbauen. Schaltet die Spezialisierungen aller Strukturen frei (Dichtes Zytoplasma, Doppelmembran, Bindungsbooster, Peritriche Begeißelung). Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 40, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 1.5, col: 1.5, parents: ['rrn', 'ptsG'] },
+  { id: 'bacteriocin', name: 'Bakteriozin-Cluster', title: 'Toxin-Gene', info: '×1,25 Schaden der Jägerzellen pro Stufe.', baseCost: 10, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 1, col: 2, parents: [] },
+  { id: 'dnaE', name: 'dnaE', title: 'DNA-Polymerase III', info: 'Das Hauptenzym der Replikation in Bakterien. ×1,5 DNA beim Generationswechsel pro Stufe.', baseCost: 12, ratio: 2.5, max: 6, mult: 1.5, branch: 'erbgut', tier: 1, col: 3, parents: [] },
   // Ebene 2
   { id: 'phaC', name: 'phaC', title: 'PHB-Speicher', info: 'Polyhydroxybutyrat-Granula: ein Kohlenstoffvorrat, den die Tochterzelle mitbekommt. Jede Generation startet mit etwas Biomasse.', baseCost: 15, ratio: 3, max: 4, mult: 1, branch: 'wachstum', tier: 3, col: 0, parents: ['trpL'] },
-  { id: 'mur', name: 'mur-Gene', title: 'Peptidoglykan-Synthese', info: '×1,25 Lebenspunkte der Jägerzellen pro Stufe.', baseCost: 4, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 2, col: 2, parents: ['bacteriocin'] },
-  { id: 'paralog', name: 'Paraloge Gene', title: 'Genduplikation', info: 'Schaltet den Pfad „Spezial“ aller Strukturen frei. Verdoppelte Gene können neue Aufgaben übernehmen. Kreuzung aus Wachstum und Erbgut.', baseCost: 150, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 2, col: 3, parents: ['dnaE', 'rrn'] },
+  { id: 'mur', name: 'mur-Gene', title: 'Peptidoglykan-Synthese', info: '×1,25 Lebenspunkte der Jägerzellen pro Stufe.', baseCost: 10, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 2, col: 2, parents: ['bacteriocin'] },
+  { id: 'paralog', name: 'Paraloge Gene', title: 'Genduplikation', info: 'Schaltet den Pfad „Spezial“ aller Strukturen frei. Verdoppelte Gene können neue Aufgaben übernehmen. Kreuzung aus Wachstum und Erbgut.', baseCost: 300, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 2, col: 3, parents: ['dnaE', 'rrn'] },
   // Ebene 3
   { id: 'spo0A', name: 'spo0A', title: 'Sporulation', info: 'Als Endospore übersteht die Zelle lange Pausen: +4 h Offline-Fortschritt pro Stufe.', baseCost: 8, ratio: 3, max: 4, mult: 1, branch: 'wachstum', tier: 4, col: 0, parents: ['phaC'] },
-  { id: 'relA', name: 'relA', title: 'Stringente Antwort', info: 'Schaltet den Pfad „Sparsamkeit“ frei: Strukturen brauchen weniger ATP. RelA steuert, wie die Zelle bei Mangel Ressourcen spart.', baseCost: 40, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 2, col: 1, parents: ['ptsG'] },
-  { id: 'groEL', name: 'groEL/groES', title: 'Chaperonin', info: 'Das Fass-Chaperon GroEL mit Deckel GroES faltet Proteine. Schaltet die Struktur Chaperone und die Ressource Enzyme frei (in den ersten 10 Minuten einer Generation sofort, sonst ab der nächsten): Sparsamkeit, Spezial-Pfade, Enzym-Stufen und Stoffwechsel-Upgrades kosten dann Enzyme statt Proteine.', baseCost: 60, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['relA'] },
+  { id: 'relA', name: 'relA', title: 'Stringente Antwort', info: 'Schaltet den Pfad „Sparsamkeit“ frei: Strukturen brauchen weniger ATP. RelA steuert, wie die Zelle bei Mangel Ressourcen spart.', baseCost: 50, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 2, col: 1, parents: ['ptsG'] },
+  { id: 'groEL', name: 'groEL/groES', title: 'Chaperonin', info: 'Das Fass-Chaperon GroEL mit Deckel GroES faltet Proteine. Schaltet die Struktur Chaperone und die Ressource Enzyme frei (in den ersten 10 Minuten einer Generation sofort, sonst ab der nächsten): Sparsamkeit, Spezial-Pfade, Enzym-Stufen und Stoffwechsel-Upgrades kosten dann Enzyme statt Proteine.', baseCost: 80, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['relA'] },
   { id: 'dnaK', name: 'dnaK/dnaJ', title: 'Hsp70-Chaperone', info: 'Die zweite große Chaperon-Familie: DnaK und DnaJ halten frisch gebildete Ketten in Form und reichen sie an GroEL weiter. Faltung der Chaperone ×1,2 pro Stufe.', baseCost: 200, ratio: 3, max: 5, mult: 1.2, branch: 'stoffwechsel', tier: 5, col: 2.5, parents: ['groEL'] },
   { id: 'rpoH', name: 'rpoH', title: 'Hitzeschock-Sigmafaktor σ32', info: 'Schaltet bei Stress (Hitze, Kampf) alle Chaperone gleichzeitig an: Faltung ×1,1 und Lebenspunkte der Jägerzellen ×1,1 pro Stufe. Kreuzung aus Stoffwechsel und Kampf.', baseCost: 800, ratio: 3, max: 5, mult: 1.1, branch: 'kampf', tier: 6, col: 2.5, parents: ['dnaK', 'quorum'] },
   { id: 'trpL', name: 'trpL', title: 'Attenuation', info: 'Leader-Peptide wie beim trp-Operon messen, ob die Ribosomen auf Aminosäuren warten. Stocken sie, wird die Aminosäure-Synthese hochgefahren: Die Lücke zum Bedarf der Ribosomen schließt sich größtenteils, höchstens ×(1 + 2 je Stufe).', baseCost: 25, ratio: 2.5, max: 6, mult: 1, branch: 'wachstum', tier: 2, col: 0, parents: ['rrn'] },
@@ -543,7 +543,7 @@ export const DNA_BOOST = {
     res: 'protein' as const,
     baseCost: 150,
     ratio: 3,
-    mult: 1.06,
+    mult: 1.1,
   },
   replikation: {
     name: 'Replikation vorbereiten',
@@ -551,7 +551,7 @@ export const DNA_BOOST = {
     res: 'nukleotid' as const,
     baseCost: 25,
     ratio: 3,
-    mult: 1.06,
+    mult: 1.1,
   },
 };
 export type DnaBoostId = keyof typeof DNA_BOOST;
@@ -562,7 +562,7 @@ export const PRESTIGE = {
   genomeFactor: 0.1,
   genomeExp: 0.37,
   /** DNA-Basis = dnaBase × (max. Biomasse / minBiomass)^dnaExp */
-  dnaBase: 10,
+  dnaBase: 2,
   dnaExp: 1 / 3,
   offlineBaseHours: 8,
   offlinePerSpo0A: 4,

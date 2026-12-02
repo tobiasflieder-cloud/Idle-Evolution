@@ -15,7 +15,7 @@
   import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
   import type { ResId } from '../resources';
-  import { GENE } from '../../core/data';
+  import BulkBar from '../components/BulkBar.svelte';
 
   const PATHS: { id: PathId; name: string; gene?: 'relA' | 'paralog' }[] = [
     { id: 'eff', name: 'Ertrag' },
@@ -93,7 +93,7 @@
       }
       case 'plasmid': return [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`];
       case 'nukleoid': return [`DNA ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`];
-      case 'chaperon': return ['faltet ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' → ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }];
+      case 'chaperon': return ['faltet ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' → ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · Kapazität ${fmt(L.foldMax)}/s`];
     }
   }
 
@@ -103,7 +103,7 @@
    * Regel: ein Kästchen enthält immer nur eine Menge; Kapazitäten stehen als Text daneben.
    */
   /** Hinweis: fester Satz, Live-Zahl getrennt an fester Stelle (Feedback 81) */
-  type Hint = string | { text: string; label: string; value: string };
+  type Hint = string | { text: string; label: string; value: string; neutral?: boolean };
   function effectOf(d: StructureDef): { segs: Seg[]; hint?: Hint } {
     const st = s.run.structures[d.id];
     const L = s.live;
@@ -149,10 +149,19 @@
         };
       }
       case 'plasmid': return { segs: [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`] };
-      case 'chaperon': return {
-        segs: ['Falten ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' zu ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · möglich ${fmt(L.foldMax)}/s`],
-        hint: L.foldUse < L.foldMax * L.sinkEff.faltung * 0.98 ? 'Mehr Chaperone bringen gerade nichts: Sie falten nur, was die Ribosomen an Proteinen nachliefern.' : L.sinkEff.faltung < 0.99 ? 'Es fehlt ATP: Die Chaperone arbeiten langsamer.' : undefined,
-      };
+      case 'chaperon': {
+        // Höchstens die Hälfte der neuen Proteine wird gefaltet (Feedback 93)
+        const half = L.proteinRate * PROD.foldShareMax;
+        const can = L.foldMax * L.sinkEff.faltung;
+        return {
+          segs: ['Falten ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' zu ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · Kapazität ${fmt(L.foldMax)}/s`],
+          hint: L.sinkEff.faltung < 0.99 && can < half * 0.98
+            ? 'Es fehlt ATP: Die Chaperone arbeiten langsamer.'
+            : L.foldMax < half * 0.98
+              ? { text: 'Zu wenig Chaperone: Mehr Chaperone falten mehr.', label: 'Möglich wären bis zu', value: `${fmt(half)}/s` }
+              : half > 0 ? { text: 'Mehr Enzyme gibt es nur mit mehr Ribosomen.', label: 'Falten die Hälfte aller neuen Proteine', value: 'Höchstwert', neutral: true } : undefined,
+        };
+      }
       case 'nukleoid': return { segs: [`Biomasse ${fmtFactor(1 + st.count * PROD.nukleoidBiomass)}, DNA beim Generationswechsel ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`] };
     }
   }
@@ -178,6 +187,7 @@
   <h2>Strukturen</h2>
   <BuyAmount />
 </div>
+<BulkBar kinds={['struct', 'eff', 'eco', 'special']} />
 
 {#each visible as d (d.id)}
   {@const st = s.run.structures[d.id]}
@@ -224,7 +234,7 @@
       {/if}
       {#if ef.hint}
         {#if typeof ef.hint === 'string'}<div class="hint small">{ef.hint}</div>
-        {:else}<div class="hint small"><div class="hline"><span>{ef.hint.label}</span><b class="num">{ef.hint.value}</b></div>{ef.hint.text}</div>{/if}
+        {:else}<div class="hint small" class:neutral={ef.hint.neutral}><div class="hline"><span>{ef.hint.label}</span><b class="num">{ef.hint.value}</b></div>{ef.hint.text}</div>{/if}
       {/if}
     </div>
   {/if}
@@ -293,6 +303,7 @@
   .msbar { height: 3px; border-radius: 99px; background: color-mix(in srgb, var(--sage) 20%, transparent); margin-top: 4px; overflow: hidden; }
   .msbar span { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
   .hint { color: var(--bad); margin-top: 3px; }
+  .hint.neutral { color: var(--ink-2); }
   .hline { display: flex; justify-content: space-between; gap: 8px; }
   .specbadge { font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 6px; font-size: 0.72rem; }
   p { line-height: 1.45; }

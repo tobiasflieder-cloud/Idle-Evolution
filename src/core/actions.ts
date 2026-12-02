@@ -564,3 +564,94 @@ export function enzymePreview(s: GameState, id: EnzymeId): EnzymePreview {
 function fmtPer(x: number): string {
   return x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 }
+
+// ---------- „Alle +1“ (Feedback 88) ----------
+/**
+ * Ein Knopf je Art von Upgrade: hebt alles dieser Art um genau eine Stufe. Jede Art hat genau eine Währung,
+ * am Knopf stehen die Gesamtkosten. Gekauft wird nur, wenn das ganze +1 bezahlbar ist (kein Teilkauf).
+ * Nicht dabei: was gesperrt ist (Gen fehlt, Tor offen, Höchststufe erreicht). Gene haben keinen solchen Knopf.
+ */
+export type BulkId = 'struct' | 'eff' | 'eco' | 'special' | 'trait' | 'enzLvl' | 'meta' | 'cenz';
+export type BulkRes = 'biomasse' | 'protein' | 'enzym';
+export interface BulkPlan {
+  /** Wie viele Dinge um +1 steigen */
+  n: number;
+  cost: Num;
+  res: BulkRes;
+  ok: boolean;
+  /** Fehlbetrag, wenn nicht bezahlbar */
+  missing: Num;
+}
+export const BULK_LABEL: Record<BulkId, string> = {
+  struct: 'Strukturen', eff: 'Ertrag', eco: 'Sparsamkeit', special: 'Spezial', trait: 'Merkmale', enzLvl: 'Enzym-Stufen', meta: 'Stoffwechsel', cenz: 'Kampf-Enzyme',
+};
+
+interface BulkItem { cost: Num; buy: () => boolean }
+
+function bulkItems(s: GameState, id: BulkId): { res: BulkRes; items: BulkItem[] } {
+  const r = s.run;
+  const items: BulkItem[] = [];
+  const ur: BulkRes = upgradeRes(s) === 'enzym' ? 'enzym' : 'protein';
+  switch (id) {
+    case 'struct':
+      for (const d of Object.values(STRUCT)) {
+        if (!structureVisible(s, d.id) || !structureUnlocked(s, d.id)) continue;
+        const owned = r.structures[d.id].count;
+        const cost = owned === 0 && d.firstCost ? D(d.firstCost) : costSeries(d.baseCost, steep(s, d.costRatio), owned, 1);
+        items.push({ cost, buy: () => { if (r.biomass.lt(cost)) return false; r.biomass = r.biomass.sub(cost); r.structures[d.id].count += 1; return true; } });
+      }
+      return { res: 'biomasse', items };
+    case 'eff': case 'eco': case 'special':
+      for (const d of Object.values(STRUCT)) {
+        if (!d[id] || r.structures[d.id].count <= 0 || !pathUnlocked(s, d.id, id) || pathGate(s, d.id, id)) continue;
+        const q = quotePath(s, d.id, id);
+        if (!q || q.n <= 0) continue;
+        items.push({ cost: q.cost, buy: () => buyPath(s, d.id, id) });
+      }
+      return { res: id === 'eff' ? 'protein' : ur, items };
+    case 'trait':
+      if (traitGate(s)) return { res: 'protein', items };
+      for (const t of Object.values(TRAIT)) items.push({ cost: quoteTrait(s, t.id).cost, buy: () => buyTrait(s, t.id) });
+      return { res: 'protein', items };
+    case 'enzLvl':
+      for (const e of Object.values(ENZ)) {
+        const q = quoteEnzymeLevel(s, e.id);
+        if (!q || q.n <= 0 || enzymeLevelGate(s, e.id)) continue;
+        items.push({ cost: q.cost, buy: () => buyEnzymeLevel(s, e.id) });
+      }
+      return { res: ur, items };
+    case 'meta':
+      for (const m of Object.values(META)) {
+        if (gateMissing(s, m.gate)) continue;
+        const q = quoteMeta(s, m.id);
+        if (q.n <= 0) continue;
+        items.push({ cost: q.cost, buy: () => buyMeta(s, m.id) });
+      }
+      return { res: ur, items };
+    case 'cenz':
+      if (!r.enzymeEra || r.creatures <= 0) return { res: 'enzym', items };
+      for (const c of Object.values(CENZ)) items.push({ cost: quoteCombatEnz(s, c.id).cost, buy: () => buyCombatEnz(s, c.id) });
+      return { res: 'enzym', items };
+  }
+}
+
+function bulkBudget(s: GameState, res: BulkRes): Num {
+  return res === 'biomasse' ? s.run.biomass : res === 'protein' ? s.run.proteins : (s.run.enzStock ?? D(0));
+}
+
+export function bulkPlan(s: GameState, id: BulkId): BulkPlan {
+  const { res, items } = bulkItems(s, id);
+  const cost = items.reduce((a, x) => a.add(x.cost), D(0));
+  const have = bulkBudget(s, res);
+  const ok = items.length > 0 && have.gte(cost);
+  return { n: items.length, cost, res, ok, missing: ok ? D(0) : cost.sub(have).max(0) };
+}
+
+/** Kauft alles der Art um +1, nur wenn das Ganze bezahlbar ist. Gibt die Zahl der gestiegenen Dinge zurück. */
+export function buyBulk(s: GameState, id: BulkId): number {
+  const plan = bulkPlan(s, id);
+  if (!plan.ok) return 0;
+  let n = 0;
+  for (const it of bulkItems(s, id).items) if (it.buy()) n++;
+  return n;
+}

@@ -116,15 +116,15 @@
 
 <style>
   .arena { width: 100%; height: auto; display: block; margin: 4px 0; overflow: visible; }
-  /* Dezente Daueranimationen in Stufen: weniger Neuzeichnen (Feedback 83) */
-  .swim { animation: swim 3.2s steps(6) infinite; }
+  /* Weiche Daueranimationen (Feedback 94): nur transform/opacity, laufen auf dem Grafikchip; im Energiesparmodus ganz aus */
+  .swim { animation: swim 3.2s ease-in-out infinite; }
   .swim.slow { animation-duration: 5s; }
   @keyframes swim { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(1.5px, -2px) rotate(-2deg); } }
-  .fighting .lunge { animation: lunge 1.2s steps(6) infinite; }
+  .fighting .lunge { animation: lunge 1.2s ease-in-out infinite; }
   @keyframes lunge { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(7px); } }
-  .fighting .hitfx { animation: hit 0.8s steps(4) infinite; }
+  .fighting .hitfx { animation: hit 0.8s ease-in-out infinite; }
   @keyframes hit { 0%, 70%, 100% { opacity: 1; } 80% { opacity: 0.45; } }
-  .tox { animation: tox 1.4s steps(10) infinite; }
+  .tox { animation: tox 1.4s linear infinite; }
   @keyframes tox { from { transform: translateX(0); opacity: 0.9; } to { transform: translateX(80px); opacity: 0; } }
   .dmg { font: 700 9px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 2px; animation: rise 1s ease-out forwards; }
   @keyframes rise { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-14px); opacity: 0; } }
@@ -136,11 +136,11 @@
   @keyframes winglow { from { opacity: 0; } 30% { opacity: 1; } to { opacity: 0.4; } }
   .lost .swim { animation-duration: 6s; }
   :global(.flag) { transform-box: fill-box; transform-origin: left center; }
-  .fighting :global(.flag) { animation: wig 0.5s steps(4) infinite alternate; }
+  .fighting :global(.flag) { animation: wig 0.5s ease-in-out infinite alternate; }
   @keyframes wig { from { transform: skewY(-8deg); } to { transform: skewY(8deg); } }
-  :global(.prot) { transform-box: fill-box; transform-origin: center; animation: prot 4s steps(10) infinite alternate; }
+  :global(.prot) { transform-box: fill-box; transform-origin: center; animation: prot 4s ease-in-out infinite alternate; }
   @keyframes prot { from { transform: rotate(-4deg) scale(0.97); } to { transform: rotate(4deg) scale(1.04); } }
-  :global(.cloud) { animation: cloud 2.4s steps(6) infinite; }
+  :global(.cloud) { animation: cloud 2.4s ease-in-out infinite; }
   @keyframes cloud { 50% { opacity: 0.3; transform: translate(2px, -2px); } }
   @media (prefers-reduced-motion: reduce) {
     .swim, .lunge, .hitfx, .tox, .lyse, .frag, .glowbg, :global(.flag), :global(.cloud), :global(.prot) { animation: none !important; }

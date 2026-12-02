@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Obere Leiste als „Membran“: links Biomasse, in der Mitte die Baustoffe (wischbar), rechts ATP.
+  // Obere Leiste als „Membran“ (Feedback 92): oben vier feste Spalten (Biomasse · Aminosäuren · Proteine · Enzyme), darunter ATP als Energiebalken.
   // Antippen zeigt Details (Gebildet, Bedarf, Bilanz) darunter. DNA steht nur im Generations-Reiter.
   import { slide } from 'svelte/transition';
   import { store } from '../game.svelte';
@@ -92,13 +92,12 @@
     },
   ]);
   const visible = $derived(chips.filter((c) => c.show));
-  const bio = $derived(visible.find((c) => c.id === 'biomasse')!);
   const atp = $derived(visible.find((c) => c.id === 'atp'));
-  const middle = $derived(visible.filter((c) => c.id !== 'biomasse' && c.id !== 'atp'));
+  /** Vier feste Spalten (Feedback 92): Biomasse · Aminosäuren · Proteine · Enzyme. Noch nicht freie Stoffe lassen ihre Spalte leer. */
+  const COLS: ResId[] = ['biomasse', 'aminosaeure', 'protein', 'enzym'];
+  const cols = $derived(COLS.map((id) => chips.find((c) => c.id === id && c.show) ?? null));
   /** Kompakte Zahlen für die Leiste: kein Leerzeichen vor der Einheit („5,51k“, „4,22µg“) */
   const tight = (x: string) => x.replace(/\s+(?=[^\d\s+−-])/g, '');
-  /** Mit fünf Werten zeigt ATP nur Icon und Deckungsbalken, die Zahl erscheint beim Antippen (Feedback 74) */
-  const tightMode = $derived(middle.length >= 3);
   const toggle = (id: ResId) => (open = open === id ? null : id);
 
   let open = $state<ResId | null>(null);
@@ -108,28 +107,32 @@
 <svelte:window onpointerdown={(e) => { if (open && !(e.target as Element).closest('.resbar')) open = null; }} />
 
 <div class="resbar">
-  <!-- Feste Spalten (Feedback 74): Icons stehen an fester Stelle, Zahlen kompakt, Schrift in voller Größe -->
-  <div class="bar" class:tight={tightMode} style:--cols={middle.length}>
-    <button class="item bio" class:flash={flash.includes('biomasse')} style:--c={RES.biomasse.color} data-res="biomasse" class:on={open === 'biomasse'} aria-label="Biomasse: {bio.amount}" onclick={() => toggle('biomasse')}>
-      <span class="line1"><span class="ic"><Icon id="biomasse" size={22} /></span><span class="val serif num">{tight(bio.short)}</span></span>
-      <span class="rate num">{tight(bio.rate ?? '')}</span>
-    </button>
-    {#each middle as c (c.id)}
-      {@const d = RES[c.id]}
-      <button class="item" class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}" onclick={() => toggle(c.id)}>
-        {#if c.empty}
-          <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val neg">leer</span></span>
-          <span class="rate num neg">fehlen {tight(fmt(c.empty.missing))}{tightMode ? '' : '/s'}</span>
+  <div class="bar">
+    <!-- Oben vier feste Spalten, Zahlen kompakt, Schrift in voller Größe; nichts springt (Feedback 74, 81, 92) -->
+    <div class="cols">
+      {#each cols as c, i (COLS[i])}
+        {#if c}
+          {@const d = RES[c.id]}
+          <button class="item" class:bio={c.id === 'biomasse'} class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}" onclick={() => toggle(c.id)}>
+            {#if c.empty}
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val neg">leer</span></span>
+              <span class="rate num neg">−{tight(fmt(c.empty.missing))}/s</span>
+            {:else}
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={c.id === 'biomasse' ? 22 : 17} /></span><span class="val num" class:serif={c.id === 'biomasse'}>{tight(c.short)}</span></span>
+              {#if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{tight(c.rate)}</span>{/if}
+            {/if}
+          </button>
         {:else}
-          <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num">{tight(c.short)}</span></span>
-          {#if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{tight(c.rate)}</span>{/if}
+          <span class="item empty" aria-hidden="true"></span>
         {/if}
-      </button>
-    {/each}
+      {/each}
+    </div>
+    <!-- Darunter ATP als Energiebalken über die volle Breite, mit Zahl (Feedback 90, 92) -->
     {#if atp}
-      <button class="item atp" class:flash={flash.includes('atp')} class:low={atp.low} style:--c={atp.low ? 'var(--r-atp-low)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
-        <span class="line1"><span class="ic"><Icon id="atp" size={17} /></span>{#if atp.low}<b class="warn">!</b>{/if}{#if !tightMode}<span class="val num">{tight(atp.short)}</span>{/if}</span>
+      <button class="atprow" class:flash={flash.includes('atp')} class:low={atp.low} style:--c={atp.low ? 'var(--r-atp-low)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
+        <span class="ic"><Icon id="atp" size={17} /></span>
         <span class="cover"><span style:width="{atpRatio * 100}%"></span></span>
+        <span class="atpval num">{tight(per(L.atpSupply))}{#if atp.low}&nbsp;· {fmt(atpRatio * 100, 0)}&nbsp;%{/if}</span>
       </button>
     {/if}
   </div>
@@ -153,18 +156,16 @@
 
 <style>
   .resbar { width: 100%; }
-  /* Die „Membran“: eine Zeile mit festen Spalten */
+  /* Die „Membran“: oben vier feste Spalten, darunter der Energiebalken */
   .bar {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) repeat(var(--cols), minmax(0, 1fr)) minmax(0, 1.3fr);
-    align-items: stretch;
     background: var(--bar-bg);
     border: 1.5px solid var(--bar-line);
     border-radius: 22px 26px 22px 27px / 26px 22px 27px 22px;
-    /* rechts und links genug Abstand, damit nichts über die Rundung ragt (Feedback 82) */
-    padding: 3px 12px 3px 8px;
+    /* genug Abstand, damit nichts über die Rundung ragt (Feedback 82) */
+    padding: 3px 14px 5px 10px;
     box-shadow: inset 0 0 0 3px var(--bar-bg), inset 0 0 0 4px var(--line-soft);
   }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); gap: 2px; align-items: stretch; }
   .flash { animation: flash 1.2s ease-out 2; }
   @keyframes flash {
     0% { background: color-mix(in srgb, var(--c) 45%, transparent); box-shadow: 0 0 14px var(--c); }
@@ -182,24 +183,28 @@
     border: none;
     border-radius: 14px;
     padding: 2px 2px;
-    min-height: 44px;
+    min-height: 42px;
     text-align: left;
     color: var(--c);
   }
-  .item.on { background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .item.empty { pointer-events: none; }
+  .item.on, .atprow.on { background: color-mix(in srgb, var(--c) 16%, transparent); }
   .ic { flex: none; display: inline-flex; color: var(--c); }
-  .bar.tight { grid-template-columns: minmax(0, 1.45fr) repeat(var(--cols), minmax(0, 1fr)) minmax(0, 0.62fr); }
   .line1 { display: flex; align-items: center; gap: 2px; min-width: 0; line-height: 1.15; }
   .val { font-weight: 700; font-size: 0.9rem; color: var(--ink); white-space: nowrap; letter-spacing: -0.01em; }
   .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
-  .bio .val { font-size: 1.2rem; }
+  .bio .val { font-size: 1.15rem; }
   .rate.neg, .val.neg { color: var(--bad); }
   .baltext { color: var(--ink-2); margin-top: 1px; }
   .rate.pos { color: var(--good); }
   .serif { font-family: var(--serif); }
-  .atp.low .val { color: var(--c); }
-  .warn { color: var(--c); margin-left: 2px; }
-  .cover { display: block; width: 100%; min-width: 34px; height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; margin-top: 3px; }
+  .atprow {
+    display: flex; align-items: center; gap: 6px; width: 100%;
+    background: none; border: none; border-radius: 10px; padding: 2px 2px 1px; min-height: 26px;
+    color: var(--c); border-top: 1px solid var(--line-soft);
+  }
+  .atpval { flex: none; font-size: 0.78rem; font-weight: 700; color: var(--c); white-space: nowrap; min-width: 4.5em; text-align: right; }
+  .cover { flex: 1; display: block; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; }
   .cover span { display: block; height: 100%; background: var(--c); border-radius: 99px; box-shadow: 0 0 6px var(--c); }
   .detail {
     display: flex;

@@ -11,6 +11,7 @@
   import BuyAmount from '../components/BuyAmount.svelte';
   import Amt from '../components/Amt.svelte';
   import BattleArena from '../components/BattleArena.svelte';
+  import BulkBar from '../components/BulkBar.svelte';
 
   const s = $derived(store.s);
   const r = $derived(s.run);
@@ -124,6 +125,7 @@
 </div>
 
 <h3 class="h">Merkmale <span class="small muted">(alle entwickelten Merkmale wirken immer)</span></h3>
+<BulkBar kinds={['trait', 'cenz']} />
 {#each TRAITS as t (t.id)}
   {@const lvl = r.traits[t.id]}
   {@const qt = quoteTrait(s, t.id)}

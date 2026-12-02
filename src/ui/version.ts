@@ -5,6 +5,13 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.18.0': [
+    'Neu: Knöpfe „Alle +1“. Ein Tipp hebt alle Strukturen, alle Ertrag-Pfade, alle Merkmale usw. um eine Stufe; am Knopf stehen die Gesamtkosten.',
+    'Neue Leiste: vier feste Spalten (Biomasse, Aminosäuren, Proteine, Enzyme), darunter ATP als Energiebalken mit Zahl.',
+    'Stammbaum: Nach der ersten Generation gibt es weniger DNA, dafür wächst sie über dnaE stärker. groEL, relA und rpoS kosten mehr.',
+    'Chaperone zeigen ihre Kapazität und sagen, ob mehr Chaperone etwas bringen.',
+    'Zelle, Kampf und Hinweise bewegen sich wieder flüssig.',
+  ],
   '0.17.0': [
     'Endboss in Welle 40: das Asgard-Archaeon, ein naher Verwandter des Vorfahren aller Eukaryoten.',
     'Ein Sieg reicht für immer. Danach rückt die Kernhülle (der Schritt zum Eukaryoten) in Reichweite.',

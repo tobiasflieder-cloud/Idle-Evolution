@@ -294,7 +294,7 @@
   .cell { animation: pulse 4.5s ease-in-out infinite; transform-origin: 45% 50%; will-change: transform; }
   .cell.starved { animation-duration: 9s; }
   .starved .body { filter: saturate(0.5); }
-  .flag { animation: wiggle 0.9s steps(5) infinite alternate; transform-box: fill-box; transform-origin: left center; }
+  .flag { animation: wiggle 0.9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
   @keyframes pulse {
     0%, 100% { transform: scale(1, 1); }
     50% { transform: scale(1.012, 0.985); }
@@ -303,13 +303,13 @@
   /* Neue Organellen tauchen mit kleiner Animation auf */
   .pop { transform-box: fill-box; transform-origin: center; animation: pop 0.6s ease-out; }
   @keyframes pop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.8); opacity: 1; } 100% { transform: scale(1); } }
-  .pulse { animation: rankpulse 1.6s steps(6) infinite; }
+  .pulse { animation: rankpulse 1.6s ease-in-out infinite; }
   @keyframes rankpulse { 50% { opacity: 0.4; } }
   .fxring { transform-box: fill-box; transform-origin: center; animation: fxring 1.6s ease-out forwards; pointer-events: none; }
   @keyframes fxring { 0% { opacity: 0; transform: scale(0.9); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12); } }
   .fxfill { animation: fxfill 1.6s ease-in-out forwards; pointer-events: none; }
   @keyframes fxfill { 0%, 100% { opacity: 0; } 35% { opacity: 0.55; } }
-  .glow { animation: glow 1.6s steps(6) infinite; }
+  .glow { animation: glow 1.6s ease-in-out infinite; }
   @keyframes glow { 50% { opacity: 0.15; } }
   @keyframes wiggle {
     from { transform: skewY(-6deg); }

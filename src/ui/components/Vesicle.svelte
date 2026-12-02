@@ -43,6 +43,6 @@
       inset 0 0 0 5.5px var(--line-soft),
       0 20px 40px -20px rgb(var(--shadow-rgb) / 0.6);
     padding: 24px 22px;
-    animation: breathe 6s steps(12) infinite;
+    animation: breathe 6s ease-in-out infinite;
   }
 </style>

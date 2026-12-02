@@ -53,15 +53,15 @@ describe('Spielablauf', () => {
   });
   it('Generationswechsel behält nur DNA', () => {
     const s = newGame(0);
-    s.run.maxBiomass = D(1e7);
-    s.run.biomass = D(1e7);
+    s.run.maxBiomass = D(1e9);
+    s.run.biomass = D(1e9);
     s.run.structures.zytoplasma.count = 50;
     const g = dnaGain(s);
     expect(g).toBeGreaterThan(0);
     s.run.biomass = D(1e6); // ausgegeben: Schwelle aktuell nicht erreicht
     expect(canPrestige(s)).toBe(false);
     expect(prestige(s)).toBe(0);
-    s.run.biomass = D(1e7);
+    s.run.biomass = D(1e9);
     expect(prestige(s)).toBe(g);
     expect(s.prestige.dna.toNumber()).toBe(g);
     expect(s.prestige.genome.toNumber()).toBe(g);
@@ -306,5 +306,25 @@ describe('Endboss Asgard-Archaeon', () => {
     doPrestige(s);
     expect(s.prestige.asgard).toBe(true);
     expect(gateMissing(s, { type: 'boss' })).toBeNull();
+  });
+});
+
+describe('Alle +1 (Feedback 88)', () => {
+  it('hebt alles einer Art um eine Stufe, nur wenn das Ganze bezahlbar ist', async () => {
+    const { bulkPlan, buyBulk } = await import('./actions');
+    const s = newGame(0);
+    s.run.structures.zytoplasma.count = 5;
+    s.run.unlocked.ribosom = true;
+    s.run.structures.ribosom.count = 2;
+    const plan = bulkPlan(s, 'struct');
+    expect(plan.n).toBe(3); // Zytoplasma, Membran, Ribosomen
+    s.run.biomass = plan.cost.sub(1);
+    expect(bulkPlan(s, 'struct').ok).toBe(false);
+    expect(buyBulk(s, 'struct')).toBe(0);
+    s.run.biomass = plan.cost;
+    expect(buyBulk(s, 'struct')).toBe(3);
+    expect(s.run.structures.zytoplasma.count).toBe(6);
+    expect(s.run.structures.ribosom.count).toBe(3);
+    expect(s.run.biomass.toNumber()).toBeCloseTo(0, 6);
   });
 });
