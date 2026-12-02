@@ -355,7 +355,8 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Für später (Eukaryot, neue Stoffe wie Lipide):** Die Leiste zeigt pro Stufe die vier wichtigsten Stoffe, weitere Stoffe stehen in den passenden Tabs.
     - Leiste wird dadurch nur etwas höher; bei 360 px prüfen.
 93. **Chaperone falten höchstens die Hälfte der neuen Proteine:** Bisher nehmen die Chaperone alle neu gebildeten Proteine bis zu ihrer Kapazität; der Protein-Vorrat wächst dann gar nicht mehr (Tobi: 11,6 Proteine/s komplett zu 5,8 Enzymen/s gefaltet). Proteine werden aber weiter für Ertrag-Pfade und Kampf-Merkmale gebraucht. **Entschieden (Tobi):** feste Aufteilung, Chaperone falten **höchstens 50 %** der neu gebildeten Proteine, der Rest geht immer in den Vorrat (in `tick.ts`: `foldUse = min(foldMax × eff, proteinRate × 0,5)`). Kein Schalter (Punkt 77 bleibt Beobachtung).
-    - Hinweis auf der Chaperon-Karte neutral formulieren statt „bringen gerade nichts“: z. B. „Falten die Hälfte aller neuen Proteine (Höchstwert). Mehr Enzyme gibt es nur mit mehr Ribosomen.“
+    - **Hinweis umdrehen (Tobi):** Der eigentlich nützliche Hinweis ist „**zu wenig Chaperone**“: Liegt die Faltkapazität unter der Hälfte der neuen Proteine, z. B. „Mehr Chaperone falten mehr: bis zu [X/s] Proteine wären möglich“. Ist der Höchstwert (50 %) erreicht, nur neutral: „Falten die Hälfte aller neuen Proteine (Höchstwert). Mehr Enzyme gibt es nur mit mehr Ribosomen.“
+    - **Kapazität sichtbar machen:** Auf der Karte neben „faltet [X/s] → [Y/s]“ auch die maximale Faltkapazität der Chaperone zeigen, getrennt beschriftet (keine „X von Y“-Kästchen), z. B. „faltet [11,6/s] → [5,8/s] · Kapazität 20/s“.
     - Balancing der Enzym-Kosten an die halbierte Menge anpassen (Simulation).
 
 ## Offene Punkte
