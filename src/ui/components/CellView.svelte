@@ -124,10 +124,6 @@
 
 <svg viewBox="0 0 370 190" class="cell" class:starved={eff < 0.6} role="img" aria-label="Querschnitt durch die Bakterienzelle">
   <defs>
-    <filter id="aquarell" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" />
-      <feDisplacementMap in="SourceGraphic" scale="6" />
-    </filter>
     <radialGradient id="plasma-dicht" cx="45%" cy="40%" r="65%">
       <stop offset="0" style="stop-color: var(--cell-dense-1)" />
       <stop offset="0.7" style="stop-color: var(--cell-dense-2)" />
@@ -168,7 +164,9 @@
       <!-- Doppelmembran: äußere Membran mit Periplasma-Raum -->
       <rect x="14" y="22" width="302" height="146" rx="73" fill="var(--cell-outer)" stroke="var(--cell-line)" stroke-width="1.4" stroke-dasharray="5 2" opacity="0.9" />
     {/if}
-    <rect x="22" y="30" width="286" height="130" rx="65" fill="var(--cell-wall)" filter="url(#aquarell)" opacity="0.8" />
+    <rect x="22" y="30" width="286" height="130" rx="65" fill="var(--cell-wall)" opacity="0.8" />
+    <!-- Leuchten ohne Filter: breite, durchsichtige Linie (Feedback 83) -->
+    <rect x="22" y="30" width="286" height="130" rx="65" fill="none" stroke="var(--cell-line)" stroke-width="7" style="opacity: var(--icon-glow, 0.22)" />
     <rect x="22" y="30" width="286" height="130" rx="65" fill="none" stroke="var(--cell-line)" stroke-width="1.8" />
     <rect x="30" y="38" width="270" height="114" rx="57" fill={st.zytoplasma.spec ? 'url(#plasma-dicht)' : 'url(#plasma)'} stroke="var(--cell-line)" stroke-width="1.2" opacity="0.95" />
     {#if st.zytoplasma.spec}
@@ -292,25 +290,26 @@
     to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4); }
   }
   .cell { width: 100%; height: auto; display: block; pointer-events: none; }
-  .body { transform-origin: 165px 95px; animation: pulse 4.5s ease-in-out infinite; }
-  .starved .body { animation-duration: 9s; filter: saturate(0.5); }
-  .flag { animation: wiggle 0.9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
+  /* Pulsieren auf der ganzen Grafik statt auf der SVG-Gruppe: läuft als eigene Ebene ohne Neuzeichnen (Feedback 83) */
+  .cell { animation: pulse 4.5s ease-in-out infinite; transform-origin: 45% 50%; will-change: transform; }
+  .cell.starved { animation-duration: 9s; }
+  .starved .body { filter: saturate(0.5); }
+  .flag { animation: wiggle 0.9s steps(5) infinite alternate; transform-box: fill-box; transform-origin: left center; }
   @keyframes pulse {
     0%, 100% { transform: scale(1, 1); }
     50% { transform: scale(1.012, 0.985); }
   }
   /* Dunkelfeld: Organellen leuchten leicht (Fluoreszenz) */
-  :global(:root:not([data-theme='light'])) .cell { filter: drop-shadow(0 0 6px rgba(120, 240, 210, 0.25)); }
   /* Neue Organellen tauchen mit kleiner Animation auf */
   .pop { transform-box: fill-box; transform-origin: center; animation: pop 0.6s ease-out; }
   @keyframes pop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.8); opacity: 1; } 100% { transform: scale(1); } }
-  .pulse { animation: rankpulse 1.6s ease-in-out infinite; }
-  @keyframes rankpulse { 50% { opacity: 0.45; filter: brightness(1.6); } }
+  .pulse { animation: rankpulse 1.6s steps(6) infinite; }
+  @keyframes rankpulse { 50% { opacity: 0.4; } }
   .fxring { transform-box: fill-box; transform-origin: center; animation: fxring 1.6s ease-out forwards; pointer-events: none; }
   @keyframes fxring { 0% { opacity: 0; transform: scale(0.9); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12); } }
   .fxfill { animation: fxfill 1.6s ease-in-out forwards; pointer-events: none; }
   @keyframes fxfill { 0%, 100% { opacity: 0; } 35% { opacity: 0.55; } }
-  .glow { animation: glow 1.6s ease-in-out infinite; }
+  .glow { animation: glow 1.6s steps(6) infinite; }
   @keyframes glow { 50% { opacity: 0.15; } }
   @keyframes wiggle {
     from { transform: skewY(-6deg); }

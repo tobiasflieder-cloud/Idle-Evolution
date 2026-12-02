@@ -7,7 +7,7 @@
     quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes,
   } from '../../core/actions';
   import { enzymeLevel, enzymePower } from '../../core/tick';
-  import { fmt } from '../../core/num';
+  import { fmt, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Bar from '../components/Bar.svelte';
@@ -40,10 +40,10 @@
   /** Wirkung der nächsten Stufe (prozentual, wächst mit, Feedback 67) */
   function metaFx(id: MetaId): string {
     switch (id) {
-      case 'aaTransport': return `+${fmt(META_VAL.aaPerLevel * 100)} % Aminosäuren`;
+      case 'aaTransport': return `Aminosäuren ${fmtFactor(1 + META_VAL.aaPerLevel)}`;
       case 'glykogen': return `+${fmt(META_VAL.glyStoreSeconds)} s Vorrat`;
-      case 'denovo': return `+${fmt(META_VAL.nucPerLevel * 100, 1)} % als Nukleotide`;
-      case 'qualitaet': return `+${fmt(META_VAL.qualPerLevel * 100, 1)} % Enzyme`;
+      case 'denovo': return `+${fmt(L.aminoProd * META_VAL.nucPerLevel, 2)} Nukleotide/s`;
+      case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel)}`;
     }
   }
   /** Jetziger Zustand */
@@ -51,10 +51,10 @@
     const l = s.run.meta[id];
     const grow = L.sinkDemand.wachstum;
     switch (id) {
-      case 'aaTransport': return `+${fmt(META_VAL.aaPerLevel * l * 100)} % der Bildung: nimmt ${fmt(L.aminoImport)} Aminosäuren/s auf · kostet ${fmt(grow * META_VAL.aaAtpShare * l)} ATP/s`;
+      case 'aaTransport': return `Bildung ${fmtFactor(1 + META_VAL.aaPerLevel * l)}: nimmt ${fmt(L.aminoImport)} Aminosäuren/s auf · kostet ${fmt(grow * META_VAL.aaAtpShare * l)} ATP/s`;
       case 'glykogen': return `Vorrat ${fmt(s.run.glycogen)} von ${fmt(L.glyCap)} Glukose · ${L.glyFlow > 0.001 ? `lagert ${fmt(L.glyFlow)}/s ein` : L.glyFlow < -0.001 ? `baut ${fmt(-L.glyFlow)}/s ab` : 'ruht'}`;
       case 'denovo': return `Bildet ${fmt(L.nucDeNovo, 2)} Nukleotide/s · kostet ${fmt(grow * META_VAL.nucAtpShare * l)} ATP/s`;
-      case 'qualitaet': return `+${fmt(META_VAL.qualPerLevel * l * 100, 1)} % Enzyme: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} Enzyme/s`;
+      case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel * l)}: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} Enzyme/s`;
     }
   }
 
@@ -70,7 +70,7 @@
   function arrow(label: string, now: number, then: number, asPct = true): Arrow {
     const r = now > 0 ? then / now : 1;
     if (Math.abs(r - 1) < 0.005) return { label, dir: 'same', text: '=' };
-    const t = asPct ? `${r > 1 ? '+' : '−'}${fmt(Math.abs(r - 1) * 100, 0)} %` : `×${fmt(r)}`;
+    const t = fmtFactor(r);
     return { label, dir: r > 1 ? 'up' : 'down', text: t };
   }
   const base = $derived(fermentPreview(s, s.run.ferment ?? 'keine'));
@@ -113,9 +113,12 @@
           {#if L.atpDemand <= 0}
             Noch kein Verbrauch.
           {:else if ratio < 0.995}
-            <b class="warn">Deckung {fmt(ratio * 100, 0)} %:</b> alle Prozesse laufen langsamer. Es fehlen {fmt(L.atpDemand - L.atpSupply)} ATP/s.
+            <div class="sline warn"><b>Deckung</b><b class="num">{fmt(ratio * 100, 0)} %</b></div>
+            <div class="sline warn"><span>Es fehlen</span><b class="num">{fmt(L.atpDemand - L.atpSupply)} ATP/s</b></div>
+            Alle Prozesse laufen langsamer.
           {:else if L.atpSupply - L.atpDemand > 0.05}
-            <b class="ok">Überschuss +{fmt(L.atpSupply - L.atpDemand)} ATP/s:</b> ungenutzt, du kannst mehr Prozesse betreiben.
+            <div class="sline ok"><b>Überschuss</b><b class="num">+{fmt(L.atpSupply - L.atpDemand)} ATP/s</b></div>
+            Ungenutzt, du kannst mehr Prozesse betreiben.
           {:else}
             <b class="ok">Genau gedeckt:</b> alle Prozesse laufen voll.
           {/if}
@@ -129,7 +132,7 @@
     <div class="small flow">
       <span>Zucker aufgenommen: <Amt res="glukose" value="{fmt(L.sugarUptake)}/s" strong /> <span class="faint">(der kleinere Wert der beiden:)</span></span>
       <span class:limit={ratio < 0.995 && membraneLimited} class="faint">· Transport der Membran: {fmt(L.transportCap)}/s</span>
-      <span class:limit={ratio < 0.995 && !membraneLimited} class="faint">· Erreichbarer Zucker: {fmt(L.envSupply)}/s, {L.envFactor > 1.08 ? 'gerade reichlich' : L.envFactor < 0.92 ? 'gerade knapp' : 'normal'} (×{fmt(L.envFactor)})</span>
+      <span class:limit={ratio < 0.995 && !membraneLimited} class="faint">· Erreichbarer Zucker: {fmt(L.envSupply)}/s, {L.envFactor > 1.08 ? 'gerade reichlich' : L.envFactor < 0.92 ? 'gerade knapp' : 'normal'} ({fmtFactor(L.envFactor)})</span>
       {#if L.glyCap > 0}<span class="faint">Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}</span>{/if}
     </div>
   </Membrane>
@@ -137,14 +140,15 @@
   {#if ratio < 1}
     <Membrane tint="rose">
       <h3 class="warn">Engpass: zu wenig ATP</h3>
+      <div class="small sline"><span>Deckung</span><b class="num">{fmt(ratio * 100, 0)} %</b></div>
+      <div class="small sline" class:limit={membraneLimited}><span>Transport der Membran</span><b class="num">{fmt(L.transportCap)} Glukose/s</b></div>
+      <div class="small sline" class:limit={!membraneLimited}><span>Erreichbarer Zucker</span><b class="num">{fmt(L.envSupply)} Glukose/s</b></div>
       <p class="small">
-        Deckung <b class="num">{fmt(ratio * 100, 0)} %</b>: Alle Prozesse laufen langsamer.
+        Alle Prozesse laufen langsamer.
         {#if membraneLimited}
-          Die <b>Zellmembran</b> kann nicht genug Zucker aufnehmen: Transport {fmt(L.transportCap)} Glukose/s, erreichbar wären {fmt(L.envSupply)}/s.
-          → Mehr <b>Zellmembran</b> kaufen oder ihren Ertrag steigern.
+          Die <b>Zellmembran</b> kann nicht genug Zucker aufnehmen. → Mehr <b>Zellmembran</b> kaufen oder ihren Ertrag steigern.
         {:else}
-          Es ist nicht genug <b>Zucker erreichbar</b> ({fmt(L.envSupply)} Glukose/s).
-          → {s.run.enzymes.amylase ? 'Mehr Geißeln: Sie machen mehr Zucker erreichbar.' : 'Amylase bilden (erschließt Stärke) oder Geißeln bauen.'}
+          Es ist nicht genug <b>Zucker erreichbar</b>. → {s.run.enzymes.amylase ? 'Mehr Geißeln: Sie machen mehr Zucker erreichbar.' : 'Amylase bilden (erschließt Stärke) oder Geißeln bauen.'}
         {/if}
       </p>
     </Membrane>
@@ -232,8 +236,8 @@
           <GateButton {gate}><Amt res={upgradeRes(s)} value={fmt(q.cost)} /></GateButton>
         {:else if q}
           <button class="btn rose" disabled={!q.ok} onclick={() => buyEnzymeLevel(s, e.id) && sfx('buy')}>
-            <b class="gain">×{fmt(e.lvl.mult)}</b> {e.lvl.label} · <Amt res={upgradeRes(s)} value={fmt(q.cost)} />
-            <span class="lvl">Stufe {lv} → {lv + 1}{#if enzymePower(s, e.id) > 1} · jetzt ×{fmt(enzymePower(s, e.id))}{/if}</span>
+            <b class="gain">{fmtFactor(e.lvl.mult)}</b> {e.lvl.label} · <Amt res={upgradeRes(s)} value={fmt(q.cost)} />
+            <span class="lvl">Stufe {lv} → {lv + 1}{#if enzymePower(s, e.id) > 1} · jetzt {fmtFactor(enzymePower(s, e.id))}{/if}</span>
           </button>
         {/if}
       {:else if avail}
@@ -270,7 +274,7 @@
     <div class="res">
       <div><Amt res="aminosaeure" value={fmt(s.run.amino)} size="md" strong /> Aminosäuren
         <span class="small num" class:gain={L.aminoProd + L.aminoFromLoot + L.aminoImport >= L.riboMax} class:warn={L.aminoProd + L.aminoFromLoot + L.aminoImport < L.riboMax}>Bilanz {fmt(L.aminoProd + L.aminoFromLoot + L.aminoImport - L.riboMax)}/s</span></div>
-      {#if L.aminoAtt > 1.001}<div class="small muted">Attenuation (<i>trpL</i>) fährt die Synthese gerade ×{fmt(L.aminoAtt)} hoch.</div>{/if}
+      {#if L.aminoAtt > 1.001}<div class="small muted">Attenuation (<i>trpL</i>) fährt die Synthese gerade {fmtFactor(L.aminoAtt)} hoch.</div>{/if}
       <div><Amt res="protein" value={fmt(s.run.proteins)} size="md" strong /> Proteine <span class="small muted num">+{fmt(L.proteinRate)}/s</span></div>
       {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0}
         <div><Amt res="nukleotid" value={fmt(s.run.nucleotides)} size="md" strong /> Nukleotide <span class="small muted num">+{fmt(L.nucleotideRate, 2)}/s</span></div>
@@ -339,6 +343,7 @@
   .grow { flex: 1; min-width: 0; }
   .erow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-weight: 600; }
   .status { margin-top: 6px; }
+  .sline { display: flex; justify-content: space-between; gap: 8px; }
   .warn { color: var(--bad); }
   .flow { display: flex; flex-direction: column; gap: 2px; }
   .limit { color: var(--bad); font-weight: 600; }

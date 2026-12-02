@@ -83,3 +83,13 @@ export function fmtTime(sec: number): string {
   if (m > 0) return `${m} min ${s} s`;
   return `${s} s`;
 }
+
+/**
+ * Einheitliche Schreibweise für Boni und Abzüge (Feedback 85): immer als Faktor, höchstens 2 Nachkommastellen,
+ * Komma als Dezimaltrennzeichen. Beispiele: 1.02 → „×1,02“, 0.85 → „×0,85“, 2 → „×2“.
+ * Zentral an einer Stelle, damit die Schreibweise später leicht geändert werden kann.
+ */
+export function fmtFactor(x: number): string {
+  if (x >= 1000) return '×' + fmt(x);
+  return '×' + x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+}

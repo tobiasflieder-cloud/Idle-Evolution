@@ -4,7 +4,7 @@
   import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, wave, type TraitId } from '../../core/data';
   import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz } from '../../core/actions';
   import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveBiomass, type CreatureStats } from '../../core/tick';
-  import { fmt, fmtMass } from '../../core/num';
+  import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Bar from '../components/Bar.svelte';
@@ -41,7 +41,7 @@
   /** Der Wert, den ein Merkmal verändert, formatiert. */
   function statOf(t: TraitId, c: CreatureStats): string {
     if (t === 'zellwand') return `${fmt(c.hp)} LP`;
-    if (t === 'kapsel') return `${fmt((1 - c.taken) * 100, 0)} % Schutz`;
+    if (t === 'kapsel') return `erlittener Schaden ${fmtFactor(c.taken)}`;
     return `${fmt(c.dps)} Schaden/s`;
   }
   function afterUpgrade(t: TraitId): CreatureStats {
@@ -112,7 +112,7 @@
     <Icon id="jaeger" size={44} />
     <div class="grow">
       <h3>{r.creatures} × {CREATURE.name}</h3>
-      <div class="small muted num">je {fmt(cs.hp)} LP · {fmt(cs.dps)} Schaden/s{cs.taken < 1 ? ` · ${fmt((1 - cs.taken) * 100, 0)} % Schutz` : ''} </div>
+      <div class="small muted num">je {fmt(cs.hp)} LP · {fmt(cs.dps)} Schaden/s{cs.taken < 1 ? ` · erlittener Schaden ${fmtFactor(cs.taken)}` : ''} </div>
       <div class="small muted">im Kampf je <Amt res="atp" value="{fmt(CREATURE.atp)}/s" /></div>
     </div>
   </div>
@@ -136,11 +136,11 @@
       <Icon id={traitIcon[t.id]} size={36} />
       <div class="grow">
         <h3>{t.name} <span class="small muted">· {t.role} · Stufe {lvl}</span></h3>
-        <div class="small muted">{t.info} {t.id === 'kapsel' ? `Jede Stufe: Schaden ÷ ${fmt(TRAIT[t.id].mult)}.` : `Jede Stufe: ×${fmt(TRAIT[t.id].mult)}.`}</div>
+        <div class="small muted">{t.info} {t.id === 'kapsel' ? `Jede Stufe: erlittener Schaden ${fmtFactor(1 / TRAIT[t.id].mult)}.` : `Jede Stufe: ${fmtFactor(TRAIT[t.id].mult)}.`}</div>
       </div>
     </div>
     <div class="small block">
-      <div>Meilenstein <span class="num">{inBlock}/{TRAIT_BLOCK.size}</span> · bei Stufe {Math.floor(lvl / TRAIT_BLOCK.size) * TRAIT_BLOCK.size + TRAIT_BLOCK.size}: <b>×{fmt(TRAIT_BLOCK.mult)} {t.role}</b></div>
+      <div>Meilenstein <span class="num">{inBlock}/{TRAIT_BLOCK.size}</span> · bei Stufe {Math.floor(lvl / TRAIT_BLOCK.size) * TRAIT_BLOCK.size + TRAIT_BLOCK.size}: <b>{fmtFactor(TRAIT_BLOCK.mult)} {t.role}</b></div>
       <Bar value={inBlock / TRAIT_BLOCK.size} color="var(--violet)" height={5} />
     </div>
     <div class="small delta">
@@ -156,7 +156,7 @@
         const ms = nextIsMilestone;
         if (buyTrait(s, t.id)) sfx(ms ? 'milestone' : 'buy');
       }}>
-        {#if nextIsMilestone}★ <b class="fx">×{fmt(t.mult * TRAIT_BLOCK.mult)}</b> {t.role} (Meilenstein){:else}<b class="fx">×{fmt(t.mult)}</b> {t.role}{/if} · <Amt res="protein" value={fmt(qt.cost)} />
+        {#if nextIsMilestone}★ <b class="fx">{fmtFactor(t.mult * TRAIT_BLOCK.mult)}</b> {t.role} (Meilenstein){:else}<b class="fx">{fmtFactor(t.mult)}</b> {t.role}{/if} · <Amt res="protein" value={fmt(qt.cost)} />
         <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
       </button>
       {/if}
@@ -181,7 +181,7 @@
         <Icon id="enzym" size={34} />
         <div class="grow">
           <h3>{ce.name} <span class="small muted">· {ce.role} · Stufe {lvl}</span></h3>
-          <div class="small muted">{ce.info} Alle 10 Stufen ×{fmt(TRAIT_BLOCK.mult)}.</div>
+          <div class="small muted">{ce.info} Alle 10 Stufen {fmtFactor(TRAIT_BLOCK.mult)}.</div>
         </div>
       </div>
       <div class="actions">
@@ -189,7 +189,7 @@
           <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> › · danach <Amt res="enzym" value={fmt(q.cost)} /></button>
         {:else}
           <button class="btn blue" disabled={!q.ok} onclick={() => { const m = ms; if (buyCombatEnz(s, ce.id)) sfx(m ? 'milestone' : 'buy'); }}>
-            {#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `−${fmt((1 - ce.mult) * 100, 0)} % erlittener Schaden` : `×${fmt(ce.mult)} Schaden`}</b>{#if ms} (Meilenstein){/if} · <Amt res="enzym" value={fmt(q.cost)} />
+            {#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(ce.mult)}` : `Schaden ${fmtFactor(ce.mult)}`}</b>{#if ms} (Meilenstein){/if} · <Amt res="enzym" value={fmt(q.cost)} />
             <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
           </button>
         {/if}

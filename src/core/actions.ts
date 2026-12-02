@@ -17,6 +17,7 @@ export function gateMissing(s: GameState, g: Gate | undefined): string | null {
     case 'enzyme': return enzymeLevel(s, g.id) >= g.level ? null : `${ENZ[g.id].name} Stufe ${g.level}`;
     case 'trait': return r.traits[g.id] >= g.level ? null : `Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`;
     case 'structure': return r.structures[g.id].count >= g.level ? null : `${g.level} ${STRUCT[g.id].name}`;
+    case 'gene': return (s.prestige.genes[g.id] ?? 0) > 0 ? null : `Gen ${GENE[g.id].name}`;
   }
 }
 
@@ -40,7 +41,7 @@ export interface GateInfo {
   need: string;
   /** „Zelle-Tab, du hast 0“ */
   where: string;
-  tab: 'zelle' | 'stoffwechsel' | 'kampf';
+  tab: 'zelle' | 'stoffwechsel' | 'kampf' | 'generation';
   /** Element, das beim Sprung hervorgehoben wird */
   focus: string;
 }
@@ -51,6 +52,7 @@ export function gateInfo(s: GameState, g: Gate): GateInfo {
     case 'enzyme': return { need: `Braucht ${ENZ[g.id].name} Stufe ${g.level}`, where: `Stoffwechsel-Tab, ${enzymeLevel(s, g.id) > 0 ? `du hast Stufe ${enzymeLevel(s, g.id)}` : 'noch nicht gebildet'}`, tab: 'stoffwechsel', focus: `enz-${g.id}` };
     case 'trait': return { need: `Braucht Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`, where: `Kampf-Tab, du hast Stufe ${r.traits[g.id]}`, tab: 'kampf', focus: `trait-${g.id}` };
     case 'structure': return { need: `Braucht ${g.level} ${structWord(g.id, g.level)}`, where: `Zelle-Tab, du hast ${r.structures[g.id].count}`, tab: 'zelle', focus: `struct-${g.id}` };
+    case 'gene': return { need: `Braucht Gen ${GENE[g.id].name} im Stammbaum`, where: 'Generation-Tab, mit DNA nach dem Generationswechsel', tab: 'generation', focus: 'tree' };
   }
 }
 
@@ -241,17 +243,27 @@ export function milestonesBetween(id: StructureId, before: number, after: number
 
 /**
  * Proteinkosten einer Spezialisierung (Feedback 72): mindestens der Grundwert, sonst so viele Proteine,
- * wie die Ribosomen bei voller Auslastung in SPEC_PROTEIN_SECONDS bilden (auf 2 Stellen gerundet).
+ * wie die Ribosomen in SPEC_PROTEIN_SECONDS bilden können (Kapazität, begrenzt durch die Aminosäuren; auf 2 Stellen gerundet).
  * So bleibt der Protein-Anteil auch in späteren Generationen fordernd; in Generation 1 gilt meist der Grundwert.
  */
 export const SPEC_PROTEIN_SECONDS = 1200;
 export function specProteins(s: GameState, id: StructureId): number {
   const sp = STRUCT[id].spec;
   if (!sp) return 0;
-  const byRate = (s.live.riboMax / PROD.aminoPerProtein) * SPEC_PROTEIN_SECONDS;
+  const L = s.live;
+  const aminoIn = L.aminoProd + L.aminoFromLoot + L.aminoImport;
+  const byRate = (Math.min(L.riboMax, aminoIn) / PROD.aminoPerProtein) * SPEC_PROTEIN_SECONDS;
   if (byRate <= sp.proteins) return sp.proteins;
   const mag = Math.pow(10, Math.floor(Math.log10(byRate)) - 1);
   return Math.round(byRate / mag) * mag;
+}
+
+/** Tor einer Spezialisierung: erst das Gen rpoS (Feedback 87), dann die eigene Bedingung */
+export const SPEC_GENE: Gate = { type: 'gene', id: 'rpoS' };
+export function specGate(s: GameState, id: StructureId): Gate | null {
+  if (gateMissing(s, SPEC_GENE)) return SPEC_GENE;
+  const g = STRUCT[id].spec?.gate;
+  return g && gateMissing(s, g) ? g : null;
 }
 
 export function canSpecialize(s: GameState, id: StructureId): { ok: boolean; reason?: string } {
@@ -259,6 +271,7 @@ export function canSpecialize(s: GameState, id: StructureId): { ok: boolean; rea
   const st = s.run.structures[id];
   if (!sp) return { ok: false, reason: 'Keine Spezialisierung' };
   if (st.spec) return { ok: false, reason: 'Schon spezialisiert' };
+  if (gateMissing(s, SPEC_GENE)) return { ok: false, reason: 'Gen rpoS fehlt' };
   if (st.count < sp.at) return { ok: false, reason: `Ab ${sp.at} Stück möglich` };
   const g = gateMissing(s, sp.gate);
   if (g) return { ok: false, reason: g };

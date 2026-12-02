@@ -107,6 +107,8 @@ describe('Strukturen freischalten', () => {
     expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(2.6);
     s.run.biomass = D(1e9);
     s.run.proteins = D(1e6);
+    expect(specialize(s, 'ribosom')).toBe(false); // Tor: Gen rpoS (Feedback 87)
+    s.prestige.genes.rpoS = 1;
     expect(specialize(s, 'ribosom')).toBe(false); // Tor: Proteasen Stufe 2
     s.run.enzymes.protease = true;
     s.run.enzLvl.protease = 1;

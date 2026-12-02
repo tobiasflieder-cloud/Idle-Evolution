@@ -199,6 +199,9 @@ button {
   50% { box-shadow: 0 0 0 6px rgba(201, 154, 75, 0.55); }
 }
 
+/* Energiesparmodus (Feedback 83): Zier-Animationen aus */
+:root.calm *, :root.calm *::before, :root.calm *::after { animation: none !important; transition: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

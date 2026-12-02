@@ -4,7 +4,7 @@
   import { store } from '../game.svelte';
   import { GENES, GENE, BRANCHES, PRESTIGE, type GeneId, type BranchId } from '../../core/data';
   import { geneCost, buyGene, geneMissingParents, groelNow } from '../../core/actions';
-  import { fmt, fmtMass } from '../../core/num';
+  import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Vesicle from './Vesicle.svelte';
   import Amt from './Amt.svelte';
   import Icon from './Icon.svelte';
@@ -13,7 +13,7 @@
   const s = $derived(store.s);
   const p = $derived(s.prestige);
   const MAX_TIER = Math.max(...GENES.map((g) => g.tier));
-  const ROW = 88; // px je Ebene
+  const ROW = 100; // px je Ebene (Platz für Zwischen-Ebenen wie rpoS)
   const H = (MAX_TIER + 1) * ROW;
   const COLOR: Record<BranchId, string> = {
     wachstum: 'var(--r-biomasse)',
@@ -47,7 +47,7 @@
   /** Wirkung jetzt und nach der nächsten Stufe */
   function geneFx(id: GeneId, lvl: number): { label: string; now: string; next?: string } {
     const g = GENE[id];
-    const x = (n: number) => `×${fmt(Math.pow(g.mult, Math.min(n, g.max)))}`;
+    const x = (n: number) => `${fmtFactor(Math.pow(g.mult, Math.min(n, g.max)))}`;
     switch (id) {
       case 'ptsG': return { label: 'Zuckeraufnahme', now: x(lvl), next: x(lvl + 1) };
       case 'rrn': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
@@ -73,6 +73,7 @@
       case 'rpoH': return { label: 'Faltung und Lebenspunkte', now: x(lvl), next: x(lvl + 1) };
       case 'groEL': return { label: 'Chaperone und Enzyme', now: lvl > 0 ? 'frei' : 'gesperrt', next: groelNow(s) ? 'frei (ab sofort)' : 'frei (ab der nächsten Generation)' };
       case 'kernhuelle': return { label: 'Zellkern', now: 'noch nicht', next: 'kommt mit Stufe 2' };
+      case 'rpoS': return { label: 'Spezialisierungen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'trpL': return { label: 'Aminosäure-Synthese bei Mangel', now: lvl > 0 ? `bis ×${1 + 2 * lvl}` : '–', next: `bis ×${1 + 2 * (lvl + 1)}` };
     }
   }
@@ -106,9 +107,10 @@
 <div class="tree" style:height="{H}px" role="group" aria-label="Stammbaum der Gene">
   <svg class="lines" viewBox="0 0 100 {H}" preserveAspectRatio="none" aria-hidden="true">
     {#each edges as e, i (i)}
+      {#if e.on}<line x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y} stroke={e.color} stroke-width="8" opacity="0.18" vector-effect="non-scaling-stroke" />{/if}
       <line x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y} stroke={e.on || e.ready ? e.color : 'var(--ink-3)'}
         stroke-width={e.on ? 3 : 1.6} stroke-dasharray={e.on ? '' : e.ready ? '6 4' : '2 5'} opacity={e.on ? 1 : e.ready ? 0.8 : 0.45}
-        vector-effect="non-scaling-stroke" class:glow={e.on} />
+        vector-effect="non-scaling-stroke" />
     {/each}
   </svg>
 
@@ -189,7 +191,6 @@
   .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
   .tree { position: relative; margin: 0 -4px 12px; }
   .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .glow { filter: drop-shadow(0 0 3px currentColor); }
   .root {
     position: absolute;
     transform: translate(-50%, -50%);
@@ -201,7 +202,7 @@
     position: absolute;
     transform: translate(-50%, -50%);
     width: 22%;
-    min-height: 52px;
+    min-height: 46px;
     padding: 4px 4px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
     background: var(--paper-2);

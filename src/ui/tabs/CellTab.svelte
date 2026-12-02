@@ -7,7 +7,7 @@
   import { toast, flashRes, cellFx } from '../game.svelte';
   import { sfx } from '../sound';
   import Bar from '../components/Bar.svelte';
-  import { fmt, fmtMass } from '../../core/num';
+  import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import CellView from '../components/CellView.svelte';
@@ -35,7 +35,7 @@
     sfx('buy');
     if (first) toast('Der Stoffwechsel läuft! Biomasse wächst jetzt von selbst.', 'good');
     for (const m of milestonesBetween(id, before, s.run.structures[id].count)) {
-      toast(`★ ${m.name}: ${Object.entries(m.boosts).map(([k, v]) => `${BOOST_LABEL[k as BoostKind]} ×${fmt(v!)}`).join(', ')}`, 'good');
+      toast(`★ ${m.name}: ${Object.entries(m.boosts).map(([k, v]) => `${BOOST_LABEL[k as BoostKind]} ${fmtFactor(v!)}`).join(', ')}`, 'good');
       flashRes(...Object.keys(m.boosts).map((k) => BOOST_RES[k as BoostKind]));
       if (m.at === 100 || m.at === 500 || m.at === 1000) cellFx(id, 'milestone');
       sfx('milestone');
@@ -89,10 +89,10 @@
       case 'ribosom': return [{ res: 'protein', value: `${fmt(L.proteinRate)}/s` }];
       case 'geissel': {
         const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
-        return ['Erreichbarer Zucker ', { res: 'glukose', value: `${fmt(L.envSupply)}/s` }, ` (×${fmt((1 + st.count * PROD.geisselEnv * em * L.sinkEff.bewegung) * structMult(s, 'geissel', 'env'))})`];
+        return ['Erreichbarer Zucker ', { res: 'glukose', value: `${fmt(L.envSupply)}/s` }, ` (${fmtFactor((1 + st.count * PROD.geisselEnv * em * L.sinkEff.bewegung) * structMult(s, 'geissel', 'env'))})`];
       }
-      case 'plasmid': return [`+${fmt(plasmidBonus(s) * 100)} % Produktion`];
-      case 'nukleoid': return [`+${fmt(st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * 100)} % DNA`];
+      case 'plasmid': return [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`];
+      case 'nukleoid': return [`DNA ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`];
       case 'chaperon': return ['faltet ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' → ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }];
     }
   }
@@ -102,7 +102,9 @@
    * Was die Struktur gerade tut, als Satz aus Text und farbigen Kästchen.
    * Regel: ein Kästchen enthält immer nur eine Menge; Kapazitäten stehen als Text daneben.
    */
-  function effectOf(d: StructureDef): { segs: Seg[]; hint?: string } {
+  /** Hinweis: fester Satz, Live-Zahl getrennt an fester Stelle (Feedback 81) */
+  type Hint = string | { text: string; label: string; value: string };
+  function effectOf(d: StructureDef): { segs: Seg[]; hint?: Hint } {
     const st = s.run.structures[d.id];
     const L = s.live;
     const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
@@ -112,7 +114,7 @@
         const short = L.sinkEff.wachstum < 0.99;
         return {
           segs: ['Bildet ', { res: 'biomasse', value: `${fmtMass(L.biomassRate)}/s` }, ' und ', { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }],
-          hint: short ? `Es fehlt ATP: Bei voller Energie wären es ${fmtMass(full)}/s Biomasse. Details im Stoffwechsel.` : undefined,
+          hint: short ? { text: 'Es fehlt ATP. Details im Stoffwechsel.', label: 'Bei voller Energie', value: `${fmtMass(full)}/s` } : undefined,
         };
       }
       case 'membran': {
@@ -142,16 +144,16 @@
         const ms = structMult(s, 'geissel', 'env');
         const now = full * L.sinkEff.bewegung;
         return {
-          segs: ['Erreichbarer Zucker ', { res: 'glukose', value: `${fmt(L.envSupply)}/s` }, ` (×${fmt((1 + now / 100) * ms)}${ms > 1 ? `, davon ×${fmt(ms)} aus Meilensteinen` : ''})`],
-          hint: L.sinkEff.bewegung < 0.99 ? `Es fehlt ATP: Bei voller Energie wäre es ×${fmt((1 + full / 100) * ms)}.` : undefined,
+          segs: ['Erreichbarer Zucker ', { res: 'glukose', value: `${fmt(L.envSupply)}/s` }, ` (${fmtFactor((1 + now / 100) * ms)}${ms > 1 ? `, davon ${fmtFactor(ms)} aus Meilensteinen` : ''})`],
+          hint: L.sinkEff.bewegung < 0.99 ? { text: 'Es fehlt ATP: Die Geißeln schlagen schwächer.', label: 'Bei voller Energie', value: `${fmtFactor((1 + full / 100) * ms)}` } : undefined,
         };
       }
-      case 'plasmid': return { segs: [`+${fmt(plasmidBonus(s) * 100)} % Produktion`] };
+      case 'plasmid': return { segs: [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`] };
       case 'chaperon': return {
         segs: ['Falten ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' zu ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · möglich ${fmt(L.foldMax)}/s`],
         hint: L.foldUse < L.foldMax * L.sinkEff.faltung * 0.98 ? 'Mehr Chaperone bringen gerade nichts: Sie falten nur, was die Ribosomen an Proteinen nachliefern.' : L.sinkEff.faltung < 0.99 ? 'Es fehlt ATP: Die Chaperone arbeiten langsamer.' : undefined,
       };
-      case 'nukleoid': return { segs: [`+${fmt(st.count * PROD.nukleoidBiomass * 100)} % Biomasse, +${fmt(st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * 100)} % DNA beim Generationswechsel`] };
+      case 'nukleoid': return { segs: [`Biomasse ${fmtFactor(1 + st.count * PROD.nukleoidBiomass)}, DNA beim Generationswechsel ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`] };
     }
   }
 </script>
@@ -220,7 +222,10 @@
         {@const prev = [...(d.milestones ?? [])].reverse().find((m) => m.at <= st.count)?.at ?? 0}
         <div class="msbar" title="Nächster Meilenstein: {nm.name} bei {nm.at}"><span style:width="{((st.count - prev) / (nm.at - prev)) * 100}%"></span></div>
       {/if}
-      {#if ef.hint}<div class="hint small">{ef.hint}</div>{/if}
+      {#if ef.hint}
+        {#if typeof ef.hint === 'string'}<div class="hint small">{ef.hint}</div>
+        {:else}<div class="hint small"><div class="hline"><span>{ef.hint.label}</span><b class="num">{ef.hint.value}</b></div>{ef.hint.text}</div>{/if}
+      {/if}
     </div>
   {/if}
 {/each}
@@ -288,6 +293,7 @@
   .msbar { height: 3px; border-radius: 99px; background: color-mix(in srgb, var(--sage) 20%, transparent); margin-top: 4px; overflow: hidden; }
   .msbar span { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
   .hint { color: var(--bad); margin-top: 3px; }
+  .hline { display: flex; justify-content: space-between; gap: 8px; }
   .specbadge { font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 6px; font-size: 0.72rem; }
   p { line-height: 1.45; }
 </style>

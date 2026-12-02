@@ -3,7 +3,7 @@
   import { PRESTIGE, DNA_BOOST, type DnaBoostId } from '../../core/data';
   import { dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost } from '../../core/actions';
   import { genomeMult, genomeMultFor, geneMult } from '../../core/tick';
-  import { D, fmt, fmtMass, fmtTime } from '../../core/num';
+  import { D, fmt, fmtMass, fmtTime, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Vesicle from '../components/Vesicle.svelte';
@@ -43,7 +43,7 @@
     </div>
   </div>
   <p class="small">
-    <b>Genomgröße:</b> <span class="num">{fmt(p.genome)} kbp</span> → ×{fmt(genomeMult(s))} auf alles.
+    <b>Genomgröße:</b> <span class="num">{fmt(p.genome)} kbp</span> → {fmtFactor(genomeMult(s))} auf alles.
     Die Genomgröße wächst mit jeder gewonnenen DNA und sinkt nie, auch nicht, wenn du DNA für Gene ausgibst.
   </p>
 </Membrane>
@@ -74,7 +74,7 @@
     {#each breakdown.factors as f, i}
       <div class="frow" class:dim={i > 0 && f.value <= 1.0001}>
         <span>{i === 0 ? '' : '× '}{f.label}<span class="faint">&nbsp;· {f.detail}</span></span>
-        <Amt res="dna" value={i === 0 ? fmt(f.value) : `×${fmt(f.value)}`} icon={i === 0} />
+        <Amt res="dna" value={i === 0 ? fmt(f.value) : `${fmtFactor(f.value)}`} icon={i === 0} />
       </div>
     {/each}
     <div class="frow total"><span>DNA beim Wechsel</span><Amt res="dna" value={fmt(gain)} strong /></div>
@@ -86,7 +86,7 @@
       <span class="need">Noch <Amt res="biomasse" value={fmtMass(D(PRESTIGE.minBiomass).sub(s.run.biomass))} /> bis {fmtMass(PRESTIGE.minBiomass)} Biomasse</span>{#if gain > 0}&nbsp;· dann <Amt res="dna" value="+{fmt(gain)}" />{/if}
     </button>
   {/if}
-  {#if canPrestige(s)}<div class="small muted">Danach: ×{fmt(nextMult)} statt ×{fmt(genomeMult(s))}</div>{/if}
+  {#if canPrestige(s)}<div class="small muted">Danach: {fmtFactor(nextMult)} statt {fmtFactor(genomeMult(s))}</div>{/if}
 </Membrane>
 
 <h3 class="h">DNA-Ausbeute steigern</h3>
@@ -102,7 +102,7 @@
       <div class="grow">
         <h3>{d.name} <span class="small muted">· Stufe {lvl}</span></h3>
         <div class="small muted">{d.info}</div>
-        <div class="small eff">Jede Stufe: DNA <Amt res="dna" value="×{fmt(d.mult)}" icon={false} strong />{#if gain > 0}&nbsp;· <Amt res="dna" value={fmt(breakdown.raw, 1)} /> → <Amt res="dna" value={fmt(gainAfter(id), 1)} strong />{/if}</div>
+        <div class="small eff">Jede Stufe: DNA <Amt res="dna" value={fmtFactor(d.mult)} icon={false} strong />{#if gain > 0}&nbsp;· <Amt res="dna" value={fmt(breakdown.raw, 1)} /> → <Amt res="dna" value={fmt(gainAfter(id), 1)} strong />{/if}</div>
 
       </div>
     </div>

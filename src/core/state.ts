@@ -88,6 +88,8 @@ export interface Settings {
   sound: boolean;
   musicVol: number;
   soundVol: number;
+  /** Energiesparmodus: seltener aktualisieren, keine Zier-Animationen (Feedback 83) */
+  energySaver: boolean;
 }
 
 export interface GameState {
@@ -206,6 +208,7 @@ export function newGame(now = Date.now()): GameState {
       sound: true,
       musicVol: 0.5,
       soundVol: 0.6,
+      energySaver: false,
     },
     live: emptyLive(),
   };

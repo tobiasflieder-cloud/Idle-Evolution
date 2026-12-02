@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { store, startLoop, type Tab } from './game.svelte';
+  import { store, startLoop, setLoopRate, type Tab } from './game.svelte';
   import { UNLOCK } from '../core/data';
   import { combatUnlocked } from '../core/actions';
   import { fmt, fmtMass, fmtTime } from '../core/num';
@@ -33,6 +33,13 @@
   $effect(() => {
     const st = store.s.settings;
     setSoundSettings({ music: st.music ?? true, sound: st.sound ?? true, musicVol: st.musicVol ?? 0.5, soundVol: st.soundVol ?? 0.6 });
+  });
+
+  // Energiesparmodus: Takt und Animationen
+  $effect(() => {
+    const on = !!store.s.settings.energySaver;
+    document.documentElement.classList.toggle('calm', on);
+    setLoopRate(on);
   });
 
   // Hell/Dunkel anwenden

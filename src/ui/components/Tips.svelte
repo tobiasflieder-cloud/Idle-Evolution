@@ -61,7 +61,7 @@
     display: flex;
     gap: 12px;
     align-items: center;
-    animation: breathe 6s ease-in-out infinite;
+    animation: breathe 6s steps(12) infinite;
   }
   p { margin: 0; flex: 1; font-size: 0.92rem; line-height: 1.4; }
   .btn { flex: none; }

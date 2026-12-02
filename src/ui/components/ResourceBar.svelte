@@ -3,7 +3,7 @@
   // Antippen zeigt Details (Gebildet, Bedarf, Bilanz) darunter. DNA steht nur im Generations-Reiter.
   import { slide } from 'svelte/transition';
   import { store } from '../game.svelte';
-  import { fmt, fmtMass } from '../../core/num';
+  import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import { RES, type ResId } from '../resources';
   import Icon from './Icon.svelte';
 
@@ -23,7 +23,10 @@
     /** Gebildet / Bedarf / Verbraucht … */
     rows?: Row[];
     /** Bilanz in Worten: was fehlt oder übrig ist */
-    balance?: { text: string; bad: boolean };
+    /** Bilanz: Zahl an fester Stelle (label + value), erklärender Satz darunter (Feedback 81) */
+    balance?: { label: string; value: string; text: string; bad: boolean };
+    /** Engpass: Vorrat praktisch leer, Bedarf größer als Bildung (Feedback 86) */
+    empty?: { missing: number };
     hint?: string;
     low?: boolean;
     /** Bilanz negativ: Rate rot */
@@ -47,26 +50,28 @@
       id: 'atp', short: per(L.atpSupply), amount: `${per(L.atpSupply)} · Deckung ${fmt(atpRatio * 100, 0)} %`,
       rows: [{ label: 'Erzeugt', value: per(L.atpSupply) }, { label: 'Bedarf aller Prozesse', value: per(L.atpDemand) }],
       balance: L.atpSupply < L.atpDemand * 0.995
-        ? { text: `Es fehlen ${per(L.atpDemand - L.atpSupply)}: Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft (Details im Stoffwechsel).`, bad: true }
-        : { text: `Überschuss +${per(L.atpSupply - L.atpDemand)}: ungenutzt, denn ATP wird nicht gelagert. Du kannst mehr Prozesse betreiben.`, bad: false },
+        ? { label: 'Es fehlen', value: per(L.atpDemand - L.atpSupply), text: 'Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft (Details im Stoffwechsel).', bad: true }
+        : { label: 'Überschuss', value: `+${per(L.atpSupply - L.atpDemand)}`, text: 'Ungenutzt, denn ATP wird nicht gelagert. Du kannst mehr Prozesse betreiben.', bad: false },
       low: atpRatio < 1,
       show: running,
     },
     {
       // Bilanz aus Bildung und Bedarf (Feedback 57): rot, wenn die Ribosomen mehr wollen als da ist
       id: 'aminosaeure', short: fmt(s.run.amino), amount: `Vorrat ${fmt(s.run.amino)}`, rate: signed(aminoIn - (hasRibo ? L.riboMax : 0)), bad: hasRibo && aminoIn < L.riboMax * 0.995,
+      // Engpass: Vorrat unter 1 s Bedarf zählt als leer, damit nichts flackert (Beute-Schübe nur in den Details)
+      empty: hasRibo && aminoIn < L.riboMax * 0.995 && s.run.amino.toNumber() < L.riboMax ? { missing: L.riboMax - aminoIn } : undefined,
       rows: [
         { label: 'Gebildet im Zytoplasma', value: per(L.aminoProd) },
         ...(L.aminoFromLoot > 0 ? [{ label: 'Aus Beute (Proteasen)', value: per(L.aminoFromLoot) }] : []),
         ...(L.aminoImport > 0 ? [{ label: 'Aufgenommen (Transporter)', value: per(L.aminoImport) }] : []),
-        ...(L.aminoAtt > 1.001 ? [{ label: 'davon durch Attenuation (trpL)', value: `×${fmt(L.aminoAtt)}` }] : []),
+        ...(L.aminoAtt > 1.001 ? [{ label: 'davon durch Attenuation (trpL)', value: `${fmtFactor(L.aminoAtt)}` }] : []),
         ...(hasRibo ? [{ label: 'Bedarf der Ribosomen', value: per(L.riboMax) }, { label: 'Verbraucht', value: per(L.aminoUse) }] : []),
       ],
       balance: !hasRibo
-        ? { text: `Überschuss +${per(aminoIn)}, wird gelagert (noch keine Ribosomen).`, bad: false }
+        ? { label: 'Überschuss', value: `+${per(aminoIn)}`, text: 'Wird gelagert (noch keine Ribosomen).', bad: false }
         : aminoIn < L.riboMax * 0.995
-          ? { text: `Es fehlen ${per(L.riboMax - aminoIn)}: Die Ribosomen warten auf Nachschub. Hilft: mehr Zytoplasma, Aminosäure-Transporter, Proteasen oder das Gen trpL (Attenuation).`, bad: true }
-          : { text: `Überschuss +${per(aminoIn - L.riboMax)}, wird gelagert.`, bad: false },
+          ? { label: 'Es fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Nachschub. Hilft: mehr Zytoplasma, Aminosäure-Transporter, Proteasen oder das Gen trpL (Attenuation). Beute-Schübe füllen den Vorrat nur kurz.', bad: true }
+          : { label: 'Überschuss', value: `+${per(aminoIn - L.riboMax)}`, text: 'Wird gelagert.', bad: false },
       hint: 'Baustoff: Ribosomen verknüpfen Aminosäuren zu Proteinen (5 : 1).',
       show: running,
     },
@@ -112,8 +117,13 @@
     {#each middle as c (c.id)}
       {@const d = RES[c.id]}
       <button class="item" class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}" onclick={() => toggle(c.id)}>
-        <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num">{tight(c.short)}</span></span>
-        {#if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{tight(c.rate)}</span>{/if}
+        {#if c.empty}
+          <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val neg">leer</span></span>
+          <span class="rate num neg">fehlen {tight(fmt(c.empty.missing))}{tightMode ? '' : '/s'}</span>
+        {:else}
+          <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num">{tight(c.short)}</span></span>
+          {#if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{tight(c.rate)}</span>{/if}
+        {/if}
       </button>
     {/each}
     {#if atp}
@@ -131,7 +141,10 @@
       <div class="grow">
         <div class="line"><b>{d.name}</b><b class="num">{detail.amount}</b></div>
         {#each detail.rows ?? [] as r}<div class="line small"><span>{r.label}</span><span class="num">{r.value}</span></div>{/each}
-        {#if detail.balance}<div class="small bal" class:bad={detail.balance.bad}>{detail.balance.text}</div>{/if}
+        {#if detail.balance}
+          <div class="line small bal" class:bad={detail.balance.bad}><span>{detail.balance.label}</span><b class="num">{detail.balance.value}</b></div>
+          <div class="small baltext">{detail.balance.text}</div>
+        {/if}
         {#if detail.hint}<div class="small muted">{detail.hint}</div>{/if}
       </div>
     </div>
@@ -148,7 +161,8 @@
     background: var(--bar-bg);
     border: 1.5px solid var(--bar-line);
     border-radius: 22px 26px 22px 27px / 26px 22px 27px 22px;
-    padding: 3px 4px;
+    /* rechts und links genug Abstand, damit nichts über die Rundung ragt (Feedback 82) */
+    padding: 3px 12px 3px 8px;
     box-shadow: inset 0 0 0 3px var(--bar-bg), inset 0 0 0 4px var(--line-soft);
   }
   .flash { animation: flash 1.2s ease-out 2; }
@@ -179,7 +193,8 @@
   .val { font-weight: 700; font-size: 0.9rem; color: var(--ink); white-space: nowrap; letter-spacing: -0.01em; }
   .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
   .bio .val { font-size: 1.2rem; }
-  .rate.neg { color: var(--bad); }
+  .rate.neg, .val.neg { color: var(--bad); }
+  .baltext { color: var(--ink-2); margin-top: 1px; }
   .rate.pos { color: var(--good); }
   .serif { font-family: var(--serif); }
   .atp.low .val { color: var(--c); }

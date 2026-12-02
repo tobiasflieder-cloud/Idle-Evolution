@@ -1,7 +1,7 @@
 <script lang="ts">
   // Boosts farbcodiert: „Biomasse [×1,5]“
   import { BOOST_LABEL, type BoostKind } from '../../core/data';
-  import { fmt } from '../../core/num';
+  import { fmt, fmtFactor } from '../../core/num';
   import type { ResId } from '../resources';
   import Amt from './Amt.svelte';
 
@@ -14,5 +14,5 @@
 
 {#each Object.entries(boosts) as [k, v], i}
   {@const r = RES_OF[k as BoostKind]}
-  {#if i > 0}<span>, </span>{/if}<span>{BOOST_LABEL[k as BoostKind]}&nbsp;</span>{#if r}<Amt {...{ res: r }} value="×{fmt(v!)}" icon={false} strong />{:else}<b>×{fmt(v!)}</b>{/if}
+  {#if i > 0}<span>, </span>{/if}<span>{BOOST_LABEL[k as BoostKind]}&nbsp;</span>{#if r}<Amt {...{ res: r }} value={fmtFactor(v!)} icon={false} strong />{:else}<b>{fmtFactor(v!)}</b>{/if}
 {/each}

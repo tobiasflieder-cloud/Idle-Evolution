@@ -2,11 +2,11 @@
   // Upgrades-Ansicht einer Struktur: Upgrade-Pfade zum Kaufen, Spezialisierung, Meilensteine, kurze Erklärung.
   import { store, toast } from '../game.svelte';
   import { STRUCT, GENE, BOOST_LABEL, type StructureId } from '../../core/data';
-  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGateObj, gateMissing, pathRes, specProteins, type PathId } from '../../core/actions';
+  import { canSpecialize, specialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGateObj, gateMissing, pathRes, specProteins, specGate, type PathId } from '../../core/actions';
   import GateButton from './GateButton.svelte';
   import { sfx } from '../sound';
   import { atpPerUnit, ecoFactor } from '../../core/tick';
-  import { fmt, fmtMass } from '../../core/num';
+  import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Icon from './Icon.svelte';
   import Amt from './Amt.svelte';
   import Bar from './Bar.svelte';
@@ -29,9 +29,9 @@
   /** Wirkung eines Pfad-Kaufs, direkt auf dem Knopf (Feedback 46) */
   function pathFx(p: PathId): string {
     const e = d[p]!;
-    if (p === 'eco') { const l = pathLevel(s, id, 'eco'); return `−${fmt((1 - ecoFactor(l + 1) / ecoFactor(l)) * 100, 0)} % ATP-Bedarf`; }
-    if (p === 'special') return `×${fmt(e.mult)} ${BOOST_LABEL[d.special!.kind]}`;
-    return `×${fmt(e.mult)} ${MAIN_LABEL[id]}`;
+    if (p === 'eco') { const l = pathLevel(s, id, 'eco'); return `ATP-Bedarf ${fmtFactor(ecoFactor(l + 1) / ecoFactor(l))}`; }
+    if (p === 'special') return `${fmtFactor(e.mult)} ${BOOST_LABEL[d.special!.kind]}`;
+    return `${fmtFactor(e.mult)} ${MAIN_LABEL[id]}`;
   }
   const MAIN_LABEL: Record<StructureId, string> = {
     zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Erreichbarer Zucker', chaperon: 'Faltung', plasmid: 'Bonus', nukleoid: 'Bonus',
@@ -95,8 +95,8 @@
       {#if st.spec}
         <div class="small spec-on">✓ Umgebaut</div>
       {:else}
-        {#if sp.gate && gateMissing(s, sp.gate)}
-          <GateButton gate={sp.gate} extra={st.count < sp.at ? ` und ${sp.at} ${d.name} (du hast ${st.count})` : ''} onjump={onclose}><Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(specProteins(s, id))} /></GateButton>
+        {#if specGate(s, id)}
+          <GateButton gate={specGate(s, id)!} extra={st.count < sp.at ? ` und ${sp.at} ${d.name} (du hast ${st.count})` : ''} onjump={onclose}><Amt res="biomasse" value={fmtMass(sp.biomass)} /> <Amt res="protein" value={fmt(specProteins(s, id))} /></GateButton>
         {:else if st.count < sp.at}
           <Bar value={st.count / sp.at} color="var(--violet)" height={5} />
           <button class="btn blocked" disabled>

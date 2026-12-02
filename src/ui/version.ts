@@ -5,6 +5,13 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.16.0': [
+    'Spart Akku: Die Anzeige rechnet seltener, Leuchten ohne teure Filter. Neu: Energiesparmodus in den Optionen.',
+    'Engpass klar erkennbar: Fehlen Aminosäuren, steht in der Leiste „leer“ und darunter, wie viel fehlt.',
+    'Hinweise springen nicht mehr: Zahlen stehen an fester Stelle, der Satz darunter bleibt ruhig.',
+    'Alle Boni und Abzüge einheitlich als Faktor, z. B. „ATP-Bedarf ×0,85“.',
+    'Spezialisierungen brauchen jetzt das Gen rpoS im Stammbaum (ab Generation 2).',
+  ],
   '0.15.0': [
     'Neuer Kampfbildschirm: Deine Jägerzellen zeigen ihre Merkmale (Geißeln, Zellwand, Kapsel, Toxine, Kampf-Enzyme).',
     'Gegner in echten Bakterienformen: Kokken, Stäbchen, Spirillen, Vibrionen. Bosse wie Bdellovibrio, Phage T4 oder Streptomyces.',

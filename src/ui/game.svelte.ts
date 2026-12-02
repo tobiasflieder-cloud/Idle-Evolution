@@ -85,8 +85,15 @@ function catchUp(sec: number) {
   if (report && sec > 60) store.offline = report;
 }
 
+/**
+ * Spielschleife (Feedback 83): statt jedes Bildschirmbild (60–120 Hz) nur 5-mal pro Sekunde
+ * (im Energiesparmodus 2-mal). Die Logik rechnet weiter in festen 0,1-s-Schritten, die Anzeige
+ * aktualisiert sich nur bei diesen Takten. Animationen laufen unabhängig davon per CSS.
+ */
 function frame() {
   if (!running) return;
+  // Im Hintergrund nichts tun; beim Zurückkommen wird die Pause nachgerechnet
+  if (document.visibilityState === 'hidden') return;
   const now = Date.now();
   const dt = (now - last) / 1000;
   last = now;
@@ -96,20 +103,27 @@ function frame() {
   } else {
     acc += dt;
     let n = 0;
-    while (acc >= STEP && n < 50) {
+    while (acc >= STEP && n < 100) {
       handle(tick(store.s, STEP));
       acc -= STEP;
       n++;
     }
   }
-  requestAnimationFrame(frame);
+}
+
+let loopTimer: ReturnType<typeof setInterval> | undefined;
+/** Takt der Anzeige neu setzen (z. B. wenn der Energiesparmodus umgeschaltet wird) */
+export function setLoopRate(saver: boolean) {
+  if (!running) return;
+  clearInterval(loopTimer);
+  loopTimer = setInterval(frame, saver ? 500 : 200);
 }
 
 export function startLoop() {
   if (running) return;
   running = true;
   last = Date.now();
-  requestAnimationFrame(frame);
+  loopTimer = setInterval(frame, store.s.settings.energySaver ? 500 : 200);
   setInterval(() => save(store.s), 10_000);
   const persist = () => save(store.s);
   document.addEventListener('visibilitychange', () => {

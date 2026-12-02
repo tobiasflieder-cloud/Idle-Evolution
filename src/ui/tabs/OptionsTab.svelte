@@ -61,6 +61,12 @@
 </Membrane>
 
 <Membrane>
+  <h3>Energiesparmodus</h3>
+  <p class="small muted">Aktualisiert die Anzeige seltener und schaltet Zier-Animationen ab. Spart Akku, der Fortschritt bleibt gleich.</p>
+  <label class="toggle"><input type="checkbox" bind:checked={store.s.settings.energySaver} /> Energie sparen</label>
+</Membrane>
+
+<Membrane>
   <h3>Musik und Sound</h3>
   <p class="small muted">Ruhige Hintergrundmusik und leise Effekte, im Spiel erzeugt. Der Ton startet nach der ersten Berührung.</p>
   <div class="snd">

@@ -21,7 +21,7 @@
       0 3px 10px -6px rgb(var(--shadow-rgb) / 0.4);
     margin-bottom: 12px;
   }
-  .pulse { animation: breathe 7s ease-in-out infinite; }
+  .pulse { animation: breathe 7s steps(14) infinite; }
   .dim { opacity: 0.55; }
   .tint-sage { background: color-mix(in srgb, var(--sage-soft) 55%, var(--paper-2)); }
   .tint-ochre { background: color-mix(in srgb, var(--ochre-soft) 55%, var(--paper-2)); }

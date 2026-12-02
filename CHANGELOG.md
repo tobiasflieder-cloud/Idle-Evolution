@@ -10,7 +10,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.12.0 | `19b7f88` |
 | v0.13.0 | `ca467a5` |
 | v0.14.0 | `c21e405` |
-| v0.15.0 | Commit „v0.15.0: …“ (Tag lokal) |
+| v0.15.0 | `3b688bf` |
+| v0.16.0 | Commit „v0.16.0: …“ (Tag lokal) |
+
+## v0.16.0 – Akku, Engpass-Anzeige, Faktoren, Spezialisierungs-Gen (Feedback 81–83, 85–87)
+- Performance (83): Spielschleife 5-mal pro Sekunde statt in jedem Bildschirmbild (Logik weiter in 0,1-s-Schritten, Pause im Hintergrund), Leuchten ohne Weichzeichner und ohne Aquarell-Filter, Pulsieren der Zelle als eigene Ebene, dezente Daueranimationen in Stufen, Energiesparmodus (Anzeige 2-mal pro Sekunde, keine Zier-Animationen).
+  - Gemessen (Chromium, 360 px, fortgeschrittener Spielstand, Anteil Hauptprozess über 10 s): Zelle 13,7 % → 7,1 %, Kampf 15,2 % → 12,4 %, Generation 8,2 % → 3,4 %; mit Energiesparmodus 1–2 %. Skriptzeit halbiert.
+- Engpass (86): Aminosäuren zeigen bei Fehlmenge „leer“ (rot) und „fehlen X/s“, Vorräte unter 1 s Bedarf zählen als leer.
+- Hinweise (81): Zahlen in eigener Zeile rechtsbündig, Satz darunter fest (Leisten-Details, Strukturkarten, Energie und Engpass im Stoffwechsel).
+- Leiste (82): mehr Innenabstand, ATP-Balken endet innerhalb der Rundung.
+- Faktoren (85): Boni und Abzüge überall als Faktor (zentrale Formatierung `fmtFactor`, höchstens 2 Nachkommastellen). Transporter- und Qualitätskontroll-Stufen dafür auf ×1,02 bzw. ATP ×1,01 je Stufe gerundet.
+- Spezialisierungen (87): brauchen das neue Gen *rpoS* (σS, 25 DNA, Kreuzung *rrn* + *ptsG*); Tor-Hinweis mit Sprung zum Stammbaum. Proteinkosten jetzt nach der tatsächlich möglichen Proteinbildung.
 
 ## v0.15.0 – Kampfbildschirm (Feedback 73, 79)
 - Kampffiguren als SVG im Fluoreszenz-Stil (`src/ui/combatArt.ts`): Jägerzelle mit wachsenden Merkmalen (Geißeln, Zellwand, Kapsel, Toxin-Bläschen, Lysozym, Katalase), Gegner (Kokken-Kolonie, Stäbchen-Schwarm, Spirillen, Vibrionen, Rivalen-Kolonie), Bosse (Bdellovibrio, Myxobakterien, Streptomyces mit Antibiotika-Wolke, Phage T4, Biofilm, Cyanobakterien-Matte). Gegnerfarbe wandert mit der Welle von Rosa nach Violett, Größe wächst leicht; Bosse groß.
