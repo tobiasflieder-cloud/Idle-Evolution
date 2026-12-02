@@ -120,6 +120,7 @@ export function boss(name: string, color: string): string {
     }
     return o;
   }
+  if (name.startsWith('Asgard')) return asgard();
   // Allgemeiner Boss: große Rivalen-Kolonie
   return `<g transform="scale(2.4)">${foe('Rivalen', color)}</g>`;
 }
@@ -128,5 +129,30 @@ export function boss(name: string, color: string): string {
 export const FOE_NAMES = ['Kokken-Kolonie', 'Stäbchen-Schwarm', 'Spirillen', 'Vibrionen', 'Rivalen-Kolonie'];
 export const BOSS_NAMES = [
   'Bdellovibrio (Räuberbakterium)', 'Myxobakterien-Schwarm', 'Streptomyces (Antibiotika)',
-  'Bakteriophagen T4', 'Biofilm-Konsortium', 'Cyanobakterien-Matte', 'Rivalen-Kolonie 35',
+  'Bakteriophagen T4', 'Biofilm-Konsortium', 'Cyanobakterien-Matte', 'Rivalen-Kolonie 35', 'Asgard-Archaeon',
 ];
+
+/**
+ * Endboss Asgard-Archaeon (Feedback 84), passend zum Porträt: runde Zelle mit S-Layer-Gitter,
+ * Aktin-ähnlichen Fäden innen (blau, kein Zellkern) und langen, verzweigten Ausstülpungen
+ * wie bei Prometheoarchaeum. Die Ausstülpungen tragen die Klasse „prot“ und schwingen sanft.
+ */
+export function asgard(): string {
+  const mag = 'var(--r-dna)';
+  let prot = '';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + 0.2;
+    const c = Math.cos(a), sn = Math.sin(a);
+    const x0 = c * 20, y0 = sn * 20, x1 = c * 34, y1 = sn * 34, x2 = c * 44, y2 = sn * 44;
+    const bx = x1 + -sn * 6, by = y1 + c * 6;
+    prot += `<g class="prot" style="animation-delay:${(-i * 0.4).toFixed(1)}s"><path d="M${x0.toFixed(1)} ${y0.toFixed(1)}Q${(x1 + sn * 4).toFixed(1)} ${(y1 - c * 4).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}M${x1.toFixed(1)} ${y1.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}"/></g>`;
+  }
+  let lattice = '';
+  for (let k = -2; k <= 2; k++) lattice += `<path d="M${-18 + Math.abs(k) * 2} ${k * 7}h${36 - Math.abs(k) * 4}"/>`;
+  for (let k = -2; k <= 2; k++) lattice += `<path d="M${k * 7} ${-18 + Math.abs(k) * 2}v${36 - Math.abs(k) * 4}"/>`;
+  const fil = '<path d="M-8 -4c4-6 8 6 12 0s6 6 4 10M-6 6c4-4 6 2 10-2M-2 -9c2 4 6 2 8 6"/>';
+  return glow(prot, mag, 1.4) +
+    fillShape('<circle cx="0" cy="0" r="20"/>', mag, 0.18) + glow('<circle cx="0" cy="0" r="20"/>', mag, 2) +
+    `<g opacity=".35">${glow(lattice, mag, 0.6)}</g>` +
+    glow(fil, 'var(--r-aminosaeure)', 1.1);
+}

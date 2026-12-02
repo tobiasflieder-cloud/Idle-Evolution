@@ -5,7 +5,7 @@ import { it, expect } from 'vitest';
 import { newGame, type GameState } from './state';
 import { tick } from './tick';
 import { dnaBreakdown } from './actions';
-import { genomeMult, globalMult } from './tick';
+import { genomeMult, globalMult, squadStrength, waveStrength } from './tick';
 import {
   quoteStructure, buyStructure, quoteEff, buyEff, buyEnzyme, enzymeAvailable,
   quoteCreature, buyCreature, quoteTrait, buyTrait, dnaGain, prestige, canPrestige, buyGene, geneCost,
@@ -14,7 +14,7 @@ import {
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, chooseFerment, fermentAvailable,
   geneMissingParents, upgradeRes, quoteCombatEnz, buyCombatEnz,
 } from './actions';
-import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, META, COMBAT_ENZ, type StructureId } from './data';
+import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, META, COMBAT_ENZ, ASGARD, type StructureId } from './data';
 import { fmtMass, fmtTime } from './num';
 import { serialize, fromJSON } from './save';
 
@@ -266,6 +266,7 @@ function playGeneration(s: GameState, label: string): GenResult {
   log.push(`  Käufe (aktive Phase): ${buyTimes.length}, Abstand Ø ${fmtTime(avg(buyGaps))}, max ${fmtTime(max(buyGaps))}, Lücken > 5 min: ${longBuyGaps}`);
   log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
   if (returnLog) log.push(returnLog);
+  log.push(`  Endboss: ${s.prestige.asgard ? 'besiegt' : 'offen'} · Stärke Schwarm/Asgard ${(squadStrength(s) / waveStrength(ASGARD.wave)).toExponential(2)} · höchste Welle ${s.run.highestWave}`);
   const cv = [...tr.cover].sort((a, b) => a - b);
   const pct = (f: (x: number) => boolean) => Math.round((100 * cv.filter(f).length) / Math.max(1, cv.length));
   const Lv = s.live;
@@ -286,7 +287,8 @@ it('Balancing: fünf Generationen', () => {
   const s = newGame(0);
   const log: string[] = [];
   let total = 0;
-  for (let g = 1; g <= 5; g++) {
+  const GENS = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_GENS ?? 5);
+  for (let g = 1; g <= GENS; g++) {
     const res = playGeneration(s, `Generation ${g}`);
     total += res.seconds;
     log.push(...res.log);

@@ -289,3 +289,22 @@ describe('Enzym-Ebene', () => {
     expect(s.run.proteins.toNumber()).toBeGreaterThanOrEqual(999.99);
   });
 });
+
+import { wave as waveDef, ASGARD as AS } from './data';
+import { prestige as doPrestige } from './actions';
+describe('Endboss Asgard-Archaeon', () => {
+  it('ist viel stärker als eine normale Boss-Welle und bleibt nach einem Sieg gespeichert', () => {
+    expect(waveDef(AS.wave).name).toBe('Asgard-Archaeon');
+    expect(waveDef(AS.wave).hp).toBeGreaterThan(waveDef(45).hp * 1e3);
+    const s = ng(0);
+    s.run.creatures = 1;
+    s.settings.fighting = true;
+    s.run.battle = { active: true, wave: AS.wave, enemyHp: 1e-9, enemyMaxHp: 1, squadHp: 1e30, squadMaxHp: 1e30, cooldown: 0, farm: 0 };
+    tick(s, 0.5);
+    expect(s.prestige.asgard).toBe(true);
+    s.run.biomass = D(1e7); s.run.maxBiomass = D(1e7);
+    doPrestige(s);
+    expect(s.prestige.asgard).toBe(true);
+    expect(gateMissing(s, { type: 'boss' })).toBeNull();
+  });
+});

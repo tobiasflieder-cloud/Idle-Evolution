@@ -1,6 +1,6 @@
 import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
 import {
-  STRUCT, ENZ, TRAIT, GENE, META, FERMENT, CENZ, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
+  STRUCT, ENZ, TRAIT, GENE, META, FERMENT, CENZ, ASGARD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId,
 } from './data';
 import { newRun, type GameState } from './state';
@@ -18,6 +18,7 @@ export function gateMissing(s: GameState, g: Gate | undefined): string | null {
     case 'trait': return r.traits[g.id] >= g.level ? null : `Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`;
     case 'structure': return r.structures[g.id].count >= g.level ? null : `${g.level} ${STRUCT[g.id].name}`;
     case 'gene': return (s.prestige.genes[g.id] ?? 0) > 0 ? null : `Gen ${GENE[g.id].name}`;
+    case 'boss': return s.prestige.asgard ? null : `Sieg über das ${ASGARD.name}`;
   }
 }
 
@@ -52,6 +53,7 @@ export function gateInfo(s: GameState, g: Gate): GateInfo {
     case 'enzyme': return { need: `Braucht ${ENZ[g.id].name} Stufe ${g.level}`, where: `Stoffwechsel-Tab, ${enzymeLevel(s, g.id) > 0 ? `du hast Stufe ${enzymeLevel(s, g.id)}` : 'noch nicht gebildet'}`, tab: 'stoffwechsel', focus: `enz-${g.id}` };
     case 'trait': return { need: `Braucht Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`, where: `Kampf-Tab, du hast Stufe ${r.traits[g.id]}`, tab: 'kampf', focus: `trait-${g.id}` };
     case 'structure': return { need: `Braucht ${g.level} ${structWord(g.id, g.level)}`, where: `Zelle-Tab, du hast ${r.structures[g.id].count}`, tab: 'zelle', focus: `struct-${g.id}` };
+    case 'boss': return { need: `Braucht einen Sieg über das ${ASGARD.name}`, where: `Kampf-Tab, Welle ${ASGARD.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'gene': return { need: `Braucht Gen ${GENE[g.id].name} im Stammbaum`, where: 'Generation-Tab, mit DNA nach dem Generationswechsel', tab: 'generation', focus: 'tree' };
   }
 }

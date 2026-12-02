@@ -4,6 +4,7 @@ import { tick, type GameEvent } from '../core/tick';
 import { simulateOffline, type OfflineReport } from '../core/offline';
 import { load, save, serialize, fromJSON, clearSave } from '../core/save';
 import { sfx, unlockAudio, pauseAudio } from './sound';
+import { ASGARD } from '../core/data';
 
 export type Tab = 'zelle' | 'stoffwechsel' | 'kampf' | 'generation' | 'optionen';
 
@@ -32,6 +33,8 @@ export const store = $state({
   metaTab: 'energie' as 'energie' | 'verdauung' | 'aufbau',
   /** Nach dem Generationswechsel zum Stammbaum springen (Feedback 63) */
   showTree: false,
+  /** Endboss-Welle erreicht (auch wenn der Schwarm sofort wieder zurückfällt) */
+  asgardReached: false,
 });
 
 /** Zu einem Reiter wechseln und dort ein Element hervorheben */
@@ -65,6 +68,7 @@ export function toast(text: string, kind: 'good' | 'bad' | 'info' = 'info') {
 
 function handle(events: GameEvent[]) {
   for (const e of events) {
+    if ((e.type === 'loss' || e.type === 'win') && e.wave === ASGARD.wave) store.asgardReached = true;
     if (e.type === 'unlock') toast(e.text, 'info');
     else if (e.type === 'loss' && store.tab === 'kampf') { toast(`Niederlage gegen Welle ${e.wave}`, 'bad'); sfx('loss'); }
     else if (e.type === 'win' && store.tab === 'kampf') sfx('win');

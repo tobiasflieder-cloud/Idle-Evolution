@@ -11,7 +11,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.13.0 | `ca467a5` |
 | v0.14.0 | `c21e405` |
 | v0.15.0 | `3b688bf` |
-| v0.16.0 | Commit „v0.16.0: …“ (Tag lokal) |
+| v0.16.0 | `98dbd31` |
+| v0.17.0 | Commit „v0.17.0: …“ (Tag lokal) |
+
+## v0.17.0 – Endboss Asgard-Archaeon (Feedback 84)
+- Neuer Endboss der Bakterienzeit in **Welle 40**: das Asgard-Archaeon, vermutlich nah am Vorfahren aller Eukaryoten. Stärke ×2,2·10⁸ gegenüber einer normalen Welle 40, Beute ×20.
+- **Ein Sieg reicht** und bleibt für alle Generationen gespeichert.
+- **Kernhülle** im Stammbaum zeigt beide Bedingungen (Sieg ✓/✗, DNA-Kosten) und einen Tor-Knopf zum Kampf; der Knoten bleibt „bald“ (Stufe 2).
+- **Intro** beim ersten Erreichen von Welle 40: Porträt mit weichem runden Rand, Name, ein Satz Biologie.
+- **Im Kampf:** Porträt groß mit radialer Maske, darüber die Fluoreszenz-Figur mit schwingenden Ausstülpungen, S-Layer-Gitter und Aktin-ähnlichen Fäden (auch auf `kampffiguren.html`).
+- Balancing per Simulation über 15 Generationen (`SIM_GENS=15 npm run sim`): Sieg in Generation 13 (Ziel 10–15).
+- Korrektur: Chaperone falten höchstens die Hälfte der neu gebildeten Proteine. Vorher falteten sie in späten Generationen (mit *dnaK*/*rpoH*) alle Proteine weg, und der Lauf blieb stehen.
 
 ## v0.16.0 – Akku, Engpass-Anzeige, Faktoren, Spezialisierungs-Gen (Feedback 81–83, 85–87)
 - Performance (83): Spielschleife 5-mal pro Sekunde statt in jedem Bildschirmbild (Logik weiter in 0,1-s-Schritten, Pause im Hintergrund), Leuchten ohne Weichzeichner und ohne Aquarell-Filter, Pulsieren der Zelle als eigene Ebene, dezente Daueranimationen in Stufen, Energiesparmodus (Anzeige 2-mal pro Sekunde, keine Zier-Animationen).

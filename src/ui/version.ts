@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.17.0': [
+    'Endboss in Welle 40: das Asgard-Archaeon, ein naher Verwandter des Vorfahren aller Eukaryoten.',
+    'Ein Sieg reicht für immer. Danach rückt die Kernhülle (der Schritt zum Eukaryoten) in Reichweite.',
+    'Die Kernhülle im Stammbaum zeigt jetzt, was noch fehlt: Sieg und DNA.',
+    'Chaperone falten höchstens die Hälfte der neuen Proteine, damit nie alle Proteine fehlen.',
+  ],
   '0.16.0': [
     'Spart Akku: Die Anzeige rechnet seltener, Leuchten ohne teure Filter. Neu: Energiesparmodus in den Optionen.',
     'Engpass klar erkennbar: Fehlen Aminosäuren, steht in der Leiste „leer“ und darunter, wie viel fehlt.',

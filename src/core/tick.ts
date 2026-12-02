@@ -1,6 +1,6 @@
 import { D } from './num';
 import {
-  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, wave,
+  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, wave,
   type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId,
 } from './data';
 import type { GameState } from './state';
@@ -273,7 +273,9 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   r.biomass = r.biomass.add(bioRate.mul(dt));
   r.amino = D(Math.max(0, amino));
   // Faltung nur aus dem laufenden Zufluss, nie aus dem Vorrat: Proteine bleiben für Käufe verfügbar
-  const foldUse = Math.min(foldMax * eff.faltung, proteinRate);
+  // Höchstens die Hälfte der neuen Proteine wird gefaltet, sonst blieben keine für Ertrag und Merkmale
+  // (entspricht „ausgeglichen“ aus Feedback 77; ein Schalter folgt erst bei Bedarf)
+  const foldUse = Math.min(foldMax * eff.faltung, proteinRate * PROD.foldShareMax);
   const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * (meta.qualitaet ?? 0));
   r.proteins = r.proteins.add((proteinRate - foldUse) * dt);
   if (enzymeRate > 0) r.enzStock = (r.enzStock ?? D(0)).add(enzymeRate * dt);
@@ -372,6 +374,10 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
       r.loot = r.loot.add(waveLoot(s, b.wave));
       r.biomass = r.biomass.add(waveBiomass(s, b.wave));
       if (first) r.highestWave = b.wave;
+      if (b.wave === ASGARD.wave && !s.prestige.asgard) {
+        s.prestige.asgard = true;
+        ev.push({ type: 'unlock', text: 'Das Asgard-Archaeon ist besiegt! Die Kernhülle rückt in Reichweite.' });
+      }
       ev.push({ type: 'win', wave: b.wave, name: w.name, firstTime: first });
       if (s.settings.autoAdvance) {
         if (b.farm > 0) b.farm -= 1;

@@ -6,6 +6,7 @@
   import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
   import Tips from './components/Tips.svelte';
+  import BossIntro from './components/BossIntro.svelte';
   import { VERSION, WHATS_NEW } from './version';
   import { setSoundSettings } from './sound';
   import ResourceBar from './components/ResourceBar.svelte';
@@ -122,6 +123,7 @@
   </Vesicle>
 {/if}
 <Tips />
+<BossIntro />
 
 {#if store.offline}
   {@const o = store.offline}

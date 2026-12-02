@@ -6,7 +6,8 @@
   import { wave } from '../../core/data';
   import { creatureStats } from '../../core/tick';
   import { fmt } from '../../core/num';
-  import { hunter, foe, boss, foeColor } from '../combatArt';
+  import { hunter, foe, boss, foeColor, asgard } from '../combatArt';
+  import { ASGARD } from '../../core/data';
 
   const s = $derived(store.s);
   const r = $derived(s.run);
@@ -16,6 +17,8 @@
   const look = $derived({ ...r.traits, lysozym: r.cEnz?.lysozym ?? 0, katalase: r.cEnz?.katalase ?? 0 });
   const hunterSvg = $derived(hunter(look));
   const foeSvg = $derived(w.boss ? boss(w.name, color) : foe(w.name, color));
+  const isAsgard = $derived(b.wave === ASGARD.wave);
+  const asgardSvg = asgard();
   const scale = $derived(1 + Math.min(0.35, (b.wave - 1) * 0.01));
 
   const fighting = $derived(s.settings.fighting && r.creatures > 0 && b.active && b.cooldown <= 0 && b.enemyHp > 0);
@@ -48,6 +51,11 @@
 
 <svg viewBox="0 0 300 110" class="arena" class:fighting class:won class:lost aria-hidden="true">
   <defs>
+    <radialGradient id="softfade" cx="50%" cy="50%" r="50%">
+      <stop offset="0.55" stop-color="#fff" stop-opacity="1" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+    <mask id="softedge" maskContentUnits="userSpaceOnUse"><rect x="186" y="-6" width="122" height="122" fill="url(#softfade)" /></mask>
     <radialGradient id="winglow" cx="70%" cy="50%" r="60%">
       <stop offset="0" stop-color="var(--r-biomasse)" stop-opacity=".35" />
       <stop offset="1" stop-color="var(--r-biomasse)" stop-opacity="0" />
@@ -75,7 +83,13 @@
 
   <!-- Gegner -->
   {#if b.enemyMaxHp > 0 && (b.enemyHp > 0 || won)}
-    {#if w.boss}
+    {#if isAsgard}
+      <!-- Endboss: Porträt mit weichem Rand (radiale Maske) und schwingende Ausstülpungen darüber -->
+      <g class="swim slow" class:lyse={won}>
+        <image href="bosses/asgard.webp" x="186" y="-6" width="122" height="122" mask="url(#softedge)" preserveAspectRatio="xMidYMid slice" />
+        <g transform="translate(247 55) scale(1.25)" class="hitfx" opacity="0.55">{@html asgardSvg}</g>
+      </g>
+    {:else if w.boss}
       <g transform="translate(245 55) scale({scale})">
         <g class="swim slow" class:lyse={won}><g class="hitfx">{@html foeSvg}</g></g>
       </g>
@@ -124,9 +138,11 @@
   :global(.flag) { transform-box: fill-box; transform-origin: left center; }
   .fighting :global(.flag) { animation: wig 0.5s steps(4) infinite alternate; }
   @keyframes wig { from { transform: skewY(-8deg); } to { transform: skewY(8deg); } }
+  :global(.prot) { transform-box: fill-box; transform-origin: center; animation: prot 4s steps(10) infinite alternate; }
+  @keyframes prot { from { transform: rotate(-4deg) scale(0.97); } to { transform: rotate(4deg) scale(1.04); } }
   :global(.cloud) { animation: cloud 2.4s steps(6) infinite; }
   @keyframes cloud { 50% { opacity: 0.3; transform: translate(2px, -2px); } }
   @media (prefers-reduced-motion: reduce) {
-    .swim, .lunge, .hitfx, .tox, .lyse, .frag, .glowbg, :global(.flag), :global(.cloud) { animation: none !important; }
+    .swim, .lunge, .hitfx, .tox, .lyse, .frag, .glowbg, :global(.flag), :global(.cloud), :global(.prot) { animation: none !important; }
   }
 </style>

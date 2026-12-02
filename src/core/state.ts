@@ -70,6 +70,8 @@ export interface PrestigeState {
   genome: Num; // kbp, steigt nur
   genes: Record<GeneId, number>;
   generation: number;
+  /** Endboss Asgard-Archaeon besiegt (bleibt über alle Generationen) */
+  asgard: boolean;
 }
 
 export interface Settings {
@@ -90,6 +92,8 @@ export interface Settings {
   soundVol: number;
   /** Energiesparmodus: seltener aktualisieren, keine Zier-Animationen (Feedback 83) */
   energySaver: boolean;
+  /** Intro des Endbosses gesehen */
+  seenAsgard: boolean;
 }
 
 export interface GameState {
@@ -190,7 +194,7 @@ export function newRun(prestige?: PrestigeState): RunState {
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1 };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false };
   return {
     version: SAVE_VERSION,
     lastSaved: now,
@@ -209,6 +213,7 @@ export function newGame(now = Date.now()): GameState {
       musicVol: 0.5,
       soundVol: 0.6,
       energySaver: false,
+      seenAsgard: false,
     },
     live: emptyLive(),
   };

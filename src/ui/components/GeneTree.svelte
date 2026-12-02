@@ -8,6 +8,8 @@
   import Vesicle from './Vesicle.svelte';
   import Amt from './Amt.svelte';
   import Icon from './Icon.svelte';
+  import GateButton from './GateButton.svelte';
+  import { ASGARD } from '../../core/data';
   import { sfx } from '../sound';
 
   const s = $derived(store.s);
@@ -151,6 +153,14 @@
     {#if g.parents.length}<div class="small faint">Braucht: {g.parents.map((x) => GENE[x].name).join(' + ')}{g.parents.length > 1 ? ' (Kreuzung)' : ''}</div>{/if}
     <div class="acts">
       {#if g.soon}
+        {#if g.id === 'kernhuelle'}
+          <!-- Beide Bedingungen der Kernhülle (Feedback 84) -->
+          <div class="conds small">
+            <div class="cond" class:met={p.asgard}><span>{p.asgard ? '✓' : '✗'} Sieg über das {ASGARD.name} (Welle {ASGARD.wave})</span></div>
+            <div class="cond" class:met={p.dna.gte(c)}><span>{p.dna.gte(c) ? '✓' : '✗'} DNA</span><Amt res="dna" value={fmt(c)} /></div>
+          </div>
+          {#if !p.asgard}<GateButton gate={{ type: 'boss' }} onjump={() => (sel = null)} />{/if}
+        {/if}
         <button class="btn blocked" disabled><span class="need">Kommt mit Stufe 2 (Eukaryot)</span></button>
       {:else if lvl >= g.max}
         <span class="small ok">✓ Voll ausgebaut</span>
@@ -231,6 +241,9 @@
   .eff { margin: 6px 0; }
   .gain { color: var(--good); }
   .ok { color: var(--good); font-weight: 600; }
+  .conds { display: grid; gap: 4px; flex-basis: 100%; }
+  .cond { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--bad); }
+  .cond.met { color: var(--good); }
   .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }

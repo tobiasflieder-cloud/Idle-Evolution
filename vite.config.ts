@@ -28,7 +28,7 @@ export default defineConfig({
     svelte(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'bosses/*.webp'],
       manifest: {
         name: 'Idle Evolution',
         short_name: 'Evolution',

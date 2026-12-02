@@ -15,7 +15,8 @@ export type Gate =
   | { type: 'enzyme'; id: EnzymeId; level: number }
   | { type: 'trait'; id: TraitId; level: number }
   | { type: 'structure'; id: StructureId; level: number }
-  | { type: 'gene'; id: GeneId };
+  | { type: 'gene'; id: GeneId }
+  | { type: 'boss' };
 /** Tor ab einer Stufe: Für Stufe `from` und höher wird `need` verlangt. */
 export interface GateAt { from: number; need: Gate }
 
@@ -245,6 +246,7 @@ export const PROD = {
   nukleaseNuc: 0.5, // Nukleotide pro Beuterest
   chapProtein: 1, // Proteine/s, die ein Chaperon höchstens faltet
   enzymePerProtein: 0.5, // Enzyme pro gefaltetem Protein
+  foldShareMax: 0.5, // höchstens dieser Anteil der neuen Proteine wird gefaltet
   /** Höhere Upgrades kosten in der Enzym-Ära Enzyme statt Proteine: Proteinpreis × Faktor */
   enzymeCostFactor: 1,
   /**
@@ -438,17 +440,31 @@ export interface WaveDef {
   biomass: number; // pg
 }
 
+/**
+ * Endboss der Prokaryoten-Stufe (Feedback 84): ein Asgard-Archaeon. Deutlich stärker als eine normale
+ * Boss-Welle, damit er erst nach etwa 10–15 Generationen fällt. Ein Sieg reicht und bleibt für immer.
+ */
+export const ASGARD = {
+  wave: 40,
+  name: 'Asgard-Archaeon',
+  /** Faktor auf die Stärke (Wurzel aus LP × Schaden) gegenüber einer normalen Boss-Welle 40 */
+  strength: 2.2e8,
+  info: 'Ein Archaeon aus der Asgard-Gruppe, vermutlich nah am Vorfahren aller Eukaryoten. Lange, verzweigte Ausstülpungen wie bei Prometheoarchaeum, eine Hülle aus einem S-Layer-Gitter und Aktin-ähnliche Fäden im Inneren, aber kein Zellkern.',
+};
+
 export function wave(n: number): WaveDef {
   const boss = n % 5 === 0;
-  const name = BOSSES[n] ?? (boss ? `Rivalen-Kolonie ${n}` : ENEMY_NAMES[(n - 1) % ENEMY_NAMES.length]);
+  const asgard = n === ASGARD.wave;
+  const name = asgard ? ASGARD.name : BOSSES[n] ?? (boss ? `Rivalen-Kolonie ${n}` : ENEMY_NAMES[(n - 1) % ENEMY_NAMES.length]);
+  const am = asgard ? ASGARD.strength : 1; // gleich auf LP und Schaden verteilt
   return {
     n,
     name,
     boss,
-    hp: 30 * Math.pow(1.5, n - 1) * (boss ? 2.5 : 1),
-    dps: 1.5 * Math.pow(1.42, n - 1) * (boss ? 1.6 : 1),
+    hp: 30 * Math.pow(1.5, n - 1) * (boss ? 2.5 : 1) * am,
+    dps: 1.5 * Math.pow(1.42, n - 1) * (boss ? 1.6 : 1) * am,
     // Polynomial statt exponentiell, damit sich der Kampf nicht selbst hochschaukelt
-    loot: 3 * Math.pow(n, 1.5) * (boss ? 3 : 1),
+    loot: 3 * Math.pow(n, 1.5) * (boss ? 3 : 1) * (asgard ? 20 : 1),
     biomass: 15 * Math.pow(1.35, n - 1) * (boss ? 3 : 1),
   };
 }
@@ -515,7 +531,7 @@ export const GENES: GeneDef[] = [
   // Ebene 5
   { id: 'ilv', name: 'ilv-Operon', title: 'Aminosäure-Synthese', info: 'Gene für den Aufbau verzweigter Aminosäuren (Isoleucin, Leucin, Valin): Aminosäure-Bildung ×1,25 pro Stufe. Kreuzung aus Stoffwechsel und Wachstum.', baseCost: 1500, ratio: 3, max: 5, mult: 1.25, branch: 'stoffwechsel', tier: 6, col: 0.5, parents: ['crp', 'isel'] },
   // Spitze
-  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit (kommt mit Stufe 2).', baseCost: 1e6, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], soon: true },
+  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Kommt mit Stufe 2.', baseCost: 1e6, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], soon: true },
 ];
 export const GENE = Object.fromEntries(GENES.map((g) => [g.id, g])) as Record<GeneId, GeneDef>;
 
