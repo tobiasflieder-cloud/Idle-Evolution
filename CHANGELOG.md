@@ -14,7 +14,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.16.0 | `98dbd31` |
 | v0.17.0 | `f45a41e` |
 | v0.18.0 | `1df3da9` |
-| v0.19.0 | Commit „v0.19.0: …“ (Tag lokal) |
+| v0.19.0 | `ffbec3d` |
+| v0.20.0 | Commit „v0.20.0: …“ (Tag lokal) |
+
+## v0.20.0 – Feste Seite, flüssiges Scrollen, stärkere Gene (Feedback 95–97)
+- **Seite bleibt stehen (96):** `html` und `body` scrollen nicht mehr, der App-Rahmen ist fest auf den sichtbaren Bereich gelegt (`position: fixed; inset: 0`), nur der Inhalt scrollt. Leiste und Navigation bleiben an ihrem Platz, auch wenn die Browserleiste am Handy ein- und ausfährt.
+- **Flüssiges Scrollen im Zelle-Tab (95):** Die Zellansicht ändert ihre Höhe nicht mehr bei jedem Scrollschritt, sondern wechselt nur zwischen groß und klein (ab 160 px klein, unter 60 px wieder groß). Scroll-Ereignisse werden höchstens einmal pro Bild ausgewertet.
+- **Gene stärker (97):** *ptsG* ×1,4 pro Stufe (vorher ×1,15, jetzt max. 6), *rrn*-Operons ×1,4 (vorher ×1,2), *Sec61* ×1,4 (max. 7). Genom-Bonus am Anfang steiler, später flacher: 1 + 0,25 × kbp^0,3 (vorher 1 + 0,1 × kbp^0,37; bei 41 kbp ×1,76 statt ×1,39).
+  - Simulation, Generation 2 gegenüber Generation 1: 1. Zytoplasma 58 s statt 1 min 40 s, Ribosomen 2 min 5 s statt 3 min 45 s, Amylase 14 min statt 24 min, 1. Jägerzelle 40 min statt 1 h 16 min (1,7–1,9× schneller), Wechsel möglich nach 1 h statt 2 h 30 min.
+  - DNA bei 1 h / 2 h / 3 h / 4 h Laufzeit: Generation 1: – / – / 41 / 68, Generation 2: 20 / 77 / 239 / 301, Generation 3: 79 / 298 / 756 / 1.346. Länger spielen lohnt sich, mit abnehmendem Zuwachs.
+  - Endbosse nachgestellt: Asgard-Archaeon ×6·10¹⁰ (Sieg in Generation 12), Alphaproteobakterium ×10.000 (Sieg und Mitochondrium in Generation 18, also 6 Generationen als Proto-Eukaryot).
+- Simulation spielt am Ende jeder Generation eine Kopie bis 4 h weiter, um die DNA bei längerer Laufzeit zu messen.
 
 ## v0.19.0 – Evolution zum Proto-Eukaryoten
 - **Übergang:** Asgard-Sieg + Gen *Kernhülle* (jetzt 200 Mio. DNA, bindet die Rest-DNA der Bakterienzeit) → großes Evolutions-Ereignis mit Animation (die Kernhülle schließt sich um das Nukleoid, das raue ER wächst). DNA, Genomgröße und alle Gene bleiben, alle Anzahlen und Vorräte fallen auf 0; jede weitere Generation startet als Proto-Eukaryot. Im Generations-Tab steht der nächste große Schritt prominent mit beiden Bedingungen.

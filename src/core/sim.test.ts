@@ -265,11 +265,20 @@ function playGeneration(s: GameState, label: string): GenResult {
     mark('Welle 10', r.highestWave >= 10);
     mark('1. Chaperon', r.structures.chaperon.count > 0);
     mark('Wechsel möglich', dnaGain(s) > 0);
-    for (const h of [1, 2, 3]) if (Math.abs(r.time - h * 3600) < 1 && !snaps.has(h)) snaps.set(h, dnaGain(s));
+    for (const h of [1, 2, 3, 4]) if (Math.abs(r.time - h * 3600) < 1 && !snaps.has(h)) snaps.set(h, dnaGain(s));
     // Wechsel, wenn die DNA-Ausbeute in 30 Minuten um weniger als 40 % gestiegen ist
     if (r.time - checkT >= 1800) {
       const g = dnaGain(s);
-      if (g > 0 && checkGain > 0 && g < checkGain * 1.4) break;
+      if (g > 0 && checkGain > 0 && g < checkGain * 1.4) {
+        // Lohnt sich ein längerer Lauf? Eine Kopie bis 4 h weiterspielen (Bot schaut alle 30 min rein)
+        if (!snaps.has(4) && s.run.time < 4 * 3600) {
+          const c = fromJSON(serialize(s));
+          const tc: Tracker = { buys: [], news: [], cover: [], amino: [] };
+          while (c.run.time < 4 * 3600 - 1) { for (let i = 0; i < 900; i++) tick(c, 2); bot(c, tc); }
+          snaps.set(4, dnaGain(c));
+        }
+        break;
+      }
       checkT = r.time;
       checkGain = g;
     }
@@ -291,7 +300,7 @@ function playGeneration(s: GameState, label: string): GenResult {
   const log: string[] = [];
   log.push(`--- ${label}${stageOf(s) === 2 ? ' [Proto-Eukaryot]' : ''} (Genom ${s.prestige.genome.toNumber()} kbp) ---`);
   log.push('  ' + [...marks].map(([k, t]) => `${k} ${fmtTime(t)}`).join(' · '));
-  log.push(`  DNA-Ausbeute bei Wechsel nach 1 h / 2 h / 3 h: ${[1, 2, 3].map((h) => snaps.get(h) ?? '–').join(' / ')}`);
+  log.push(`  DNA-Ausbeute bei Wechsel nach 1 h / 2 h / 3 h / 4 h: ${[1, 2, 3, 4].map((h) => snaps.get(h) ?? '–').join(' / ')}`);
   log.push(`  Käufe (aktive Phase): ${buyTimes.length}, Abstand Ø ${fmtTime(avg(buyGaps))}, max ${fmtTime(max(buyGaps))}, Lücken > 5 min: ${longBuyGaps}`);
   log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
   if (returnLog) log.push(returnLog);

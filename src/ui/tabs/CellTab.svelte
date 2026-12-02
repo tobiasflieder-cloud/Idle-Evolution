@@ -63,13 +63,22 @@
   }
   let detail = $state<StructureId | null>(null);
 
-  // Zellansicht schrumpft beim Scrollen der Liste etwas, bleibt aber sichtbar
-  let shrink = $state(0);
+  // Zellansicht beim Scrollen (Feedback 95): nur zwei Zustände (groß/klein) per Schwellwert statt bei jedem
+  // Scrollschritt die Höhe zu ändern. Scroll-Ereignisse höchstens einmal pro Bild, Layout ändert sich nur beim Umschalten.
+  let compact = $state(false);
   $effect(() => {
     const main = document.querySelector('main');
     if (!main) return;
-    const on = () => (shrink = Math.min(1, main.scrollTop / 220));
-    on();
+    let queued = false;
+    const check = () => {
+      queued = false;
+      const t = main.scrollTop;
+      // Hysterese: erst ab 160 px klein, erst unter 60 px wieder groß (kein Flackern an der Grenze)
+      const next = compact ? t > 60 : t > 160;
+      if (next !== compact) compact = next;
+    };
+    const on = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
+    check();
     main.addEventListener('scroll', on, { passive: true });
     return () => main.removeEventListener('scroll', on);
   });
@@ -185,7 +194,7 @@
   }
 </script>
 
-<div class="cellpin" style:--shrink={shrink}>
+<div class="cellpin" class:compact>
   {#if stage === 2}<CellView2 />{:else}<CellView />{/if}
 </div>
 
@@ -276,7 +285,8 @@
     background-image: var(--bg-image);
     border-bottom: 1px solid var(--line-soft);
   }
-  .cellpin :global(svg.cell) { height: calc(24dvh * (1 - 0.35 * var(--shrink))); width: 100%; max-height: 220px; transition: height 0.1s linear; }
+  .cellpin :global(svg.cell) { height: 24dvh; width: 100%; max-height: 220px; }
+  .cellpin.compact :global(svg.cell) { height: 15.6dvh; max-height: 143px; }
   .prog { margin-top: 4px; text-align: right; }
   .row-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px 8px; }
   /* Schlanke Zwei-Zeilen-Einträge */

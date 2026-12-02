@@ -144,7 +144,9 @@
 
 <style>
   .app {
-    height: 100dvh;
+    /* fest auf den sichtbaren Bereich (Feedback 96) */
+    position: fixed;
+    inset: 0;
     display: flex;
     flex-direction: column;
     max-width: 560px;
@@ -163,7 +165,9 @@
   }
   main {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 12px 16px 24px;
     -webkit-overflow-scrolling: touch;
   }

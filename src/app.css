@@ -132,10 +132,12 @@ html, body {
   overscroll-behavior: none;
 }
 
+/* Die Seite selbst scrollt nie (Feedback 96): nur der Inhaltsbereich <main> der App scrollt.
+   So bleiben Leiste oben und Navigation unten fest, auch wenn die Browserleiste am Handy ein- und ausfährt. */
+html, body { height: 100%; overflow: hidden; }
 body {
   background-image: var(--bg-image);
   background-attachment: fixed;
-  min-height: 100dvh;
 }
 
 h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; letter-spacing: 0.01em; }

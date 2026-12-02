@@ -561,7 +561,7 @@ export const ASGARD = {
   wave: 40,
   name: 'Asgard-Archaeon',
   /** Faktor auf die Stärke (Wurzel aus LP × Schaden) gegenüber einer normalen Boss-Welle 40 */
-  strength: 6e9,
+  strength: 6e10,
   info: 'Ein Archaeon aus der Asgard-Gruppe, vermutlich nah am Vorfahren aller Eukaryoten. Lange, verzweigte Ausstülpungen wie bei Prometheoarchaeum, eine Hülle aus einem S-Layer-Gitter und Aktin-ähnliche Fäden im Inneren, aber kein Zellkern.',
 };
 
@@ -572,7 +572,7 @@ export const ASGARD = {
 export const ALPHA = {
   wave: 30,
   name: 'Alphaproteobakterium',
-  strength: 1e3,
+  strength: 1e4,
   info: 'Ein frei lebendes Alphaproteobakterium, der Vorfahr der Mitochondrien. Es hat zwei Membranen, bei manchen Arten mit Einstülpungen der inneren Membran (Vorläufer der Cristae), und eine Geißel. Nach dem Sieg wird es nicht verdaut, sondern bleibt als Gast in der Zelle.',
 };
 const ENEMY2 = ['Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien'];
@@ -658,8 +658,8 @@ export interface GeneDef {
 }
 export const GENES: GeneDef[] = [
   // Ebene 1: direkt an der Wurzel
-  { id: 'rrn', name: 'rrn-Operons', title: 'Ribosomale RNA', info: '×1,2 Proteinsynthese pro Stufe. E. coli hat 7 rrn-Operons.', baseCost: 10, ratio: 2.5, max: 7, mult: 1.2, branch: 'wachstum', tier: 1, col: 0, parents: [] },
-  { id: 'ptsG', name: 'ptsG', title: 'Glukose-Transporter', info: '×1,15 Zuckeraufnahme der Membran pro Stufe (höchstens 10 Stufen).', baseCost: 8, ratio: 2.5, max: 10, mult: 1.15, branch: 'stoffwechsel', tier: 1, col: 1, parents: [] },
+  { id: 'rrn', name: 'rrn-Operons', title: 'Ribosomale RNA', info: '×1,4 Proteinsynthese pro Stufe. E. coli hat 7 rrn-Operons.', baseCost: 10, ratio: 2.5, max: 7, mult: 1.4, branch: 'wachstum', tier: 1, col: 0, parents: [] },
+  { id: 'ptsG', name: 'ptsG', title: 'Glukose-Transporter', info: '×1,4 Zuckeraufnahme der Membran pro Stufe (höchstens 6 Stufen).', baseCost: 8, ratio: 2.5, max: 6, mult: 1.4, branch: 'stoffwechsel', tier: 1, col: 1, parents: [] },
   // Zwischen Ebene 1 und 2: Kreuzung aus Wachstum und Stoffwechsel, frühestens für Generation 2 erreichbar (Feedback 87)
   { id: 'rpoS', name: 'rpoS', title: 'Sigmafaktor σS', info: 'Der Stationärphase-Sigmafaktor schaltet ganze Genprogramme um, mit denen Zellen sich dauerhaft umbauen. Schaltet die Spezialisierungen aller Strukturen frei (Dichtes Zytoplasma, Doppelmembran, Bindungsbooster, Peritriche Begeißelung). Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 40, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 1.5, col: 1.5, parents: ['rrn', 'ptsG'] },
   { id: 'bacteriocin', name: 'Bakteriozin-Cluster', title: 'Toxin-Gene', info: '×1,25 Schaden der Jägerzellen pro Stufe.', baseCost: 10, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 1, col: 2, parents: [] },
@@ -689,7 +689,7 @@ export const GENES: GeneDef[] = [
   { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 2e8, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' } },
 
   // ---------- Stammbaum Stufe 2 (Proto-Eukaryot), Wurzel „Kernhülle“ ----------
-  { id: 'sec61', stage: 2, name: 'Sec61', title: 'Translokon', info: 'Der Kanal in der ER-Membran, durch den neue Proteine schon während der Synthese ins ER gleiten. Proteinsynthese ×1,2 pro Stufe.', baseCost: 1.5e7, ratio: 2.5, max: 10, mult: 1.2, branch: 'wachstum', tier: 1, col: 0, parents: [] },
+  { id: 'sec61', stage: 2, name: 'Sec61', title: 'Translokon', info: 'Der Kanal in der ER-Membran, durch den neue Proteine schon während der Synthese ins ER gleiten. Proteinsynthese ×1,4 pro Stufe.', baseCost: 1.5e7, ratio: 2.5, max: 7, mult: 1.4, branch: 'wachstum', tier: 1, col: 0, parents: [] },
   { id: 'fatp', stage: 2, name: 'FATP', title: 'Fettsäure-Transportprotein', info: 'Bringt mehr Fettsäure-Transporter in die Membran. Lipid-Aufnahme ×1,25 pro Stufe.', baseCost: 1e7, ratio: 2.5, max: 10, mult: 1.25, branch: 'stoffwechsel', tier: 1, col: 1, parents: [] },
   { id: 'aktin', stage: 2, name: 'Aktin', title: 'Zytoskelett', info: 'Aktinfäden lassen die Zelle Ausstülpungen bilden und Gegner packen. Schaden der Jägerzellen ×1,25 pro Stufe.', baseCost: 1.5e7, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 1, col: 2, parents: [] },
   { id: 'histon', stage: 2, name: 'Histone', title: 'Chromatin', info: 'Histone wickeln die DNA zu Nukleosomen auf: Viel mehr Erbgut passt geordnet in den Kern. DNA beim Generationswechsel ×1,5 pro Stufe.', baseCost: 2e7, ratio: 2.5, max: 6, mult: 1.5, branch: 'erbgut', tier: 1, col: 3, parents: [] },
@@ -731,8 +731,8 @@ export type DnaBoostId = keyof typeof DNA_BOOST;
 export const PRESTIGE = {
   minBiomass: 3e6, // 3 µg
   /** Genom-Bonus = 1 + genomeFactor × kbp^genomeExp */
-  genomeFactor: 0.1,
-  genomeExp: 0.37,
+  genomeFactor: 0.25,
+  genomeExp: 0.3,
   /** DNA-Basis = dnaBase × (max. Biomasse / minBiomass)^dnaExp */
   dnaBase: 2,
   dnaExp: 1 / 3,

@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.20.0': [
+    'Die Seite bleibt beim Scrollen stehen: Leiste oben und Navigation unten verrutschen nicht mehr.',
+    'Der Zelle-Tab scrollt flüssig: Die Zellansicht wechselt nur noch zwischen groß und klein.',
+    'Gene wirken stärker: ptsG und rrn-Operons ×1,4 pro Stufe, und der Genom-Bonus gibt am Anfang mehr. Die zweite Generation läuft deutlich schneller.',
+  ],
   '0.19.0': [
     'Neue Stufe: der Proto-Eukaryot. Nach dem Sieg über das Asgard-Archaeon führt das Gen Kernhülle zur Evolution: Zellkern, raues ER, größere Zelle ohne Wand.',
     'Neu: Lipide als Baumaterial (Fettsäure-Transporter), der Golgi-Apparat und ein eigener Stammbaum mit Umschalter zum alten.',
