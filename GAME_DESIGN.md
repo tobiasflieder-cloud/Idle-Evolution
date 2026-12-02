@@ -330,6 +330,14 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - **Aufteilung in zwei Evolutionsstufen (Tobi, 2.12.):** Proto-Eukaryot (bis zum Mitochondrium-Boss als großes Finale) und Eukaryot (Phagozytose und der Rest). Biologisch gut gedeckt: Eine verbreitete Annahme ist, dass erst die Energie der Mitochondrien aufwendige Dinge wie Phagozytose ermöglicht hat. **Nicht in jeder Generation etwas Neues:** Pro Stufe nur wenige große Neuerungen, dazwischen Generationen zum Ausbauen.
 - **Verteilung über den Stammbaum:** Beim Eukaryoten kommt viel Neues dazu. Nicht alles auf einmal freischalten, sondern über einen eigenen Eukaryoten-Stammbaum verteilen. Vorschlag für die Reihenfolge (noch abzustimmen): Kernhülle → raues ER/Golgi → Lipid-Aufnahme (Fettsäure-Transporter) → Mitochondrium (Boss + Gen) → β-Oxidation → Phagozytose (Lipid-Schwelle) → Sterole (Gen, Sauerstoff) → Lysosomen → glattes ER (Lipid-Synthese).
 
+**Festgelegt für den Bau des Proto-Eukaryoten (Tobi, 2.12.)**
+- **Übergang:** Bedingungen Asgard-Boss besiegt + Gen Kernhülle. Großes Evolutions-Event mit Animation (Kernhülle schließt sich um das Nukleoid). Bleibt: DNA, Genomgröße, alle bisherigen Gene samt Wirkung, Einstellungen. Fällt auf 0: alle Anzahlen und Vorräte. Ab dann startet jede Generation als Proto-Eukaryot.
+- **Umbau der Strukturen:** Nukleoid → Zellkern · Ribosomen → Ribosomen am rauen ER · Zellmembran → Plasmamembran · Geißel → eukaryotische Geißel · Zytoplasma und Chaperone bleiben · Plasmide fallen weg · **neu: Golgi** (Export, Qualität, Schnittstelle zum Kampf).
+- **Neue Ressource Lipide:** Quellen Umgebung (kleiner Teil über Zytoplasma, Großteil über Fettsäure-Transporter). Verwendung: Baumaterial (Organellen-Stufen ab z. B. 10/50 brauchen zusätzlich Lipide, als Tore) und Speicher (Lipidtröpfchen). Energie aus Lipiden erst mit dem Mitochondrium (Stufe Eukaryot).
+- **Leiste:** zeigt die Stoffe, mit denen man bezahlt: **Biomasse · Proteine · Enzyme · Lipide**, darunter ATP als Energiebalken. Zwischenprodukte wie Aminosäuren stehen nicht fest in der Leiste, sondern erscheinen dort nur als Warnung, wenn sie der Engpass sind (z. B. unter Proteine: „Aminosäuren fehlen 3/s“); Details beim Antippen. Prinzip gilt für alle Stufen.
+- **Neuer Stammbaum pro Stufe:** Der Proto-Eukaryot bekommt einen eigenen, neuen Baum (Wurzel „Kernhülle“), z. B. mit Genen für Fettsäure-Transporter, Golgi-Ausbau, Lipidspeicher und dem Mitochondrium-Gen an der Spitze. Der alte Baum bleibt mit seinen Wirkungen erhalten und ist über einen Umschalter (Stufe 1 / Stufe 2) einsehbar; DNA wird gemeinsam genutzt.
+- **Kampf:** neue Gegner (Streptokokken, Staphylokokken, Spirochäten, Myxobakterien), Wellenzählung neu ab 1. **Finale: Alphaproteobakterium** als Boss; Sieg plus Gen bringt das Mitochondrium und den Schritt zur Stufe Eukaryot (die selbst noch nicht gebaut wird; danach „bald“).
+
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
