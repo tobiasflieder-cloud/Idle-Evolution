@@ -320,6 +320,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - Kernhülle-Knoten im Stammbaum zeigt beide Bedingungen (Boss besiegt ✓/✗, DNA-Kosten), Tor-Hinweis nach Punkt 65.
     - Eigener Look im Kampf (Fluoreszenz-Stil, mit Membranausstülpungen), größer als andere Bosse.
     - Der Eukaryot selbst wird weiterhin noch nicht gebaut; der Knoten bleibt „bald“, bis Stufe 2 freigegeben ist.
+85. **Einheitliche Schreibweise: Faktoren statt Prozent:** Bisher gemischt (×1,2 und +2 %). **Entschieden (vorerst):** Alle Boni und Abzüge als **Faktor** schreiben: +2 % → ×1,02, +25 % → ×1,25, Meilensteine ×2/×3, Abzüge z. B. „ATP-Bedarf ×0,9“. Gilt überall: Knöpfe, Effekt-Zeilen, Gene, Meilensteine, Gärungs-Wertezeile, Details. Höchstens 2 Nachkommastellen, Komma als Dezimaltrennzeichen. Kann später geändert werden, falls es sich nicht bewährt; deshalb die Formatierung zentral an einer Stelle umsetzen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
