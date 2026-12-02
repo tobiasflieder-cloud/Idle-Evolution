@@ -280,14 +280,13 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 - Fühlt sich insgesamt noch sehr schnell an. Allerdings waren die Testläufe bisher kurz. Deshalb auch längere Läufe simulieren und prüfen.
 
 ## Fahrplan der Evolutionsstufen
-Jede Stufe bringt eine neue Ebene dazu (wie die Ebenen in CIFI), nicht nur mehr vom Gleichen.
+Jede Stufe bringt eine neue Ebene dazu (wie die Ebenen in CIFI), nicht nur mehr vom Gleichen. **Alles bleibt auf Zellebene** (Tobi, 2.12.): keine höheren Organismen, sondern Zellen, die kooperieren und sich als Schwarm ausbreiten.
 1. **Prokaryot:** eine Zelle, Strukturen kaufen (umgesetzt)
-2. **Eukaryot:** Organellen, Endosymbiose, Zellteilung (in Planung)
-3. **Vielzeller:** Zellen arbeiten zusammen und spezialisieren sich (z. B. Fresszellen, Fortpflanzungszellen, Schutzzellen). Neue Ebene: Zelltypen verteilen. Vorbild Volvox. Hier kommen auch **Zellmasse und Zellteilung** dazu (wenige große, starke Zellen oder viele kleine; siehe erledigter Feedback-Punkt 1).
-4. **Organismus:** Gewebe und Organe als neue „Gebäude“ (Darm, Muskeln, Nervensystem)
-5. **Ökosystem:** mehrere Arten, Nahrungsnetz, Konkurrenz
-6. **Planet:** Besiedlung als echtes Ende, danach ein endloses Ziel
-Idee für das Late-Late-Game: eine Prestige-Ebene über den Generationen, bei der man wieder ganz von vorne anfängt.
+2. **Eukaryot:** Organellen, Mitochondrium, Lipide, Sterole, Phagozytose (in Planung, siehe unten)
+3. **Zellverbund:** Vorbild soziale Amöben (*Dictyostelium*): einzelne Zellen, die bei Nahrungsmangel zusammenkommen, kooperieren und sich die Arbeit teilen, ohne feste Gewebe. Hier kommen **Zellteilung, Zellmasse und Zelltypen** dazu (wenige große oder viele kleine Zellen; z. B. Fresszellen, Fortpflanzungszellen, Schutzzellen) sowie **Signalstoffe** als neue Ressource (Quorum Sensing, cAMP; passt zu luxI/luxR im Stammbaum). Sterole können Vorstufe für Signalstoffe sein.
+4. **Schwarm:** Der Zellverbund breitet sich aus. Neu: **Expeditionen** (wie die Missionen in CIFI): Teile des Schwarms ziehen für echte Stunden in Lebensräume (Tiefsee-Schlote, Gezeitentümpel, Eis, heiße Quellen) und bringen seltene Stoffe zurück (Spurenelemente wie Eisen, Schwefel, Phosphat) für bestimmte Upgrades. Zeitpunkt der Expeditionen ggf. anpassen, je nachdem, wie sich die Stufen entwickeln.
+5. **Planet besiedeln:** echtes Ende (der Schwarm besiedelt den ganzen Planeten).
+6. **Panspermie (Endlos-Ebene):** Leben verbreitet sich auf einen neuen Planeten; man beginnt wieder als Prokaryot, aber mit dauerhaften Boni. Oberste Prestige-Ebene über den Generationen.
 
 ## Stufe 2: Eukaryot (in Planung)
 Noch nicht bauen. Hier wird das Design gesammelt, bis Tobi „bauen bitte“ sagt.
@@ -316,6 +315,18 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 
 **Offen**
 - Weitere neue Kreaturen und Merkmale auf eukaryotischer Seite
+
+**Entscheidungen 2.12. (Tobi)**
+- **Keine Zellwand beim Eukaryoten:** Die Zellwand fällt weg; erst der Verlust der starren Wand plus Zytoskelett macht Phagozytose möglich. (Eine Zellwand könnte später zu einer pflanzlichen Weggabelung mit Chloroplast gehören.)
+- **Lipide als neue Ressource:**
+  - **Quellen:** Aufnahme aus der Umgebung, ein kleiner Teil über das Zytoplasma, der Großteil über **Fettsäure-Transporter**; später eigene Synthese im **glatten ER**. Passende Gene im Stammbaum.
+  - **Energie (Zusatz):** Upgrade, bei dem pro Stufe ein größerer Anteil der Lipide über β-Oxidation (im Mitochondrium) zu ATP wird. Wer viel Energie braucht, muss irgendwann Lipide mitnutzen.
+  - **Baumaterial:** Organellen brauchen Membran. Organellen-Upgrades brauchen ab bestimmten Stufen (z. B. 10, 50) zusätzlich Lipide (als Tore); mehr Mitochondrien brauchen Lipide.
+  - **Speicher:** Lipidtröpfchen als Energiepuffer.
+  - **Phagozytose:** wird ab einer bestimmten Menge Lipide bzw. über ein Lipid-Upgrade freigeschaltet (flexible Membran zum Verschlingen).
+- **Sterole:** Freischaltung über ein **Gen**, verbessern mit Lipiden. Wirkung: Membran stabiler und zugleich beweglicher, dadurch stärkere Phagozytose (größere Gegner verschlingbar), mehr Lebenspunkte im Kampf, höhere Obergrenze für Organellen. Synthese braucht **Sauerstoff** (Kopplung an die Sauerstoffkatastrophe als Event). Später Vorstufe für Signalstoffe (Stufe 3).
+- **Mitochondrium:** wie geplant über den Boss (Alphaproteobakterium) **plus ein Gen** im Stammbaum.
+- **Verteilung über den Stammbaum:** Beim Eukaryoten kommt viel Neues dazu. Nicht alles auf einmal freischalten, sondern über einen eigenen Eukaryoten-Stammbaum verteilen. Vorschlag für die Reihenfolge (noch abzustimmen): Kernhülle → raues ER/Golgi → Lipid-Aufnahme (Fettsäure-Transporter) → Mitochondrium (Boss + Gen) → β-Oxidation → Phagozytose (Lipid-Schwelle) → Sterole (Gen, Sauerstoff) → Lysosomen → glattes ER (Lipid-Synthese).
 
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
