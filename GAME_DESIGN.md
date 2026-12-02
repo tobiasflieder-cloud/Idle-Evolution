@@ -274,7 +274,7 @@ Messlatte für alle Zahlen. Tobi legt fest, wie es sich anfühlen soll; Claude C
 - Ziel: nach einer Pause etwa 5–10 sinnvolle Käufe, danach eine Weile nichts bezahlbar, keine Kaufkaskaden.
 - Gemessen ab 1 h Spielzeit (v0.14.0): Generation 1: 15 min Pause → 9 Kaufhandlungen, 1 h → 13, 4 h → 20; Generationen 2–5: 14–27 Kaufhandlungen. Danach ist meist schon nach 10 s – 1,5 min wieder etwas bezahlbar.
 - Erkenntnis: Steilere Kosten senken die Zahl der Kaufhandlungen kaum, bremsen aber den Fortschritt stark (Test: Aufschlag ×1,3 je Generation → spätere Generationen kamen kaum noch voran). Ursache der vielen Käufe ist die Zahl paralleler Dinge (6–7 Strukturen, je 3 Pfade, Merkmale, Enzym-Stufen, Stoffwechsel-Upgrades, Kampf-Enzyme). Umgesetzt ist deshalb nur ein sanfter Aufschlag ab Generation 2 (×1,03 je Generation auf den Anstieg, höchstens ×1,12), der die Generationen gleichmäßiger macht (DNA nach 3 h: 137 / 465 / 2.500 / 5.200 / 22.000 statt 156 / 745 / 8.400 / 31.000 / 300.000).
-- **Offen (Entscheidung Tobi):** Für spürbar weniger Käufe pro Rückkehr braucht es einen Struktur-Hebel statt steilerer Kosten, z. B. weniger, dafür größere Upgrades oder ein Knopf „alles Sinnvolle kaufen“.
+- **Entschieden (Tobi, 2.12.):** Kein globaler „Alles ausgeben“-Knopf (unbefriedigend), sondern je Bereich ein Knopf „+1 für alles“, siehe Feedback 88.
 
 **Aktuelle Rückmeldung von Tobi (30.11.)**
 - Fühlt sich insgesamt noch sehr schnell an. Allerdings waren die Testläufe bisher kurz. Deshalb auch längere Läufe simulieren und prüfen.
@@ -321,6 +321,10 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
+88. **Knopf „+1 für alles“ je Bereich (aus Punkt 80):** Weniger einzelne Tipps nach einer Pause, ohne dass das Spiel alles allein ausgibt. In jedem Bereich ein Knopf, der alles in diesem Bereich um eine Stufe hebt. So entscheidet man selbst, welchen Bereich man gerade verbessert.
+    - Am Knopf steht, was das Upgrade für den ganzen Bereich **insgesamt kostet** (bei gemischten Währungen alle Kosten, z. B. Biomasse + Proteine + Enzyme).
+    - Name noch offen (Arbeitstitel „+1 für alles“).
+    - **Noch zu klären:** Was genau ein Bereich ist und was „+1“ dort heißt; ob der Knopf nur geht, wenn alles bezahlbar ist, oder auch teilweise kauft; ob Gene ausgenommen sind.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
