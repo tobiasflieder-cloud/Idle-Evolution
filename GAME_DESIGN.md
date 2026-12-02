@@ -321,10 +321,13 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
-88. **Knopf „+1 für alles“ je Bereich (aus Punkt 80):** Weniger einzelne Tipps nach einer Pause, ohne dass das Spiel alles allein ausgibt. In jedem Bereich ein Knopf, der alles in diesem Bereich um eine Stufe hebt. So entscheidet man selbst, welchen Bereich man gerade verbessert.
-    - Am Knopf steht, was das Upgrade für den ganzen Bereich **insgesamt kostet** (bei gemischten Währungen alle Kosten, z. B. Biomasse + Proteine + Enzyme).
-    - Name noch offen (Arbeitstitel „+1 für alles“).
-    - **Noch zu klären:** Was genau ein Bereich ist und was „+1“ dort heißt; ob der Knopf nur geht, wenn alles bezahlbar ist, oder auch teilweise kauft; ob Gene ausgenommen sind.
+88. **Knopf „Alle +1“ je Upgrade-Art (aus Punkt 80):** Weniger einzelne Tipps nach einer Pause, ohne dass das Spiel alles allein ausgibt. Man entscheidet selbst, welche Art man gerade verbessert. **Entschieden (Tobi, 2.12.):**
+    - **Ein Knopf je Art von Upgrade**, nicht je Tab: z. B. „Strukturen: Alle +1“ (je ein Stück mehr), „Ertrag: Alle +1“, „Sparsamkeit: Alle +1“, „Spezial: Alle +1“, „Merkmale: Alle +1“, „Enzym-Stufen: Alle +1“. Vorteil: Jede Art wird in einer Währung bezahlt, am Knopf steht eine einzige Summe.
+    - Am Knopf stehen die **Gesamtkosten** für das ganze +1.
+    - Der Knopf geht **nur, wenn das ganze +1 bezahlbar ist**; bis dahin zeigt er die Gesamtkosten und was fehlt. Kein Teilkauf (sonst wäre es ein verstecktes „Alles ausgeben“).
+    - **Gene (Stammbaum) bekommen keinen solchen Knopf.**
+    - Name: **„Alle +1“**.
+    - In der Simulation zählt ein Klick als eine Kaufhandlung (Messung wie bei Punkt 80).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
