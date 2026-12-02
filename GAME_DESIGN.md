@@ -333,6 +333,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Richtwert:** Nach Generation 1 etwa 2–4 Käufe, typischerweise der erste Erbgut-Knoten und ein, zwei kleine Boni. groEL realistisch in Generation 2–3.
     - In der Simulation über mehrere Generationen prüfen (DNA pro Wechsel, gekaufte Knoten nach Gen 1/2/3/5/10) und in den Balancing-Zielen festhalten. Erste Generation selbst (Referenz) nicht verändern.
 90. **ATP-Zahl in der Leiste fehlt (v0.17.0):** Mit fünf Werten (Enzyme dazu) zeigt der ATP-Bereich nur noch Icon und Balken, die Zahl („187/s“) ist verschwunden. Die ATP-Zahl muss immer sichtbar sein. Platz gewinnen, ohne Schrift oder Icons zu verkleinern: z. B. den Enzym-Wert erst anzeigen, wenn es mindestens ein Chaperon gibt (vorher steht dort nur „0 / +0/s“), Biomasse-Bereich schmaler, kompakte Zahlen. Bei 360 px prüfen.
+91. **Einheit „/s“ fehlt bei der Engpass-Anzeige:** In der Leiste steht bei Aminosäuren „leer · fehlen 1,16“ ohne „/s“. Muss „fehlen 1,16/s“ heißen (alle Raten immer mit „/s“). Passt die Zeile nicht, lieber kürzer formulieren (z. B. „−1,16/s“ in Rot unter „leer“) statt die Einheit wegzulassen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
