@@ -334,6 +334,13 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - In der Simulation über mehrere Generationen prüfen (DNA pro Wechsel, gekaufte Knoten nach Gen 1/2/3/5/10) und in den Balancing-Zielen festhalten. Erste Generation selbst (Referenz) nicht verändern.
 90. **ATP-Zahl in der Leiste fehlt (v0.17.0):** Mit fünf Werten (Enzyme dazu) zeigt der ATP-Bereich nur noch Icon und Balken, die Zahl („187/s“) ist verschwunden. Die ATP-Zahl muss immer sichtbar sein. Platz gewinnen, ohne Schrift oder Icons zu verkleinern: z. B. den Enzym-Wert erst anzeigen, wenn es mindestens ein Chaperon gibt (vorher steht dort nur „0 / +0/s“), Biomasse-Bereich schmaler, kompakte Zahlen. Bei 360 px prüfen.
 91. **Einheit „/s“ fehlt bei der Engpass-Anzeige:** In der Leiste steht bei Aminosäuren „leer · fehlen 1,16“ ohne „/s“. Muss „fehlen 1,16/s“ heißen (alle Raten immer mit „/s“). Passt die Zeile nicht, lieber kürzer formulieren (z. B. „−1,16/s“ in Rot unter „leer“) statt die Einheit wegzulassen.
+92. **Neue Leiste: vier Stoffe in festen Spalten, ATP als Energiebalken über die ganze Breite (Entwurf mit Tobi abgestimmt):** Löst auch Punkt 90 und 91.
+    - **Oben vier gleich breite, feste Spalten** (Biomasse etwas breiter): Biomasse · Aminosäuren · Proteine · Enzyme (Enzyme ab Freischaltung, vorher bleibt die Spalte leer bzw. Platz für Biomasse). Jede Spalte: Icon + Wert, darunter die Rate mit „/s“. Schrift und Icons in der bisherigen Größe.
+    - **Darunter ATP als Energiebalken über die volle Breite** der Membran-Leiste: Blitz-Icon links, Balken (Erzeugung im Verhältnis zum Bedarf), rechts die Zahl „187/s“. Bei Mangel orange mit Deckung „187/s · 74 %“. Antippen öffnet die ATP-Details.
+    - Engpass bei Stoffen: „leer“ in Rot, darunter „−1,16/s“ in Rot (Punkt 86/91).
+    - Feste Positionen, gleich breite Ziffern, nichts springt (Punkt 74/81).
+    - **Für später (Eukaryot, neue Stoffe wie Lipide):** Die Leiste zeigt pro Stufe die vier wichtigsten Stoffe, weitere Stoffe stehen in den passenden Tabs.
+    - Leiste wird dadurch nur etwas höher; bei 360 px prüfen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
