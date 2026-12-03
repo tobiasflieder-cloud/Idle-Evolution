@@ -407,6 +407,11 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Kosten:** Upgrades (Ertrag, Sparsamkeit, Spezial, Enzym-Stufen, Stoffwechsel) in späten Läufen etwas teurer (steilere Kurven im oberen Bereich), zusammen mit Punkt 102 und 105. Ziel wie Punkt 80: nach einer Pause einige sinnvolle Käufe, dann eine Weile nichts.
     - **Design (entschieden):** In der Zellübersicht ein eigener Reiter **„Upgrades“** mit allen Upgrades aller Strukturen/Organellen auf einer Seite: nach Struktur gruppiert (Überschrift mit Icon), darunter jeweils die Upgrades mit Effektzeile (jetzt → nächste Stufe), Kosten und Kaufknopf, wie im Upgrade-Fenster. Bezahlbare Upgrades hervorgehoben (neutral, nicht rot, Punkt 101), die ×1/×10/Max-Auswahl gilt auch hier und bleibt beim Scrollen sichtbar (Punkt 112). Die Upgrade-Fenster der einzelnen Strukturen bleiben zusätzlich erhalten. **Verworfen:** Kaufknopf direkt in der Strukturliste (zu voll, die Effekte müssten mit dargestellt werden), eine Übersicht nur der bezahlbaren Upgrades, Bulk-Kauf über alle Upgrades.
 116. **Zahlenformat: T (Tera) ergänzen, danach e-Schreibweise:** In `num.ts` enden die Kürzel bei G (`SUFFIXES = ['', 'k', 'M', 'G']`), danach kommt schon 1e12. Neu: **T** für Tera (1e12) aufnehmen, erst ab 1e15 auf die e-Schreibweise umstellen. Bei der Massenanzeige (`fmtMass`) entsprechend prüfen, ob die Einheiten weit genug reichen.
+117. **Idee (in Diskussion): Auto-Knopf für Upgrades.** Pro Upgrade einstellbar: Ist „Auto“ an, versucht das Spiel etwa alle 5 Sekunden, eine Stufe zu kaufen, sofern bezahlbar. Vorschlag Claude, noch nicht entschieden:
+    - **Freischaltung über ein Gen** im Stammbaum (biologisch passend: Genregulation bzw. Operon, die Zelle stellt Enzyme selbst ein, wenn das Substrat da ist), erst ab einer späteren Generation, damit man das Spiel vorher selbst lernt.
+    - **Ausgabegrenze:** Auto gibt nur einen Teil der Ressource aus (z. B. höchstens die Hälfte des Vorrats), damit für gezielte Käufe und Strukturen etwas übrig bleibt.
+    - Schalter im neuen Reiter „Upgrades“ (Punkt 115) und im Upgrade-Fenster.
+    - Offene Fragen an Tobi: ab wann, nur Upgrades oder auch Strukturen, Ausgabegrenze ja/nein.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
