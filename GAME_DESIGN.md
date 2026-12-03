@@ -412,6 +412,11 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Ausgabegrenze:** Auto gibt nur einen Teil der Ressource aus (z. B. höchstens die Hälfte des Vorrats), damit für gezielte Käufe und Strukturen etwas übrig bleibt.
     - Schalter im neuen Reiter „Upgrades“ (Punkt 115) und im Upgrade-Fenster.
     - Offene Fragen an Tobi: ab wann, nur Upgrades oder auch Strukturen, Ausgabegrenze ja/nein.
+118. **Spielprotokoll mit Export (für die Auswertung der Klicklast):** Ab einer „kritischen Masse“ ist sehr viel zu klicken. Damit Claude bzw. Claude Code das an echten Daten auswerten kann, zeichnet das Spiel ein Protokoll auf, das Tobi exportieren und im Chat hochladen kann.
+    - **Was aufgezeichnet wird (nur lokal auf dem Gerät):** jede Spieleraktion mit Zeitstempel (Kauf von Struktur, Upgrade, Enzym, Spezialisierung, Gen, Meilenstein; Bulk-Modus ×1/×10/Max/Alle +1; Kampf-Aktionen; Reiter- und Fensterwechsel; Generationswechsel), jeweils mit ID, neuer Stufe und Kosten. Dazu App geöffnet/geschlossen (aktive und passive Phasen inkl. Offline-Zeit) und etwa jede Minute ein kurzer Schnappschuss der Ressourcen, Generation, Welle und Kampfkraft.
+    - **Export:** In den Einstellungen „Protokoll exportieren“ (JSON-Datei, auf dem Handy über Teilen/Herunterladen) und „Protokoll löschen“. Begrenzte Größe (Ringpuffer, z. B. die letzten 7 Tage), damit der Speicher nicht vollläuft.
+    - **Auswertung:** Ein Skript im Repo (z. B. `npm run analyze -- datei.json`) liefert Kennzahlen: Klicks pro aktiver Minute, Käufe pro Rückkehr, Zeit bis wieder etwas bezahlbar ist, welche Upgrade-Arten am häufigsten gekauft werden, Fensterwechsel pro Kauf. Ergebnisse dienen als Grundlage für Punkt 105, 111, 115 und 117.
+    - **Vorrang:** Beim nächsten Bauauftrag als Erstes umsetzen, damit möglichst früh Daten gesammelt werden.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
