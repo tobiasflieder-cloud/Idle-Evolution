@@ -418,6 +418,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Export:** In den Einstellungen „Protokoll exportieren“ (JSON-Datei, auf dem Handy über Teilen/Herunterladen) und „Protokoll löschen“. Begrenzte Größe (Ringpuffer, z. B. die letzten 7 Tage), damit der Speicher nicht vollläuft.
     - **Auswertung:** Ein Skript im Repo (z. B. `npm run analyze -- datei.json`) liefert Kennzahlen: Klicks pro aktiver Minute, Käufe pro Rückkehr, Zeit bis wieder etwas bezahlbar ist, welche Upgrade-Arten am häufigsten gekauft werden, Fensterwechsel pro Kauf. Ergebnisse dienen als Grundlage für Punkt 105, 111, 115 und 117.
     - **Vorrang:** Beim nächsten Bauauftrag als Erstes umsetzen, damit möglichst früh Daten gesammelt werden.
+119. **Kampf: Upgrades bringen am Ende viel mehr als eine zusätzliche Zelle:** In späten Läufen ist ein Kampf-Upgrade (Stufen/Kampf-Enzyme/Merkmale) deutlich wirksamer als eine weitere Abwehr-/Jägerzelle, sodass sich Zellen kaum noch lohnen. Beim Kampf-Balancing (Punkt 106/108) mit ausgleichen: Zellen und Upgrades sollen beide sinnvoll bleiben (z. B. Zellkosten flacher oder Zellbeitrag mit Meilensteinen steigern, Upgrade-Boni bzw. -Kosten im oberen Bereich steiler). In der Simulation pro Generation ausweisen: Kampfkraft-Zuwachs pro investierter Ressource für „eine Zelle mehr“ vs. „ein Upgrade mehr“.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
