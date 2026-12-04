@@ -1,0 +1,107 @@
+# Idle Evolution – Game Design & Auftrag
+
+## Arbeitsweise
+- Tobi erklärt, was er will. Claude stellt Rückfragen, wenn etwas unklar ist.
+- **Programmiert wird erst auf das Kommando „bauen bitte“.**
+- Dieses Dokument ist die Referenz. Neue Entscheidungen werden hier nachgetragen.
+- Tobi ist promovierter Molekularbiologe: Die Biologie soll stimmen (vereinfacht, aber nicht falsch).
+
+## Vision
+Ein Idle/Incremental Game über Evolution: von der ersten Zelle in der Ursuppe bis zur Besiedlung des Planeten. Die Systemtiefe orientiert sich an **CIFI (Cell: Idle Factory Incremental)**: viele Ebenen, Abwechslung, große Zahlen. Das Thema ist biologisch statt Sci-Fi. Der Kampf beginnt früher als in CIFI und spielt eine größere Rolle.
+
+## Rahmen
+- **Plattform:** Handy (Hochformat, Touch). Mobile-first.
+- **Spielrhythmus:** ein paar Mal am Tag reinschauen, lange Loops. Offline-Fortschritt ist Pflicht. Zwischendurch gibt es aktive Phasen (Events), in denen mehr zu tun ist.
+- **Technik (Vorschlag, mit Tobi abstimmen):** Web-App mit TypeScript + Vite, als PWA installierbar, Speicherstand lokal, Bibliothek für große Zahlen (z. B. break_infinity.js), saubere Trennung von Spiellogik und UI.
+
+## Ressourcen
+| Ressource | Rolle |
+|---|---|
+| **Biomasse** | Hauptwährung (wie Cells in CIFI). Wächst ständig, kauft Organellen und Level. Einheiten von Pikogramm bis Gigatonnen. |
+| **ATP** | **Leistungsbudget pro Sekunde**, keine Lagerware. Jeder laufende Prozess verbraucht dauerhaft ATP (Synthese, Bewegung, Kreaturen im Kampf). Reicht die Leistung nicht, läuft alles langsamer. Der Spieler verteilt sie. |
+| **Nährstoffe** | Input aus der Umgebung, Basis für ATP. |
+| **Aminosäuren → Proteine** | Baustoff. Proteine sind die Spezialwährung für Effizienz-Level, Enzyme, Kreaturen und Merkmale. |
+| **Nukleotide** | Aus Beuteresten. Erhöhen die DNA-Ausbeute beim Generationswechsel. |
+| **DNA** | Prestige-Ressource, bleibt erhalten (siehe Prestige). |
+| **Population** | Keine Währung, sondern Anzeige oder Multiplikator (mehr Individuen erzeugen mehr Biomasse). |
+
+### Freischaltung der Nährstoffe (jeweils über ein Enzym)
+1. **Glukose**: sofort nutzbar, wenig ATP (nur Glykolyse)
+2. **Stärke**: reichlich vorhanden, braucht **Amylase** (erstes großes Upgrade)
+3. **Beutereste** von besiegten Wellen: **Proteasen** liefern Aminosäuren, **Nukleasen** liefern Nukleotide
+4. **Lipide**: über **Lipase**, sehr viel ATP (β-Oxidation) plus Membranbaustoff (Kapazität/Zellgröße)
+5. **Sauerstoff** (Sauerstoffkatastrophe): Multiplikator auf die ATP-Ausbeute, anfangs giftig
+6. **Licht**: über Chloroplasten, passive Glukose
+7. **Spurenelemente** (Eisen, Magnesium): knapp, für spezielle Proteine
+
+## Evolutionsstufen
+Jede Stufe schaltet neue Systeme frei (wie neue Schiffe in CIFI):
+Ursuppe/Prokaryot → Eukaryot → Vielzeller → Organismus → Ökosystem → Planet.
+
+## Produktion: Strukturen und Organellen (≙ Schiffe in CIFI)
+**Stufe 1, Prokaryot (keine Organellen):**
+Zytoplasma (Grundproduktion, Aminosäuren), Ribosomen (Proteinsynthese), Zellmembran (Kapazität), Nukleoid (DNA-Basis), Plasmide (schnelle, kleine Boni), Geißel (Sammeln und Kampf)
+
+**Übergang zum Eukaryoten:** Das Nukleoid wird zum **Zellkern**. Das ist ein großes Freischalt-Event.
+
+**Eukaryot:**
+- **Zellkern**: grundlegende Verbesserungen, Verbindung zur DNA
+- **Raues ER/Ribosomen**: Proteinsynthese, Enzyme
+- **Golgi**: Modifikation (Glykosylierung als Qualitäts-Multiplikator) und Export, also Toxine und Verdauungsenzyme nach außen. Das ist die Schnittstelle zum Kampf.
+- **Lysosomen**: Verarbeitung von Material aus der Umgebung und von Beute
+- **Mitochondrium** (Endosymbiose-Event, inszeniert): alles rund um ATP
+- **Chloroplast** (zweite Endosymbiose, später): Licht zu Glukose
+- Optional: **Peroxisomen** (Entgiftung, passt zur Sauerstoffkatastrophe), **Vakuole** (Lager), **Zytoskelett** (Form, Bewegung, Teilung, Grundlage für Vielzeller)
+
+### Leveln
+- **Anzahl** (mehr Mitochondrien, Ribosomen …): lineares Wachstum, kostet Biomasse
+- **Effizienz-Level**: Multiplikatoren, kostet Proteine/Enzyme
+- **Mutationen** als Mods: Sonderfähigkeiten pro Organell, bleiben über die DNA erhalten
+
+## Kampf
+- Beginnt **früh** (Stufe 1). Thema: Fressen und Gefressenwerden, Konkurrenz um Nährstoffe.
+- **Feste Gegnerwellen.**
+- **Kreaturen aus Merkmalen:** Jede Kreatur hat Slots für Merkmale wie Geißel (Tempo), Zellwand (Verteidigung), Toxin (Schaden) oder Photosynthese (Einkommen). Neue Merkmale werden über Mutationen freigeschaltet. Später gibt es spezialisierte Linien (Räuber, Pflanzenfresser, Symbionten). Es soll viele Kreaturen und viele Möglichkeiten geben.
+- **Auto-Battle:** Der Spieler stellt nur Zusammensetzung und Taktik ein.
+- **Beute liefert Baustoffe, die es sonst nicht gibt** (Aminosäuren, Nukleotide, später Lipide). Damit hängt der Kampf direkt an der Wirtschaft.
+
+## Prestige: Generationswechsel
+- Beim Neustart einer Generation ist **alles weg außer der DNA**.
+- **Genomgröße**: steigt nur, gibt einen passiven Multiplikator auf alles.
+- **Gene**: werden mit neu gewonnener DNA gekauft, sind dauerhafte Upgrades. *Offen: Welche Werte genau an der DNA hängen.*
+- Die DNA-Ausbeute richtet sich nach dem Run: maximale Biomasse, erreichte Stufe, besiegte Wellen, Nukleotide.
+
+## Events: Erdzeitalter (aktive Phasen)
+Sauerstoffkatastrophe, Schneeball-Erde, Kambrische Explosion, Massenaussterben. Sie dauern ein paar Stunden. In der Zeit gibt es mehr zu tun und mehr zu holen.
+
+## Endziel
+Es gibt ein echtes Ende (z. B. Besiedlung des Planeten). Danach kann man weiterspielen, mit einem neuen, quasi endlosen Ziel.
+
+## Optik
+- **Organisch:** keine eckigen Panels, sondern membranartige, leicht pulsierende Formen. Menüs poppen wie Vesikel auf.
+- **Illustrationsstil:** wie gezeichnete Lehrbuch-Abbildungen. Realistische Grundstrukturen, gemalt und abstrahiert (Aquarell/Gouache, feine Tuschekonturen, gedämpfte Farben, Querschnitte). Nicht zu realistisch, nicht zu cartoonig.
+- Heller Papierhintergrund.
+- **Grafiken:** Große Illustrationen kommen später aus Leonardo AI, UI-Icons ggf. aus Recraft (SVG). **Im Prototyp baut Claude einfache SVG-Platzhalter**, die später austauschbar sind (Assets zentral ablegen).
+
+## Vorgeschlagener erster Meilenstein (MVP)
+Ein vollständiger Loop auf **Stufe 1 (Prokaryot)**:
+1. Glukose sammeln, ATP-Budget verteilen, Aminosäuren und Proteine bilden, Biomasse wachsen lassen
+2. Prokaryoten-Strukturen kaufen und leveln (Anzahl + Effizienz)
+3. Amylase-Upgrade schaltet Stärke frei
+4. Erste Kreatur mit 2–3 Merkmalen, erste feste Gegnerwellen, Beutereste
+5. Erster Generationswechsel mit DNA, Genomgröße und ein paar Genen
+6. Offline-Fortschritt und Speicherstand
+
+## Feedback-Liste (gesammelt, noch nicht umgesetzt)
+1. **Zellzahl neben der Biomasse ist überflüssig:** Sie wird 1:1 aus der Biomasse berechnet (1 pg = 1 Zelle) und zeigt nichts Neues. Optionen:
+   - **Zellmasse als eigener Wert:** Zellen werden durch Upgrades größer (Prokaryot ≈ 1 pg, Eukaryot 1–10 ng). Zellen = Biomasse ÷ Zellmasse. Das ergibt den Trade-off wenige große, starke Zellen gegen viele kleine (Verteidigung gegen Schwarm).
+   - **Zellteilung als Mechanik:** Teilung kostet ATP und braucht eine Mindestmasse. Wachstum und Teilung konkurrieren ums Energiebudget.
+   - Claudes Empfehlung: beides kombinieren. Einfachste Alternative: Zellzahl in Stufe 1 ausblenden, Population erst ab Vielzellern.
+   - *Entscheidung offen.*
+
+## Offene Punkte
+- Welche Werte genau an der DNA hängen (Gen-Liste)
+- Balancing und Zahlenkurven
+- Details zu Kampf und Taktik
+- Name des Spiels (Arbeitstitel: Idle Evolution)
+- Technik-Stack final bestätigen
