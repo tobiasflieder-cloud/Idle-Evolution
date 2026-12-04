@@ -1,0 +1,387 @@
+import { describe, it, expect } from 'vitest';
+import { newGame } from './state';
+import { tick, allocate } from './tick';
+import { buyStructure, prestige, canPrestige, dnaGain, buyGene, tap, combatUnlocked, buyEnzyme, quoteStructure, unlockStructure, structureUnlocked } from './actions';
+import { fromJSON, serialize } from './save';
+import { simulateOffline } from './offline';
+import { D, fmt, fmtMass } from './num';
+import { STRUCT, ENZ } from './data';
+import { pathUnlocked, buyPath, specialize } from './actions';
+import { atpPerUnit, structMult, traitMult } from './tick';
+
+describe('Energieverteilung', () => {
+  it('bei Mangel laufen alle Prozesse gleichmäßig langsamer', () => {
+    const e = allocate(12, { wachstum: 4, protein: 20, bewegung: 0, kampf: 0, synthese: 0, faltung: 0 });
+    expect(e.wachstum).toBeCloseTo(0.5);
+    expect(e.protein).toBeCloseTo(0.5);
+  });
+  it('genug Energie: alles läuft voll', () => {
+    const e = allocate(100, { wachstum: 4, protein: 2, bewegung: 0, kampf: 0, synthese: 0, faltung: 0 });
+    expect(e.wachstum).toBe(1);
+    expect(e.protein).toBe(1);
+  });
+});
+
+describe('Spielablauf', () => {
+  it('Start: nur Tippen, kein automatisches Wachstum', () => {
+    const s = newGame(0);
+    for (let i = 0; i < 100; i++) tick(s, 0.1);
+    expect(s.run.biomass.toNumber()).toBe(0);
+    expect(tap(s).toNumber()).toBe(1);
+    expect(s.run.biomass.toNumber()).toBe(1);
+  });
+  it('Erstes Zytoplasma kostet 150 pg, danach läuft die Biomasse', () => {
+    const s = newGame(0);
+    s.settings.buyAmount = 10;
+    s.run.biomass = D(149);
+    expect(buyStructure(s, 'zytoplasma')).toBe(false);
+    s.run.biomass = D(150);
+    expect(quoteStructure(s, 'zytoplasma').n).toBe(1);
+    expect(buyStructure(s, 'zytoplasma')).toBe(true);
+    expect(s.run.biomass.toNumber()).toBe(0);
+    const b0 = s.run.biomass;
+    for (let i = 0; i < 100; i++) tick(s, 0.1);
+    expect(s.run.biomass.gt(b0)).toBe(true);
+  });
+  it('Kauf zieht Kosten ab', () => {
+    const s = newGame(0);
+    s.run.biomass = D(100);
+    s.run.structures.zytoplasma.count = 1;
+    expect(buyStructure(s, 'zytoplasma')).toBe(true);
+    expect(s.run.structures.zytoplasma.count).toBe(2);
+    expect(s.run.biomass.toNumber()).toBeCloseTo(100 - STRUCT.zytoplasma.baseCost * STRUCT.zytoplasma.costRatio);
+  });
+  it('Generationswechsel behält nur DNA', () => {
+    const s = newGame(0);
+    s.run.maxBiomass = D(1e9);
+    s.run.biomass = D(1e9);
+    s.run.structures.zytoplasma.count = 50;
+    const g = dnaGain(s);
+    expect(g).toBeGreaterThan(0);
+    s.run.biomass = D(1e6); // ausgegeben: Schwelle aktuell nicht erreicht
+    expect(canPrestige(s)).toBe(false);
+    expect(prestige(s)).toBe(0);
+    s.run.biomass = D(1e9);
+    expect(prestige(s)).toBe(g);
+    expect(s.prestige.dna.toNumber()).toBe(g);
+    expect(s.prestige.genome.toNumber()).toBe(g);
+    expect(s.run.structures.zytoplasma.count).toBe(0);
+    expect(s.prestige.generation).toBe(2);
+    expect(buyGene(s, 'ptsG')).toBe(true);
+    expect(s.prestige.genome.toNumber()).toBe(g);
+  });
+});
+
+describe('Strukturen freischalten', () => {
+  it('Ribosomen kosten 200 pg zum Freischalten', () => {
+    const s = newGame(0);
+    s.run.structures.zytoplasma.count = 1;
+    s.run.biomass = D(10000);
+    expect(buyStructure(s, 'ribosom')).toBe(false);
+    expect(unlockStructure(s, 'ribosom')).toBe(true);
+    expect(s.run.biomass.toNumber()).toBe(9800);
+    expect(structureUnlocked(s, 'ribosom')).toBe(true);
+    expect(s.run.structures.ribosom.count).toBe(1);
+    expect(buyStructure(s, 'ribosom')).toBe(true);
+    expect(s.run.structures.ribosom.count).toBe(2);
+  });
+  it('Sparsamkeit und Spezial erst mit Gen', () => {
+    const s = newGame(0);
+    s.run.structures.zytoplasma.count = 5;
+    s.run.proteins = D(1e6);
+    expect(pathUnlocked(s, 'zytoplasma', 'eco')).toBe(false);
+    expect(buyPath(s, 'zytoplasma', 'eco')).toBe(false);
+    s.prestige.genes.relA = 1;
+    expect(buyPath(s, 'zytoplasma', 'eco')).toBe(true);
+    expect(atpPerUnit(s, 'zytoplasma')).toBeCloseTo(0.85);
+    expect(pathUnlocked(s, 'zytoplasma', 'special')).toBe(false);
+    s.prestige.genes.paralog = 1;
+    expect(buyPath(s, 'zytoplasma', 'special')).toBe(true);
+    expect(structMult(s, 'zytoplasma', 'amino')).toBeCloseTo(1.1);
+  });
+  it('Meilensteine und Spezialisierung', () => {
+    const s = newGame(0);
+    s.run.structures.ribosom.count = 24;
+    expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(1.3);
+    s.run.structures.ribosom.count = 25;
+    expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(2.6);
+    s.run.biomass = D(1e9);
+    s.run.proteins = D(1e6);
+    expect(specialize(s, 'ribosom')).toBe(false); // Tor: Gen rpoS (Feedback 87)
+    s.prestige.genes.rpoS = 1;
+    expect(specialize(s, 'ribosom')).toBe(false); // Tor: Proteasen Stufe 2
+    s.run.enzymes.protease = true;
+    s.run.enzLvl.protease = 1;
+    expect(specialize(s, 'ribosom')).toBe(true);
+    expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(5.2);
+    prestige(Object.assign(s, { run: { ...s.run, maxBiomass: D(1e7) } }));
+    expect(s.run.structures.ribosom.spec).toBe(false);
+  });
+  it('Merkmale: alle 10 Stufen ×2', () => {
+    expect(traitMult('zellwand', 10) / traitMult('zellwand', 9)).toBeCloseTo(1.15 * 2);
+  });
+});
+
+describe('Kampf-Freischaltung', () => {
+  it('erst nach der Amylase', () => {
+    const s = newGame(0);
+    expect(combatUnlocked(s)).toBe(false);
+    s.run.proteins = D(ENZ.amylase.cost);
+    expect(buyEnzyme(s, 'amylase')).toBe(true);
+    expect(combatUnlocked(s)).toBe(true);
+  });
+});
+
+describe('Speicherstand', () => {
+  it('übersteht Hin- und Rückweg', () => {
+    const s = newGame(0);
+    s.run.biomass = D('1.5e40');
+    s.run.structures.ribosom.count = 7;
+    const t = fromJSON(serialize(s));
+    expect(t.run.biomass.eq(s.run.biomass)).toBe(true);
+    expect(t.run.structures.ribosom.count).toBe(7);
+  });
+  it('ergänzt fehlende Felder', () => {
+    const t = fromJSON(JSON.stringify({ version: 1, run: { creatures: 3 } }));
+    expect(t.run.creatures).toBe(3);
+    expect(t.run.structures.zytoplasma.count).toBe(0);
+    expect(t.settings.autoAdvance).toBe(true);
+  });
+});
+
+describe('Offline', () => {
+  it('rechnet Zeit nach, begrenzt auf 8 h', () => {
+    const s = newGame(0);
+    s.run.structures.zytoplasma.count = 1;
+    const r = simulateOffline(s, 24 * 3600)!;
+    expect(r.seconds).toBe(8 * 3600);
+    expect(r.biomass.gt(0)).toBe(true);
+  });
+});
+
+describe('Formatierung', () => {
+  it('Massen und Zahlen', () => {
+    expect(fmtMass(D(1500))).toBe('1,5 ng');
+    expect(fmtMass(D(3e12))).toBe('3 g');
+    expect(fmt(D(1234567))).toBe('1,23 M');
+    expect(fmt(D(999))).toBe('999');
+    expect(fmt(D(4512))).toBe('4,51 k');
+    expect(fmt(D(7.8e9))).toBe('7,8 G');
+    expect(fmt(D(1.234e12))).toBe('1,23e12');
+    expect(fmt(15.000000000000002)).toBe('15');
+    expect(fmt(999999)).toBe('1 M');
+  });
+});
+
+import { looks } from './visual';
+describe('Zellansicht wächst weiter', () => {
+  it('Geißeln: bis 10 neu, dann dicker/länger, dann Farbstufen alle 5 Käufe', () => {
+    expect(looks(7, 10).length).toBe(7);
+    expect(looks(11, 10).map((l) => l.stage)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(looks(30, 10).every((l) => l.stage === 2)).toBe(true);
+    expect(looks(34, 10)[0].stage).toBe(2);
+    expect(looks(35, 10)[0].stage).toBe(3);
+    expect(looks(35, 10)[0].color).toBe(0);
+    expect(looks(230, 10).every((l) => l.stage === 6 && l.pulse)).toBe(true);
+    expect(looks(235, 10)[0].color).toBe(1);
+    expect(looks(1000, 10)[0].form).toBe(1);
+  });
+  it('Plasmide ändern sich bei jedem Kauf', () => {
+    expect(looks(19, 6, 1)[0].stage).toBe(3);
+  });
+});
+
+import { gateMissing, pathGate, geneMissingParents, buyEnzymeLevel } from './actions';
+import { newGame as ng } from './state';
+describe('Tore und Stammbaum', () => {
+  it('Ribosomen-Ertrag über Stufe 10 braucht Proteasen Stufe 3', () => {
+    const s = ng(0);
+    s.run.structures.ribosom.count = 5;
+    s.run.structures.ribosom.eff = 9;
+    s.run.proteins = D(1e12);
+    expect(pathGate(s, 'ribosom', 'eff')).toBe('Proteasen Stufe 3');
+    expect(buyPath(s, 'ribosom', 'eff')).toBe(false);
+    s.run.enzymes.protease = true;
+    s.run.enzLvl.protease = 2;
+    expect(buyPath(s, 'ribosom', 'eff')).toBe(true);
+    expect(gateMissing(s, { type: 'wave', level: 3 })).toBe('Welle 3 besiegen');
+  });
+  it('Amylase Stufe 5 erst ab Welle 20', () => {
+    const s = ng(0);
+    s.run.enzymes.amylase = true;
+    s.run.enzLvl.amylase = 3;
+    s.run.proteins = D(1e12);
+    expect(buyEnzymeLevel(s, 'amylase')).toBe(false);
+    s.run.highestWave = 20;
+    expect(buyEnzymeLevel(s, 'amylase')).toBe(true);
+  });
+  it('Gene brauchen ihre Eltern; Kreuzungen beide', () => {
+    const s = ng(0);
+    s.prestige.dna = D(1e9);
+    expect(buyGene(s, 'amyE')).toBe(false);
+    expect(buyGene(s, 'ptsG')).toBe(true);
+    expect(buyGene(s, 'amyE')).toBe(false); // braucht relA
+    expect(buyGene(s, 'relA')).toBe(true);
+    expect(buyGene(s, 'amyE')).toBe(false); // braucht groEL
+    expect(buyGene(s, 'groEL')).toBe(true);
+    expect(buyGene(s, 'amyE')).toBe(true);
+    expect(geneMissingParents(s, 'paralog')).toEqual(['dnaE', 'rrn']);
+    expect(buyGene(s, 'kernhuelle')).toBe(false);
+  });
+});
+
+import { traitGate, buyTrait } from './actions';
+describe('Merkmale und Attenuation', () => {
+  it('Merkmale erst mit der ersten Jägerzelle', () => {
+    const s = ng(0);
+    s.run.proteins = D(1e9);
+    expect(traitGate(s)).toBe('erste Jägerzelle');
+    expect(buyTrait(s, 'zellwand')).toBe(false);
+    s.run.creatures = 1;
+    expect(buyTrait(s, 'zellwand')).toBe(true);
+  });
+  it('trpL schließt eine Aminosäure-Lücke', () => {
+    const mk = (trp: number) => {
+      const s = ng(0);
+      s.run.structures.zytoplasma.count = 10;
+      s.run.structures.ribosom.count = 40;
+      s.run.structures.ribosom.eff = 6;
+      s.prestige.genes.trpL = trp;
+      tick(s, 0.1);
+      return s.live.aminoProd;
+    };
+    expect(mk(2)).toBeGreaterThan(mk(0) * 2);
+  });
+});
+
+import { newRun } from './state';
+import { quotePath, buyPath as bp, upgradeRes } from './actions';
+describe('Enzym-Ebene', () => {
+  it('groEL wirkt erst ab der nächsten Generation, dann kosten höhere Upgrades Enzyme', () => {
+    const s = ng(0);
+    s.run.time = 3600;
+    s.prestige.dna = D(1e6);
+    s.prestige.genes.ptsG = 1; s.prestige.genes.relA = 1;
+    expect(buyGene(s, 'groEL')).toBe(true);
+    expect(upgradeRes(s)).toBe('protein'); // mitten im Lauf: unverändert
+    s.run = newRun(s.prestige);
+    expect(upgradeRes(s)).toBe('enzym');
+    s.prestige.genes.relA = 1;
+    s.run.structures.zytoplasma.count = 5;
+    s.run.proteins = D(1e9);
+    expect(bp(s, 'zytoplasma', 'eco')).toBe(false); // keine Enzyme
+    s.run.enzStock = D(1e6);
+    const q = quotePath(s, 'zytoplasma', 'eco')!;
+    expect(bp(s, 'zytoplasma', 'eco')).toBe(true);
+    expect(s.run.enzStock.toNumber()).toBeCloseTo(1e6 - q.cost.toNumber());
+    expect(s.run.proteins.toNumber()).toBe(1e9);
+  });
+  it('Chaperone falten nur aus dem Zufluss', () => {
+    const s = ng(0);
+    s.prestige.genes.groEL = 1;
+    s.run = newRun(s.prestige);
+    s.run.structures.zytoplasma.count = 20;
+    s.run.structures.ribosom.count = 5;
+    s.run.structures.chaperon.count = 50;
+    s.run.proteins = D(1000);
+    for (let i = 0; i < 50; i++) tick(s, 0.1);
+    expect(s.run.enzStock.toNumber()).toBeGreaterThan(0);
+    expect(s.run.proteins.toNumber()).toBeGreaterThanOrEqual(999.99);
+  });
+});
+
+import { wave as waveDef, ASGARD as AS } from './data';
+import { prestige as doPrestige } from './actions';
+describe('Endboss Asgard-Archaeon', () => {
+  it('ist viel stärker als eine normale Boss-Welle und bleibt nach einem Sieg gespeichert', () => {
+    expect(waveDef(AS.wave).name).toBe('Asgard-Archaeon');
+    expect(waveDef(AS.wave).hp).toBeGreaterThan(waveDef(45).hp * 1e3);
+    const s = ng(0);
+    s.run.creatures = 1;
+    s.settings.fighting = true;
+    s.run.battle = { active: true, wave: AS.wave, enemyHp: 1e-9, enemyMaxHp: 1, squadHp: 1e30, squadMaxHp: 1e30, cooldown: 0, farm: 0 };
+    tick(s, 0.5);
+    expect(s.prestige.asgard).toBe(true);
+    s.run.biomass = D(1e7); s.run.maxBiomass = D(1e7);
+    doPrestige(s);
+    expect(s.prestige.asgard).toBe(true);
+    expect(gateMissing(s, { type: 'boss' })).toBeNull();
+  });
+});
+
+describe('Alle +1 (Feedback 88)', () => {
+  it('hebt alles einer Art um eine Stufe, nur wenn das Ganze bezahlbar ist', async () => {
+    const { bulkPlan, buyBulk } = await import('./actions');
+    const s = newGame(0);
+    s.run.structures.zytoplasma.count = 5;
+    s.run.unlocked.ribosom = true;
+    s.run.structures.ribosom.count = 2;
+    const plan = bulkPlan(s, 'struct');
+    expect(plan.n).toBe(3); // Zytoplasma, Membran, Ribosomen
+    s.run.biomass = plan.cost.sub(1);
+    expect(bulkPlan(s, 'struct').ok).toBe(false);
+    expect(buyBulk(s, 'struct')).toBe(0);
+    s.run.biomass = plan.cost;
+    expect(buyBulk(s, 'struct')).toBe(3);
+    expect(s.run.structures.zytoplasma.count).toBe(6);
+    expect(s.run.structures.ribosom.count).toBe(3);
+    expect(s.run.biomass.toNumber()).toBeCloseTo(0, 6);
+  });
+});
+
+describe('Stufe 2: Proto-Eukaryot', () => {
+  it('Kernhülle braucht den Asgard-Sieg; Evolution behält DNA und Gene, setzt den Lauf zurück', async () => {
+    const { buyGene, geneOpen, structuresOf, quoteStructure, lipidCostFor, minBiomassOf } = await import('./actions');
+    const s = newGame(0);
+    for (const id of ['ilv', 'quorum', 'gyrA'] as const) s.prestige.genes[id] = 1;
+    s.prestige.dna = D(1e9);
+    s.run.structures.zytoplasma.count = 30;
+    expect(geneOpen(s, 'kernhuelle')).toBe(false); // Asgard fehlt
+    s.prestige.asgard = true;
+    expect(buyGene(s, 'kernhuelle')).toBe(true);
+    expect(s.prestige.stage).toBe(2);
+    expect(s.prestige.dna.toNumber()).toBe(1e9 - 2e8);
+    expect(s.prestige.genes.ilv).toBe(1);
+    expect(s.run.structures.zytoplasma.count).toBe(0);
+    expect(s.run.enzymeEra).toBe(true);
+    // Umbau: Plasmide weg, Golgi und Fettsäure-Transporter neu, Nukleoid heißt Zellkern
+    const ids = structuresOf(s).map((d) => d.id);
+    expect(ids).not.toContain('plasmid');
+    expect(ids).toContain('golgi');
+    expect(structuresOf(s).find((d) => d.id === 'nukleoid')!.name).toBe('Zellkern');
+    // Preise und Wechsel-Schwelle im Maßstab der Stufe
+    expect(quoteStructure(s, 'zytoplasma').cost.toNumber()).toBe(150 * 300);
+    expect(minBiomassOf(s)).toBe(3e6 * 300);
+    // Lipide als Baumaterial erst ab dem 10. Stück
+    expect(lipidCostFor(s, 'membran', 5, 1).toNumber()).toBe(0);
+    expect(lipidCostFor(s, 'membran', 9, 1).toNumber()).toBe(60);
+    expect(lipidCostFor(s, 'zytoplasma', 20, 1).toNumber()).toBe(0);
+  });
+
+  it('Lipide werden gebildet und am Speicher gedeckelt; Mitochondrium braucht den Alpha-Sieg', async () => {
+    const { buyGene, geneOpen, evolve } = await import('./actions');
+    const s = newGame(0);
+    evolve(s);
+    s.run.structures.zytoplasma.count = 10;
+    s.run.structures.fettsaeure.count = 5;
+    for (let i = 0; i < 100; i++) tick(s, 1);
+    expect(s.live.lipidRate).toBeGreaterThan(0);
+    for (let i = 0; i < 100000; i += 100) tick(s, 100);
+    expect(s.run.lipids.toNumber()).toBeLessThanOrEqual(s.live.lipidCap + 1e-6);
+    for (const id of ['srp', 'dynein', 'spliceo'] as const) s.prestige.genes[id] = 1;
+    s.prestige.dna = D(1e12);
+    expect(geneOpen(s, 'mito')).toBe(false);
+    s.prestige.alpha = true;
+    expect(buyGene(s, 'mito')).toBe(true);
+  });
+
+  it('Alter Spielstand ohne Stufe lädt als Stufe 1', () => {
+    const s = newGame(0);
+    const raw = JSON.parse(serialize(s));
+    delete raw.prestige.stage;
+    delete raw.run.lipids;
+    const back = fromJSON(JSON.stringify(raw));
+    expect(back.prestige.stage).toBe(1);
+    expect(back.run.lipids.toNumber()).toBe(0);
+  });
+});

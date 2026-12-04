@@ -1,0 +1,97 @@
+// Versionsnummer und „Was ist neu“ in Spielersprache. Bei jedem Bauauftrag Version hochzählen
+// (package.json) und hier sowie in CHANGELOG.md eintragen.
+export const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
+export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '';
+export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
+
+export const WHATS_NEW: Record<string, string[]> = {
+  '0.20.0': [
+    'Die Seite bleibt beim Scrollen stehen: Leiste oben und Navigation unten verrutschen nicht mehr.',
+    'Der Zelle-Tab scrollt flüssig: Die Zellansicht wechselt nur noch zwischen groß und klein.',
+    'Gene wirken stärker: ptsG und rrn-Operons ×1,4 pro Stufe, und der Genom-Bonus gibt am Anfang mehr. Die zweite Generation läuft deutlich schneller.',
+  ],
+  '0.19.0': [
+    'Neue Stufe: der Proto-Eukaryot. Nach dem Sieg über das Asgard-Archaeon führt das Gen Kernhülle zur Evolution: Zellkern, raues ER, größere Zelle ohne Wand.',
+    'Neu: Lipide als Baumaterial (Fettsäure-Transporter), der Golgi-Apparat und ein eigener Stammbaum mit Umschalter zum alten.',
+    'Neue Gegner: Streptokokken, Staphylokokken, Spirochäten, Myxobakterien. Finale: das Alphaproteobakterium, der Vorfahr der Mitochondrien.',
+  ],
+  '0.18.0': [
+    'Neu: Knöpfe „Alle +1“. Ein Tipp hebt alle Strukturen, alle Ertrag-Pfade, alle Merkmale usw. um eine Stufe; am Knopf stehen die Gesamtkosten.',
+    'Neue Leiste: vier feste Spalten (Biomasse, Aminosäuren, Proteine, Enzyme), darunter ATP als Energiebalken mit Zahl.',
+    'Stammbaum: Nach der ersten Generation gibt es weniger DNA, dafür wächst sie über dnaE stärker. groEL, relA und rpoS kosten mehr.',
+    'Chaperone zeigen ihre Kapazität und sagen, ob mehr Chaperone etwas bringen.',
+    'Zelle, Kampf und Hinweise bewegen sich wieder flüssig.',
+  ],
+  '0.17.0': [
+    'Endboss in Welle 40: das Asgard-Archaeon, ein naher Verwandter des Vorfahren aller Eukaryoten.',
+    'Ein Sieg reicht für immer. Danach rückt die Kernhülle (der Schritt zum Eukaryoten) in Reichweite.',
+    'Die Kernhülle im Stammbaum zeigt jetzt, was noch fehlt: Sieg und DNA.',
+    'Chaperone falten höchstens die Hälfte der neuen Proteine, damit nie alle Proteine fehlen.',
+  ],
+  '0.16.0': [
+    'Spart Akku: Die Anzeige rechnet seltener, Leuchten ohne teure Filter. Neu: Energiesparmodus in den Optionen.',
+    'Engpass klar erkennbar: Fehlen Aminosäuren, steht in der Leiste „leer“ und darunter, wie viel fehlt.',
+    'Hinweise springen nicht mehr: Zahlen stehen an fester Stelle, der Satz darunter bleibt ruhig.',
+    'Alle Boni und Abzüge einheitlich als Faktor, z. B. „ATP-Bedarf ×0,85“.',
+    'Spezialisierungen brauchen jetzt das Gen rpoS im Stammbaum (ab Generation 2).',
+  ],
+  '0.15.0': [
+    'Neuer Kampfbildschirm: Deine Jägerzellen zeigen ihre Merkmale (Geißeln, Zellwand, Kapsel, Toxine, Kampf-Enzyme).',
+    'Gegner in echten Bakterienformen: Kokken, Stäbchen, Spirillen, Vibrionen. Bosse wie Bdellovibrio, Phage T4 oder Streptomyces.',
+    'Kleine Animationen: Schwimmen, Vorstoß, Treffer, Toxinwolke, Schadenszahlen und Lyse beim Sieg.',
+  ],
+  '0.14.0': [
+    'Ruhigeres Tempo ab Generation 2: Kosten steigen etwas steiler, die Generationen wachsen gleichmäßiger.',
+    'Gärungswege mit echtem Nachteil: Milchsäure bremst das Wachstum, Ethanol schwächt die eigenen Jägerzellen.',
+    'Kampf-Enzyme Lysozym und Katalase (mit Enzymen bezahlt), Proteinqualitätskontrolle und die Gene dnaK/dnaJ und rpoH für mehr Faltung.',
+    'Spezialisierungen kosten Proteine passend zu deiner Proteinbildung.',
+    'Leiste in festen Spalten mit großer Schrift; mit fünf Werten zeigt ATP nur den Balken (Zahl beim Antippen).',
+    '„Neues Spiel starten“ steht jetzt ganz oben in den Optionen.',
+  ],
+  '0.13.0': [
+    'Neue Ebene: Enzyme. Das Gen groEL schaltet Chaperone frei, die Proteine zu Enzymen falten.',
+    'Mit Enzymen bezahlst du dann die höheren Upgrades: Sparsamkeit, Spezial, Enzym-Stufen und Stoffwechsel-Upgrades.',
+    'Tipp: groEL direkt nach dem Generationswechsel kaufen, dann gilt es sofort.',
+  ],
+  '0.12.0': [
+    'Neue Icons im Fluoreszenz-Stil: Ribosom mit Untereinheiten, Membran als Lipid-Doppelschicht, ATP mit drei Phosphaten und mehr.',
+    'Der Pfad „Sparsamkeit“ ist am Anfang teurer.',
+  ],
+  '0.11.0': [
+    'Musik und Sound: ruhige Klänge unter dem Mikroskop. Einstellbar in den Optionen.',
+    'Neues Gen trpL (Attenuation): Fehlen den Ribosomen Aminosäuren, fährt die Zelle die Synthese hoch. Tipp für Generation 2!',
+    'Leiste zeigt bei Aminosäuren die Bilanz: grün = reicht, rot = es fehlt.',
+    'Stoffwechsel mit Unterreitern (Energie, Verdauung, Aufbau); Gärungswege zeigen ihre Wirkung mit Pfeilen.',
+    'Gesperrte Knöpfe sagen, wo die Bedingung zu finden ist; Antippen springt hin.',
+    'Merkmale erst ab der ersten Jägerzelle; amyE sitzt weiter oben im Stammbaum.',
+  ],
+  '0.10.0': [
+    'Energie ist wieder ein echter Engpass: Wer schneller wächst, braucht mehr ATP. Das Nahrungsangebot schwankt.',
+    'Stoffwechsel mit eigenen Upgrades: Enzym-Stufen, Glykogenspeicher, Aminosäure-Transporter, De-novo-Nukleotide.',
+    'Wähle deinen Gärungsweg: Milchsäure, gemischte Säuren (mehr ATP) oder Ethanol (hilft im Kampf).',
+    'Tore: Manche Upgrades brauchen Fortschritt in einem anderen Bereich, der Knopf sagt dir, was fehlt.',
+    'Gene als Stammbaum mit vier Ästen, Kreuzungen und der Kernhülle als fernes Ziel.',
+  ],
+  '0.9.0': [
+    'Schlankere Leiste: nur Biomasse, Aminosäuren, Proteine und ATP. Beutereste stehen im Kampf und im Stoffwechsel, Nukleotide bei der Generation.',
+    'Die Zelle wächst sichtbar weiter: bis zu 10 Geißeln, danach werden die Teile dicker, länger und bekommen Rang-Farben (weiß → gelb → blau → orange → lila → grün).',
+    'Spezialisierungen und große Meilensteine zeigen einen kurzen Effekt in der Zelle.',
+    'Upgrade-Knöpfe zeigen direkt ihre Wirkung, z. B. „×1,25 Biomasse“.',
+    'Meldungen erscheinen unten; die betroffene Ressource leuchtet oben kurz auf.',
+    'Generationswechsel: Die 3 µg Biomasse musst du im Moment des Wechsels besitzen.',
+  ],
+  '0.8.0': [
+    'Neue Ressourcenleiste als Membran: Biomasse links groß, Baustoffe in der Mitte (wischbar), ATP rechts mit Deckungsbalken.',
+    'Die Zelle bleibt oben im Zelle-Reiter stehen und wird beim Scrollen kleiner. Neue Teile ploppen kurz auf.',
+    'Kompakte Strukturkarten; ein Punkt am Knopf „Upgrades“ zeigt, wenn du dir etwas leisten kannst.',
+    'Gesperrte Knöpfe sagen zuerst, was noch fehlt, z. B. „Noch 15 Zytoplasma“.',
+    'Kampf: Nach einer Niederlage siehst du, wann der nächste Versuch kommt.',
+  ],
+  '0.7.0': [
+    'Neues Aussehen: Dunkelfeld-Mikroskop mit leuchtenden Farben. Das helle Papier-Design gibt es weiter in den Optionen.',
+    'Upgrades (Ertrag, Sparsamkeit, Spezial) direkt auf den Strukturkarten.',
+    'Meilensteine bis 1000 Stück, jeder mit eigenem biologischen Namen.',
+    'Generations-Reiter: alle Effekte farbig, Gene zeigen Vorher/Nachher.',
+    'Versionsnummer in den Optionen, und diese Übersicht nach jedem Update.',
+  ],
+};

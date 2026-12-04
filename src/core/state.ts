@@ -1,0 +1,239 @@
+import { D, type Num } from './num';
+import {
+  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, STAGE2, type Stage,
+  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId,
+} from './data';
+
+export const SAVE_VERSION = 1;
+
+export interface StructureState {
+  count: number;
+  eff: number;
+  /** Pfad „Spezial“ (Stufen) */
+  eff2: number;
+  /** Pfad „Sparsamkeit“ (Stufen) */
+  eco: number;
+  /** Spezialisierung durchgeführt (nur in dieser Generation) */
+  spec: boolean;
+}
+
+export interface BattleState {
+  active: boolean;
+  wave: number; // aktuell bekämpfte Welle
+  enemyHp: number;
+  enemyMaxHp: number;
+  squadHp: number;
+  squadMaxHp: number;
+  /** Pause in Sekunden (nach Sieg / Niederlage) */
+  cooldown: number;
+  /** Nach einer Niederlage: so viele Siege auf der leichteren Welle, bevor es erneut weitergeht */
+  farm: number;
+}
+
+/** Alles, was ein Generationswechsel zurücksetzt */
+export interface RunState {
+  biomass: Num;
+  amino: Num;
+  proteins: Num;
+  loot: Num;
+  nucleotides: Num;
+  /** Ressource Enzyme (gefaltete Proteine, Feedback 70) */
+  enzStock: Num;
+  /** Lipide (Stufe 2): Baumaterial für Membranen, begrenzter Speicher */
+  lipids: Num;
+  /** Enzym-Ära: groEL war beim Start dieser Generation vorhanden (kein Währungswechsel mitten im Lauf) */
+  enzymeEra: boolean;
+  structures: Record<StructureId, StructureState>;
+  /** Per Klick freigeschaltete Strukturen */
+  unlocked: Record<StructureId, boolean>;
+  enzymes: Record<EnzymeId, boolean>;
+  /** Weitere Enzym-Stufen über die erste hinaus (Stufe = 1 + Wert) */
+  enzLvl: Record<EnzymeId, number>;
+  /** Stoffwechsel-Upgrades (Stufen) */
+  meta: Record<MetaId, number>;
+  /** Glykogen-Vorrat in Glukose-Einheiten */
+  glycogen: number;
+  /** Gewählter Gärungsweg */
+  ferment: FermentId;
+  creatures: number;
+  traits: Record<TraitId, number>;
+  /** Kampf-Enzyme (Stufen) */
+  cEnz: Record<CombatEnzId, number>;
+  /** Stufen der DNA-Investitionen in dieser Generation */
+  dnaBoost: { polymerase: number; replikation: number };
+  highestWave: number;
+  battle: BattleState;
+  maxBiomass: Num;
+  time: number; // s im Run
+}
+
+export interface PrestigeState {
+  dna: Num;
+  genome: Num; // kbp, steigt nur
+  genes: Record<GeneId, number>;
+  generation: number;
+  /** Endboss Asgard-Archaeon besiegt (bleibt über alle Generationen) */
+  asgard: boolean;
+  /** Evolutionsstufe: 1 = Prokaryot, 2 = Proto-Eukaryot (dauerhaft) */
+  stage: Stage;
+  /** Finale der Stufe 2: Alphaproteobakterium besiegt (bleibt) */
+  alpha: boolean;
+}
+
+export interface Settings {
+  autoAdvance: boolean;
+  fighting: boolean;
+  buyAmount: 1 | 10 | 'max';
+  /** Mini-Tutorial */
+  tips: boolean;
+  tipsSeen: string[];
+  /** Darstellung: dunkles Dunkelfeld-Design (Standard) oder helles Papier */
+  theme: 'dark' | 'light';
+  /** Zuletzt gesehene Version (für „Was ist neu“) */
+  lastSeenVersion: string;
+  /** Musik und Soundeffekte (Feedback 66) */
+  music: boolean;
+  sound: boolean;
+  musicVol: number;
+  soundVol: number;
+  /** Energiesparmodus: seltener aktualisieren, keine Zier-Animationen (Feedback 83) */
+  energySaver: boolean;
+  /** Intro des Endbosses gesehen */
+  seenAsgard: boolean;
+  /** Intro des Alphaproteobakteriums gesehen */
+  seenAlpha: boolean;
+}
+
+export interface GameState {
+  version: number;
+  lastSaved: number; // ms
+  run: RunState;
+  prestige: PrestigeState;
+  settings: Settings;
+  /** Live-Werte aus dem letzten Tick, werden nicht gespeichert */
+  live: LiveStats;
+}
+
+export interface LiveStats {
+  sugarUptake: number; // Glukose/s
+  transportCap: number;
+  envSupply: number;
+  atpSupply: number;
+  atpDemand: number;
+  sinkDemand: Record<SinkId, number>;
+  sinkEff: Record<SinkId, number>;
+  biomassRate: Num;
+  aminoRate: number; // netto
+  aminoProd: number; // gebildet (Zytoplasma)
+  aminoFromLoot: number; // aus Beute (Proteasen)
+  aminoUse: number; // von Ribosomen verbraucht
+  riboMax: number; // mögliche Verarbeitung bei voller Energie und genug Aminosäuren
+  riboLimit: 'amino' | 'atp' | 'none';
+  proteinRate: number;
+  lootDigest: number;
+  nucleotideRate: number;
+  globalMult: number;
+  /** Nahrungsangebot gerade (Faktor der Schwankung, 1 = normal) */
+  envFactor: number;
+  /** Glykogen: Speicher-Grenze und Fluss (+ einlagern, − abbauen) in Glukose/s */
+  glyCap: number;
+  glyFlow: number;
+  /** Aminosäuren/s über Transporter */
+  aminoImport: number;
+  /** Nukleotide/s de novo */
+  nucDeNovo: number;
+  /** ATP pro Glukose (je nach Gärungsweg) */
+  atpPerGlucose: number;
+  /** Verstärkung der Aminosäure-Synthese durch Attenuation (trpL), 1 = keine */
+  aminoAtt: number;
+  /** Chaperone: gefaltete Proteine/s, mögliche Faltung, gebildete Enzyme/s */
+  foldUse: number;
+  foldMax: number;
+  enzymeRate: number;
+  /** Proteine, die netto übrig bleiben (Bildung − Faltung) */
+  proteinNet: number;
+  /** Lipide (Stufe 2): Aufnahme/Bildung je Quelle und Speichergrenze */
+  lipidRate: number;
+  lipidZyto: number;
+  lipidTrans: number;
+  lipidCap: number;
+}
+
+export function emptyLive(): LiveStats {
+  const z = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0, synthese: 0, faltung: 0 };
+  return {
+    sugarUptake: 0, transportCap: 0, envSupply: 0, atpSupply: 0, atpDemand: 0,
+    sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1 },
+    biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoFromLoot: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
+    envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
+    lipidRate: 0, lipidZyto: 0, lipidTrans: 0, lipidCap: 0,
+  };
+}
+
+function rec<K extends string, V>(keys: readonly { id: K }[], v: () => V): Record<K, V> {
+  return Object.fromEntries(keys.map((k) => [k.id, v()])) as Record<K, V>;
+}
+
+export function newRun(prestige?: PrestigeState): RunState {
+  const structures = rec(STRUCTURES, () => ({ count: 0, eff: 0, eff2: 0, eco: 0, spec: false }));
+  structures.membran.count = 1;
+  const enzymes = rec(ENZYMES, () => false);
+  if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
+  // phaC: PHB-Vorrat für die Tochterzelle (in Stufe 2 im Maßstab der Stufe)
+  const pha = prestige?.genes.phaC ?? 0;
+  const stage2 = (prestige?.stage ?? 1) === 2;
+  const startBio = pha > 0 ? 2e4 * Math.pow(4, pha - 1) * (stage2 ? STAGE2.scale.bio : 1) : 0;
+  return {
+    biomass: D(startBio),
+    amino: D(0),
+    proteins: D(0),
+    loot: D(0),
+    nucleotides: D(0),
+    enzStock: D(0),
+    lipids: D(0),
+    // Stufe 2: Chaperone und Enzyme gehören von Anfang an dazu
+    enzymeEra: stage2 || (prestige?.genes.groEL ?? 0) > 0,
+    structures,
+    unlocked: rec(STRUCTURES, () => false),
+    enzymes,
+    enzLvl: rec(ENZYMES, () => 0),
+    meta: rec(METAS, () => 0),
+    glycogen: 0,
+    ferment: 'keine',
+    creatures: 0,
+    traits: rec(TRAITS, () => 0),
+    cEnz: rec(COMBAT_ENZ, () => 0),
+    dnaBoost: { polymerase: 0, replikation: 0 },
+    highestWave: 0,
+    battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0 },
+    maxBiomass: D(startBio),
+    time: 0,
+  };
+}
+
+export function newGame(now = Date.now()): GameState {
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false };
+  return {
+    version: SAVE_VERSION,
+    lastSaved: now,
+    run: newRun(prestige),
+    prestige,
+    settings: {
+      autoAdvance: true,
+      fighting: true,
+      buyAmount: 1,
+      tips: true,
+      tipsSeen: [],
+      theme: 'dark',
+      lastSeenVersion: '',
+      music: true,
+      sound: true,
+      musicVol: 0.5,
+      soundVol: 0.6,
+      energySaver: false,
+      seenAsgard: false,
+      seenAlpha: false,
+    },
+    live: emptyLive(),
+  };
+}

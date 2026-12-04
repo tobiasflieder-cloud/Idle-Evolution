@@ -1,0 +1,128 @@
+<script lang="ts">
+  import { store, saveNow, replaceState, hardReset, toast } from '../game.svelte';
+  import { exportSave, importSave } from '../../core/save';
+  import { offlineCapHours } from '../../core/actions';
+  import Membrane from '../components/Membrane.svelte';
+  import Vesicle from '../components/Vesicle.svelte';
+  import { VERSION, COMMIT, BUILD_DATE } from '../version';
+
+  let text = $state('');
+  let resetAsk = $state(false);
+
+  function doExport() {
+    text = exportSave(store.s);
+    navigator.clipboard?.writeText(text).then(() => toast('In die Zwischenablage kopiert', 'good'), () => {});
+  }
+  function doImport() {
+    try {
+      replaceState(importSave(text));
+      toast('Spielstand geladen', 'good');
+      text = '';
+    } catch {
+      toast('Das ist kein gültiger Spielstand', 'bad');
+    }
+  }
+  import { sfx } from '../sound';
+</script>
+
+<h2 class="h">Optionen</h2>
+<Membrane tint="rose">
+  <h3>Neues Spiel starten</h3>
+  <p class="small muted">Beginnt ganz von vorn: Generation 1, ohne DNA, Gene und Fortschritt. Tipp: Vorher unten den Spielstand exportieren, falls du zurück willst.</p>
+  <button class="btn rose" onclick={() => (resetAsk = true)}>Neues Spiel starten …</button>
+</Membrane>
+
+<Membrane>
+  <h3>Speichern</h3>
+  <p class="small muted">
+    Das Spiel speichert automatisch alle 10 Sekunden und beim Verlassen, direkt auf diesem Gerät.
+    Offline-Fortschritt: bis zu {offlineCapHours(store.s)} Stunden.
+  </p>
+  <button class="btn green" onclick={() => { saveNow(); toast('Gespeichert', 'good'); }}>Jetzt speichern</button>
+</Membrane>
+
+<Membrane>
+  <h3>Sicherung</h3>
+  <p class="small muted">Exportiere den Spielstand als Text, um ihn aufzubewahren oder auf ein anderes Gerät zu übertragen.</p>
+  <textarea bind:value={text} rows="4" placeholder="Spielstand-Text hier einfügen …"></textarea>
+  <div class="row">
+    <button class="btn" onclick={doExport}>Exportieren</button>
+    <button class="btn" disabled={!text.trim()} onclick={doImport}>Importieren</button>
+  </div>
+</Membrane>
+
+<Membrane>
+  <h3>Darstellung</h3>
+  <p class="small muted">Dunkel: Dunkelfeld-Mikroskop, Farben leuchten wie Fluoreszenz. Hell: Lehrbuch-Papier.</p>
+  <div class="seg" role="group" aria-label="Darstellung">
+    <button class:on={store.s.settings.theme !== 'light'} onclick={() => (store.s.settings.theme = 'dark')}>Dunkel</button>
+    <button class:on={store.s.settings.theme === 'light'} onclick={() => (store.s.settings.theme = 'light')}>Hell</button>
+  </div>
+</Membrane>
+
+<Membrane>
+  <h3>Energiesparmodus</h3>
+  <p class="small muted">Aktualisiert die Anzeige seltener und schaltet Zier-Animationen ab. Spart Akku, der Fortschritt bleibt gleich.</p>
+  <label class="toggle"><input type="checkbox" bind:checked={store.s.settings.energySaver} /> Energie sparen</label>
+</Membrane>
+
+<Membrane>
+  <h3>Musik und Sound</h3>
+  <p class="small muted">Ruhige Hintergrundmusik und leise Effekte, im Spiel erzeugt. Der Ton startet nach der ersten Berührung.</p>
+  <div class="snd">
+    <label class="toggle"><input type="checkbox" bind:checked={store.s.settings.music} /> Musik</label>
+    <input type="range" min="0" max="1" step="0.05" bind:value={store.s.settings.musicVol} disabled={!store.s.settings.music} aria-label="Lautstärke Musik" />
+    <label class="toggle"><input type="checkbox" bind:checked={store.s.settings.sound} /> Soundeffekte</label>
+    <input type="range" min="0" max="1" step="0.05" bind:value={store.s.settings.soundVol} disabled={!store.s.settings.sound} aria-label="Lautstärke Soundeffekte" onchange={() => sfx('buy')} />
+  </div>
+</Membrane>
+
+<Membrane>
+  <h3>Tipps</h3>
+  <p class="small muted">Kurze Hinweise, die beim ersten Mal erklären, was neu ist.</p>
+  <div class="row">
+    <label class="toggle"><input type="checkbox" bind:checked={store.s.settings.tips} /> Tipps anzeigen</label>
+    <button class="btn" onclick={() => { store.s.settings.tipsSeen = []; store.s.settings.tips = true; toast('Tipps werden wieder gezeigt', 'good'); }}>Tipps zurücksetzen</button>
+  </div>
+</Membrane>
+
+
+
+<p class="small faint about">Idle Evolution · Prototyp (Prokaryot)<br />Version <b>v{VERSION}</b> · Build {COMMIT || "–"} · {BUILD_DATE}</p>
+
+{#if resetAsk}
+  <Vesicle onclose={() => (resetAsk = false)}>
+    <h2>Wirklich neu anfangen?</h2>
+    <p>Alles wird gelöscht, auch DNA und Gene. Das kann nicht rückgängig gemacht werden.</p>
+    <div class="row">
+      <button class="btn rose" onclick={() => { hardReset(); resetAsk = false; }}>Ja, neues Spiel</button>
+      <button class="btn ghost" onclick={() => (resetAsk = false)}>Abbrechen</button>
+    </div>
+  </Vesicle>
+{/if}
+
+<style>
+  .snd { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; }
+  .snd input[type='range'] { width: 100%; accent-color: var(--r-atp); min-height: 32px; }
+  .h { margin: 8px 2px 12px; }
+  h3 { margin-bottom: 4px; }
+  textarea {
+    width: 100%;
+    font: 0.8rem ui-monospace, monospace;
+    background: var(--paper);
+    border: 1.2px solid var(--ink-3);
+    border-radius: 14px;
+    padding: 8px;
+    margin-bottom: 8px;
+    color: var(--ink);
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .toggle { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+  .toggle input { width: 20px; height: 20px; accent-color: var(--sage); }
+  .about { text-align: center; margin-top: 20px; }
+  .seg { display: inline-flex; border: 1.4px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .seg button { border: none; background: transparent; padding: 8px 18px; min-height: 40px; font-weight: 600; }
+  .seg button + button { border-left: 1px solid var(--ink-3); }
+  .seg .on { background: var(--ochre-soft); }
+  p { line-height: 1.45; }
+</style>

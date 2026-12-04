@@ -1,0 +1,341 @@
+<script lang="ts">
+  import { store } from '../game.svelte';
+  import { STRUCTURES, PROD, BOOST_LABEL, type StructureDef, type StructureId, type BoostKind } from '../../core/data';
+  import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGate, structuresOf, unlockCostOf, type PathId } from '../../core/actions';
+  import { structMult, plasmidBonus, stageOf, golgiBonus, golgiWork } from '../../core/tick';
+  import { GOLGI } from '../../core/data';
+  import CellView2 from '../components/CellView2.svelte';
+  import { structIcon } from '../resources';
+  import StructureDetail from '../components/StructureDetail.svelte';
+  import { toast, flashRes, cellFx } from '../game.svelte';
+  import { sfx } from '../sound';
+  import Bar from '../components/Bar.svelte';
+  import { fmt, fmtMass, fmtFactor } from '../../core/num';
+  import Membrane from '../components/Membrane.svelte';
+  import Icon from '../components/Icon.svelte';
+  import CellView from '../components/CellView.svelte';
+  import BuyAmount from '../components/BuyAmount.svelte';
+  import Vesicle from '../components/Vesicle.svelte';
+  import Amt from '../components/Amt.svelte';
+  import type { ResId } from '../resources';
+  import BulkBar from '../components/BulkBar.svelte';
+
+  const PATHS: { id: PathId; name: string; gene?: 'relA' | 'paralog' }[] = [
+    { id: 'eff', name: 'Ertrag' },
+    { id: 'eco', name: 'Sparsamkeit', gene: 'relA' },
+    { id: 'special', name: 'Spezial', gene: 'paralog' },
+  ];
+
+  const s = $derived(store.s);
+  const stage = $derived(stageOf(s));
+  const visible = $derived(structuresOf(s).filter((d) => structureVisible(s, d.id)));
+  const starting = $derived(s.run.structures.zytoplasma.count === 0);
+  const firstCost = $derived(quoteStructure(s, 'zytoplasma').cost.toNumber());
+
+  function buy(id: StructureId) {
+    const first = id === 'zytoplasma' && starting;
+    const before = s.run.structures[id].count;
+    if (!buyStructure(s, id)) return;
+    sfx('buy');
+    if (first) toast('Der Stoffwechsel läuft! Biomasse wächst jetzt von selbst.', 'good');
+    for (const m of milestonesBetween(id, before, s.run.structures[id].count, stage)) {
+      toast(`★ ${m.name}: ${Object.entries(m.boosts).map(([k, v]) => `${BOOST_LABEL[k as BoostKind]} ${fmtFactor(v!)}`).join(', ')}`, 'good');
+      flashRes(...Object.keys(m.boosts).map((k) => BOOST_RES[k as BoostKind]));
+      if (m.at === 100 || m.at === 500 || m.at === 1000) cellFx(id, 'milestone');
+      sfx('milestone');
+    }
+  }
+
+  /** Welche Ressource in der Leiste aufleuchtet, wenn ein Meilenstein diesen Wert verstärkt */
+  const BOOST_RES: Record<BoostKind, string> = {
+    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'atp', env: 'atp', ribo: 'protein', protOut: 'protein', plasmid: 'biomasse', nukDna: 'dna', loot: 'beutereste', fold: 'enzym', lipid: 'lipid', golgi: 'enzym',
+  };
+  /** Spezialisierung wird erst beim Schließen der Upgrades-Ansicht in der Zelle gezeigt (Feedback 47) */
+  let specDone = $state<StructureId | null>(null);
+  function closeDetail() {
+    if (specDone) { cellFx(specDone, 'spec'); sfx('spec'); }
+    specDone = null;
+    detail = null;
+  }
+
+  function unlock(d: StructureDef) {
+    if (unlockStructure(s, d.id)) { toast(`Neu: ${d.name}`, 'good'); sfx('milestone'); }
+  }
+  let detail = $state<StructureId | null>(null);
+
+  // Zellansicht beim Scrollen (Feedback 95): nur zwei Zustände (groß/klein) per Schwellwert statt bei jedem
+  // Scrollschritt die Höhe zu ändern. Scroll-Ereignisse höchstens einmal pro Bild, Layout ändert sich nur beim Umschalten.
+  let compact = $state(false);
+  $effect(() => {
+    const main = document.querySelector('main');
+    if (!main) return;
+    let queued = false;
+    const check = () => {
+      queued = false;
+      const t = main.scrollTop;
+      // Hysterese: erst ab 160 px klein, erst unter 60 px wieder groß (kein Flackern an der Grenze)
+      const next = compact ? t > 60 : t > 160;
+      if (next !== compact) compact = next;
+    };
+    const on = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
+    check();
+    main.addEventListener('scroll', on, { passive: true });
+    return () => main.removeEventListener('scroll', on);
+  });
+
+  /** Ist hinter „Upgrades“ etwas bezahlbar und freigeschaltet? */
+  function hasUpgrade(d: StructureDef): boolean {
+    for (const p of PATHS) {
+      if (!d[p.id] || !pathUnlocked(s, d.id, p.id) || pathGate(s, d.id, p.id)) continue;
+      if (quotePath(s, d.id, p.id)?.ok) return true;
+    }
+    return !!d.spec && canSpecialize(s, d.id).ok;
+  }
+
+  /** Hauptwirkung in einer Zeile (farbcodiert) */
+  function mainEffect(d: StructureDef): Seg[] {
+    const L = s.live;
+    const st = s.run.structures[d.id];
+    switch (d.id) {
+      case 'zytoplasma': return [{ res: 'biomasse', value: `${fmtMass(L.biomassRate)}/s` }, { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }];
+      case 'membran': return [{ res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }];
+      case 'ribosom': return [{ res: 'protein', value: `${fmt(L.proteinRate)}/s` }];
+      case 'geissel': {
+        const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
+        return ['Erreichbarer Zucker ', { res: 'glukose', value: `${fmt(L.envSupply)}/s` }, ` (${fmtFactor((1 + st.count * PROD.geisselEnv * em * L.sinkEff.bewegung) * structMult(s, 'geissel', 'env'))})`];
+      }
+      case 'plasmid': return [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`];
+      case 'nukleoid': return [`DNA ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`];
+      case 'chaperon': return ['faltet ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' → ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · Kapazität ${fmt(L.foldMax)}/s`];
+      case 'fettsaeure': return [{ res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }];
+      case 'golgi': { const g = golgiBonus(s); return [`Enzyme ${fmtFactor(g.enz)} · Schaden ${fmtFactor(g.dmg)}`]; }
+    }
+  }
+
+  type Seg = string | { res: ResId; value: string };
+  /**
+   * Was die Struktur gerade tut, als Satz aus Text und farbigen Kästchen.
+   * Regel: ein Kästchen enthält immer nur eine Menge; Kapazitäten stehen als Text daneben.
+   */
+  /** Hinweis: fester Satz, Live-Zahl getrennt an fester Stelle (Feedback 81) */
+  type Hint = string | { text: string; label: string; value: string; neutral?: boolean };
+  function effectOf(d: StructureDef): { segs: Seg[]; hint?: Hint } {
+    const st = s.run.structures[d.id];
+    const L = s.live;
+    const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
+    switch (d.id) {
+      case 'zytoplasma': {
+        const full = st.count * PROD.zytoBiomass * em * structMult(s, 'zytoplasma', 'biomass') * L.globalMult * (1 + PROD.nukleoidBiomass * s.run.structures.nukleoid.count);
+        const short = L.sinkEff.wachstum < 0.99;
+        return {
+          segs: ['Bildet ', { res: 'biomasse', value: `${fmtMass(L.biomassRate)}/s` }, ' und ', { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }],
+          hint: short ? { text: 'Es fehlt ATP. Details im Stoffwechsel.', label: 'Bei voller Energie', value: `${fmtMass(full)}/s` } : undefined,
+        };
+      }
+      case 'membran': {
+        const foodShort = L.envSupply < L.transportCap;
+        return {
+          segs: ['Aufgenommen: ', { res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }, ` · Kapazität: ${fmt(L.transportCap)}/s`],
+          hint: foodShort
+            ? `Mehr Membran bringt gerade nichts, es fehlt erreichbarer Zucker: ${s.run.enzymes.amylase ? 'Geißeln bauen' : 'Amylase bilden oder Geißeln bauen'}.`
+            : undefined,
+        };
+      }
+      case 'ribosom': {
+        const cap = { res: 'aminosaeure' as ResId, value: `${fmt(L.riboMax)}/s` };
+        const got = { res: 'aminosaeure' as ResId, value: `${fmt(L.aminoUse)}/s` };
+        if (L.riboLimit === 'amino') return {
+          segs: ['Könnten ', cap, ' verarbeiten, bekommen aber nur ', got, ' Aminosäuren.'],
+          hint: 'Mehr Ribosomen bringen gerade nichts. Hilft: mehr Zytoplasma, Aminosäure-Transporter, Proteasen oder das Gen trpL.',
+        };
+        if (L.riboLimit === 'atp') return {
+          segs: ['Könnten ', cap, ' verarbeiten, schaffen wegen ATP-Mangel nur ', got, '.'],
+          hint: 'Hilft: mehr ATP erzeugen (Details im Stoffwechsel).',
+        };
+        return { segs: ['Arbeiten voll: ', got, ' Aminosäuren → ', { res: 'protein', value: `${fmt(L.proteinRate)}/s` }, ' Proteine'] };
+      }
+      case 'geissel': {
+        const full = st.count * PROD.geisselEnv * em * 100;
+        const ms = structMult(s, 'geissel', 'env');
+        const now = full * L.sinkEff.bewegung;
+        return {
+          segs: ['Erreichbarer Zucker ', { res: 'glukose', value: `${fmt(L.envSupply)}/s` }, ` (${fmtFactor((1 + now / 100) * ms)}${ms > 1 ? `, davon ${fmtFactor(ms)} aus Meilensteinen` : ''})`],
+          hint: L.sinkEff.bewegung < 0.99 ? { text: 'Es fehlt ATP: Die Geißeln schlagen schwächer.', label: 'Bei voller Energie', value: `${fmtFactor((1 + full / 100) * ms)}` } : undefined,
+        };
+      }
+      case 'plasmid': return { segs: [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`] };
+      case 'chaperon': {
+        // Höchstens die Hälfte der neuen Proteine wird gefaltet (Feedback 93)
+        const half = L.proteinRate * PROD.foldShareMax;
+        const can = L.foldMax * L.sinkEff.faltung;
+        return {
+          segs: ['Falten ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' zu ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · Kapazität ${fmt(L.foldMax)}/s`],
+          hint: L.sinkEff.faltung < 0.99 && can < half * 0.98
+            ? 'Es fehlt ATP: Die Chaperone arbeiten langsamer.'
+            : L.foldMax < half * 0.98
+              ? { text: 'Zu wenig Chaperone: Mehr Chaperone falten mehr.', label: 'Möglich wären bis zu', value: `${fmt(half)}/s` }
+              : half > 0 ? { text: 'Mehr Enzyme gibt es nur mit mehr Ribosomen.', label: 'Falten die Hälfte aller neuen Proteine', value: 'Höchstwert', neutral: true } : undefined,
+        };
+      }
+      case 'nukleoid': return { segs: [`Biomasse ${fmtFactor(1 + st.count * PROD.nukleoidBiomass)}, DNA beim Generationswechsel ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`] };
+      case 'fettsaeure': {
+        const full = L.lipidRate >= L.lipidCap * 0.999 && L.lipidCap > 0;
+        const atCap = s.run.lipids.toNumber() >= L.lipidCap * 0.999 && L.lipidCap > 0;
+        return {
+          segs: ['Nehmen auf: ', { res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }, ` · aus dem Zytoplasma ${fmt(L.lipidZyto)}/s`],
+          hint: atCap || full ? { text: 'Der Lipid-Speicher ist voll: Lipidtröpfchen (Stoffwechsel) vergrößern ihn.', label: 'Speicher', value: `${fmt(L.lipidCap)}` } : L.sinkEff.synthese < 0.99 ? 'Es fehlt ATP: Die Transporter arbeiten langsamer.' : undefined,
+        };
+      }
+      case 'golgi': {
+        const g = golgiBonus(s);
+        return { segs: [`Enzyme ${fmtFactor(g.enz)} · Schaden der Jägerzellen ${fmtFactor(g.dmg)}`, ` · je Stapel +${fmt(GOLGI.enzPer * golgiWork(s) * 100, 1)} % / +${fmt(GOLGI.dmgPer * golgiWork(s) * 100, 1)} %`] };
+      }
+    }
+  }
+</script>
+
+<div class="cellpin" class:compact>
+  {#if stage === 2}<CellView2 />{:else}<CellView />{/if}
+</div>
+
+{#if starting}
+  <Membrane tint="ochre" pulse>
+    <h3>Tippe auf die Zelle</h3>
+    <p class="small muted">
+      Jeder Tipp nimmt Nahrung auf, die sofort zu Biomasse wird. Mit dem ersten <b>Zytoplasma</b>
+      läuft der Stoffwechsel von selbst.{#if stage === 2}{' '}Die Zelle ist jetzt viel größer: Alles kostet mehr, aber alle Gene wirken weiter.{/if}
+    </p>
+    <Bar value={s.run.biomass.toNumber() / firstCost} color="var(--ochre)" height={10} />
+    <div class="small muted num prog"><Amt res="biomasse" value={fmtMass(s.run.biomass)} /> von {fmtMass(firstCost)} für das erste Zytoplasma</div>
+  </Membrane>
+{/if}
+
+<div class="row-head">
+  <h2>Strukturen</h2>
+  <BuyAmount />
+</div>
+<BulkBar kinds={['struct', 'eff', 'eco', 'special']} />
+
+{#each visible as d (d.id)}
+  {@const st = s.run.structures[d.id]}
+  {@const q = quoteStructure(s, d.id)}
+  {#if !structureUnlocked(s, d.id)}
+    {@const uc = unlockCostOf(s, d.id)}
+    <div class="row locked" data-focus="struct-{d.id}" class:dim={s.run.biomass.lt(uc)}>
+      <div class="r1">
+        <span class="lockicon"><Icon id={structIcon(d.id, stage)} size={28} /></span>
+        <div class="grow"><b>{d.name}</b><div class="small muted">{d.short}</div></div>
+        <button class="btn buy" data-tip="unlock-{d.id}" disabled={s.run.biomass.lt(uc)} onclick={() => unlock(d)}>
+          Freischalten <Amt res="biomasse" value={fmtMass(uc)} />
+        </button>
+      </div>
+    </div>
+  {:else}
+    {@const ef = effectOf(d)}
+    {@const nm = nextMilestone(d.id, st.count, stage)}
+    <div class="row" data-focus="struct-{d.id}">
+      <div class="r1">
+        <button class="name" onclick={() => (detail = d.id)} aria-label="{d.name}: Upgrades">
+          <Icon id={structIcon(d.id, stage)} size={28} />
+          <span class="nm"><b>{d.name}</b> <span class="count num">{st.count}</span>{#if st.spec && d.spec}<span class="specbadge small">{d.spec.name}</span>{/if}</span>
+        </button>
+        <button class="btn green buy" disabled={!q.ok} onclick={() => buy(d.id)}>
+          +{q.n || 1} <Amt res="biomasse" value={fmtMass(q.cost)} />{#if q.lipids && q.lipids.gt(0)}<Amt res="lipid" value={fmt(q.lipids)} />{/if}
+        </button>
+      </div>
+      <div class="r2 small">
+        <div class="grow">
+          <div class="main">
+            {#each mainEffect(d) as g}{#if typeof g === 'string'}<span>{g}</span>{:else}<Amt res={g.res} value={g.value} />{/if}{/each}
+          </div>
+        <span class="pl faint">
+          {#each PATHS.filter((p) => d[p.id]) as p, i (p.id)}{#if i > 0} · {/if}<span class:off={!pathUnlocked(s, d.id, p.id)}>{p.name} {pathUnlocked(s, d.id, p.id) ? pathLevel(s, d.id, p.id) : '–'}</span>{/each}
+        </span>
+        </div>
+        <button class="btn ghost up" onclick={() => (detail = d.id)}>
+          Upgrades{#if hasUpgrade(d)}<span class="dot" aria-label="etwas bezahlbar"></span>{/if}
+        </button>
+      </div>
+      {#if nm}
+        {@const prev = [...(d.milestones ?? [])].reverse().find((m) => m.at <= st.count)?.at ?? 0}
+        <div class="msbar" title="Nächster Meilenstein: {nm.name} bei {nm.at}"><span style:width="{((st.count - prev) / (nm.at - prev)) * 100}%"></span></div>
+      {/if}
+      {#if ef.hint}
+        {#if typeof ef.hint === 'string'}<div class="hint small">{ef.hint}</div>
+        {:else}<div class="hint small" class:neutral={ef.hint.neutral}><div class="hline"><span>{ef.hint.label}</span><b class="num">{ef.hint.value}</b></div>{ef.hint.text}</div>{/if}
+      {/if}
+    </div>
+  {/if}
+{/each}
+
+{#if detail}
+  <StructureDetail id={detail} onclose={closeDetail} onspecialized={(x) => (specDone = x)} />
+{/if}
+
+<style>
+  @media (max-width: 400px) { .r2 { padding-left: 0 !important; } }
+  /* Zelle fest oben im Reiter */
+  .cellpin {
+    position: sticky;
+    top: -12px;
+    z-index: 3;
+    margin: -12px -16px 4px;
+    padding: 6px 16px 4px;
+    background: var(--paper);
+    background-image: var(--bg-image);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .cellpin :global(svg.cell) { height: 24dvh; width: 100%; max-height: 220px; }
+  .cellpin.compact :global(svg.cell) { height: 15.6dvh; max-height: 143px; }
+  .prog { margin-top: 4px; text-align: right; }
+  .row-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px 8px; }
+  /* Schlanke Zwei-Zeilen-Einträge */
+  .row {
+    border: 1.3px solid var(--line);
+    border-radius: 18px 22px 19px 23px / 21px 18px 22px 19px;
+    background: var(--paper-2);
+    padding: 6px 10px 5px;
+    margin-bottom: 7px;
+  }
+  .row.locked { border-style: dashed; }
+  .row.dim { opacity: 0.6; }
+  .r1 { display: flex; align-items: center; gap: 8px; }
+  .r2 { padding-left: 34px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+  .grow { flex: 1; min-width: 0; }
+  .name { display: flex; gap: 6px; align-items: center; background: none; border: none; padding: 0; text-align: left; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  .nm { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
+  .main { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; white-space: nowrap; margin-bottom: 1px; }
+  .r1 .buy { margin-bottom: -2px; }
+  .buy { flex: 0 1 auto; max-width: 58%; min-height: 38px; padding: 4px 8px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  /* Stufe 2: zweite Zeile für Lipide statt den Namen abzuschneiden */
+  .buy { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
+  .buy :global(.amt) { padding-left: 4px; padding-right: 6px; }
+  .lockicon { filter: grayscale(1); opacity: 0.6; }
+  .count {
+    font-size: 0.78rem;
+    border: 1px solid var(--ink-3);
+    border-radius: 999px;
+    padding: 0 7px;
+  }
+  .pl .off { opacity: 0.55; }
+  .up { min-height: 32px; padding: 2px 12px; font-size: 0.85rem; position: relative; }
+  .dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--r-atp);
+    box-shadow: 0 0 8px var(--r-atp);
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.45; } }
+  .msbar { height: 3px; border-radius: 99px; background: color-mix(in srgb, var(--sage) 20%, transparent); margin-top: 4px; overflow: hidden; }
+  .msbar span { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
+  .hint { color: var(--bad); margin-top: 3px; }
+  .hint.neutral { color: var(--ink-2); }
+  .hline { display: flex; justify-content: space-between; gap: 8px; }
+  .specbadge { font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 6px; font-size: 0.72rem; }
+  p { line-height: 1.45; }
+</style>

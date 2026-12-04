@@ -1,0 +1,770 @@
+import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
+import {
+  STRUCT, STRUCTURES, STAGE2_STRUCT, STAGE2, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
+  type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId, type StructureDef, type Stage,
+} from './data';
+import { MILESTONES2 } from './milestones';
+import { newRun, type GameState } from './state';
+import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf } from './tick';
+
+// ---------- Stufe 2: Umbau der Strukturen (gleiche Zahlen, eukaryotische Texte) ----------
+
+/** Struktur mit den Texten der aktuellen Stufe */
+export function structDef(s: GameState, id: StructureId): StructureDef {
+  const d = STRUCT[id];
+  if (stageOf(s) !== 2) return d;
+  const o = STAGE2_STRUCT[id];
+  return { ...d, ...o, milestones: MILESTONES2[id] ?? d.milestones };
+}
+/** Strukturen der aktuellen Stufe (Plasmide nur in Stufe 1; Golgi und Fettsäure-Transporter nur in Stufe 2) */
+export function structuresOf(s: GameState): StructureDef[] {
+  const st = stageOf(s);
+  return STRUCTURES.filter((d) => !d.stage || d.stage === st).map((d) => structDef(s, d.id));
+}
+/** Merkmal-Name und -Text der aktuellen Stufe (keine Zellwand beim Eukaryoten) */
+export function traitText(s: GameState, id: TraitId): { name: string; info: string } {
+  return stageOf(s) === 2 ? TRAIT2[id] : { name: TRAIT[id].name, info: TRAIT[id].info };
+}
+
+// ---------- Tore (Feedback 54) ----------
+
+/** Fehlende Bedingung eines Tors als Text („Protease Stufe 3“), oder null, wenn erfüllt. */
+export function gateMissing(s: GameState, g: Gate | undefined): string | null {
+  if (!g) return null;
+  const r = s.run;
+  switch (g.type) {
+    case 'wave': return r.highestWave >= g.level ? null : `Welle ${g.level} besiegen`;
+    case 'enzyme': return enzymeLevel(s, g.id) >= g.level ? null : `${ENZ[g.id].name} Stufe ${g.level}`;
+    case 'trait': return r.traits[g.id] >= g.level ? null : `Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`;
+    case 'structure': return r.structures[g.id].count >= g.level ? null : `${g.level} ${structWord(g.id, g.level, stageOf(s))}`;
+    case 'gene': return (s.prestige.genes[g.id] ?? 0) > 0 ? null : `Gen ${GENE[g.id].name}`;
+    case 'boss': return s.prestige.asgard ? null : `Sieg über das ${ASGARD.name}`;
+    case 'alpha': return s.prestige.alpha ? null : `Sieg über das ${ALPHA.name}`;
+  }
+}
+
+/** Plural/Singular der Strukturen für Sätze wie „Braucht 3 Nukleoide“ */
+const STRUCT_WORD: Record<StructureId, [string, string]> = {
+  zytoplasma: ['Zytoplasma', 'Zytoplasma'],
+  membran: ['Zellmembran', 'Zellmembran'],
+  ribosom: ['Ribosom', 'Ribosomen'],
+  geissel: ['Geißel', 'Geißeln'],
+  plasmid: ['Plasmid', 'Plasmide'],
+  nukleoid: ['Nukleoid', 'Nukleoide'],
+  chaperon: ['Chaperon', 'Chaperone'],
+  fettsaeure: ['Fettsäure-Transporter', 'Fettsäure-Transporter'],
+  golgi: ['Golgi-Stapel', 'Golgi-Stapel'],
+};
+const STRUCT_WORD2: Partial<Record<StructureId, [string, string]>> = {
+  membran: ['Plasmamembran', 'Plasmamembran'],
+  ribosom: ['Raues ER', 'Raues ER'],
+  geissel: ['Geißel', 'Geißeln'],
+  nukleoid: ['Zellkern-Ausbaustufe', 'Zellkern-Ausbaustufen'],
+};
+export function structWord(id: StructureId, n: number, stage: Stage = 1): string {
+  return ((stage === 2 && STRUCT_WORD2[id]) || STRUCT_WORD[id])[n === 1 ? 0 : 1];
+}
+
+/** Tor als ganzer Satz mit Ort und Sprungziel (Feedback 65) */
+export interface GateInfo {
+  /** „Braucht 3 Nukleoide“ */
+  need: string;
+  /** „Zelle-Tab, du hast 0“ */
+  where: string;
+  tab: 'zelle' | 'stoffwechsel' | 'kampf' | 'generation';
+  /** Element, das beim Sprung hervorgehoben wird */
+  focus: string;
+}
+export function gateInfo(s: GameState, g: Gate): GateInfo {
+  const r = s.run;
+  switch (g.type) {
+    case 'wave': return { need: `Braucht Sieg über Welle ${g.level}`, where: `Kampf-Tab, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
+    case 'enzyme': return { need: `Braucht ${ENZ[g.id].name} Stufe ${g.level}`, where: `Stoffwechsel-Tab, ${enzymeLevel(s, g.id) > 0 ? `du hast Stufe ${enzymeLevel(s, g.id)}` : 'noch nicht gebildet'}`, tab: 'stoffwechsel', focus: `enz-${g.id}` };
+    case 'trait': return { need: `Braucht Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`, where: `Kampf-Tab, du hast Stufe ${r.traits[g.id]}`, tab: 'kampf', focus: `trait-${g.id}` };
+    case 'structure': return { need: `Braucht ${g.level} ${structWord(g.id, g.level, stageOf(s))}`, where: `Zelle-Tab, du hast ${r.structures[g.id].count}`, tab: 'zelle', focus: `struct-${g.id}` };
+    case 'alpha': return { need: `Braucht einen Sieg über das ${ALPHA.name}`, where: `Kampf-Tab, Welle ${ALPHA.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
+    case 'boss': return { need: `Braucht einen Sieg über das ${ASGARD.name}`, where: `Kampf-Tab, Welle ${ASGARD.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
+    case 'gene': return { need: `Braucht Gen ${GENE[g.id].name} im Stammbaum`, where: 'Generation-Tab, mit DNA nach dem Generationswechsel', tab: 'generation', focus: 'tree' };
+  }
+}
+
+/** Erstes offenes Tor einer Liste für die nächste Stufe */
+export function openGate(s: GameState, gates: GateAt[] | undefined, nextLevel: number): Gate | null {
+  for (const g of gates ?? []) if (nextLevel >= g.from && gateMissing(s, g.need)) return g.need;
+  return null;
+}
+
+/** Tor für die nächste Stufe (Stufe = jetzige Stufe + 1) */
+export function gateFor(s: GameState, gates: GateAt[] | undefined, nextLevel: number): string | null {
+  for (const g of gates ?? []) if (nextLevel >= g.from) {
+    const m = gateMissing(s, g.need);
+    if (m) return m;
+  }
+  return null;
+}
+
+export interface Quote {
+  n: number; // wie viele Käufe
+  cost: Num;
+  ok: boolean;
+  /** Stufe 2: zusätzlich Lipide als Baumaterial */
+  lipids?: Num;
+}
+
+function quote(budget: Num, base: number, ratio: number, owned: number, want: 1 | 10 | 'max', max = Infinity): Quote {
+  const room = Math.max(0, max - owned);
+  let n: number;
+  if (want === 'max') n = Math.min(room, Math.max(1, affordable(budget, base, ratio, owned)));
+  else n = Math.min(room, want);
+  if (n <= 0) return { n: 0, cost: D(0), ok: false };
+  const cost = costSeries(base, ratio, owned, n);
+  return { n, cost, ok: budget.gte(cost) };
+}
+
+// ---------- Tempo späterer Generationen (Feedback 80) ----------
+/**
+ * Ab Generation 2 wachsen alle Kosten steiler: Der Anstieg pro Stufe (ratio − 1) wird mit
+ * 1 + RATIO_STEP · (Generation − 1) multipliziert, höchstens ×RATIO_MAX. Generation 1 bleibt unverändert.
+ * So gibt es nach einer Pause weniger Käufe und keine Kaufkaskaden.
+ */
+export const TEMPO = { step: 0.03, max: 1.12 };
+export function steep(s: GameState, ratio: number): number {
+  const k = Math.min(TEMPO.max, 1 + TEMPO.step * Math.max(0, s.prestige.generation - 1));
+  return 1 + (ratio - 1) * k;
+}
+
+// ---------- Strukturen ----------
+
+/**
+ * Lipide als Baumaterial (Stufe 2): Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide,
+ * ab dem 50. Stück dreimal so viel. Summe für die Stücke owned … owned + n − 1.
+ */
+export function lipidCostFor(s: GameState, id: StructureId, owned: number, n: number): Num {
+  const base = STRUCT[id].lipid;
+  if (stageOf(s) !== 2 || !base) return D(0);
+  let sum = 0;
+  for (let k = owned; k < owned + n; k++) {
+    if (k + 1 < LIPID.from) continue;
+    sum += base * Math.pow(LIPID.ratio, k + 1 - LIPID.from) * (k + 1 >= LIPID.bigFrom ? LIPID.bigMult : 1);
+  }
+  return D(sum);
+}
+
+export function quoteStructure(s: GameState, id: StructureId): Quote {
+  const d = STRUCT[id];
+  if (!structureUnlocked(s, id)) return { n: 0, cost: D(0), ok: false };
+  const owned = s.run.structures[id].count;
+  const sc = scaleOf(s, 'bio');
+  if (owned === 0 && d.firstCost) {
+    const cost = D(d.firstCost * sc);
+    return { n: 1, cost, ok: s.run.biomass.gte(cost) };
+  }
+  const q = quote(s.run.biomass, d.baseCost * sc, steep(s, d.costRatio), owned, s.settings.buyAmount);
+  if (stageOf(s) !== 2 || !d.lipid) return q;
+  // Lipide begrenzen „Max“ zusätzlich
+  let n = q.n;
+  let lip = lipidCostFor(s, id, owned, n);
+  if (s.settings.buyAmount === 'max') {
+    while (n > 1 && lip.gt(s.run.lipids)) { n--; lip = lipidCostFor(s, id, owned, n); }
+  }
+  const cost = n === q.n ? q.cost : costSeries(d.baseCost * sc, steep(s, d.costRatio), owned, n);
+  return { n, cost, lipids: lip, ok: n > 0 && s.run.biomass.gte(cost) && s.run.lipids.gte(lip) };
+}
+
+/** Kosten fürs Freischalten (im Maßstab der Stufe) */
+export function unlockCostOf(s: GameState, id: StructureId): number {
+  return STRUCT[id].unlockCost * scaleOf(s, 'bio');
+}
+
+/** Freigeschaltet: von Anfang an da (Kosten 0), per Klick freigeschaltet oder schon gebaut. */
+export function structureUnlocked(s: GameState, id: StructureId): boolean {
+  return STRUCT[id].unlockCost === 0 || s.run.unlocked[id] || s.run.structures[id].count > 0;
+}
+
+/** Sichtbar (gebaut oder als Freischalt-Karte), sobald der Stoffwechsel läuft. Zytoplasma immer. */
+export function structureVisible(s: GameState, id: StructureId): boolean {
+  const st = STRUCT[id].stage;
+  if (st && st !== stageOf(s)) return false;
+  if (id === 'chaperon') return s.run.enzymeEra && s.run.structures.zytoplasma.count > 0;
+  return id === 'zytoplasma' || s.run.structures.zytoplasma.count > 0;
+}
+
+export function unlockStructure(s: GameState, id: StructureId): boolean {
+  if (structureUnlocked(s, id) || !structureVisible(s, id)) return false;
+  const c = unlockCostOf(s, id);
+  if (s.run.biomass.lt(c)) return false;
+  s.run.biomass = s.run.biomass.sub(c);
+  s.run.unlocked[id] = true;
+  // Freischalten gibt direkt das erste Stück
+  if (s.run.structures[id].count === 0) s.run.structures[id].count = 1;
+  return true;
+}
+
+/** Tippen auf die Zelle: Nahrung aufnehmen, wird sofort zu Biomasse. Gibt den Zuwachs zurück. */
+export function tap(s: GameState): Num {
+  const base = TAP.base * genomeMult(s) * scaleOf(s, 'bio');
+  const fromRate = s.live.biomassRate.mul(TAP.rateSeconds);
+  const gain = fromRate.gt(base) ? fromRate : D(base);
+  s.run.biomass = s.run.biomass.add(gain);
+  if (s.run.biomass.gt(s.run.maxBiomass)) s.run.maxBiomass = s.run.biomass;
+  return gain;
+}
+
+/** Kampf ist frei, sobald die Stärkequelle erschlossen ist (oder ab der 2. Generation). */
+export function combatUnlocked(s: GameState): boolean {
+  return s.run.enzymes.amylase || s.prestige.generation > 1;
+}
+
+export function buyStructure(s: GameState, id: StructureId): boolean {
+  const q = quoteStructure(s, id);
+  if (!q.ok) return false;
+  s.run.biomass = s.run.biomass.sub(q.cost);
+  if (q.lipids) s.run.lipids = s.run.lipids.sub(q.lipids);
+  s.run.structures[id].count += q.n;
+  return true;
+}
+
+// ---------- Upgrade-Pfade pro Struktur ----------
+
+/** Ertrag (Effizienz), Sparsamkeit (weniger ATP) und Spezial (eigener Effekt) */
+export type PathId = 'eff' | 'eco' | 'special';
+
+/** Stand eines Pfads im Spielstand (Spezial nutzt das alte Feld eff2) */
+const pathField = (p: PathId) => (p === 'special' ? 'eff2' : p) as 'eff' | 'eco' | 'eff2';
+
+export function pathLevel(s: GameState, id: StructureId, p: PathId): number {
+  return s.run.structures[id][pathField(p)] ?? 0;
+}
+
+/** Pfad vorhanden und (für Sparsamkeit/Spezial) per Gen freigeschaltet? */
+export function pathUnlocked(s: GameState, id: StructureId, p: PathId): boolean {
+  if (!STRUCT[id][p]) return false;
+  if (p === 'eco') return s.prestige.genes.relA > 0;
+  if (p === 'special') return s.prestige.genes.paralog > 0;
+  return true;
+}
+
+// ---------- Währung der höheren Upgrades (Feedback 70) ----------
+/** In der Enzym-Ära kosten Sparsamkeit, Spezial, Enzym-Stufen und Stoffwechsel-Upgrades Enzyme statt Proteine. */
+export type UpRes = 'protein' | 'enzym';
+export function upgradeRes(s: GameState): UpRes {
+  return s.run.enzymeEra ? 'enzym' : 'protein';
+}
+function upBudget(s: GameState): Num {
+  return s.run.enzymeEra ? (s.run.enzStock ?? D(0)) : s.run.proteins;
+}
+function upBase(s: GameState, base: number): number {
+  return s.run.enzymeEra ? base * PROD.enzymeCostFactor * scaleOf(s, 'enz') : base * scaleOf(s, 'prot');
+}
+function upPay(s: GameState, cost: Num) {
+  if (s.run.enzymeEra) s.run.enzStock = s.run.enzStock.sub(cost);
+  else s.run.proteins = s.run.proteins.sub(cost);
+}
+/** Welche Währung ein Pfad kostet (Ertrag immer Proteine) */
+export function pathRes(s: GameState, p: PathId): UpRes {
+  return p === 'eff' ? 'protein' : upgradeRes(s);
+}
+
+export function quotePath(s: GameState, id: StructureId, p: PathId): Quote | null {
+  const e = STRUCT[id][p];
+  if (!e) return null;
+  if (p === 'eff') return quote(s.run.proteins, e.baseCost * scaleOf(s, 'prot'), steep(s, e.ratio), pathLevel(s, id, p), 1);
+  return quote(upBudget(s), upBase(s, e.baseCost), steep(s, e.ratio), pathLevel(s, id, p), 1, p === 'eco' ? ECO_MAX : Infinity);
+}
+
+/** Tor eines Pfads für die nächste Stufe (nur Ertrag hat Tore) */
+export function pathGateObj(s: GameState, id: StructureId, p: PathId): Gate | null {
+  return p === 'eff' ? openGate(s, STRUCT[id].eff?.gates, pathLevel(s, id, p) + 1) : null;
+}
+
+export function pathGate(s: GameState, id: StructureId, p: PathId): string | null {
+  if (p !== 'eff') return null;
+  return gateFor(s, STRUCT[id].eff?.gates, pathLevel(s, id, p) + 1);
+}
+
+export function buyPath(s: GameState, id: StructureId, p: PathId): boolean {
+  if (!pathUnlocked(s, id, p) || pathGate(s, id, p)) return false;
+  const q = quotePath(s, id, p);
+  if (!q || !q.ok) return false;
+  if (p === 'eff') s.run.proteins = s.run.proteins.sub(q.cost);
+  else upPay(s, q.cost);
+  s.run.structures[id][pathField(p)] = pathLevel(s, id, p) + q.n;
+  return true;
+}
+
+// Bisherige Namen, damit Aufrufer einfach bleiben
+export const quoteEff = (s: GameState, id: StructureId) => quotePath(s, id, 'eff');
+export const buyEff = (s: GameState, id: StructureId) => buyPath(s, id, 'eff');
+
+// ---------- Meilensteine und Spezialisierung ----------
+
+/** Nächster benannter Meilenstein einer Struktur (oder null, wenn alle erreicht) */
+function msList(id: StructureId, stage: Stage): Milestone[] {
+  return (stage === 2 ? MILESTONES2[id] : undefined) ?? STRUCT[id].milestones ?? [];
+}
+export function nextMilestone(id: StructureId, count: number, stage: Stage = 1): Milestone | null {
+  return msList(id, stage).find((m) => count < m.at) ?? null;
+}
+
+/** Meilensteine, die zwischen zwei Anzahlen erreicht wurden (für Hinweise nach dem Kauf) */
+export function milestonesBetween(id: StructureId, before: number, after: number, stage: Stage = 1): Milestone[] {
+  return msList(id, stage).filter((m) => before < m.at && after >= m.at);
+}
+
+/**
+ * Proteinkosten einer Spezialisierung (Feedback 72): mindestens der Grundwert, sonst so viele Proteine,
+ * wie die Ribosomen in SPEC_PROTEIN_SECONDS bilden können (Kapazität, begrenzt durch die Aminosäuren; auf 2 Stellen gerundet).
+ * So bleibt der Protein-Anteil auch in späteren Generationen fordernd; in Generation 1 gilt meist der Grundwert.
+ */
+export const SPEC_PROTEIN_SECONDS = 1200;
+export function specProteins(s: GameState, id: StructureId): number {
+  const sp = STRUCT[id].spec;
+  if (!sp) return 0;
+  const L = s.live;
+  const aminoIn = L.aminoProd + L.aminoFromLoot + L.aminoImport;
+  const byRate = (Math.min(L.riboMax, aminoIn) / PROD.aminoPerProtein) * SPEC_PROTEIN_SECONDS;
+  const minP = sp.proteins * scaleOf(s, 'prot');
+  if (byRate <= minP) return minP;
+  const mag = Math.pow(10, Math.floor(Math.log10(byRate)) - 1);
+  return Math.round(byRate / mag) * mag;
+}
+
+/** Biomasse-Kosten einer Spezialisierung (im Maßstab der Stufe) */
+export function specBiomass(s: GameState, id: StructureId): number {
+  return (STRUCT[id].spec?.biomass ?? 0) * scaleOf(s, 'bio');
+}
+
+/** Tor einer Spezialisierung: erst das Gen rpoS (Feedback 87), dann die eigene Bedingung */
+export const SPEC_GENE: Gate = { type: 'gene', id: 'rpoS' };
+export function specGate(s: GameState, id: StructureId): Gate | null {
+  if (gateMissing(s, SPEC_GENE)) return SPEC_GENE;
+  const g = STRUCT[id].spec?.gate;
+  return g && gateMissing(s, g) ? g : null;
+}
+
+export function canSpecialize(s: GameState, id: StructureId): { ok: boolean; reason?: string } {
+  const sp = STRUCT[id].spec;
+  const st = s.run.structures[id];
+  if (!sp) return { ok: false, reason: 'Keine Spezialisierung' };
+  if (st.spec) return { ok: false, reason: 'Schon spezialisiert' };
+  if (gateMissing(s, SPEC_GENE)) return { ok: false, reason: 'Gen rpoS fehlt' };
+  if (st.count < sp.at) return { ok: false, reason: `Ab ${sp.at} Stück möglich` };
+  const g = gateMissing(s, sp.gate);
+  if (g) return { ok: false, reason: g };
+  if (s.run.biomass.lt(specBiomass(s, id)) || s.run.proteins.lt(specProteins(s, id))) return { ok: false, reason: 'Zu wenig Biomasse oder Proteine' };
+  return { ok: true };
+}
+
+export function specialize(s: GameState, id: StructureId): boolean {
+  if (!canSpecialize(s, id).ok) return false;
+  const sp = STRUCT[id].spec!;
+  s.run.biomass = s.run.biomass.sub(specBiomass(s, id));
+  s.run.proteins = s.run.proteins.sub(specProteins(s, id));
+  s.run.structures[id].spec = true;
+  return true;
+}
+
+// ---------- Enzyme ----------
+
+export function enzymeAvailable(s: GameState, id: EnzymeId): boolean {
+  return s.run.highestWave >= ENZ[id].requiresWave;
+}
+
+/** Proteinkosten für das erste Bilden eines Enzyms (im Maßstab der Stufe) */
+export function enzymeCost(s: GameState, id: EnzymeId): number {
+  return ENZ[id].cost * scaleOf(s, 'prot');
+}
+
+export function buyEnzyme(s: GameState, id: EnzymeId): boolean {
+  const c = enzymeCost(s, id);
+  if (s.run.enzymes[id] || !enzymeAvailable(s, id) || s.run.proteins.lt(c)) return false;
+  s.run.proteins = s.run.proteins.sub(c);
+  s.run.enzymes[id] = true;
+  return true;
+}
+
+/** Nächste Enzym-Stufe (ab Stufe 2) */
+export function quoteEnzymeLevel(s: GameState, id: EnzymeId): Quote | null {
+  if (!s.run.enzymes[id]) return null;
+  const l = ENZ[id].lvl;
+  return quote(upBudget(s), upBase(s, l.baseCost), steep(s, l.ratio), s.run.enzLvl[id], 1);
+}
+
+export function enzymeLevelGateObj(s: GameState, id: EnzymeId): Gate | null {
+  return openGate(s, ENZ[id].lvl.gates, enzymeLevel(s, id) + 1);
+}
+
+export function enzymeLevelGate(s: GameState, id: EnzymeId): string | null {
+  return gateFor(s, ENZ[id].lvl.gates, enzymeLevel(s, id) + 1);
+}
+
+export function buyEnzymeLevel(s: GameState, id: EnzymeId): boolean {
+  const q = quoteEnzymeLevel(s, id);
+  if (!q || !q.ok || enzymeLevelGate(s, id)) return false;
+  upPay(s, q.cost);
+  s.run.enzLvl[id] += 1;
+  return true;
+}
+
+export function quoteMeta(s: GameState, id: MetaId): Quote {
+  const d = META[id];
+  return quote(upBudget(s), upBase(s, d.baseCost), steep(s, d.ratio), s.run.meta[id], 1, d.max);
+}
+
+export function buyMeta(s: GameState, id: MetaId): boolean {
+  const q = quoteMeta(s, id);
+  if (!q.ok || gateMissing(s, META[id].gate)) return false;
+  upPay(s, q.cost);
+  s.run.meta[id] += 1;
+  return true;
+}
+
+/** Vorschau eines Gärungswegs mit den aktuellen Zahlen (Feedback 58) */
+export interface FermentPreview { atp: number; uptake: number; damage: number; growth: number; hp: number; limitedByFood: boolean }
+export function fermentPreview(s: GameState, id: FermentId): FermentPreview {
+  const cur = FERMENT[s.run.ferment ?? 'keine'];
+  const f = FERMENT[id];
+  const cap = (transportCap(s) / cur.uptake) * f.uptake;
+  const env = s.live.envSupply;
+  const uptake = Math.min(cap, env);
+  return { atp: uptake * f.atp, uptake, damage: f.damage, growth: f.growth, hp: f.hp, limitedByFood: env < cap };
+}
+
+/** Gärungswege stehen nach der Amylase zur Wahl; Wechsel jederzeit, ohne Kosten. */
+export function fermentAvailable(s: GameState): boolean {
+  return s.run.enzymes.amylase;
+}
+
+export function chooseFerment(s: GameState, id: FermentId): boolean {
+  if (!fermentAvailable(s) && id !== 'keine') return false;
+  s.run.ferment = id;
+  return true;
+}
+
+// ---------- Kampf ----------
+
+export function quoteCreature(s: GameState): Quote {
+  if (!combatUnlocked(s)) return { n: 0, cost: D(0), ok: false };
+  return quote(s.run.biomass, CREATURE.baseCost * geneMult(s, 'quorum') * scaleOf(s, 'bio'), steep(s, CREATURE.costRatio), s.run.creatures, s.settings.buyAmount);
+}
+
+export function buyCreature(s: GameState): boolean {
+  const q = quoteCreature(s);
+  if (!q.ok) return false;
+  s.run.biomass = s.run.biomass.sub(q.cost);
+  s.run.creatures += q.n;
+  return true;
+}
+
+export function quoteTrait(s: GameState, id: TraitId): Quote {
+  const d = TRAIT[id];
+  return quote(s.run.proteins, d.baseCost * scaleOf(s, 'prot'), steep(s, d.ratio), s.run.traits[id], 1);
+}
+
+// ---------- Kampf-Enzyme (Feedback 78): nur in der Enzym-Ära, bezahlt mit Enzymen ----------
+export function quoteCombatEnz(s: GameState, id: CombatEnzId): Quote {
+  const d = CENZ[id];
+  return quote(s.run.enzStock ?? D(0), d.baseCost * scaleOf(s, 'enz'), steep(s, d.ratio), s.run.cEnz?.[id] ?? 0, 1);
+}
+
+export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
+  if (!s.run.enzymeEra || s.run.creatures <= 0) return false;
+  const q = quoteCombatEnz(s, id);
+  if (!q.ok) return false;
+  s.run.enzStock = s.run.enzStock.sub(q.cost);
+  s.run.cEnz[id] += 1;
+  return true;
+}
+
+/** Tor: Merkmale erst, wenn es mindestens eine Jägerzelle gibt (Feedback 59) */
+export function traitGate(s: GameState): string | null {
+  return s.run.creatures > 0 ? null : 'erste Jägerzelle';
+}
+
+export function buyTrait(s: GameState, id: TraitId): boolean {
+  const q = quoteTrait(s, id);
+  if (!q.ok || traitGate(s)) return false;
+  s.run.proteins = s.run.proteins.sub(q.cost);
+  s.run.traits[id] += 1;
+  return true;
+}
+
+// ---------- Generationswechsel ----------
+
+export interface DnaFactor {
+  id: string;
+  label: string;
+  /** Basis: absoluter Wert; sonst Multiplikator */
+  value: number;
+  detail: string;
+}
+
+/** Aufschlüsselung der DNA-Ausbeute: Basis aus der Biomasse × Faktoren. */
+export function dnaBreakdown(s: GameState): { total: number; raw: number; factors: DnaFactor[] } {
+  const r = s.run;
+  // Potenzgesetz: 100 ng → 2 DNA, 100 µg → 20 DNA, 100 mg → 200 DNA. Länger spielen lohnt sich.
+  // Stufe 2: Schwelle im Maßstab der Stufe, die DNA-Formel rechnet weiter wie in Stufe 1 (große Zahlen wie am Ende der Bakterienzeit)
+  const base = r.maxBiomass.lt(minBiomassOf(s)) ? 0 : PRESTIGE.dnaBase * Math.pow(r.maxBiomass.div(PRESTIGE.minBiomass).toNumber(), PRESTIGE.dnaExp);
+  const factors: DnaFactor[] = [
+    { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: `Basis aus ${fmtMassShort(r.maxBiomass)}` },
+    { id: 'wellen', label: 'Besiegte Wellen', value: 1 + 0.05 * r.highestWave, detail: `Welle ${r.highestWave}: +5 % je Welle` },
+    { id: 'nukleoid', label: stageOf(s) === 2 ? 'Zellkern' : 'Nukleoide', value: 1 + nukDnaPer(s) * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(nukDnaPer(s) * 100)} %` },
+    { id: 'polymerase', label: DNA_BOOST.polymerase.name, value: Math.pow(DNA_BOOST.polymerase.mult, r.dnaBoost.polymerase), detail: `Stufe ${r.dnaBoost.polymerase}` },
+    { id: 'replikation', label: DNA_BOOST.replikation.name, value: Math.pow(DNA_BOOST.replikation.mult, r.dnaBoost.replikation), detail: `Stufe ${r.dnaBoost.replikation}` },
+  ];
+  if (s.prestige.genes.dnaE > 0) factors.push({ id: 'dnaE', label: 'Gen dnaE', value: geneMult(s, 'dnaE'), detail: `Stufe ${s.prestige.genes.dnaE}` });
+  if (stageOf(s) === 2) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE2.dna, detail: 'viel mehr DNA als ein Bakterium' });
+  if ((s.prestige.genes.histon ?? 0) > 0) factors.push({ id: 'histon', label: 'Gen Histone', value: geneMult(s, 'histon'), detail: `Stufe ${s.prestige.genes.histon}` });
+  const raw = factors.reduce((a, f) => a * f.value, 1);
+  return { total: Math.floor(raw), raw, factors };
+}
+
+/** DNA-Bonus pro Nukleoid (Meilensteine und Gen gyrA) */
+export function nukDnaPer(s: GameState): number {
+  return PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * geneMult(s, 'gyrA') * geneMult(s, 'topo2');
+}
+
+export function dnaGain(s: GameState): number {
+  return dnaBreakdown(s).total;
+}
+
+function fmtMassShort(x: Num): string {
+  return fmtMass(x);
+}
+
+export function quoteDnaBoost(s: GameState, id: DnaBoostId): Quote {
+  const d = DNA_BOOST[id];
+  const budget = d.res === 'protein' ? s.run.proteins : s.run.nucleotides;
+  return quote(budget, d.baseCost * scaleOf(s, 'prot'), d.ratio, s.run.dnaBoost[id], 1);
+}
+
+export function buyDnaBoost(s: GameState, id: DnaBoostId): boolean {
+  const q = quoteDnaBoost(s, id);
+  if (!q.ok) return false;
+  if (DNA_BOOST[id].res === 'protein') s.run.proteins = s.run.proteins.sub(q.cost);
+  else s.run.nucleotides = s.run.nucleotides.sub(q.cost);
+  s.run.dnaBoost[id] += 1;
+  return true;
+}
+
+/** Wechsel nur, wenn die Schwelle im Moment vorhanden ist (Feedback 52). Die Ausbeute hängt am Höchststand. */
+/** Schwelle für den Generationswechsel (im Maßstab der Stufe) */
+export function minBiomassOf(s: GameState): number {
+  return PRESTIGE.minBiomass * scaleOf(s, 'bio');
+}
+
+export function canPrestige(s: GameState): boolean {
+  return s.run.biomass.gte(minBiomassOf(s)) && dnaGain(s) > 0;
+}
+
+export function prestige(s: GameState): number {
+  const gain = dnaGain(s);
+  if (gain <= 0 || !canPrestige(s)) return 0;
+  s.prestige.dna = s.prestige.dna.add(gain);
+  s.prestige.genome = s.prestige.genome.add(gain);
+  s.prestige.generation += 1;
+  s.run = newRun(s.prestige);
+  return gain;
+}
+
+export function geneCost(s: GameState, id: GeneId): Num {
+  const g = GENE[id];
+  return D(g.baseCost).mul(D(g.ratio).pow(s.prestige.genes[id]));
+}
+
+/** Frühe Phase einer Generation (erste 10 Minuten): groEL wirkt dann sofort */
+export function groelNow(s: GameState): boolean {
+  return s.run.time < 600;
+}
+
+/** Stammbaum: fehlende Eltern-Gene (leer = erwerbbar) */
+export function geneMissingParents(s: GameState, id: GeneId): GeneId[] {
+  return GENE[id].parents.filter((p) => (s.prestige.genes[p] ?? 0) <= 0);
+}
+
+/** Gen erwerbbar? (Stufe, Eltern, Endboss) – ohne DNA-Prüfung */
+export function geneOpen(s: GameState, id: GeneId): boolean {
+  const g = GENE[id];
+  if ((g.stage ?? 1) > stageOf(s) || g.soon) return false;
+  if ((s.prestige.genes[id] ?? 0) >= g.max) return false;
+  return geneMissingParents(s, id).length === 0 && !gateMissing(s, g.gate);
+}
+
+/**
+ * Evolution zum Proto-Eukaryoten (Gen Kernhülle): dauerhaft. DNA, Genomgröße und alle Gene bleiben,
+ * alle Anzahlen und Vorräte fallen auf 0. Ab jetzt startet jede Generation als Proto-Eukaryot.
+ */
+export function evolve(s: GameState): void {
+  s.prestige.stage = 2;
+  s.run = newRun(s.prestige);
+}
+
+export function buyGene(s: GameState, id: GeneId): boolean {
+  const g = GENE[id];
+  const lvl = s.prestige.genes[id];
+  if (!geneOpen(s, id)) return false;
+  const c = geneCost(s, id);
+  if (s.prestige.dna.lt(c)) return false;
+  s.prestige.dna = s.prestige.dna.sub(c);
+  s.prestige.genes[id] = lvl + 1;
+  if (id === 'kernhuelle' && stageOf(s) === 1) { evolve(s); return true; }
+  if (id === 'amyE') s.run.enzymes.amylase = true;
+  // groEL direkt nach dem Generationswechsel gekauft: gilt sofort, sonst ab der nächsten Generation
+  if (id === 'groEL' && groelNow(s)) s.run.enzymeEra = true;
+  return true;
+}
+
+export function offlineCapHours(s: GameState): number {
+  return PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * s.prestige.genes.spo0A;
+}
+
+// ---------- Vorschau: was bringt ein Enzym? ----------
+
+export interface EffectLine {
+  label: string;
+  before: number;
+  after: number;
+  unit: string;
+}
+
+export interface EnzymePreview {
+  lines: EffectLine[];
+  note?: string;
+}
+
+export function enzymePreview(s: GameState, id: EnzymeId): EnzymePreview {
+  const r = s.run;
+  const has = r.enzymes[id];
+  if (id === 'amylase') {
+    const withA = { ...s, run: { ...r, enzymes: { ...r.enzymes, amylase: true } } } as GameState;
+    const without = { ...s, run: { ...r, enzymes: { ...r.enzymes, amylase: false } } } as GameState;
+    const move = s.live.sinkEff.bewegung;
+    const envB = envSupply(without, move);
+    const envA = envSupply(withA, move);
+    const cap = transportCap(s);
+    const upB = Math.min(cap, envB);
+    const upA = Math.min(cap, envA);
+    return {
+      lines: [
+        { label: 'Zuckerangebot', before: envB, after: envA, unit: 'Glukose/s' },
+        { label: 'Zuckeraufnahme', before: upB, after: upA, unit: 'Glukose/s' },
+        { label: 'ATP', before: upB * PROD.glycolysisAtp, after: upA * PROD.glycolysisAtp, unit: 'ATP/s' },
+      ],
+      note: upA < envA ? 'Die Membran begrenzt die Aufnahme: mehr Membran nutzt die Stärke voll aus.' : undefined,
+    };
+  }
+  const anyDigest = r.enzymes.protease || r.enzymes.nuklease;
+  const digest = r.loot.toNumber() * PROD.lootDigestRate; // Beutereste/s (Näherung)
+  const curDigest = anyDigest ? s.live.lootDigest : 0;
+  const perLoot = (id === 'protease' ? PROD.proteaseAmino : PROD.nukleaseNuc) * enzymePower(s, id);
+  const unit = id === 'protease' ? 'Aminosäuren/s' : 'Nukleotide/s';
+  const before = has ? curDigest * perLoot : 0;
+  const after = has ? before : (anyDigest ? curDigest : digest) * perLoot;
+  return {
+    lines: [{ label: id === 'protease' ? 'Aminosäuren aus Beute' : 'Nukleotide aus Beute', before, after, unit }],
+    note: `${fmtPer(perLoot)} ${id === 'protease' ? 'Aminosäuren' : 'Nukleotide'} pro Beuterest. Die Rate gilt für den jetzigen Vorrat an Beuteresten; Nachschub gibt es für besiegte Wellen.`,
+  };
+}
+
+function fmtPer(x: number): string {
+  return x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+}
+
+// ---------- „Alle +1“ (Feedback 88) ----------
+/**
+ * Ein Knopf je Art von Upgrade: hebt alles dieser Art um genau eine Stufe. Jede Art hat genau eine Währung,
+ * am Knopf stehen die Gesamtkosten. Gekauft wird nur, wenn das ganze +1 bezahlbar ist (kein Teilkauf).
+ * Nicht dabei: was gesperrt ist (Gen fehlt, Tor offen, Höchststufe erreicht). Gene haben keinen solchen Knopf.
+ */
+export type BulkId = 'struct' | 'eff' | 'eco' | 'special' | 'trait' | 'enzLvl' | 'meta' | 'cenz';
+export type BulkRes = 'biomasse' | 'protein' | 'enzym';
+export interface BulkPlan {
+  /** Wie viele Dinge um +1 steigen */
+  n: number;
+  cost: Num;
+  res: BulkRes;
+  ok: boolean;
+  /** Fehlbetrag, wenn nicht bezahlbar */
+  missing: Num;
+  /** Stufe 2: zusätzlich Lipide (nur Strukturen) */
+  lipids: Num;
+}
+export const BULK_LABEL: Record<BulkId, string> = {
+  struct: 'Strukturen', eff: 'Ertrag', eco: 'Sparsamkeit', special: 'Spezial', trait: 'Merkmale', enzLvl: 'Enzym-Stufen', meta: 'Stoffwechsel', cenz: 'Kampf-Enzyme',
+};
+
+interface BulkItem { cost: Num; buy: () => boolean; lipids?: Num }
+
+function bulkItems(s: GameState, id: BulkId): { res: BulkRes; items: BulkItem[] } {
+  const r = s.run;
+  const items: BulkItem[] = [];
+  const ur: BulkRes = upgradeRes(s) === 'enzym' ? 'enzym' : 'protein';
+  switch (id) {
+    case 'struct':
+      for (const d of Object.values(STRUCT)) {
+        if (!structureVisible(s, d.id) || !structureUnlocked(s, d.id)) continue;
+        const owned = r.structures[d.id].count;
+        const sc = scaleOf(s, 'bio');
+        const cost = owned === 0 && d.firstCost ? D(d.firstCost * sc) : costSeries(d.baseCost * sc, steep(s, d.costRatio), owned, 1);
+        const lipids = lipidCostFor(s, d.id, owned, 1);
+        items.push({ cost, lipids, buy: () => {
+          if (r.biomass.lt(cost) || r.lipids.lt(lipids)) return false;
+          r.biomass = r.biomass.sub(cost); r.lipids = r.lipids.sub(lipids); r.structures[d.id].count += 1; return true;
+        } });
+      }
+      return { res: 'biomasse', items };
+    case 'eff': case 'eco': case 'special':
+      for (const d of Object.values(STRUCT)) {
+        if (!d[id] || r.structures[d.id].count <= 0 || !pathUnlocked(s, d.id, id) || pathGate(s, d.id, id)) continue;
+        const q = quotePath(s, d.id, id);
+        if (!q || q.n <= 0) continue;
+        items.push({ cost: q.cost, buy: () => buyPath(s, d.id, id) });
+      }
+      return { res: id === 'eff' ? 'protein' : ur, items };
+    case 'trait':
+      if (traitGate(s)) return { res: 'protein', items };
+      for (const t of Object.values(TRAIT)) items.push({ cost: quoteTrait(s, t.id).cost, buy: () => buyTrait(s, t.id) });
+      return { res: 'protein', items };
+    case 'enzLvl':
+      for (const e of Object.values(ENZ)) {
+        const q = quoteEnzymeLevel(s, e.id);
+        if (!q || q.n <= 0 || enzymeLevelGate(s, e.id)) continue;
+        items.push({ cost: q.cost, buy: () => buyEnzymeLevel(s, e.id) });
+      }
+      return { res: ur, items };
+    case 'meta':
+      for (const m of Object.values(META)) {
+        if (gateMissing(s, m.gate) || (m.stage && m.stage !== stageOf(s))) continue;
+        const q = quoteMeta(s, m.id);
+        if (q.n <= 0) continue;
+        items.push({ cost: q.cost, buy: () => buyMeta(s, m.id) });
+      }
+      return { res: ur, items };
+    case 'cenz':
+      if (!r.enzymeEra || r.creatures <= 0) return { res: 'enzym', items };
+      for (const c of Object.values(CENZ)) items.push({ cost: quoteCombatEnz(s, c.id).cost, buy: () => buyCombatEnz(s, c.id) });
+      return { res: 'enzym', items };
+  }
+}
+
+function bulkBudget(s: GameState, res: BulkRes): Num {
+  return res === 'biomasse' ? s.run.biomass : res === 'protein' ? s.run.proteins : (s.run.enzStock ?? D(0));
+}
+
+export function bulkPlan(s: GameState, id: BulkId): BulkPlan {
+  const { res, items } = bulkItems(s, id);
+  const cost = items.reduce((a, x) => a.add(x.cost), D(0));
+  const lipids = items.reduce((a, x) => a.add(x.lipids ?? 0), D(0));
+  const have = bulkBudget(s, res);
+  const ok = items.length > 0 && have.gte(cost) && s.run.lipids.gte(lipids);
+  return { n: items.length, cost, res, ok, missing: have.gte(cost) ? D(0) : cost.sub(have).max(0), lipids };
+}
+
+/** Kauft alles der Art um +1, nur wenn das Ganze bezahlbar ist. Gibt die Zahl der gestiegenen Dinge zurück. */
+export function buyBulk(s: GameState, id: BulkId): number {
+  const plan = bulkPlan(s, id);
+  if (!plan.ok) return 0;
+  let n = 0;
+  for (const it of bulkItems(s, id).items) if (it.buy()) n++;
+  return n;
+}
