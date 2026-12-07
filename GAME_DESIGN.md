@@ -389,6 +389,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - Keine weiteren Unterseiten oder Reiter pro Upgrade-Art (mehr Klicks). Kauf der Struktur selbst (+1) bleibt an der Karte.
 132. **ATP-Mangel in der Leiste rot statt orange:** Ist die Auslastung über 100 % (Mangel), die ATP-Zeile oben in der Ressourcenleiste rot färben (Balken und Text), nicht orange wie jetzt. Orange bleibt für „knapp“ (z. B. ab ca. 90 %), falls es diese Stufe gibt.
 133. **Bedarfszeilen an den Strukturen knapper (ImpactLine):** Die Zeilen mit ATP- und Aminosäure-Bedarf sind gut, aber zu lang formuliert. Knapper und schneller lesbar, mit Icons statt Wörtern, z. B. `[ATP-Icon] +12G/s → 87 %` und `[AS-Icon] 4,1G / 5,0G/s` (rot plus „Mangel“ nur, wenn der Bedarf die Bildung übersteigt). Gilt in Karte, Upgrade-Fenster und Reiter „Upgrades“ (`ImpactLine.svelte`).
+134. **Warnfarbe bei Upgrades gelb statt orange:** Würde das nächste Upgrade bzw. der nächste Kauf einen Mangel verursachen (ATP-Auslastung über 100 % oder Aminosäure-Mangel), wird die Zeile zurzeit orange dargestellt. Neu: **gelb** (Warnung „würde knapp werden“). Rot bleibt für einen tatsächlichen Mangel (Punkt 132). Gilt für Karte, Upgrade-Fenster und Reiter „Upgrades“.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
