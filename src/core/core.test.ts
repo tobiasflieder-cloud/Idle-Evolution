@@ -167,7 +167,8 @@ describe('Formatierung', () => {
     expect(fmt(D(999))).toBe('999');
     expect(fmt(D(4512))).toBe('4,51 k');
     expect(fmt(D(7.8e9))).toBe('7,8 G');
-    expect(fmt(D(1.234e12))).toBe('1,23e12');
+    expect(fmt(D(1.234e12))).toBe('1,23 T');
+    expect(fmt(D(4.56e15))).toBe('4,56e15');
     expect(fmt(15.000000000000002)).toBe('15');
     expect(fmt(999999)).toBe('1 M');
   });
@@ -299,7 +300,7 @@ describe('Endboss Asgard-Archaeon', () => {
     const s = ng(0);
     s.run.creatures = 1;
     s.settings.fighting = true;
-    s.run.battle = { active: true, wave: AS.wave, enemyHp: 1e-9, enemyMaxHp: 1, squadHp: 1e30, squadMaxHp: 1e30, cooldown: 0, farm: 0 };
+    s.run.battle = { active: true, wave: AS.wave, enemyHp: 1e-9, enemyMaxHp: 1, squadHp: 1e30, squadMaxHp: 1e30, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } };
     tick(s, 0.5);
     expect(s.prestige.asgard).toBe(true);
     s.run.biomass = D(1e7); s.run.maxBiomass = D(1e7);
@@ -383,5 +384,37 @@ describe('Stufe 2: Proto-Eukaryot', () => {
     const back = fromJSON(JSON.stringify(raw));
     expect(back.prestige.stage).toBe(1);
     expect(back.run.lipids.toNumber()).toBe(0);
+  });
+});
+
+describe('Teil 1 v0.21.0', () => {
+  it('Boss-Pause: vor einer neuen Boss-Welle wartet der Kampf, bis er gestartet wird', async () => {
+    const { startBoss } = await import('./actions');
+    const s = newGame(0);
+    s.run.creatures = 1;
+    s.run.highestWave = 4;
+    s.settings.fighting = true;
+    s.run.battle = { active: true, wave: 4, enemyHp: 1e-9, enemyMaxHp: 1, squadHp: 1, squadMaxHp: 1, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } };
+    tick(s, 0.5);
+    expect(s.run.battle.bossWait).toBe(5);
+    expect(s.run.battle.wave).toBe(4); // spielt weiter die Welle davor
+    expect(startBoss(s)).toBe(true);
+    expect(s.run.battle.wave).toBe(5);
+    expect(s.run.battle.bossWait).toBe(0);
+  });
+
+  it('phaC wirkt nur als Prokaryot und nachträglich am Anfang einer Generation', async () => {
+    const { buyGene, evolve } = await import('./actions');
+    const s = newGame(0);
+    s.prestige.dna = D(1e6);
+    s.prestige.genes.trpL = 1;
+    s.prestige.genes.rrn = 1;
+    s.run.time = 30;
+    expect(buyGene(s, 'phaC')).toBe(true);
+    expect(s.run.biomass.toNumber()).toBe(2e4);
+    expect(buyGene(s, 'phaC')).toBe(true);
+    expect(s.run.biomass.toNumber()).toBe(8e4);
+    evolve(s);
+    expect(s.run.biomass.toNumber()).toBe(0);
   });
 });

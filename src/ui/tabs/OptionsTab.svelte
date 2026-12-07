@@ -23,6 +23,9 @@
     }
   }
   import { sfx } from '../sound';
+  import { shareLog, clearLog, logStats } from '../log';
+  let stats = $state(logStats());
+  let clearAsk = $state(false);
 </script>
 
 <h2 class="h">Optionen</h2>
@@ -48,6 +51,23 @@
   <div class="row">
     <button class="btn" onclick={doExport}>Exportieren</button>
     <button class="btn" disabled={!text.trim()} onclick={doImport}>Importieren</button>
+  </div>
+</Membrane>
+
+<Membrane>
+  <h3>Spielprotokoll</h3>
+  <p class="small muted">
+    Das Spiel zeichnet auf diesem Gerät auf, was du tust (Käufe, Reiter, Kämpfe, Generationswechsel) und jede Minute einen kurzen Stand
+    der Ressourcen. Nichts wird verschickt. Exportiere die Datei, um sie zur Auswertung weiterzugeben. Gespeichert werden die letzten 7 Tage.
+  </p>
+  <p class="small num">{stats.entries.toLocaleString('de-DE')} Einträge aus {stats.days} {stats.days === 1 ? 'Tag' : 'Tagen'}</p>
+  <div class="row">
+    <button class="btn green" onclick={() => { shareLog(); stats = logStats(); }}>Protokoll exportieren</button>
+    {#if clearAsk}
+      <button class="btn rose" onclick={() => { clearLog(); clearAsk = false; stats = logStats(); toast('Protokoll gelöscht', 'info'); }}>Wirklich löschen</button>
+    {:else}
+      <button class="btn" onclick={() => (clearAsk = true)}>Protokoll löschen</button>
+    {/if}
   </div>
 </Membrane>
 

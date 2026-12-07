@@ -4,8 +4,17 @@ import {
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId, type StructureDef, type Stage,
 } from './data';
 import { MILESTONES2 } from './milestones';
-import { newRun, type GameState } from './state';
+import { newRun, phaStart, type GameState } from './state';
 import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf } from './tick';
+
+// ---------- Spielprotokoll (Feedback 118): jede Spieleraktion als Ereignis ----------
+/** Ereignis einer Spieleraktion: a = Art, id, neue Stufe, Anzahl, Kosten (als Text) und Währung */
+export interface ActionEvent { a: string; id?: string; lvl?: number; n?: number; cost?: string; res?: string; mode?: string; bulk?: string }
+let actionHook: ((e: ActionEvent) => void) | null = null;
+let bulkCtx: string | null = null;
+/** Die Oberfläche hängt hier das Protokoll an; der Kern bleibt ohne Abhängigkeit (Simulation: kein Haken). */
+export function setActionHook(fn: ((e: ActionEvent) => void) | null) { actionHook = fn; }
+function emit(e: ActionEvent) { if (actionHook) actionHook(bulkCtx ? { ...e, bulk: bulkCtx } : e); }
 
 // ---------- Stufe 2: Umbau der Strukturen (gleiche Zahlen, eukaryotische Texte) ----------
 
@@ -197,6 +206,7 @@ export function unlockStructure(s: GameState, id: StructureId): boolean {
   s.run.unlocked[id] = true;
   // Freischalten gibt direkt das erste Stück
   if (s.run.structures[id].count === 0) s.run.structures[id].count = 1;
+  emit({ a: 'unlock', id, cost: String(c), res: 'biomasse' });
   return true;
 }
 
@@ -207,6 +217,7 @@ export function tap(s: GameState): Num {
   const gain = fromRate.gt(base) ? fromRate : D(base);
   s.run.biomass = s.run.biomass.add(gain);
   if (s.run.biomass.gt(s.run.maxBiomass)) s.run.maxBiomass = s.run.biomass;
+  emit({ a: 'tap' });
   return gain;
 }
 
@@ -221,6 +232,7 @@ export function buyStructure(s: GameState, id: StructureId): boolean {
   s.run.biomass = s.run.biomass.sub(q.cost);
   if (q.lipids) s.run.lipids = s.run.lipids.sub(q.lipids);
   s.run.structures[id].count += q.n;
+  emit({ a: 'struct', id, lvl: s.run.structures[id].count, n: q.n, cost: q.cost.toString(), res: 'biomasse', mode: String(s.settings.buyAmount) });
   return true;
 }
 
@@ -289,6 +301,7 @@ export function buyPath(s: GameState, id: StructureId, p: PathId): boolean {
   if (p === 'eff') s.run.proteins = s.run.proteins.sub(q.cost);
   else upPay(s, q.cost);
   s.run.structures[id][pathField(p)] = pathLevel(s, id, p) + q.n;
+  emit({ a: 'path-' + p, id, lvl: pathLevel(s, id, p), cost: q.cost.toString(), res: pathRes(s, p) });
   return true;
 }
 
@@ -361,6 +374,7 @@ export function specialize(s: GameState, id: StructureId): boolean {
   s.run.biomass = s.run.biomass.sub(specBiomass(s, id));
   s.run.proteins = s.run.proteins.sub(specProteins(s, id));
   s.run.structures[id].spec = true;
+  emit({ a: 'spec', id });
   return true;
 }
 
@@ -380,6 +394,7 @@ export function buyEnzyme(s: GameState, id: EnzymeId): boolean {
   if (s.run.enzymes[id] || !enzymeAvailable(s, id) || s.run.proteins.lt(c)) return false;
   s.run.proteins = s.run.proteins.sub(c);
   s.run.enzymes[id] = true;
+  emit({ a: 'enzyme', id, lvl: 1, cost: String(c), res: 'protein' });
   return true;
 }
 
@@ -403,6 +418,7 @@ export function buyEnzymeLevel(s: GameState, id: EnzymeId): boolean {
   if (!q || !q.ok || enzymeLevelGate(s, id)) return false;
   upPay(s, q.cost);
   s.run.enzLvl[id] += 1;
+  emit({ a: 'enzLvl', id, lvl: s.run.enzLvl[id] + 1, cost: q.cost.toString(), res: upgradeRes(s) });
   return true;
 }
 
@@ -416,6 +432,7 @@ export function buyMeta(s: GameState, id: MetaId): boolean {
   if (!q.ok || gateMissing(s, META[id].gate)) return false;
   upPay(s, q.cost);
   s.run.meta[id] += 1;
+  emit({ a: 'meta', id, lvl: s.run.meta[id], cost: q.cost.toString(), res: upgradeRes(s) });
   return true;
 }
 
@@ -437,6 +454,7 @@ export function fermentAvailable(s: GameState): boolean {
 
 export function chooseFerment(s: GameState, id: FermentId): boolean {
   if (!fermentAvailable(s) && id !== 'keine') return false;
+  if (s.run.ferment !== id) emit({ a: 'ferment', id });
   s.run.ferment = id;
   return true;
 }
@@ -453,6 +471,7 @@ export function buyCreature(s: GameState): boolean {
   if (!q.ok) return false;
   s.run.biomass = s.run.biomass.sub(q.cost);
   s.run.creatures += q.n;
+  emit({ a: 'creature', lvl: s.run.creatures, n: q.n, cost: q.cost.toString(), res: 'biomasse', mode: String(s.settings.buyAmount) });
   return true;
 }
 
@@ -473,6 +492,7 @@ export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
   if (!q.ok) return false;
   s.run.enzStock = s.run.enzStock.sub(q.cost);
   s.run.cEnz[id] += 1;
+  emit({ a: 'cenz', id, lvl: s.run.cEnz[id], cost: q.cost.toString(), res: 'enzym' });
   return true;
 }
 
@@ -486,6 +506,7 @@ export function buyTrait(s: GameState, id: TraitId): boolean {
   if (!q.ok || traitGate(s)) return false;
   s.run.proteins = s.run.proteins.sub(q.cost);
   s.run.traits[id] += 1;
+  emit({ a: 'trait', id, lvl: s.run.traits[id], cost: q.cost.toString(), res: 'protein' });
   return true;
 }
 
@@ -544,6 +565,7 @@ export function buyDnaBoost(s: GameState, id: DnaBoostId): boolean {
   if (DNA_BOOST[id].res === 'protein') s.run.proteins = s.run.proteins.sub(q.cost);
   else s.run.nucleotides = s.run.nucleotides.sub(q.cost);
   s.run.dnaBoost[id] += 1;
+  emit({ a: 'dnaBoost', id, lvl: s.run.dnaBoost[id], cost: q.cost.toString(), res: DNA_BOOST[id].res });
   return true;
 }
 
@@ -564,6 +586,7 @@ export function prestige(s: GameState): number {
   s.prestige.genome = s.prestige.genome.add(gain);
   s.prestige.generation += 1;
   s.run = newRun(s.prestige);
+  emit({ a: 'prestige', lvl: s.prestige.generation, n: gain });
   return gain;
 }
 
@@ -576,6 +599,8 @@ export function geneCost(s: GameState, id: GeneId): Num {
 export function groelNow(s: GameState): boolean {
   return s.run.time < 600;
 }
+/** Start-Gene (phaC) wirken nachträglich, solange die Generation noch jung ist (gleiches Fenster wie groEL) */
+export const startBonusNow = groelNow;
 
 /** Stammbaum: fehlende Eltern-Gene (leer = erwerbbar) */
 export function geneMissingParents(s: GameState, id: GeneId): GeneId[] {
@@ -607,7 +632,14 @@ export function buyGene(s: GameState, id: GeneId): boolean {
   if (s.prestige.dna.lt(c)) return false;
   s.prestige.dna = s.prestige.dna.sub(c);
   s.prestige.genes[id] = lvl + 1;
+  emit({ a: 'gene', id, lvl: lvl + 1, cost: c.toString(), res: 'dna' });
   if (id === 'kernhuelle' && stageOf(s) === 1) { evolve(s); return true; }
+  // Start-Gen direkt nach dem Wechsel gekauft (Feedback 109): Differenz zum neuen Startvorrat nachreichen
+  if (id === 'phaC' && stageOf(s) === 1 && startBonusNow(s)) {
+    const add = phaStart(lvl + 1) - phaStart(lvl);
+    s.run.biomass = s.run.biomass.add(add);
+    if (s.run.biomass.gt(s.run.maxBiomass)) s.run.maxBiomass = s.run.biomass;
+  }
   if (id === 'amyE') s.run.enzymes.amylase = true;
   // groEL direkt nach dem Generationswechsel gekauft: gilt sofort, sonst ab der nächsten Generation
   if (id === 'groEL' && groelNow(s)) s.run.enzymeEra = true;
@@ -765,6 +797,23 @@ export function buyBulk(s: GameState, id: BulkId): number {
   const plan = bulkPlan(s, id);
   if (!plan.ok) return 0;
   let n = 0;
-  for (const it of bulkItems(s, id).items) if (it.buy()) n++;
+  emit({ a: 'bulk', id, n: plan.n, cost: plan.cost.toString(), res: plan.res });
+  bulkCtx = id;
+  try { for (const it of bulkItems(s, id).items) if (it.buy()) n++; } finally { bulkCtx = null; }
   return n;
 }
+
+// ---------- Boss-Pause (Feedback 107) ----------
+/** Boss-Welle, die auf den Start durch den Spieler wartet, beginnen */
+export function startBoss(s: GameState): boolean {
+  const b = s.run.battle;
+  if (!b.bossWait) return false;
+  emit({ a: 'bossStart', lvl: b.bossWait });
+  b.wave = b.bossWait;
+  b.bossWait = 0;
+  b.farm = 0;
+  b.active = false;
+  return true;
+}
+/** Kampf-Einstellungen und Wellenwahl fürs Protokoll */
+export function logCombat(what: string, value?: number) { emit({ a: 'combat-' + what, lvl: value }); }

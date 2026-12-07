@@ -6,6 +6,7 @@ import {
 import type { GameState } from './state';
 
 export type GameEvent =
+  | { type: 'bossWait'; wave: number }
   | { type: 'win'; wave: number; name: string; firstTime: boolean }
   | { type: 'loss'; wave: number; name: string }
   | { type: 'unlock'; text: string };
@@ -374,6 +375,19 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   return ev;
 }
 
+/**
+ * Boss-Pause (Feedback 107): Vor einer Boss-Welle, die in dieser Generation noch nicht besiegt ist, hält der
+ * Kampf an (auch bei „Automatisch weiter“); der Schwarm spielt so lange die Welle davor und sammelt Beute.
+ * Ausnahme: Ist der Schwarm deutlich stärker (mindestens BOSS_PAUSE.clear-fach), geht es ohne Pause weiter,
+ * damit leichte Bosse späterer Generationen den Leerlauf nicht anhalten.
+ */
+export const BOSS_PAUSE = { clear: 3 };
+export function bossPauseFor(s: GameState, n: number): boolean {
+  const w = waveOf(s, n);
+  if (!w.boss || n <= s.run.highestWave) return false;
+  return squadStrength(s) < BOSS_PAUSE.clear * waveStrength(n, stageOf(s));
+}
+
 function startWave(s: GameState) {
   const b = s.run.battle;
   const w = waveOf(s, b.wave);
@@ -436,14 +450,19 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
         ev.push({ type: 'unlock', text: 'Das Alphaproteobakterium ist besiegt! Mit dem Gen Mitochondrium bleibt es in der Zelle.' });
       }
       ev.push({ type: 'win', wave: b.wave, name: w.name, firstTime: first });
+      if (b.lastBoss && b.lastBoss.wave === b.wave) b.lastBoss = { wave: 0, hp: 0 };
       if (s.settings.autoAdvance) {
         if (b.farm > 0) b.farm -= 1;
+        else if (b.bossWait) { /* wartet auf „Kampf beginnen“: Welle davor weiter spielen */ }
+        else if (bossPauseFor(s, b.wave + 1)) { b.bossWait = b.wave + 1; ev.push({ type: 'bossWait', wave: b.wave + 1 }); }
         else b.wave += 1;
       }
       b.cooldown = CREATURE.pauseAfterWin;
       b.enemyHp = 0;
     } else if (b.squadHp <= 0) {
       ev.push({ type: 'loss', wave: b.wave, name: w.name });
+      // Fortschritt beim Boss merken (Feedback 108): „Boss bei 62 % Lebenspunkten“
+      if (w.boss) b.lastBoss = { wave: b.wave, hp: Math.max(0, b.enemyHp / b.enemyMaxHp) };
       if (s.settings.autoAdvance && b.wave > 1) {
         b.wave -= 1;
         b.farm = CREATURE.farmAfterLoss;

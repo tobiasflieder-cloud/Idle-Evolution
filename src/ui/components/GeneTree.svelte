@@ -66,8 +66,9 @@
       case 'relA': return { label: 'Pfad „Sparsamkeit“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'paralog': return { label: 'Pfad „Spezial“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'phaC': {
+        // Feedback 121: wirkt nur als Prokaryot; eine neue Stufe startet immer bei 0
         const m = (n: number) => (n > 0 ? fmtMass(2e4 * Math.pow(4, n - 1)) : '–');
-        return { label: 'Biomasse zum Start', now: m(lvl), next: m(lvl + 1) };
+        return { label: stageOf(s) === 2 ? 'Biomasse zum Start (gilt nur als Prokaryot)' : 'Biomasse zum Start', now: m(lvl), next: m(lvl + 1) };
       }
       case 'isel': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'crp': return { label: 'Wirkung aller Enzyme', now: x(lvl), next: x(lvl + 1) };
@@ -220,9 +221,7 @@
 
 <style>
   .dnabar {
-    position: sticky;
-    top: -12px;
-    z-index: 5;
+    /* nicht mehr klebend: DNA steht fest oben im Generations-Tab (Feedback 98) */
     display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
     margin: 0 -16px 8px;
     padding: 8px 16px;

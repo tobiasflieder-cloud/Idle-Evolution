@@ -25,9 +25,10 @@
   const membraneLimited = $derived(L.transportCap < L.envSupply);
 
   const SUB = [
-    { id: 'energie', label: 'Energie', icon: 'atp' },
+    // Feedback 123: Energie als letzter, rechter Reiter
     { id: 'verdauung', label: 'Verdauung', icon: 'enzym' },
     { id: 'aufbau', label: 'Aufbau', icon: 'aminosaeure' },
+    { id: 'energie', label: 'Energie', icon: 'atp' },
   ] as const;
 
   const sinkVisible = (id: SinkId) =>

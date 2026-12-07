@@ -203,6 +203,9 @@ button {
   50% { box-shadow: 0 0 0 6px rgba(201, 154, 75, 0.55); }
 }
 
+/* Fenster offen (Feedback 99): animierte Zellansicht dahinter anhalten */
+:root.modal-open svg.cell, :root.modal-open svg.cell * { animation-play-state: paused !important; }
+
 /* Energiesparmodus (Feedback 83): Zier-Animationen aus */
 :root.calm *, :root.calm *::before, :root.calm *::after { animation: none !important; transition: none !important; }
 

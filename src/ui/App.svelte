@@ -1,5 +1,6 @@
 <script lang="ts">
   import { store, startLoop, setLoopRate, type Tab } from './game.svelte';
+  import { log } from './log';
   import { UNLOCK } from '../core/data';
   import { combatUnlocked } from '../core/actions';
   import { fmt, fmtMass, fmtTime } from '../core/num';
@@ -86,6 +87,7 @@
   });
 
   function go(t: Tab) {
+    if (store.tab !== t) log('tab', { id: t });
     store.tab = t;
     main?.scrollTo({ top: 0 });
   }

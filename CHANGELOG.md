@@ -15,7 +15,15 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.17.0 | `f45a41e` |
 | v0.18.0 | `1df3da9` |
 | v0.19.0 | `ffbec3d` |
-| v0.20.0 | Commit „v0.20.0: …“ (Tag lokal) |
+| v0.20.0 | `4861d96` |
+| v0.21.0 | Commit „v0.21.0: …“ (Tag lokal) |
+
+## v0.21.0 – Spielprotokoll und Fehlerbehebungen (Feedback 98–101, 103, 107, 109, 112, 116, 118, 121, 123)
+- **Spielprotokoll (118):** Jede Spieleraktion mit Zeitstempel (Käufe aller Art mit ID, neuer Stufe, Kosten, Währung und Kaufmenge; „Alle +1“ samt der dadurch gekauften Stufen; Gene, Generationswechsel, Gärung, Kampf-Schalter, Wellenwahl, Boss-Start/„Später“; Reiter und Fenster; App geöffnet/geschlossen mit Abwesenheit). Dazu jede Minute ein Schnappschuss (Ressourcen und Raten, DNA, ATP-Angebot und -Bedarf, Generation, Stufe, Welle, Kampfkraft, Zahl der Tipps auf die Zelle). Nur lokal, als Tagesblöcke über 7 Tage. Optionen: „Protokoll exportieren“ (Teilen bzw. Herunterladen als JSON) und „Protokoll löschen“. Auswertung: `npm run analyze -- datei.json` (Klicks und Käufe pro aktiver Minute, Käufe pro Rückkehr, Zeit bis zum nächsten Kauf, Käufe nach Art, Fenster pro Kauf, Verlauf je Generation).
+- **Boss-Pause (107):** Vor einer Boss-Welle, die in dieser Generation noch nicht besiegt ist, hält der Kampf an, auch bei „Automatisch weiter“. Der Schwarm spielt bis dahin die Welle davor und sammelt Beute. Anzeige mit Stärkevergleich, Einschätzung („etwa 1,5-mal so stark wie dein Schwarm“) und nach einer Niederlage dem Rest-Leben des Bosses; „Kampf beginnen“ oder „Später“. Ausnahme: Ist der Schwarm mindestens 3-mal so stark, geht es ohne Pause weiter. „Zum Kampf“ im Boss-Fenster springt in den Kampf-Tab.
+- **phaC (109, 121):** Direkt nach dem Wechsel gekauft (erste 10 Minuten), wird der neue Startvorrat nachgereicht. Wirkt nur als Prokaryot; in Stufe 2 startet jede Generation bei 0 Biomasse (im Stammbaum vermerkt).
+- **Anzeigen:** Vorrat und Rate auf den Karten „DNA-Polymerase“ und „Replikation vorbereiten“, DNA und Nukleotide fest oben im Generations-Tab (98). Kaufknopf bleibt einzeilig, das Spezialisierungs-Abzeichen steht in der Pfad-Zeile (100). Ausbau-Möglichkeiten (Chaperone) als grüner Tipp mit Einheit, Infos neutral, rot nur bei echten Problemen (101). Meilenstein-Balken für Lysozym und Katalase (103). Zahlen bis T (Tera), e-Schreibweise ab 1e15 (116). Stoffwechsel-Reiter: Verdauung · Aufbau · Energie (123). ×1/×10/Max klebt beim Scrollen unter der Zellansicht bzw. oben im Kampf-Tab (112, zweiter Teil).
+- **Durchblinken beim Öffnen der Upgrades (99):** Einblend-Animation und Fensterhintergrund laufen nicht mehr auf demselben Element; solange ein Fenster offen ist, ruhen die Animationen der Zellansicht und die Zelle wechselt nicht zwischen groß und klein. Auf dem Desktop nicht nachstellbar, bitte auf dem Handy prüfen.
 
 ## v0.20.0 – Feste Seite, flüssiges Scrollen, stärkere Gene (Feedback 95–97)
 - **Seite bleibt stehen (96):** `html` und `body` scrollen nicht mehr, der App-Rahmen ist fest auf den sichtbaren Bereich gelegt (`position: fixed; inset: 0`), nur der Inhalt scrollt. Leiste und Navigation bleiben an ihrem Platz, auch wenn die Browserleiste am Handy ein- und ausfährt.

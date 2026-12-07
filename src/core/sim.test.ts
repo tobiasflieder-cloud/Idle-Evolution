@@ -13,7 +13,7 @@ import {
   quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, chooseFerment, fermentAvailable,
   geneMissingParents, upgradeRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
-  unlockCostOf, specBiomass, geneOpen,
+  unlockCostOf, specBiomass, geneOpen, startBoss,
 } from './actions';
 import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, META, COMBAT_ENZ, ASGARD, ALPHA, type StructureId } from './data';
 import { stageOf } from './tick';
@@ -143,6 +143,8 @@ function bot(s: GameState, tr: Tracker): void {
     }
     if (!bought) break;
   }
+  // Boss-Pause (Feedback 107): starten, sobald der Schwarm etwa gleich stark ist
+  if (r.battle.bossWait && squadStrength(s) >= 0.8 * waveStrength(r.battle.bossWait, stageOf(s))) startBoss(s);
   const qc = quoteCreature(s);
   if (combatUnlocked(s) && qc.cost.lt(r.biomass.mul(0.3))) {
     const first = r.creatures === 0;

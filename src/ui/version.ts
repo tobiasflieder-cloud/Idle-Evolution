@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.21.0': [
+    'Neu: Spielprotokoll. In den Optionen kannst du es exportieren und zur Auswertung weitergeben (bleibt nur auf deinem Gerät).',
+    'Vor einem neuen Boss hält der Kampf an: Du siehst die Stärke im Vergleich und startest mit „Kampf beginnen“. Bis dahin sammelt dein Schwarm weiter Beute.',
+    'phaC wirkt auch, wenn du es direkt nach dem Wechsel kaufst; in einer neuen Stufe startest du bei 0.',
+    'Kleinigkeiten: Zahlen mit T, Nukleotide auf der Replikations-Karte, Meilensteine für Lysozym und Katalase, ×1/×10/Max bleibt sichtbar, Ausbau-Tipps nicht mehr rot.',
+  ],
   '0.20.0': [
     'Die Seite bleibt beim Scrollen stehen: Leiste oben und Navigation unten verrutschen nicht mehr.',
     'Der Zelle-Tab scrollt flüssig: Die Zellansicht wechselt nur noch zwischen groß und klein.',

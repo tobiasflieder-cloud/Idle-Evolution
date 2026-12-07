@@ -56,6 +56,14 @@
   }
 </script>
 
+<!-- DNA und Nukleotide fest oben, solange man im Tab scrollt (Feedback 98) -->
+<div class="pinbar small">
+  <span class="pin" style:--c="var(--r-dna)"><Icon id="dna" size={18} /><b class="num">{fmt(p.dna)}</b> DNA</span>
+  {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0 || s.run.nucleotides.gt(0)}
+    <span class="pin" style:--c="var(--r-nukleotid)"><Icon id="nukleotid" size={18} /><b class="num">{fmt(s.run.nucleotides)}</b> Nukleotide{#if s.live.nucleotideRate > 0}<span class="num muted"> +{fmt(s.live.nucleotideRate, 2)}/s</span>{/if}</span>
+  {/if}
+</div>
+
 <Membrane tint="violet" pulse>
   <div class="head">
     <Icon id="dna" size={46} />
@@ -145,6 +153,12 @@
         <h3>{d.name} <span class="small muted">· Stufe {lvl}</span></h3>
         <div class="small muted">{d.info}</div>
         <div class="small eff">Jede Stufe: DNA <Amt res="dna" value={fmtFactor(d.mult)} icon={false} strong />{#if gain > 0}&nbsp;· <Amt res="dna" value={fmt(breakdown.raw, 1)} /> → <Amt res="dna" value={fmt(gainAfter(id), 1)} strong />{/if}</div>
+        <!-- Vorrat direkt auf der Karte (Feedback 98) -->
+        {#if d.res === 'nukleotid'}
+          <div class="small eff">Vorrat: <Amt res="nukleotid" value={fmt(s.run.nucleotides)} /> <span class="num muted">{s.live.nucleotideRate > 0 ? `(+${fmt(s.live.nucleotideRate, 2)}/s)` : ''}</span>{#if !q.ok && !locked}&nbsp;· noch <Amt res="nukleotid" value={fmt(q.cost.sub(s.run.nucleotides).max(0))} />{/if}</div>
+        {:else}
+          <div class="small eff">Vorrat: <Amt res="protein" value={fmt(s.run.proteins)} />{#if !q.ok}&nbsp;· noch <Amt res="protein" value={fmt(q.cost.sub(s.run.proteins).max(0))} />{/if}</div>
+        {/if}
 
       </div>
     </div>
@@ -177,6 +191,9 @@
 
 <style>
   .head { display: flex; gap: 12px; align-items: center; }
+  .pinbar { position: sticky; top: -12px; z-index: 6; display: flex; gap: 14px; flex-wrap: wrap; margin: -12px -16px 10px; padding: 7px 16px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
+  .pin { display: inline-flex; align-items: center; gap: 4px; color: var(--c); }
+  .pin b { font-size: 1.05rem; }
   .goal { margin-top: 10px; }
   .goal h2 { margin: 0; }
   .conds { display: grid; gap: 3px; margin: 6px 0; }

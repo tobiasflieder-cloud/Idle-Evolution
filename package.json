@@ -1,7 +1,7 @@
 {
   "name": "idle-evolution",
   "private": true,
-  "version": "0.20.0",
+  "version": "0.21.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -9,7 +9,8 @@
     "preview": "vite preview --host",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
-    "sim": "vitest run src/core/sim.test.ts --reporter=verbose"
+    "sim": "vitest run src/core/sim.test.ts --reporter=verbose",
+    "analyze": "node scripts/analyze.mjs"
   },
   "dependencies": {
     "break_infinity.js": "^2.2.0"

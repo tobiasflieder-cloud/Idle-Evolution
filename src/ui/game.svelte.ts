@@ -5,12 +5,16 @@ import { simulateOffline, type OfflineReport } from '../core/offline';
 import { load, save, serialize, fromJSON, clearSave } from '../core/save';
 import { sfx, unlockAudio, pauseAudio } from './sound';
 import { ASGARD, ALPHA } from '../core/data';
+import { setActionHook } from '../core/actions';
+import { log, flush as flushLog, snapshot, startLog } from './log';
 
 export type Tab = 'zelle' | 'stoffwechsel' | 'kampf' | 'generation' | 'optionen';
 
 function boot(): { s: GameState; report: OfflineReport | null } {
+  startLog();
   const s = load() ?? newGame();
   const away = (Date.now() - s.lastSaved) / 1000;
+  log('open', { away: Math.round(away), gen: s.prestige.generation, stage: s.prestige.stage ?? 1 });
   const report = simulateOffline(s, away);
   if (!report) tick(s, 0.01); // Live-Werte füllen
   return { s, report };
@@ -74,6 +78,8 @@ export function toast(text: string, kind: 'good' | 'bad' | 'info' = 'info') {
 
 function handle(events: GameEvent[]) {
   for (const e of events) {
+    if (e.type === 'bossWait') { log('bossWait', { wave: e.wave }); if (store.tab !== 'kampf') toast('Ein Boss wartet im Kampf-Tab: Du entscheidest, wann es losgeht.', 'info'); }
+    if (e.type === 'loss' || (e.type === 'win' && e.firstTime)) log(e.type, { wave: e.wave });
     if ((e.type === 'loss' || e.type === 'win') && e.wave === ASGARD.wave && (store.s.prestige.stage ?? 1) === 1) store.asgardReached = true;
     if ((e.type === 'loss' || e.type === 'win') && e.wave === ALPHA.wave && store.s.prestige.stage === 2) store.alphaReached = true;
     if (e.type === 'unlock') toast(e.text, 'info');
@@ -89,6 +95,7 @@ let running = false;
 
 /** Längere Pause (Hintergrund): auf einer Kopie nachrechnen, dann übernehmen. */
 function catchUp(sec: number) {
+  log('open', { away: Math.round(sec), gen: store.s.prestige.generation, stage: store.s.prestige.stage ?? 1 });
   const raw = fromJSON(serialize(store.s));
   raw.lastSaved = Date.now() - sec * 1000;
   const report = simulateOffline(raw, sec);
@@ -136,9 +143,14 @@ export function startLoop() {
   last = Date.now();
   loopTimer = setInterval(frame, store.s.settings.energySaver ? 500 : 200);
   setInterval(() => save(store.s), 10_000);
-  const persist = () => save(store.s);
+  // Protokoll: alle Spieleraktionen aus dem Kern, etwa minütlich ein Schnappschuss, alle 30 s sichern
+  setActionHook((e) => log('act', { ...e }));
+  snapshot(store.s);
+  setInterval(() => { if (document.visibilityState !== 'hidden') snapshot(store.s); }, 60_000);
+  setInterval(flushLog, 30_000);
+  const persist = () => { save(store.s); flushLog(); };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') persist();
+    if (document.visibilityState === 'hidden') { snapshot(store.s); log('close'); persist(); }
     pauseAudio(document.visibilityState === 'hidden');
   });
   // Ton erst nach der ersten Berührung (Vorgabe der Handy-Browser)

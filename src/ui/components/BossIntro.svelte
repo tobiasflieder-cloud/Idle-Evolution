@@ -1,7 +1,7 @@
 <script lang="ts">
   // Kurzes Intro, wenn die Welle eines Endbosses zum ersten Mal erreicht wird (Feedback 84):
   // Stufe 1 das Asgard-Archaeon, Stufe 2 das Alphaproteobakterium.
-  import { store } from '../game.svelte';
+  import { store, jumpTo } from '../game.svelte';
   import { ASGARD, ALPHA } from '../../core/data';
   import Vesicle from './Vesicle.svelte';
 
@@ -12,7 +12,7 @@
     ? { ...ALPHA, img: 'bosses/alphaproteobakterium.webp', alt: 'Alphaproteobakterium mit Doppelmembran und Geißel', sub: 'Finale des Proto-Eukaryoten', note: 'Ein Sieg reicht und bleibt für alle Generationen. Mit dem Gen Mitochondrium wird es aufgenommen statt verdaut.', reachedFlag: store.alphaReached, seen: s.settings.seenAlpha, won: s.prestige.alpha }
     : { ...ASGARD, img: 'bosses/asgard.webp', alt: 'Asgard-Archaeon mit verzweigten Ausstülpungen', sub: 'Endboss der Bakterienzeit', note: 'Ein Sieg reicht und bleibt für alle Generationen. Erst danach ist die Kernhülle möglich.', reachedFlag: store.asgardReached, seen: s.settings.seenAsgard, won: s.prestige.asgard });
   // Erreicht: gerade auf der Boss-Welle, oder dort verloren und jetzt eine Welle davor beim Beute sammeln (auch nach Offline-Zeit)
-  const reached = $derived(boss.reachedFlag || b.wave === boss.wave || (b.wave === boss.wave - 1 && b.farm > 0));
+  const reached = $derived(boss.reachedFlag || b.wave === boss.wave || b.bossWait === boss.wave || (b.wave === boss.wave - 1 && b.farm > 0));
   const show = $derived(reached && !boss.seen && !boss.won);
   function close() {
     if (stage === 2) s.settings.seenAlpha = true;
@@ -28,7 +28,8 @@
       <h2>{boss.name}</h2>
       <p class="small">{boss.info}</p>
       <p class="small faint">{boss.note}</p>
-      <button class="btn rose" onclick={close}>Zum Kampf</button>
+      <!-- Feedback 107: springt in den Kampf-Tab zur pausierten Boss-Welle -->
+      <button class="btn rose" onclick={() => { close(); jumpTo('kampf', 'wave'); }}>Zum Kampf</button>
     </div>
   </Vesicle>
 {/if}

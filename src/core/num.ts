@@ -24,7 +24,8 @@ export function affordable(budget: Num, base: number, ratio: number, owned: numb
 
 // ---------- Formatierung (deutsch) ----------
 
-const SUFFIXES = ['', 'k', 'M', 'G'];
+/** Kürzel bis T (Tera, 1e12); ab 1e15 e-Schreibweise (Feedback 116) */
+const SUFFIXES = ['', 'k', 'M', 'G', 'T'];
 
 function fmtSmall(x: number, digits: number): string {
   return x.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: 0, useGrouping: false });
@@ -33,7 +34,7 @@ function fmtSmall(x: number, digits: number): string {
 /** Ziffern nach dem Komma je nach Größe (3 gültige Stellen) */
 const smartDigits = (v: number, max: number) => Math.min(max, v >= 100 ? 0 : v >= 10 ? 1 : 2);
 
-/** Allgemeine Zahl: 12,3 · 4,51 k · 1,23 M · 7,8 G · 4,56e21 (Komma als Dezimaltrennzeichen) */
+/** Allgemeine Zahl: 12,3 · 4,51 k · 1,23 M · 7,8 G · 3,2 T · 4,56e21 (Komma als Dezimaltrennzeichen) */
 export function fmt(xIn: NumLike, digits = 2): string {
   const x = D(xIn);
   if (x.lt(0)) return '−' + fmt(x.neg(), digits);

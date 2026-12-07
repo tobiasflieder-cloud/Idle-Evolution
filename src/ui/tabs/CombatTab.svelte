@@ -2,7 +2,7 @@
   import { store, jumpTo } from '../game.svelte';
   import { sfx } from '../sound';
   import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, type TraitId } from '../../core/data';
-  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText } from '../../core/actions';
+  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat } from '../../core/actions';
   import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveBiomass, waveOf, stageOf, type CreatureStats } from '../../core/tick';
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -56,11 +56,48 @@
       b.wave = n;
       b.farm = 0;
       b.active = false;
+      if (n === b.bossWait) b.bossWait = 0;
+      logCombat('wave', n);
     }
   }
+
+  // ---------- Boss-Pause (Feedback 107, 108) ----------
+  const bw = $derived(b.bossWait ? waveOf(s, b.bossWait) : null);
+  const bossStr = $derived(b.bossWait ? waveStrength(b.bossWait, stageOf(s)) : 0);
+  /** Einschätzung in Worten, z. B. „Boss etwa 30× stärker als dein Schwarm“ */
+  function compare(ourS: number, bossS: number): string {
+    if (ourS <= 0) return 'Ohne Jägerzellen kein Kampf.';
+    const f = bossS / ourS;
+    if (f >= 1.15) return `Der Boss ist etwa ${fmtFactor(f).slice(1)}-mal so stark wie dein Schwarm.`;
+    if (f > 1 / 1.15) return 'Ungefähr gleich stark: Es wird knapp.';
+    return `Dein Schwarm ist etwa ${fmtFactor(1 / f).slice(1)}-mal so stark wie der Boss.`;
+  }
+  let later = $state(0);
+  function begin() { if (startBoss(s)) { later = 0; sfx('buy'); } }
 </script>
 
 <div data-focus="wave"></div>
+{#if bw && later !== b.bossWait}
+  <!-- Boss-Pause: erst ansehen, dann selbst starten -->
+  <Membrane tint="violet" pulse>
+    <div class="small muted">Welle {b.bossWait} · Boss wartet</div>
+    <h2>{bw.name}</h2>
+    <div class="vs">
+      <div><div class="small muted">Dein Schwarm</div><b class="big num">{fmt(ours)}</b></div>
+      <div class="right"><div class="small muted">Boss</div><b class="big num">{fmt(bossStr)}</b></div>
+    </div>
+    <Bar value={ours / (ours + bossStr)} color={ours >= bossStr ? 'var(--sage)' : 'var(--rose)'} height={10} />
+    <p class="small"><b>{compare(ours, bossStr)}</b></p>
+    {#if b.lastBoss?.wave === b.bossWait}<p class="small muted">Letzter Versuch: Boss noch bei <b class="num">{fmt(b.lastBoss.hp * 100, 0)} %</b> Lebenspunkten.</p>{/if}
+    <p class="small faint">Bis du startest, kämpft dein Schwarm weiter auf Welle {b.wave} und sammelt Beute.</p>
+    <div class="actions">
+      <button class="btn rose" onclick={begin}>Kampf beginnen</button>
+      <button class="btn ghost" onclick={() => { later = b.bossWait; logCombat('bossLater', b.bossWait); }}>Später</button>
+    </div>
+  </Membrane>
+{:else if bw}
+  <button class="btn ghost bosslater small" onclick={() => (later = 0)}>Boss {bw.name} wartet (Welle {b.bossWait}) ›</button>
+{/if}
 <Membrane tint="rose" pulse>
   <div class="wavehead">
     <button class="btn ghost arrow" aria-label="Welle zurück" disabled={b.wave <= 1} onclick={() => setWave(-1)}>‹</button>
@@ -79,14 +116,15 @@
     <div class="small">Gegner <span class="num faint">{fmt(Math.max(0, b.enemyHp))}/{fmt(w.hp)}</span></div>
     <Bar value={b.enemyMaxHp > 0 ? b.enemyHp / b.enemyMaxHp : 1} color="var(--rose)" />
   </div>
+  {#if b.lastBoss?.wave === b.wave && !b.bossWait && b.cooldown > 0 && b.squadHp <= 0}<div class="small muted">Boss noch bei <b class="num">{fmt(b.lastBoss.hp * 100, 0)} %</b> Lebenspunkten.</div>{/if}
   <div class="status small"><b>{status}</b>{#if b.farm > 0}<div class="faint">› oben für einen sofortigen Versuch</div>{/if} Beute: <Amt res="beutereste" value={fmt(waveLoot(s, b.wave))} /> <Amt res="biomasse" value={fmtMass(waveBiomass(s, b.wave))} /></div>
   {#if s.live.sinkEff.kampf < 1 && b.active && b.cooldown <= 0}
     <div class="small warn">Zu wenig ATP für den Kampf: {fmt(s.live.sinkEff.kampf * 100, 0)} % Schlagkraft</div>
   {/if}
 
   <div class="toggles">
-    <label><input type="checkbox" bind:checked={s.settings.fighting} /> Kämpfen</label>
-    <label><input type="checkbox" bind:checked={s.settings.autoAdvance} /> Automatisch weiter</label>
+    <label><input type="checkbox" bind:checked={s.settings.fighting} onchange={() => logCombat('fighting', s.settings.fighting ? 1 : 0)} /> Kämpfen</label>
+    <label><input type="checkbox" bind:checked={s.settings.autoAdvance} onchange={() => logCombat('auto', s.settings.autoAdvance ? 1 : 0)} /> Automatisch weiter</label>
   </div>
 </Membrane>
 <div class="stock small"><Amt res="beutereste" value={fmt(r.loot)} strong /> Beutereste{#if s.live.lootDigest > 0}<span class="muted num">&nbsp;· −{fmt(s.live.lootDigest)}/s verdaut</span>{:else}<span class="muted">&nbsp;· werden mit Proteasen/Nukleasen verdaut</span>{/if}</div>
@@ -103,7 +141,7 @@
   </Membrane>
 {/if}
 
-<div class="row-head">
+<div class="row-head sticky">
   <h2>{CREATURE.name}n</h2>
   <BuyAmount />
 </div>
@@ -186,11 +224,17 @@
           <div class="small muted">{ce.info} Alle 10 Stufen {fmtFactor(TRAIT_BLOCK.mult)}.</div>
         </div>
       </div>
+      {@const inBlock = lvl % TRAIT_BLOCK.size}
+      <!-- Meilenstein-Fortschritt wie bei den Merkmalen (Feedback 103) -->
+      <div class="small block">
+        <div>Meilenstein <span class="num">{inBlock}/{TRAIT_BLOCK.size}</span> · bei Stufe {Math.floor(lvl / TRAIT_BLOCK.size) * TRAIT_BLOCK.size + TRAIT_BLOCK.size}: <b>{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(1 / TRAIT_BLOCK.mult)}` : `${fmtFactor(TRAIT_BLOCK.mult)} Schaden`}</b></div>
+        <Bar value={inBlock / TRAIT_BLOCK.size} color="var(--r-enzym)" height={5} />
+      </div>
       <div class="actions">
         {#if r.creatures <= 0}
           <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> › · danach <Amt res="enzym" value={fmt(q.cost)} /></button>
         {:else}
-          <button class="btn blue" disabled={!q.ok} onclick={() => { const m = ms; if (buyCombatEnz(s, ce.id)) sfx(m ? 'milestone' : 'buy'); }}>
+          <button class="btn blue" class:milestone={ms} disabled={!q.ok} onclick={() => { const m = ms; if (buyCombatEnz(s, ce.id)) sfx(m ? 'milestone' : 'buy'); }}>
             {#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(ce.mult)}` : `Schaden ${fmtFactor(ce.mult)}`}</b>{#if ms} (Meilenstein){/if} · <Amt res="enzym" value={fmt(q.cost)} />
             <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
           </button>
@@ -202,6 +246,7 @@
 
 <style>
   .needtxt { color: var(--r-atp-low); font-weight: 700; }
+  .bosslater { width: 100%; margin: 0 0 8px; }
   .stock { margin: 8px 4px 0; }
   .actions .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .fx { color: var(--good); }
@@ -225,6 +270,8 @@
   .delta { margin: 0 0 10px; display: grid; gap: 2px; }
   .gain { color: var(--good); }
   .row-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 10px; }
+  /* ×1/×10/Max bleibt beim Scrollen sichtbar (Feedback 112) */
+  .row-head.sticky { position: sticky; top: -12px; z-index: 3; margin: 16px -16px 10px; padding: 8px 18px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
   .h { margin: 16px 2px 10px; }
   .cr { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
   .grow { flex: 1; min-width: 0; }

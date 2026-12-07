@@ -1,11 +1,12 @@
 <script lang="ts">
   import { store } from '../game.svelte';
+  import { log } from '../log';
   const opts = [1, 10, 'max'] as const;
 </script>
 
 <div class="seg" role="group" aria-label="Kaufmenge">
   {#each opts as o}
-    <button class:on={store.s.settings.buyAmount === o} onclick={() => (store.s.settings.buyAmount = o)}>
+    <button class:on={store.s.settings.buyAmount === o} onclick={() => { if (store.s.settings.buyAmount !== o) log('mode', { mode: String(o) }); store.s.settings.buyAmount = o; }}>
       {o === 'max' ? 'Max' : `×${o}`}
     </button>
   {/each}

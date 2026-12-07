@@ -66,12 +66,16 @@
   // Zellansicht beim Scrollen (Feedback 95): nur zwei Zustände (groß/klein) per Schwellwert statt bei jedem
   // Scrollschritt die Höhe zu ändern. Scroll-Ereignisse höchstens einmal pro Bild, Layout ändert sich nur beim Umschalten.
   let compact = $state(false);
+  /** Höhe der festen Zellansicht: darunter klebt die ×1/×10/Max-Auswahl (Feedback 112) */
+  let pinH = $state(0);
   $effect(() => {
     const main = document.querySelector('main');
     if (!main) return;
     let queued = false;
     const check = () => {
       queued = false;
+      // Solange die Upgrades-Ansicht offen ist, bleibt die Zelle wie sie ist (Feedback 99)
+      if (detail) return;
       const t = main.scrollTop;
       // Hysterese: erst ab 160 px klein, erst unter 60 px wieder groß (kein Flackern an der Grenze)
       const next = compact ? t > 60 : t > 160;
@@ -118,7 +122,8 @@
    * Regel: ein Kästchen enthält immer nur eine Menge; Kapazitäten stehen als Text daneben.
    */
   /** Hinweis: fester Satz, Live-Zahl getrennt an fester Stelle (Feedback 81) */
-  type Hint = string | { text: string; label: string; value: string; neutral?: boolean };
+  /** Hinweis: rot nur bei echten Problemen; `tip` = Ausbau-Möglichkeit, `neutral` = Info (Feedback 101) */
+  type Hint = string | { text: string; label?: string; value?: string; neutral?: boolean; tip?: boolean };
   function effectOf(d: StructureDef): { segs: Seg[]; hint?: Hint } {
     const st = s.run.structures[d.id];
     const L = s.live;
@@ -137,7 +142,7 @@
         return {
           segs: ['Aufgenommen: ', { res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }, ` · Kapazität: ${fmt(L.transportCap)}/s`],
           hint: foodShort
-            ? `Mehr Membran bringt gerade nichts, es fehlt erreichbarer Zucker: ${s.run.enzymes.amylase ? 'Geißeln bauen' : 'Amylase bilden oder Geißeln bauen'}.`
+            ? { text: `Mehr Membran bringt gerade nichts, es fehlt erreichbarer Zucker: ${s.run.enzymes.amylase ? 'Geißeln bauen' : 'Amylase bilden oder Geißeln bauen'}.`, neutral: true }
             : undefined,
         };
       }
@@ -173,7 +178,7 @@
           hint: L.sinkEff.faltung < 0.99 && can < half * 0.98
             ? 'Es fehlt ATP: Die Chaperone arbeiten langsamer.'
             : L.foldMax < half * 0.98
-              ? { text: 'Zu wenig Chaperone: Mehr Chaperone falten mehr.', label: 'Möglich wären bis zu', value: `${fmt(half)}/s` }
+              ? { text: `Mehr Chaperone könnten bis zu ${fmt(half)} Proteine/s falten (jetzt ${fmt(L.foldUse)}/s).`, label: 'Ausbau möglich', value: '↗', tip: true }
               : half > 0 ? { text: 'Mehr Enzyme gibt es nur mit mehr Ribosomen.', label: 'Falten die Hälfte aller neuen Proteine', value: 'Höchstwert', neutral: true } : undefined,
         };
       }
@@ -183,7 +188,7 @@
         const atCap = s.run.lipids.toNumber() >= L.lipidCap * 0.999 && L.lipidCap > 0;
         return {
           segs: ['Nehmen auf: ', { res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }, ` · aus dem Zytoplasma ${fmt(L.lipidZyto)}/s`],
-          hint: atCap || full ? { text: 'Der Lipid-Speicher ist voll: Lipidtröpfchen (Stoffwechsel) vergrößern ihn.', label: 'Speicher', value: `${fmt(L.lipidCap)}` } : L.sinkEff.synthese < 0.99 ? 'Es fehlt ATP: Die Transporter arbeiten langsamer.' : undefined,
+          hint: atCap || full ? { text: 'Der Lipid-Speicher ist voll: Lipidtröpfchen (Stoffwechsel) vergrößern ihn.', label: 'Speicher', value: `${fmt(L.lipidCap)}`, neutral: true } : L.sinkEff.synthese < 0.99 ? 'Es fehlt ATP: Die Transporter arbeiten langsamer.' : undefined,
         };
       }
       case 'golgi': {
@@ -194,7 +199,7 @@
   }
 </script>
 
-<div class="cellpin" class:compact>
+<div class="cellpin" class:compact bind:clientHeight={pinH}>
   {#if stage === 2}<CellView2 />{:else}<CellView />{/if}
 </div>
 
@@ -210,7 +215,7 @@
   </Membrane>
 {/if}
 
-<div class="row-head">
+<div class="row-head sticky" style:top="{pinH - 12}px">
   <h2>Strukturen</h2>
   <BuyAmount />
 </div>
@@ -237,7 +242,7 @@
       <div class="r1">
         <button class="name" onclick={() => (detail = d.id)} aria-label="{d.name}: Upgrades">
           <Icon id={structIcon(d.id, stage)} size={28} />
-          <span class="nm"><b>{d.name}</b> <span class="count num">{st.count}</span>{#if st.spec && d.spec}<span class="specbadge small">{d.spec.name}</span>{/if}</span>
+          <span class="nm"><b>{d.name}</b> <span class="count num">{st.count}</span></span>
         </button>
         <button class="btn green buy" disabled={!q.ok} onclick={() => buy(d.id)}>
           +{q.n || 1} <Amt res="biomasse" value={fmtMass(q.cost)} />{#if q.lipids && q.lipids.gt(0)}<Amt res="lipid" value={fmt(q.lipids)} />{/if}
@@ -249,7 +254,7 @@
             {#each mainEffect(d) as g}{#if typeof g === 'string'}<span>{g}</span>{:else}<Amt res={g.res} value={g.value} />{/if}{/each}
           </div>
         <span class="pl faint">
-          {#each PATHS.filter((p) => d[p.id]) as p, i (p.id)}{#if i > 0} · {/if}<span class:off={!pathUnlocked(s, d.id, p.id)}>{p.name} {pathUnlocked(s, d.id, p.id) ? pathLevel(s, d.id, p.id) : '–'}</span>{/each}
+          {#if st.spec && d.spec}<span class="specbadge small">★ {d.spec.name}</span> {/if}{#each PATHS.filter((p) => d[p.id]) as p, i (p.id)}{#if i > 0} · {/if}<span class:off={!pathUnlocked(s, d.id, p.id)}>{p.name} {pathUnlocked(s, d.id, p.id) ? pathLevel(s, d.id, p.id) : '–'}</span>{/each}
         </span>
         </div>
         <button class="btn ghost up" onclick={() => (detail = d.id)}>
@@ -262,7 +267,7 @@
       {/if}
       {#if ef.hint}
         {#if typeof ef.hint === 'string'}<div class="hint small">{ef.hint}</div>
-        {:else}<div class="hint small" class:neutral={ef.hint.neutral}><div class="hline"><span>{ef.hint.label}</span><b class="num">{ef.hint.value}</b></div>{ef.hint.text}</div>{/if}
+        {:else}<div class="hint small" class:neutral={ef.hint.neutral} class:tip={ef.hint.tip}>{#if ef.hint.label}<div class="hline"><span>{ef.hint.label}</span><b class="num">{ef.hint.value}</b></div>{/if}{ef.hint.text}</div>{/if}
       {/if}
     </div>
   {/if}
@@ -289,6 +294,7 @@
   .cellpin.compact :global(svg.cell) { height: 15.6dvh; max-height: 143px; }
   .prog { margin-top: 4px; text-align: right; }
   .row-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px 8px; }
+  .row-head.sticky { position: sticky; z-index: 2; margin: 0 -16px 8px; padding: 6px 18px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
   /* Schlanke Zwei-Zeilen-Einträge */
   .row {
     border: 1.3px solid var(--line);
@@ -307,8 +313,8 @@
   .main { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; white-space: nowrap; margin-bottom: 1px; }
   .r1 .buy { margin-bottom: -2px; }
   .buy { flex: 0 1 auto; max-width: 58%; min-height: 38px; padding: 4px 8px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-  /* Stufe 2: zweite Zeile für Lipide statt den Namen abzuschneiden */
-  .buy { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
+  /* Kaufknopf immer einzeilig und gleich hoch (Feedback 100); lieber bricht der Name um */
+  .nm b { overflow-wrap: anywhere; }
   .buy :global(.amt) { padding-left: 4px; padding-right: 6px; }
   .lockicon { filter: grayscale(1); opacity: 0.6; }
   .count {
@@ -335,6 +341,7 @@
   .msbar span { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
   .hint { color: var(--bad); margin-top: 3px; }
   .hint.neutral { color: var(--ink-2); }
+  .hint.tip { color: color-mix(in srgb, var(--good) 75%, var(--ink-2)); }
   .hline { display: flex; justify-content: space-between; gap: 8px; }
   .specbadge { font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 6px; font-size: 0.72rem; }
   p { line-height: 1.45; }

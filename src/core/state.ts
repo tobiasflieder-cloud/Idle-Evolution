@@ -1,6 +1,6 @@
 import { D, type Num } from './num';
 import {
-  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, STAGE2, type Stage,
+  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, type Stage,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId,
 } from './data';
 
@@ -28,6 +28,10 @@ export interface BattleState {
   cooldown: number;
   /** Nach einer Niederlage: so viele Siege auf der leichteren Welle, bevor es erneut weitergeht */
   farm: number;
+  /** Boss-Pause (Feedback 107): diese Boss-Welle wartet auf „Kampf beginnen“, bis dahin wird die Welle davor gespielt (0 = keine) */
+  bossWait: number;
+  /** Letzter verlorener Boss-Kampf: Welle und verbliebene Lebenspunkte des Bosses (Anteil) */
+  lastBoss: { wave: number; hp: number };
 }
 
 /** Alles, was ein Generationswechsel zurücksetzt */
@@ -174,15 +178,19 @@ function rec<K extends string, V>(keys: readonly { id: K }[], v: () => V): Recor
   return Object.fromEntries(keys.map((k) => [k.id, v()])) as Record<K, V>;
 }
 
+/** Startbiomasse durch phaC (Stufe 1) */
+export function phaStart(level: number): number {
+  return level > 0 ? 2e4 * Math.pow(4, level - 1) : 0;
+}
+
 export function newRun(prestige?: PrestigeState): RunState {
   const structures = rec(STRUCTURES, () => ({ count: 0, eff: 0, eff2: 0, eco: 0, spec: false }));
   structures.membran.count = 1;
   const enzymes = rec(ENZYMES, () => false);
   if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
-  // phaC: PHB-Vorrat für die Tochterzelle (in Stufe 2 im Maßstab der Stufe)
-  const pha = prestige?.genes.phaC ?? 0;
+  // phaC: PHB-Vorrat für die Tochterzelle, nur als Prokaryot (Feedback 121: eine neue Stufe startet immer bei 0)
   const stage2 = (prestige?.stage ?? 1) === 2;
-  const startBio = pha > 0 ? 2e4 * Math.pow(4, pha - 1) * (stage2 ? STAGE2.scale.bio : 1) : 0;
+  const startBio = stage2 ? 0 : phaStart(prestige?.genes.phaC ?? 0);
   return {
     biomass: D(startBio),
     amino: D(0),
@@ -205,7 +213,7 @@ export function newRun(prestige?: PrestigeState): RunState {
     cEnz: rec(COMBAT_ENZ, () => 0),
     dnaBoost: { polymerase: 0, replikation: 0 },
     highestWave: 0,
-    battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0 },
+    battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } },
     maxBiomass: D(startBio),
     time: 0,
   };
