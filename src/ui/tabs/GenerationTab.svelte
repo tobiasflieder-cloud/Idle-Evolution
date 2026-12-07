@@ -53,6 +53,7 @@
     store.showTree = true;
     store.focus = 'tree';
     toast(`Generation ${s.prestige.generation}: +${fmt(g)} kbp DNA`, 'good');
+    if (s.prestige.generation === 3) setTimeout(() => toast('Neu: Kaufmenge ×10 und Max (oben rechts in den Listen)', 'info'), 1500);
   }
 </script>
 

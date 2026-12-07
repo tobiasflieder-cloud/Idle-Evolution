@@ -85,17 +85,20 @@ describe('Strukturen freischalten', () => {
     expect(buyStructure(s, 'ribosom')).toBe(true);
     expect(s.run.structures.ribosom.count).toBe(2);
   });
-  it('Sparsamkeit und Spezial erst mit Gen', () => {
+  it('Sparsamkeit und Spezial erst mit Gen und gestaffelt (Feedback 122)', () => {
     const s = newGame(0);
     s.run.structures.zytoplasma.count = 5;
     s.run.proteins = D(1e6);
     expect(pathUnlocked(s, 'zytoplasma', 'eco')).toBe(false);
     expect(buyPath(s, 'zytoplasma', 'eco')).toBe(false);
     s.prestige.genes.relA = 1;
+    expect(buyPath(s, 'zytoplasma', 'eco')).toBe(false); // erst ab Ertrag-Stufe 5
+    s.run.structures.zytoplasma.eff = 5;
     expect(buyPath(s, 'zytoplasma', 'eco')).toBe(true);
     expect(atpPerUnit(s, 'zytoplasma')).toBeCloseTo(0.85);
-    expect(pathUnlocked(s, 'zytoplasma', 'special')).toBe(false);
     s.prestige.genes.paralog = 1;
+    expect(pathUnlocked(s, 'zytoplasma', 'special')).toBe(false); // erst ab Sparsamkeit-Stufe 2
+    expect(buyPath(s, 'zytoplasma', 'eco')).toBe(true);
     expect(buyPath(s, 'zytoplasma', 'special')).toBe(true);
     expect(structMult(s, 'zytoplasma', 'amino')).toBeCloseTo(1.1);
   });
@@ -103,9 +106,9 @@ describe('Strukturen freischalten', () => {
     const s = newGame(0);
     s.run.structures.ribosom.count = 24;
     expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(1.3);
-    s.run.structures.ribosom.count = 25;
+    s.run.structures.ribosom.count = 30;
     expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(2.6);
-    s.run.biomass = D(1e9);
+    s.run.biomass = D(1e12);
     s.run.proteins = D(1e6);
     expect(specialize(s, 'ribosom')).toBe(false); // Tor: Gen rpoS (Feedback 87)
     s.prestige.genes.rpoS = 1;
@@ -114,6 +117,11 @@ describe('Strukturen freischalten', () => {
     s.run.enzLvl.protease = 1;
     expect(specialize(s, 'ribosom')).toBe(true);
     expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(5.2);
+    // Aufwertung auf Stufe 2 (Feedback 114): ×2 → ×3, Kosten ×30
+    s.run.proteins = D(1e9);
+    expect(specialize(s, 'ribosom')).toBe(true);
+    expect(s.run.structures.ribosom.specLvl).toBe(2);
+    expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(7.8);
     prestige(Object.assign(s, { run: { ...s.run, maxBiomass: D(1e7) } }));
     expect(s.run.structures.ribosom.spec).toBe(false);
   });
@@ -269,6 +277,7 @@ describe('Enzym-Ebene', () => {
     expect(upgradeRes(s)).toBe('enzym');
     s.prestige.genes.relA = 1;
     s.run.structures.zytoplasma.count = 5;
+    s.run.structures.zytoplasma.eff = 5;
     s.run.proteins = D(1e9);
     expect(bp(s, 'zytoplasma', 'eco')).toBe(false); // keine Enzyme
     s.run.enzStock = D(1e6);
@@ -296,7 +305,10 @@ import { prestige as doPrestige } from './actions';
 describe('Endboss Asgard-Archaeon', () => {
   it('ist viel stärker als eine normale Boss-Welle und bleibt nach einem Sieg gespeichert', () => {
     expect(waveDef(AS.wave).name).toBe('Asgard-Archaeon');
-    expect(waveDef(AS.wave).hp).toBeGreaterThan(waveDef(45).hp * 1e3);
+    // Feedback 108: deutlich stärker als die Welle davor, aber kein riesiger Sprung (10–100-fache Stärke)
+    const str = (n: number) => Math.sqrt(waveDef(n).hp * waveDef(n).dps);
+    expect(str(AS.wave) / str(AS.wave - 1)).toBeGreaterThan(10);
+    expect(str(AS.wave) / str(AS.wave - 1)).toBeLessThan(100);
     const s = ng(0);
     s.run.creatures = 1;
     s.settings.fighting = true;
@@ -351,15 +363,15 @@ describe('Stufe 2: Proto-Eukaryot', () => {
     expect(ids).toContain('golgi');
     expect(structuresOf(s).find((d) => d.id === 'nukleoid')!.name).toBe('Zellkern');
     // Preise und Wechsel-Schwelle im Maßstab der Stufe
-    expect(quoteStructure(s, 'zytoplasma').cost.toNumber()).toBe(150 * 300);
-    expect(minBiomassOf(s)).toBe(3e6 * 300);
+    expect(quoteStructure(s, 'zytoplasma').cost.toNumber()).toBe(150 * 70);
+    expect(minBiomassOf(s)).toBe(3e6 * 70);
     // Lipide als Baumaterial erst ab dem 10. Stück
     expect(lipidCostFor(s, 'membran', 5, 1).toNumber()).toBe(0);
     expect(lipidCostFor(s, 'membran', 9, 1).toNumber()).toBe(60);
     expect(lipidCostFor(s, 'zytoplasma', 20, 1).toNumber()).toBe(0);
   });
 
-  it('Lipide werden gebildet und am Speicher gedeckelt; Mitochondrium braucht den Alpha-Sieg', async () => {
+  it('Lipide werden gebildet (ohne Obergrenze); Mitochondrium braucht den Alpha-Sieg', async () => {
     const { buyGene, geneOpen, evolve } = await import('./actions');
     const s = newGame(0);
     evolve(s);
@@ -367,8 +379,9 @@ describe('Stufe 2: Proto-Eukaryot', () => {
     s.run.structures.fettsaeure.count = 5;
     for (let i = 0; i < 100; i++) tick(s, 1);
     expect(s.live.lipidRate).toBeGreaterThan(0);
+    const before = s.run.lipids.toNumber();
     for (let i = 0; i < 100000; i += 100) tick(s, 100);
-    expect(s.run.lipids.toNumber()).toBeLessThanOrEqual(s.live.lipidCap + 1e-6);
+    expect(s.run.lipids.toNumber()).toBeGreaterThan(before + 1000);
     for (const id of ['srp', 'dynein', 'spliceo'] as const) s.prestige.genes[id] = 1;
     s.prestige.dna = D(1e12);
     expect(geneOpen(s, 'mito')).toBe(false);

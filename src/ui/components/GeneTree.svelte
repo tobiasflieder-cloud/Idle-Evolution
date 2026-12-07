@@ -77,7 +77,7 @@
       case 'quorum': return { label: 'Kosten der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'dnaE': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
       case 'tra': return { label: 'Plasmid-Bonus', now: x(lvl), next: x(lvl + 1) };
-      case 'gyrA': return { label: 'DNA-Bonus der Nukleoide', now: x(lvl), next: x(lvl + 1) };
+      case 'gyrA': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
       case 'dnaK': return { label: 'Faltung der Chaperone', now: x(lvl), next: x(lvl + 1) };
       case 'rpoH': return { label: 'Faltung und Lebenspunkte', now: x(lvl), next: x(lvl + 1) };
       case 'groEL': return { label: 'Chaperone und Enzyme', now: lvl > 0 ? 'frei' : 'gesperrt', next: groelNow(s) ? 'frei (ab sofort)' : 'frei (ab der nächsten Generation)' };
@@ -88,13 +88,14 @@
       case 'tubulin': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'histon': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
       case 'copii': return { label: 'Golgi-Wirkung', now: x(lvl), next: x(lvl + 1) };
-      case 'seipin': return { label: 'Lipid-Speicher', now: x(lvl), next: x(lvl + 1) };
+      case 'seipin': return { label: 'Lipid-Bildung', now: x(lvl), next: x(lvl + 1) };
       case 'topo2': return { label: 'DNA-Bonus des Zellkerns', now: x(lvl), next: x(lvl + 1) };
       case 'srp': return { label: 'Enzyme', now: x(lvl), next: x(lvl + 1) };
       case 'dynein': return { label: 'Wirkung der Geißeln', now: x(lvl), next: x(lvl + 1) };
       case 'spliceo': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'mito': return { label: 'Mitochondrium', now: lvl > 0 ? 'aufgenommen' : 'noch nicht', next: 'aufgenommen' };
       case 'eukaryot': return { label: 'Nächste Stufe', now: 'noch nicht', next: 'kommt später' };
+      case 'operon': return { label: 'Auto-Kauf der Strukturen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'rpoS': return { label: 'Spezialisierungen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'trpL': return { label: 'Aminosäure-Synthese bei Mangel', now: lvl > 0 ? `bis ×${1 + 2 * lvl}` : '–', next: `bis ×${1 + 2 * (lvl + 1)}` };
     }

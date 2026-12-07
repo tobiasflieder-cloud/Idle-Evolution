@@ -11,6 +11,8 @@
   const s = $derived(store.s);
   const L = $derived(s.live);
   const atpRatio = $derived(L.atpDemand > 0 ? Math.min(1, L.atpSupply / L.atpDemand) : 1);
+  /** Auslastung der ATP-Bildung (Feedback 128): Bedarf geteilt durch Bildung, über 100 % = Mangel */
+  const atpLoad = $derived(L.atpSupply > 0 ? L.atpDemand / L.atpSupply : 0);
   const running = $derived(s.run.structures.zytoplasma.count > 0);
 
 
@@ -52,8 +54,8 @@
       show: true,
     },
     {
-      id: 'atp', short: per(L.atpSupply), amount: `${per(L.atpSupply)} · Deckung ${fmt(atpRatio * 100, 0)} %`,
-      rows: [{ label: 'Erzeugt', value: per(L.atpSupply) }, { label: 'Bedarf aller Prozesse', value: per(L.atpDemand) }],
+      id: 'atp', short: per(L.atpSupply), amount: `Bildung ${per(L.atpSupply)} · Auslastung ${fmt(atpLoad * 100, 0)} %`,
+      rows: [{ label: 'Bildung (Kapazität)', value: per(L.atpSupply) }, { label: 'Bedarf aller Prozesse', value: per(L.atpDemand) }, { label: 'Auslastung', value: `${fmt(atpLoad * 100, 0)} %` }],
       balance: L.atpSupply < L.atpDemand * 0.995
         ? { label: 'Es fehlen', value: per(L.atpDemand - L.atpSupply), text: 'Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft (Details im Stoffwechsel).', bad: true }
         : { label: 'Überschuss', value: `+${per(L.atpSupply - L.atpDemand)}`, text: 'Ungenutzt, denn ATP wird nicht gelagert. Du kannst mehr Prozesse betreiben.', bad: false },
@@ -100,14 +102,12 @@
       show: s.run.enzymeEra,
     },
     {
-      id: 'lipid', short: fmt(s.run.lipids), amount: `${fmt(s.run.lipids)} von ${fmt(L.lipidCap)}`, rate: `+${fmt(L.lipidRate)}/s`,
+      id: 'lipid', short: fmt(s.run.lipids), amount: fmt(s.run.lipids), rate: `+${fmt(L.lipidRate)}/s`,
       rows: [
         { label: 'Fettsäure-Transporter', value: per(L.lipidTrans) },
         { label: 'Aus dem Zytoplasma', value: per(L.lipidZyto) },
-        { label: 'Speicher', value: fmt(L.lipidCap) },
       ],
-      hint: 'Baumaterial für Membranen: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide. Der Speicher wächst mit Lipidtröpfchen (Stoffwechsel).',
-      low: s.run.lipids.toNumber() >= L.lipidCap * 0.999 && L.lipidCap > 0,
+      hint: 'Baumaterial für Membranen: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide. Lipidtröpfchen (Stoffwechsel) und das Gen Seipin steigern die Bildung.',
       show: stage2,
     },
   ]);
@@ -152,8 +152,9 @@
     {#if atp}
       <button class="atprow" class:flash={flash.includes('atp')} class:low={atp.low} style:--c={atp.low ? 'var(--r-atp-low)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
         <span class="ic"><Icon id="atp" size={17} /></span>
-        <span class="cover"><span style:width="{atpRatio * 100}%"></span></span>
-        <span class="atpval num">{tight(per(L.atpSupply))}{#if atp.low}&nbsp;· {fmt(atpRatio * 100, 0)}&nbsp;%{/if}</span>
+        <!-- Balken = Auslastung der Bildung; man sieht, wie viel Luft noch ist (Feedback 128) -->
+        <span class="cover"><span style:width="{Math.min(1, atpLoad) * 100}%"></span></span>
+        <span class="atpval num">{tight(per(L.atpSupply))}&nbsp;· {fmt(atpLoad * 100, 0)}&nbsp;%</span>
       </button>
     {/if}
   </div>

@@ -107,16 +107,16 @@ export const STRUCTURES: StructureDef[] = [
       { from: 10, need: { type: 'enzyme', id: 'amylase', level: 2 } },
       { from: 20, need: { type: 'wave', level: 25 } },
     ] },
-    eco: { baseCost: 150, ratio: 1.8, mult: 0.85, label: 'Sparsame Stoffwechselwege', info: `${ECO_INFO} Enzyme mit höherer Affinität verschwenden weniger Energie.` },
+    eco: { baseCost: 150, ratio: 2.4, mult: 0.85, label: 'Sparsame Stoffwechselwege', info: `${ECO_INFO} Enzyme mit höherer Affinität verschwenden weniger Energie.` },
     special: {
-      baseCost: 15, ratio: 2.5, mult: 1.1, kind: 'amino',
+      baseCost: 15, ratio: 2.8, mult: 1.1, kind: 'amino',
       label: 'Aminosäure-Synthese',
       info: 'Enzyme der Aminosäure-Biosynthese (z. B. Transaminasen). Verstärken nur die Bildung von Aminosäuren, nicht die Biomasse.',
     },
     milestones: MILESTONES.zytoplasma,
     spec: {
       gate: { type: 'wave', level: 10 },
-      name: 'Dichtes Zytoplasma', at: 50, biomass: 3e6, proteins: 4000, boosts: { biomass: 2 },
+      name: 'Dichtes Zytoplasma', at: 50, biomass: 1.6e7, proteins: 20000, boosts: { biomass: 2 },
       info: 'Makromolekulares Crowding: Im dicht gepackten Zytoplasma treffen Enzyme und Substrate öfter aufeinander, Reaktionen laufen schneller.',
     },
     sink: 'wachstum',
@@ -130,12 +130,12 @@ export const STRUCTURES: StructureDef[] = [
     baseCost: 30,
     costRatio: 1.2,
     unlockCost: 0,
-    eff: { baseCost: 12, ratio: 1.9, mult: 1.2, label: 'Transporter-Affinität', gates: [
+    eff: { baseCost: 12, ratio: 1.9, mult: 1.25, label: 'Transporter-Affinität', gates: [
       { from: 10, need: { type: 'wave', level: 10 } },
       { from: 20, need: { type: 'enzyme', id: 'amylase', level: 5 } },
     ] },
     special: {
-      baseCost: 20, ratio: 1.9, mult: 1.2, kind: 'env',
+      baseCost: 20, ratio: 2.2, mult: 1.2, kind: 'env',
       label: 'Bindeproteine',
       info: 'Bindeproteine fangen Zucker auch bei niedriger Konzentration ein und reichen ihn an die Transporter weiter: mehr nutzbare Nahrung.',
     },
@@ -143,7 +143,7 @@ export const STRUCTURES: StructureDef[] = [
     lipid: 60,
     spec: {
       gate: { type: 'enzyme', id: 'amylase', level: 2 },
-      name: 'Doppelmembran', at: 25, biomass: 1.5e6, proteins: 2500, boosts: { uptake: 1.5 },
+      name: 'Doppelmembran', at: 20, biomass: 1.5e6, proteins: 2500, boosts: { uptake: 1.5 },
       info: 'Eine äußere Membran (wie bei gramnegativen Bakterien) umschließt den Periplasma-Raum. Dort sammeln Bindeproteine Zucker und reichen ihn an die Transporter weiter.',
     },
   },
@@ -159,9 +159,9 @@ export const STRUCTURES: StructureDef[] = [
     eff: { baseCost: 40, ratio: 2.4, mult: 1.45, label: 'Translationsfaktoren', gates: [
       { from: 10, need: { type: 'enzyme', id: 'protease', level: 3 } },
     ] },
-    eco: { baseCost: 200, ratio: 1.8, mult: 0.85, label: 'Energiesparende Translation', info: `${ECO_INFO} Weniger GTP-Verbrauch pro verknüpfter Aminosäure.` },
+    eco: { baseCost: 200, ratio: 2.4, mult: 0.85, label: 'Energiesparende Translation', info: `${ECO_INFO} Weniger GTP-Verbrauch pro verknüpfter Aminosäure.` },
     special: {
-      baseCost: 25, ratio: 1.9, mult: 1.15, kind: 'protOut',
+      baseCost: 25, ratio: 2.2, mult: 1.15, kind: 'protOut',
       label: 'Genauere Translation',
       info: 'Weniger fehlerhafte Proteine, die wieder abgebaut werden müssen: Aus denselben Aminosäuren entstehen mehr brauchbare Proteine.',
     },
@@ -169,7 +169,7 @@ export const STRUCTURES: StructureDef[] = [
     lipid: 40,
     spec: {
       gate: { type: 'enzyme', id: 'protease', level: 2 },
-      name: 'Bindungsbooster', at: 25, biomass: 2e6, proteins: 3000, boosts: { ribo: 2 },
+      name: 'Bindungsbooster', at: 30, biomass: 4e6, proteins: 6000, boosts: { ribo: 2 },
       info: 'Elongationsfaktoren (z. B. EF-Tu, EF-G) beschleunigen jeden Schritt: Beladene tRNAs kommen schneller an, das Ribosom rückt schneller weiter.',
     },
     sink: 'protein',
@@ -183,12 +183,12 @@ export const STRUCTURES: StructureDef[] = [
     baseCost: 500,
     costRatio: 1.26,
     unlockCost: 500,
-    eff: { baseCost: 25, ratio: 2, mult: 1.25, label: 'Motorproteine', gates: [
+    eff: { baseCost: 25, ratio: 2, mult: 1.15, label: 'Motorproteine', gates: [
       { from: 10, need: { type: 'trait', id: 'geissel', level: 5 } },
     ] },
-    eco: { baseCost: 250, ratio: 1.8, mult: 0.85, label: 'Effizienter Motor', info: `${ECO_INFO} Der Geißelmotor nutzt den Protonengradienten besser.` },
+    eco: { baseCost: 250, ratio: 2.4, mult: 0.85, label: 'Effizienter Motor', info: `${ECO_INFO} Der Geißelmotor nutzt den Protonengradienten besser.` },
     special: {
-      baseCost: 30, ratio: 1.9, mult: 1.25, kind: 'loot',
+      baseCost: 30, ratio: 2.2, mult: 1.25, kind: 'loot',
       label: 'Beute-Chemotaxis',
       info: 'Die Zelle folgt den Spuren besiegter Gegner: mehr Beutereste pro Welle.',
     },
@@ -196,7 +196,7 @@ export const STRUCTURES: StructureDef[] = [
     lipid: 80,
     spec: {
       gate: { type: 'trait', id: 'geissel', level: 10 },
-      name: 'Peritriche Begeißelung', at: 15, biomass: 2e6, proteins: 3000, boosts: { env: 1.5 },
+      name: 'Peritriche Begeißelung', at: 25, biomass: 8e6, proteins: 10000, boosts: { env: 1.5 },
       info: 'Geißeln über die ganze Zelloberfläche verteilt (wie bei E. coli): Sie bündeln sich zum Schwimmen und lassen die Zelle bei Bedarf schnell die Richtung wechseln.',
     },
     sink: 'bewegung',
@@ -281,21 +281,21 @@ export const STAGE2_STRUCT: Partial<Record<StructureId, Partial<StructureDef>>> 
     name: 'Plasmamembran',
     short: 'Transportkapazität für Zucker',
     info: 'Die äußere Membran der Zelle, ohne starre Zellwand. Transporter nehmen Zucker auf; die Membran ist beweglich und kann sich einstülpen.',
-    spec: { gate: { type: 'enzyme', id: 'amylase', level: 2 }, name: 'Endozytose', at: 25, biomass: 1.5e6, proteins: 2500, boosts: { uptake: 1.5 },
+    spec: { gate: { type: 'enzyme', id: 'amylase', level: 2 }, name: 'Endozytose', at: 20, biomass: 1.5e6, proteins: 2500, boosts: { uptake: 1.5 },
       info: 'Die Membran stülpt sich ein und schnürt Bläschen mit Nahrung ab (z. B. mit Clathrin). So kommt mehr Zucker in die Zelle; ein Vorläufer des späteren Verschlingens.' },
   },
   ribosom: {
     name: 'Raues ER',
     short: 'Ribosomen am ER: Proteinsynthese',
     info: 'Ribosomen (80S) sitzen auf dem rauen endoplasmatischen Retikulum, einem Membrannetz, das an die Kernhülle anschließt. Neue Proteine wandern direkt ins ER, werden dort gefaltet und weitergeschickt.',
-    spec: { gate: { type: 'enzyme', id: 'protease', level: 2 }, name: 'Elongationsfaktoren', at: 25, biomass: 2e6, proteins: 3000, boosts: { ribo: 2 },
+    spec: { gate: { type: 'enzyme', id: 'protease', level: 2 }, name: 'Elongationsfaktoren', at: 30, biomass: 4e6, proteins: 6000, boosts: { ribo: 2 },
       info: 'eEF1A bringt beladene tRNAs, eEF2 schiebt das Ribosom weiter: Jeder Schritt der Translation läuft schneller.' },
   },
   geissel: {
     name: 'Geißel (9+2)',
     short: 'Schwimmen: macht mehr Zucker erreichbar',
     info: 'Eine eukaryotische Geißel ist ganz anders gebaut als die bakterielle: ein Bündel aus 9 + 2 Mikrotubuli, von Membran umhüllt. Dynein-Motoren verbiegen es und verbrauchen dabei direkt ATP.',
-    spec: { gate: { type: 'trait', id: 'geissel', level: 10 }, name: 'Zwei Geißeln', at: 15, biomass: 2e6, proteins: 3000, boosts: { env: 1.5 },
+    spec: { gate: { type: 'trait', id: 'geissel', level: 10 }, name: 'Zwei Geißeln', at: 25, biomass: 8e6, proteins: 10000, boosts: { env: 1.5 },
       info: 'Viele Einzeller haben zwei Geißeln, die unterschiedlich schlagen: eine zieht, eine steuert.' },
   },
   nukleoid: {
@@ -324,16 +324,18 @@ export const PROD = {
   plasmidBonus: 0.05,
   nukleoidBiomass: 0.1,
   nukleoidDna: 0.1,
-  lootDigestRate: 0.08, // Anteil Beutereste pro Sekunde
+  lootDigestRate: 0.03, // Anteil Beutereste pro Sekunde (Feedback 113: gleichmäßiger, keine ATP-Sprünge)
   proteaseAmino: 4, // Aminosäuren pro Beuterest
   nukleaseNuc: 0.5, // Nukleotide pro Beuterest
   chapProtein: 1, // Proteine/s, die ein Chaperon höchstens faltet
   enzymePerProtein: 0.5, // Enzyme pro gefaltetem Protein
+  /** Enzym-Ära (Gen groEL): mehr brauchbare Proteine, weil weniger fehlgefaltet verloren gehen */
+  groelProtein: 1.6,
   foldShareMax: 0.5, // höchstens dieser Anteil der neuen Proteine wird gefaltet
   zytoLipid: 0.005, // Lipide/s je Zytoplasma (Stufe 2, kleiner Teil)
   transLipid: 0.1, // Lipide/s je Fettsäure-Transporter (Stufe 2, Großteil)
   /** Höhere Upgrades kosten in der Enzym-Ära Enzyme statt Proteine: Proteinpreis × Faktor */
-  enzymeCostFactor: 1,
+  enzymeCostFactor: 1.5, // Feedback 102: Enzym-Upgrades zu Beginn der Enzym-Ära nicht mehr wie ein Rabatt
   /**
    * ATP-Bedarf wächst mit der Arbeit (Feedback 51): Bedarf pro Stück × (Leistung pro Stück)^atpWorkExp.
    * Wer schneller Biomasse aufbaut, verbraucht auch mehr ATP.
@@ -362,12 +364,12 @@ export const METAS: MetaDef[] = [
   {
     id: 'aaTransport', name: 'Aminosäure-Transporter', short: 'Aminosäuren direkt aus der Umgebung aufnehmen',
     info: 'ABC-Transporter holen freie Aminosäuren aus der Umgebung (z. B. aus zerfallenen Zellen). Jede Stufe: Aminosäure-Bildung ×1,02 (Stufen addieren sich); der Transport kostet ATP (Wachstums-Bedarf ×1,01 je Stufe).',
-    baseCost: 60, ratio: 1.55, max: 25, // billig, flacher Anstieg
+    baseCost: 60, ratio: 1.55, max: 25, gate: { type: 'enzyme', id: 'amylase', level: 3 }, // billig, flacher Anstieg; nacheinander (Feedback 122)
   },
   {
     id: 'glykogen', name: 'Glykogenspeicher', short: 'Puffert Phasen mit knapper Nahrung',
     info: 'Überschüssige Glukose wird als Glykogen eingelagert und bei Nahrungsmangel wieder abgebaut. Viele Bakterien legen so Vorräte für schlechte Zeiten an.',
-    baseCost: 400, ratio: 2.2, max: 10, gate: { type: 'enzyme', id: 'amylase', level: 1 },
+    baseCost: 400, ratio: 2.2, max: 10, gate: { type: 'enzyme', id: 'amylase', level: 4 },
   },
   {
     id: 'denovo', name: 'De-novo-Nukleotidsynthese', short: 'Nukleotide ohne Beute, langsam und ATP-hungrig',
@@ -380,8 +382,8 @@ export const METAS: MetaDef[] = [
     baseCost: 600, ratio: 1.6, max: 25, gate: { type: 'structure', id: 'chaperon', level: 1 },
   },
   {
-    id: 'lipidtropfen', name: 'Lipidtröpfchen', short: 'Größerer Speicher für Lipide',
-    info: 'Überschüssige Fettsäuren werden als Neutralfette in Tröpfchen gespeichert, umhüllt von einer einzelnen Lipidschicht. Jede Stufe: Lipid-Speicher ×1,5.',
+    id: 'lipidtropfen', name: 'Lipidtröpfchen', short: 'Mehr Lipide pro Sekunde',
+    info: 'Fettsäuren werden als Neutralfette in Tröpfchen eingelagert, umhüllt von einer einzelnen Lipidschicht. So nimmt die Zelle mehr auf, ohne dass freie Fettsäuren die Membranen stören. Jede Stufe: Lipide ×1,1.',
     baseCost: 300, ratio: 1.9, max: 20, stage: 2, gate: { type: 'structure', id: 'fettsaeure', level: 1 },
   },
 ];
@@ -395,12 +397,11 @@ export const META_VAL = {
   nucPerLevel: 0.002, // Nukleotide/s je Stufe: 0,2 % der Aminosäure-Bildung
   qualPerLevel: 0.02, // Enzyme pro gefaltetem Protein ×1,02 je Stufe
   nucAtpShare: 0.01, // ATP-Kosten je Stufe: +1 % des ATP-Bedarfs fürs Wachstum (de novo ist teuer)
-  lipidDrop: 1.5, // Lipid-Speicher je Stufe Lipidtröpfchen
+  lipidDrop: 1.1, // Lipide/s ×1,1 je Stufe Lipidtröpfchen (Feedback 124: kein Speicher-Limit mehr)
 };
 
-/** Lipide (Stufe 2): Speicher und Baumaterial */
+/** Lipide (Stufe 2): Baumaterial, unbegrenzt wie alle Ressourcen (Feedback 124) */
 export const LIPID = {
-  capBase: 400,
   /** Strukturen ab dieser Anzahl brauchen zusätzlich Lipide (Membranen) */
   from: 10,
   ratio: 1.12,
@@ -417,8 +418,9 @@ export type FermentId = 'keine' | 'milch' | 'gemischt' | 'ethanol';
 /** Gärungswege mit Vor- und Nachteil (Feedback 76): growth = Biomasse-Wachstum, hp = Lebenspunkte der Jägerzellen */
 export const FERMENTS: { id: FermentId; name: string; info: string; atp: number; uptake: number; damage: number; growth: number; hp: number }[] = [
   { id: 'keine', name: 'Einfache Gärung', info: 'Glykolyse mit Rückgewinnung von NAD⁺: 2 ATP pro Glukose. Kein Bonus, kein Nachteil: die sichere Wahl.', atp: 2, uptake: 1, damage: 1, growth: 1, hp: 1 },
-  { id: 'milch', name: 'Milchsäuregärung', info: 'Pyruvat wird zu Lactat. Der Zucker läuft rascher durch die Glykolyse (Aufnahme ×1,3), aber das Lactat säuert die Umgebung an: Biomasse-Wachstum ×0,9.', atp: 2, uptake: 1.3, damage: 1, growth: 0.9, hp: 1 },
-  { id: 'gemischt', name: 'Gemischte Säuregärung', info: 'Wie bei E. coli: Ein Teil des Pyruvats wird über Acetyl-CoA zu Acetat, die Acetatkinase liefert dabei zusätzliches ATP (2,5 pro Glukose). Der Umweg bremst die Aufnahme etwas (×0,9).', atp: 2.5, uptake: 0.9, damage: 1, growth: 1, hp: 1 },
+  // Feedback 127: Milchsäure etwas schwächer, damit sie bei ATP-Mangel nicht immer gewinnt
+  { id: 'milch', name: 'Milchsäuregärung', info: 'Pyruvat wird zu Lactat. Der Zucker läuft rascher durch die Glykolyse (Aufnahme ×1,2), aber das Lactat säuert die Umgebung an: Biomasse-Wachstum ×0,85. Lohnt sich, wenn die Membran der Engpass ist.', atp: 2, uptake: 1.2, damage: 1, growth: 0.85, hp: 1 },
+  { id: 'gemischt', name: 'Gemischte Säuregärung', info: 'Wie bei E. coli: Ein Teil des Pyruvats wird über Acetyl-CoA zu Acetat, die Acetatkinase liefert dabei zusätzliches ATP (2,5 pro Glukose). Der Umweg bremst die Aufnahme etwas (×0,9). Lohnt sich, wenn der erreichbare Zucker der Engpass ist.', atp: 2.5, uptake: 0.9, damage: 1, growth: 1, hp: 1 },
   { id: 'ethanol', name: 'Ethanolgärung', info: 'Pyruvat wird zu Ethanol und CO₂. Ethanol schädigt Konkurrenten (Schaden der Jägerzellen ×1,3), ist aber auch für die eigenen Zellen giftig: Lebenspunkte der Jägerzellen ×0,85.', atp: 2, uptake: 1, damage: 1.3, growth: 1, hp: 0.85 },
 ];
 export const FERMENT = Object.fromEntries(FERMENTS.map((f) => [f.id, f])) as Record<FermentId, (typeof FERMENTS)[number]>;
@@ -495,15 +497,27 @@ export const COMBAT_ENZ: { id: CombatEnzId; name: string; role: string; info: st
   {
     id: 'lysozym', name: 'Lysozym', role: 'Schaden',
     info: 'Spaltet das Peptidoglykan der Zellwand gegnerischer Bakterien. Schaden ×1,12 pro Stufe, gegen gepanzerte Bosse zusätzlich ×1,05.',
-    baseCost: 400, ratio: 1.7, mult: 1.12, boss: 1.05,
+    baseCost: 400, ratio: 2, mult: 1.12, boss: 1.05,
   },
   {
     id: 'katalase', name: 'Katalase & SOD', role: 'Schutz',
     info: 'Katalase und Superoxid-Dismutase entgiften reaktive Sauerstoffverbindungen und Gegnergifte. Erlittener Schaden ×0,92 pro Stufe.',
-    baseCost: 400, ratio: 1.7, mult: 0.92,
+    baseCost: 400, ratio: 2, mult: 0.92,
   },
 ];
 export const CENZ = Object.fromEntries(COMBAT_ENZ.map((e) => [e.id, e])) as Record<CombatEnzId, (typeof COMBAT_ENZ)[number]>;
+
+/**
+ * Gestaffelte Upgrade-Pfade (Feedback 122): Sparsamkeit erst ab Ertrag-Stufe `ecoFromEff`, Spezial erst ab
+ * Sparsamkeit-Stufe `specialFromEco` (Strukturen ohne Sparsamkeit: ab Ertrag-Stufe `specialFromEff`).
+ */
+export const PATH_STAGGER = { ecoFromEff: 5, specialFromEco: 2, specialFromEff: 8 };
+/**
+ * Spezialisierungen in Stufen (Feedback 114): Stufe L wirkt mit 1 + (Bonus − 1) × L (×2 → ×3 → ×4 …),
+ * jede weitere Stufe kostet das `costMult`-Fache der vorigen. Der Grundpreis an Proteinen wird beim Start
+ * der Generation festgelegt (aus dem Genom-Bonus) und ändert sich im Lauf nicht.
+ */
+export const SPEC_LVL = { costMult: 30, proteinGenomeExp: 2 };
 
 /** Meilensteine der Merkmale: alle 10 Stufen ein großer Bonus */
 export const TRAIT_BLOCK = { size: 10, mult: 2 };
@@ -524,6 +538,12 @@ export const CREATURE = {
   dps: 2,
   atp: 0.5, // pro Kreatur im Kampf
   pauseAfterWin: 1.5, // s
+  /**
+   * Kampftempo (Feedback 108): Faktor auf den Schaden beider Seiten. Ändert nicht, wer gewinnt, nur wie lange
+   * es dauert. Normale Wellen ein paar Sekunden, Bosse bei ausgeglichener Stärke etwa 20–30 s.
+   */
+  pace: 2,
+  bossPace: 0.8,
   recoverAfterLoss: 6, // s
   farmAfterLoss: 10, // Siege auf der Welle davor, dann neuer Versuch
 };
@@ -560,8 +580,8 @@ export interface WaveDef {
 export const ASGARD = {
   wave: 40,
   name: 'Asgard-Archaeon',
-  /** Faktor auf die Stärke (Wurzel aus LP × Schaden) gegenüber einer normalen Boss-Welle 40 */
-  strength: 6e10,
+  /** Faktor auf LP und Schaden gegenüber einer normalen Boss-Welle 40 (Stärke etwa 10–100× Welle 39) */
+  strength: 20,
   info: 'Ein Archaeon aus der Asgard-Gruppe, vermutlich nah am Vorfahren aller Eukaryoten. Lange, verzweigte Ausstülpungen wie bei Prometheoarchaeum, eine Hülle aus einem S-Layer-Gitter und Aktin-ähnliche Fäden im Inneren, aber kein Zellkern.',
 };
 
@@ -572,7 +592,7 @@ export const ASGARD = {
 export const ALPHA = {
   wave: 30,
   name: 'Alphaproteobakterium',
-  strength: 1e4,
+  strength: 10,
   info: 'Ein frei lebendes Alphaproteobakterium, der Vorfahr der Mitochondrien. Es hat zwei Membranen, bei manchen Arten mit Einstülpungen der inneren Membran (Vorläufer der Cristae), und eine Geißel. Nach dem Sieg wird es nicht verdaut, sondern bleibt als Gast in der Zelle.',
 };
 const ENEMY2 = ['Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien'];
@@ -584,7 +604,30 @@ const BOSSES2: Record<number, string> = {
   25: 'Bdellovibrio-Rudel',
 };
 /** Stufe 2: Gegner so stark wie Welle n + offset der Stufe 1 (die Gene der Bakterienzeit wirken weiter) */
-export const STAGE2_WAVE = { offset: 25 };
+export const STAGE2_WAVE = { offset: 18 };
+
+/**
+ * Wellen-Modell (Feedback 106, 108): Lebenspunkte und Schaden wachsen je Welle mit `hp` bzw. `dps`.
+ * Die letzten Wellen vor dem Endboss werden zusätzlich zäher (`ramp` je Welle ab `rampFrom`), der Endboss
+ * selbst liegt dann nur noch etwa 10–100-mal über der Welle davor (`ASGARD.strength`, `ALPHA.strength`).
+ * Normale Bosse alle 5 Wellen: Lebenspunkte ×2,5, Schaden ×1,6.
+ */
+export const WAVE = {
+  hp: 1.62,
+  dps: 1.5,
+  /** Stufe 1: ab Welle 36 zusätzlich je Welle ×ramp auf LP und Schaden (bis zum Asgard-Archaeon) */
+  rampFrom: 35,
+  ramp: 1.5,
+};
+
+/** Grundwerte einer Welle der Stufe 1 bzw. der um `offset` verschobenen Welle in Stufe 2 */
+function waveCore(m: number, boss: boolean, rampWaves: number, am: number) {
+  const r = Math.pow(WAVE.ramp, Math.max(0, rampWaves));
+  return {
+    hp: 30 * Math.pow(WAVE.hp, m - 1) * (boss ? 2.5 : 1) * r * am,
+    dps: 1.5 * Math.pow(WAVE.dps, m - 1) * (boss ? 1.6 : 1) * r * am,
+  };
+}
 
 export function wave(n: number, stage: Stage = 1): WaveDef {
   if (stage === 2) {
@@ -596,8 +639,7 @@ export function wave(n: number, stage: Stage = 1): WaveDef {
       n,
       name: alpha ? ALPHA.name : BOSSES2[n] ?? (boss ? `Rivalen-Kolonie ${n}` : ENEMY2[(n - 1) % ENEMY2.length]),
       boss,
-      hp: 30 * Math.pow(1.5, m - 1) * (boss ? 2.5 : 1) * am,
-      dps: 1.5 * Math.pow(1.42, m - 1) * (boss ? 1.6 : 1) * am,
+      ...waveCore(m, boss, n - (ALPHA.wave - 5), am),
       loot: 3 * Math.pow(m, 1.5) * (boss ? 3 : 1) * (alpha ? 20 : 1),
       biomass: 15 * Math.pow(1.35, n - 1) * (boss ? 3 : 1),
     };
@@ -610,8 +652,7 @@ export function wave(n: number, stage: Stage = 1): WaveDef {
     n,
     name,
     boss,
-    hp: 30 * Math.pow(1.5, n - 1) * (boss ? 2.5 : 1) * am,
-    dps: 1.5 * Math.pow(1.42, n - 1) * (boss ? 1.6 : 1) * am,
+    ...waveCore(n, boss, n - WAVE.rampFrom, am),
     // Polynomial statt exponentiell, damit sich der Kampf nicht selbst hochschaukelt
     loot: 3 * Math.pow(n, 1.5) * (boss ? 3 : 1) * (asgard ? 20 : 1),
     biomass: 15 * Math.pow(1.35, n - 1) * (boss ? 3 : 1),
@@ -621,7 +662,7 @@ export function wave(n: number, stage: Stage = 1): WaveDef {
 // ---------- Prestige: Gene ----------
 export type GeneId =
   | 'ptsG' | 'rrn' | 'amyE' | 'bacteriocin' | 'mur' | 'spo0A' | 'relA' | 'paralog'
-  | 'trpL' | 'rpoS' | 'groEL' | 'dnaK' | 'rpoH' | 'phaC' | 'isel' | 'crp' | 'ilv' | 'exo' | 'quorum' | 'dnaE' | 'tra' | 'gyrA' | 'kernhuelle'
+  | 'trpL' | 'rpoS' | 'groEL' | 'dnaK' | 'rpoH' | 'phaC' | 'isel' | 'crp' | 'ilv' | 'exo' | 'quorum' | 'dnaE' | 'tra' | 'gyrA' | 'kernhuelle' | 'operon'
   // Stufe 2 (Proto-Eukaryot), Wurzel Kernhülle
   | 'sec61' | 'fatp' | 'aktin' | 'histon' | 'copii' | 'seipin' | 'tubulin' | 'topo2' | 'srp' | 'dynein' | 'spliceo' | 'mito' | 'eukaryot';
 /** Äste des Stammbaums (Feedback 56) */
@@ -663,28 +704,30 @@ export const GENES: GeneDef[] = [
   // Zwischen Ebene 1 und 2: Kreuzung aus Wachstum und Stoffwechsel, frühestens für Generation 2 erreichbar (Feedback 87)
   { id: 'rpoS', name: 'rpoS', title: 'Sigmafaktor σS', info: 'Der Stationärphase-Sigmafaktor schaltet ganze Genprogramme um, mit denen Zellen sich dauerhaft umbauen. Schaltet die Spezialisierungen aller Strukturen frei (Dichtes Zytoplasma, Doppelmembran, Bindungsbooster, Peritriche Begeißelung). Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 40, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 1.5, col: 1.5, parents: ['rrn', 'ptsG'] },
   { id: 'bacteriocin', name: 'Bakteriozin-Cluster', title: 'Toxin-Gene', info: '×1,25 Schaden der Jägerzellen pro Stufe.', baseCost: 10, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 1, col: 2, parents: [] },
-  { id: 'dnaE', name: 'dnaE', title: 'DNA-Polymerase III', info: 'Das Hauptenzym der Replikation in Bakterien. ×1,5 DNA beim Generationswechsel pro Stufe.', baseCost: 12, ratio: 2.5, max: 6, mult: 1.5, branch: 'erbgut', tier: 1, col: 3, parents: [] },
+  { id: 'dnaE', name: 'dnaE', title: 'DNA-Polymerase III', info: 'Das Hauptenzym der Replikation in Bakterien. ×1,3 DNA beim Generationswechsel pro Stufe.', baseCost: 12, ratio: 3, max: 6, mult: 1.3, branch: 'erbgut', tier: 1, col: 3, parents: [] },
   // Ebene 2
   { id: 'phaC', name: 'phaC', title: 'PHB-Speicher', info: 'Polyhydroxybutyrat-Granula: ein Kohlenstoffvorrat, den die Tochterzelle mitbekommt. Jede Generation startet mit etwas Biomasse (nur als Prokaryot; in einer neuen Evolutionsstufe beginnt man bei 0). In den ersten 10 Minuten einer Generation gekauft, wirkt es noch für den laufenden Start.', baseCost: 15, ratio: 3, max: 4, mult: 1, branch: 'wachstum', tier: 3, col: 0, parents: ['trpL'] },
   { id: 'mur', name: 'mur-Gene', title: 'Peptidoglykan-Synthese', info: '×1,25 Lebenspunkte der Jägerzellen pro Stufe.', baseCost: 10, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 2, col: 2, parents: ['bacteriocin'] },
-  { id: 'paralog', name: 'Paraloge Gene', title: 'Genduplikation', info: 'Schaltet den Pfad „Spezial“ aller Strukturen frei. Verdoppelte Gene können neue Aufgaben übernehmen. Kreuzung aus Wachstum und Erbgut.', baseCost: 300, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 2, col: 3, parents: ['dnaE', 'rrn'] },
+  { id: 'paralog', name: 'Paraloge Gene', title: 'Genduplikation', info: 'Schaltet den Pfad „Spezial“ aller Strukturen frei. Verdoppelte Gene können neue Aufgaben übernehmen. Kreuzung aus Wachstum und Erbgut.', baseCost: 150, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 2, col: 3, parents: ['dnaE', 'rrn'] },
   // Ebene 3
   { id: 'spo0A', name: 'spo0A', title: 'Sporulation', info: 'Als Endospore übersteht die Zelle lange Pausen: +4 h Offline-Fortschritt pro Stufe.', baseCost: 8, ratio: 3, max: 4, mult: 1, branch: 'wachstum', tier: 4, col: 0, parents: ['phaC'] },
   { id: 'relA', name: 'relA', title: 'Stringente Antwort', info: 'Schaltet den Pfad „Sparsamkeit“ frei: Strukturen brauchen weniger ATP. RelA steuert, wie die Zelle bei Mangel Ressourcen spart.', baseCost: 50, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 2, col: 1, parents: ['ptsG'] },
-  { id: 'groEL', name: 'groEL/groES', title: 'Chaperonin', info: 'Das Fass-Chaperon GroEL mit Deckel GroES faltet Proteine. Schaltet die Struktur Chaperone und die Ressource Enzyme frei (in den ersten 10 Minuten einer Generation sofort, sonst ab der nächsten): Sparsamkeit, Spezial-Pfade, Enzym-Stufen und Stoffwechsel-Upgrades kosten dann Enzyme statt Proteine.', baseCost: 80, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['relA'] },
+  { id: 'groEL', name: 'groEL/groES', title: 'Chaperonin', info: 'Das Fass-Chaperon GroEL mit Deckel GroES faltet Proteine; weniger Proteine gehen fehlgefaltet verloren (Proteine ×1,6). Schaltet die Struktur Chaperone und die Ressource Enzyme frei (in den ersten 10 Minuten einer Generation sofort, sonst ab der nächsten): Sparsamkeit, Spezial-Pfade, Enzym-Stufen und Stoffwechsel-Upgrades kosten dann Enzyme statt Proteine.', baseCost: 80, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['relA'] },
   { id: 'dnaK', name: 'dnaK/dnaJ', title: 'Hsp70-Chaperone', info: 'Die zweite große Chaperon-Familie: DnaK und DnaJ halten frisch gebildete Ketten in Form und reichen sie an GroEL weiter. Faltung der Chaperone ×1,2 pro Stufe.', baseCost: 200, ratio: 3, max: 5, mult: 1.2, branch: 'stoffwechsel', tier: 5, col: 2.5, parents: ['groEL'] },
   { id: 'rpoH', name: 'rpoH', title: 'Hitzeschock-Sigmafaktor σ32', info: 'Schaltet bei Stress (Hitze, Kampf) alle Chaperone gleichzeitig an: Faltung ×1,1 und Lebenspunkte der Jägerzellen ×1,1 pro Stufe. Kreuzung aus Stoffwechsel und Kampf.', baseCost: 800, ratio: 3, max: 5, mult: 1.1, branch: 'kampf', tier: 6, col: 2.5, parents: ['dnaK', 'quorum'] },
   { id: 'trpL', name: 'trpL', title: 'Attenuation', info: 'Leader-Peptide wie beim trp-Operon messen, ob die Ribosomen auf Aminosäuren warten. Stocken sie, wird die Aminosäure-Synthese hochgefahren: Die Lücke zum Bedarf der Ribosomen schließt sich größtenteils, höchstens ×(1 + 2 je Stufe).', baseCost: 25, ratio: 2.5, max: 6, mult: 1, branch: 'wachstum', tier: 2, col: 0, parents: ['rrn'] },
   { id: 'amyE', name: 'amyE', title: 'Amylase-Gen', info: 'Amylase ist ab Beginn jeder Generation vorhanden. Spart die ganze erste Phase einer Generation, darum teuer.', baseCost: 300, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1, parents: ['groEL'] },
   { id: 'exo', name: 'Exoenzyme', title: 'Lytische Exoenzyme', info: 'Ausgeschiedene Enzyme lösen besiegte Zellen auf: ×1,25 Beutereste pro Stufe.', baseCost: 30, ratio: 2.8, max: 10, mult: 1.25, branch: 'kampf', tier: 3, col: 2, parents: ['mur'] },
-  { id: 'tra', name: 'tra-Gene', title: 'Konjugation', info: 'Horizontaler Gentransfer: Plasmide werden zwischen Zellen weitergegeben. ×1,1 Plasmid-Bonus pro Stufe. Kreuzung aus Kampf und Erbgut.', baseCost: 120, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['paralog', 'mur'] },
+  { id: 'tra', name: 'tra-Gene', title: 'Konjugation', info: 'Horizontaler Gentransfer: Plasmide werden zwischen Zellen weitergegeben. ×1,1 Plasmid-Bonus pro Stufe. Kreuzung aus Kampf und Erbgut.', baseCost: 60, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['paralog', 'mur'] },
   // Ebene 4
   { id: 'isel', name: 'IS-Elemente', title: 'Transposons', info: 'Springende Gene vergrößern und verändern das Genom: Genom-Bonus ×1,1 pro Stufe. Kreuzung aus Wachstum und Erbgut.', baseCost: 400, ratio: 3, max: 5, mult: 1.1, branch: 'wachstum', tier: 5, col: 0, parents: ['spo0A', 'paralog'] },
   { id: 'crp', name: 'crp', title: 'cAMP-Rezeptorprotein', info: 'Globaler Regulator der Katabolitrepression: Amylase, Proteasen und Nukleasen wirken ×1,2 stärker pro Stufe.', baseCost: 300, ratio: 3, max: 5, mult: 1.2, branch: 'stoffwechsel', tier: 5, col: 1, parents: ['amyE'] },
   { id: 'quorum', name: 'luxI/luxR', title: 'Quorum Sensing', info: 'Zellen messen ihre Dichte über Signalstoffe und greifen gemeinsam an: Jägerzellen kosten ×0,85 pro Stufe.', baseCost: 350, ratio: 3, max: 5, mult: 0.85, branch: 'kampf', tier: 4, col: 2, parents: ['exo'] },
-  { id: 'gyrA', name: 'gyrA', title: 'DNA-Gyrase', info: 'Die Gyrase verdrillt die DNA (Supercoiling) und verdichtet so das Nukleoid: DNA-Bonus der Nukleoide ×1,1 pro Stufe.', baseCost: 500, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 4, col: 3, parents: ['tra'] },
+  { id: 'gyrA', name: 'gyrA', title: 'DNA-Gyrase', info: 'Die Gyrase verdrillt die DNA (Supercoiling): Das Chromosom wird kompakter und lässt sich schneller kopieren. ×1,6 DNA beim Generationswechsel pro Stufe (großer DNA-Boost weiter oben im Baum, Feedback 110).', baseCost: 200, ratio: 3.5, max: 10, mult: 1.6, branch: 'erbgut', tier: 4, col: 3, parents: ['tra'] },
   // Ebene 5
   { id: 'ilv', name: 'ilv-Operon', title: 'Aminosäure-Synthese', info: 'Gene für den Aufbau verzweigter Aminosäuren (Isoleucin, Leucin, Valin): Aminosäure-Bildung ×1,25 pro Stufe. Kreuzung aus Stoffwechsel und Wachstum.', baseCost: 1500, ratio: 3, max: 5, mult: 1.25, branch: 'stoffwechsel', tier: 6, col: 0.5, parents: ['crp', 'isel'] },
+  // Direkt vor der Kernhülle: Auto-Kauf der Strukturen (Feedback 117)
+  { id: 'operon', name: 'lac-Operon', title: 'Genregulation', info: 'Operons wie das lac-Operon schalten ganze Gengruppen an, sobald ihr Substrat da ist: Die Zelle stellt ihre Ausstattung selbst ein. Schaltet den Auto-Kauf der Strukturen frei (Schalter an jeder Struktur, etwa alle 5 Sekunden eine Stufe, ohne Jägerzellen).', baseCost: 1500, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6, col: 1.5, parents: ['crp', 'quorum'] },
   // Spitze
   { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 2e8, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' } },
 
@@ -694,7 +737,7 @@ export const GENES: GeneDef[] = [
   { id: 'aktin', stage: 2, name: 'Aktin', title: 'Zytoskelett', info: 'Aktinfäden lassen die Zelle Ausstülpungen bilden und Gegner packen. Schaden der Jägerzellen ×1,25 pro Stufe.', baseCost: 1.5e7, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 1, col: 2, parents: [] },
   { id: 'histon', stage: 2, name: 'Histone', title: 'Chromatin', info: 'Histone wickeln die DNA zu Nukleosomen auf: Viel mehr Erbgut passt geordnet in den Kern. DNA beim Generationswechsel ×1,5 pro Stufe.', baseCost: 2e7, ratio: 2.5, max: 6, mult: 1.5, branch: 'erbgut', tier: 1, col: 3, parents: [] },
   { id: 'copii', stage: 2, name: 'COPII', title: 'Vesikeltransport ER → Golgi', info: 'Hüllproteine schnüren Vesikel vom ER ab und schicken Proteine zum Golgi-Apparat. Golgi-Wirkung ×1,25 pro Stufe.', baseCost: 8e7, ratio: 2.8, max: 10, mult: 1.25, branch: 'wachstum', tier: 2, col: 0, parents: ['sec61'] },
-  { id: 'seipin', stage: 2, name: 'Seipin', title: 'Lipidtröpfchen', info: 'Seipin sitzt in der ER-Membran und lässt dort Lipidtröpfchen entstehen. Lipid-Speicher ×2 pro Stufe.', baseCost: 6e7, ratio: 3, max: 4, mult: 2, branch: 'stoffwechsel', tier: 2, col: 1, parents: ['fatp'] },
+  { id: 'seipin', stage: 2, name: 'Seipin', title: 'Lipidtröpfchen', info: 'Seipin sitzt in der ER-Membran und lässt dort Lipidtröpfchen entstehen. Die Zelle kann Fettsäuren schneller einlagern: Lipide ×1,5 pro Stufe.', baseCost: 6e7, ratio: 3, max: 4, mult: 1.5, branch: 'stoffwechsel', tier: 2, col: 1, parents: ['fatp'] },
   { id: 'tubulin', stage: 2, name: 'Tubulin', title: 'Mikrotubuli', info: 'Mikrotubuli geben der Zelle innen Halt und verteilen Organellen. Lebenspunkte der Jägerzellen ×1,25 pro Stufe.', baseCost: 8e7, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 2, col: 2, parents: ['aktin'] },
   { id: 'topo2', stage: 2, name: 'Topo II', title: 'Topoisomerase II: Chromosomen entwirren', info: 'Schneidet beide DNA-Stränge und führt einen anderen hindurch: Lange, lineare Chromosomen lassen sich so trennen. DNA-Bonus des Zellkerns ×1,1 pro Stufe.', baseCost: 1e8, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 2, col: 3, parents: ['histon'] },
   { id: 'srp', stage: 2, name: 'SRP', title: 'Signalerkennungspartikel', info: 'Erkennt die Signalsequenz neuer Proteine und lenkt das Ribosom zum ER. Mehr Proteine kommen richtig gefaltet an: Enzyme ×1,15 pro Stufe. Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 5e8, ratio: 3, max: 5, mult: 1.15, branch: 'wachstum', tier: 3, col: 0.5, parents: ['copii', 'seipin'] },
@@ -714,7 +757,7 @@ export const DNA_BOOST = {
     info: 'Das Enzym, das die DNA kopiert. Jede Stufe macht die Replikation schneller und genauer: mehr DNA beim Generationswechsel.',
     res: 'protein' as const,
     baseCost: 150,
-    ratio: 3,
+    ratio: 4,
     mult: 1.1,
   },
   replikation: {
@@ -722,7 +765,7 @@ export const DNA_BOOST = {
     info: 'Die Zelle legt einen Vorrat an Nukleotiden (dNTPs) für die Kopie des Chromosoms an. Jede Stufe bringt mehr DNA beim Generationswechsel.',
     res: 'nukleotid' as const,
     baseCost: 25,
-    ratio: 3,
+    ratio: 4,
     mult: 1.1,
   },
 };
@@ -745,9 +788,9 @@ export const PRESTIGE = {
  * alle Preise (und die Schwelle für den Generationswechsel) um feste Faktoren höher (per Simulation eingestellt).
  */
 export const STAGE2 = {
-  scale: { bio: 300, prot: 300, enz: 300 },
+  scale: { bio: 70, prot: 70, enz: 70 },
   /** DNA beim Generationswechsel: Eukaryoten haben ein viel größeres Genom (sichtbarer Faktor in der Aufschlüsselung) */
-  dna: 1e4,
+  dna: 700,
 };
 
 /** Sichtbarkeit von Tabs/Systemen nach maximaler Biomasse im Run (Kampf: nach Amylase) */

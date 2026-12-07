@@ -5,7 +5,7 @@ import { simulateOffline, type OfflineReport } from '../core/offline';
 import { load, save, serialize, fromJSON, clearSave } from '../core/save';
 import { sfx, unlockAudio, pauseAudio } from './sound';
 import { ASGARD, ALPHA } from '../core/data';
-import { setActionHook } from '../core/actions';
+import { setActionHook, autoBuy } from '../core/actions';
 import { log, flush as flushLog, snapshot, startLog } from './log';
 
 export type Tab = 'zelle' | 'stoffwechsel' | 'kampf' | 'generation' | 'optionen';
@@ -123,6 +123,7 @@ function frame() {
     let n = 0;
     while (acc >= STEP && n < 100) {
       handle(tick(store.s, STEP));
+      autoBuy(store.s, STEP);
       acc -= STEP;
       n++;
     }

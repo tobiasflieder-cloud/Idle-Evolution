@@ -5,6 +5,14 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.22.0': [
+    'Neu: Reiter „Upgrades“ in der Zellübersicht. Alle Upgrades aller Strukturen auf einer Seite.',
+    'Neu: Gen lac-Operon. Danach kauft „Auto“ an einer Struktur alle 5 Sekunden eine Stufe, wahlweise ohne Limit oder mit höchstens 50 % deines Vorrats.',
+    'Energie im Blick: Die ATP-Leiste zeigt Bildung und Auslastung, jeder Kauf zeigt, wie viel ATP er zusätzlich braucht.',
+    'Kampf: Wellen werden steiler, Kämpfe dauern länger, Bosse spürbar. Das Asgard-Archaeon ist jetzt etwa 20-mal so stark wie Welle 40 statt unerreichbar. Kampfkraft steht fest oben.',
+    'Spezialisierungen kommen nacheinander, haben einen festen Preis pro Generation und lassen sich in Stufen aufwerten.',
+    '×10 und Max gibt es ab Generation 3. Weniger Beute, langsamere DNA-Explosion, Lipide ohne Speichergrenze.',
+  ],
   '0.21.0': [
     'Neu: Spielprotokoll. In den Optionen kannst du es exportieren und zur Auswertung weitergeben (bleibt nur auf deinem Gerät).',
     'Vor einem neuen Boss hält der Kampf an: Du siehst die Stärke im Vergleich und startest mit „Kampf beginnen“. Bis dahin sammelt dein Schwarm weiter Beute.',

@@ -23,8 +23,8 @@
   const fatLooks = $derived(looks(st.fettsaeure?.count ?? 0, 8));
   const zytoLooks = $derived(looks(st.zytoplasma.count, 30));
   const chapLooks = $derived(looks(st.chaperon?.count ?? 0, 6));
-  /** Lipidtröpfchen zeigen den Füllstand des Lipid-Speichers */
-  const drops = $derived(L.lipidCap > 0 ? Math.round(Math.min(1, store.s.run.lipids.toNumber() / L.lipidCap) * 7) : 0);
+  /** Lipidtröpfchen: mehr Tröpfchen bei größerem Vorrat (logarithmisch) */
+  const drops = $derived(Math.min(7, Math.max(0, Math.floor(Math.log10(store.s.run.lipids.toNumber() + 1)))));
 
   // Zellumriss: unregelmäßig rund, keine starre Wand
   const OUTLINE = 'M40 95 C 34 48 92 16 168 18 C 244 20 316 34 326 86 C 336 140 280 174 190 174 C 104 176 46 150 40 95 Z';

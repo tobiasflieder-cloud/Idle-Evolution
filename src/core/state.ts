@@ -15,6 +15,8 @@ export interface StructureState {
   eco: number;
   /** Spezialisierung durchgeführt (nur in dieser Generation) */
   spec: boolean;
+  /** Stufe der Spezialisierung (1 = umgebaut, Feedback 114) */
+  specLvl: number;
 }
 
 export interface BattleState {
@@ -32,6 +34,8 @@ export interface BattleState {
   bossWait: number;
   /** Letzter verlorener Boss-Kampf: Welle und verbliebene Lebenspunkte des Bosses (Anteil) */
   lastBoss: { wave: number; hp: number };
+  /** Dauer des laufenden Kampfes in s */
+  t?: number;
 }
 
 /** Alles, was ein Generationswechsel zurücksetzt */
@@ -67,6 +71,8 @@ export interface RunState {
   dnaBoost: { polymerase: number; replikation: number };
   highestWave: number;
   battle: BattleState;
+  /** Zeit seit dem letzten Auto-Kauf (s) */
+  autoT?: number;
   maxBiomass: Num;
   time: number; // s im Run
 }
@@ -106,6 +112,10 @@ export interface Settings {
   seenAsgard: boolean;
   /** Intro des Alphaproteobakteriums gesehen */
   seenAlpha: boolean;
+  /** Auto-Kauf je Struktur (Gen lac-Operon, Feedback 117) */
+  auto: Record<string, boolean>;
+  /** Ausgabegrenze des Auto-Kaufs: ohne Limit oder höchstens die Hälfte des Vorrats */
+  autoLimit: 'none' | 'half';
 }
 
 export interface GameState {
@@ -156,11 +166,12 @@ export interface LiveStats {
   enzymeRate: number;
   /** Proteine, die netto übrig bleiben (Bildung − Faltung) */
   proteinNet: number;
-  /** Lipide (Stufe 2): Aufnahme/Bildung je Quelle und Speichergrenze */
+  /** Lipide (Stufe 2): Aufnahme/Bildung je Quelle */
   lipidRate: number;
   lipidZyto: number;
   lipidTrans: number;
-  lipidCap: number;
+  /** ATP-Bedarf je Struktur (für Kapazitäts-Anzeigen, Feedback 128) */
+  structAtp: Record<string, number>;
 }
 
 export function emptyLive(): LiveStats {
@@ -170,7 +181,7 @@ export function emptyLive(): LiveStats {
     sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1 },
     biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoFromLoot: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
     envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
-    lipidRate: 0, lipidZyto: 0, lipidTrans: 0, lipidCap: 0,
+    lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
   };
 }
 
@@ -184,7 +195,7 @@ export function phaStart(level: number): number {
 }
 
 export function newRun(prestige?: PrestigeState): RunState {
-  const structures = rec(STRUCTURES, () => ({ count: 0, eff: 0, eff2: 0, eco: 0, spec: false }));
+  const structures = rec(STRUCTURES, () => ({ count: 0, eff: 0, eff2: 0, eco: 0, spec: false, specLvl: 0 }));
   structures.membran.count = 1;
   const enzymes = rec(ENZYMES, () => false);
   if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
@@ -241,6 +252,8 @@ export function newGame(now = Date.now()): GameState {
       energySaver: false,
       seenAsgard: false,
       seenAlpha: false,
+      auto: {},
+      autoLimit: 'half',
     },
     live: emptyLive(),
   };

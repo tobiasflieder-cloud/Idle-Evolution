@@ -1,14 +1,14 @@
 import { D } from './num';
 import {
-  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, ALPHA, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, LIPID, GOLGI, STAGE2, wave,
+  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, ALPHA, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, GOLGI, STAGE2, wave,
   type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId, type Stage, type WaveDef,
 } from './data';
 import type { GameState } from './state';
 
 export type GameEvent =
   | { type: 'bossWait'; wave: number }
-  | { type: 'win'; wave: number; name: string; firstTime: boolean }
-  | { type: 'loss'; wave: number; name: string }
+  | { type: 'win'; wave: number; name: string; firstTime: boolean; dur: number }
+  | { type: 'loss'; wave: number; name: string; dur: number }
   | { type: 'unlock'; text: string };
 
 // ---------- Stufe ----------
@@ -73,7 +73,8 @@ export function structMult(s: GameState, id: StructureId, kind: BoostKind, count
   const st = s.run.structures[id];
   let m = 1;
   for (const ms of d.milestones ?? []) if (count >= ms.at && ms.boosts[kind]) m *= ms.boosts[kind]!;
-  if (st.spec && d.spec?.boosts[kind]) m *= d.spec.boosts[kind]!;
+  // Spezialisierung in Stufen: 1 + (Bonus − 1) × Stufe (Feedback 114)
+  if (st.spec && d.spec?.boosts[kind]) m *= 1 + (d.spec.boosts[kind]! - 1) * Math.max(1, st.specLvl ?? 1);
   if (d.special?.kind === kind) m *= Math.pow(d.special.mult, st.eff2 ?? 0);
   return m;
 }
@@ -121,9 +122,9 @@ export function golgiBonus(s: GameState): { enz: number; dmg: number } {
   return { enz: 1 + GOLGI.enzPer * n * w, dmg: 1 + GOLGI.dmgPer * n * w };
 }
 
-/** Lipid-Speicher (Stufe 2): Grundwert × Lipidtröpfchen × Gen Seipin */
-export function lipidCap(s: GameState): number {
-  return LIPID.capBase * Math.pow(META_VAL.lipidDrop, s.run.meta.lipidtropfen ?? 0) * geneMult(s, 'seipin');
+/** Lipid-Bildung (Stufe 2, Feedback 124): Faktor aus Lipidtröpfchen und Gen Seipin; kein Speicher-Limit */
+export function lipidBoost(s: GameState): number {
+  return Math.pow(META_VAL.lipidDrop, s.run.meta.lipidtropfen ?? 0) * geneMult(s, 'seipin');
 }
 
 // ---------- Kampfwerte ----------
@@ -177,7 +178,8 @@ export function waveLoot(s: GameState, n: number): number {
  */
 export function waveBiomass(s: GameState, n: number) {
   const w = waveOf(s, n);
-  const secs = Math.max(20, 2 * n) * (w.boss ? 3 : 1);
+  // Feedback 113: eine normale Welle bringt etwa 3–10 Sekunden Eigenproduktion, Bosse das Dreifache
+  const secs = Math.min(10, 3 + n / 8) * (w.boss ? 3 : 1);
   const fromRate = s.live.biomassRate.mul(secs);
   const base = D(15 * (w.boss ? 3 : 1) * genomeMult(s) * scaleOf(s, 'bio'));
   return fromRate.gt(base) ? fromRate : base;
@@ -248,9 +250,9 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Stufe 2: Fettsäure-Transporter und Golgi arbeiten mit ATP (Verbraucher „Synthese & Transport“)
   const stage2 = stageOf(s) === 2;
   const fatWork = effMult(s, 'fettsaeure') * structMult(s, 'fettsaeure', 'lipid') * geneMult(s, 'fatp');
-  const s2Atp = stage2
-    ? ((st.fettsaeure?.count ?? 0) * atpPerUnit(s, 'fettsaeure') * Math.pow(effMult(s, 'fettsaeure'), W) + (st.golgi?.count ?? 0) * atpPerUnit(s, 'golgi') * Math.pow(effMult(s, 'golgi'), W)) * gm
-    : 0;
+  const fatAtp = stage2 ? (st.fettsaeure?.count ?? 0) * atpPerUnit(s, 'fettsaeure') * Math.pow(effMult(s, 'fettsaeure'), W) * gm : 0;
+  const golgiAtp = stage2 ? (st.golgi?.count ?? 0) * atpPerUnit(s, 'golgi') * Math.pow(effMult(s, 'golgi'), W) * gm : 0;
+  const s2Atp = fatAtp + golgiAtp;
   const fightingNow = r.battle.active && r.battle.cooldown <= 0;
   const demand: Record<SinkId, number> = {
     wachstum: zytoGrowthAtp,
@@ -285,7 +287,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;
   const aminoUse = Math.min(riboMax * riboLoad * eff.protein, amino / dt);
   amino -= aminoUse * dt;
-  const proteinRate = (aminoUse / PROD.aminoPerProtein) * structMult(s, 'ribosom', 'protOut') * (1 + plasmidBonus(s));
+  const proteinRate = (aminoUse / PROD.aminoPerProtein) * structMult(s, 'ribosom', 'protOut') * (1 + plasmidBonus(s)) * (r.enzymeEra ? PROD.groelProtein : 1);
 
   // Beutereste verdauen
   let lootDigest = 0;
@@ -321,13 +323,12 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   if (enzymeRate > 0) r.enzStock = (r.enzStock ?? D(0)).add(enzymeRate * dt);
 
   // Lipide (Stufe 2): kleiner Teil aus dem Zytoplasma, Großteil über Fettsäure-Transporter; begrenzter Speicher
-  let lipZ = 0, lipT = 0, lCap = 0;
+  let lipZ = 0, lipT = 0;
   if (stage2) {
-    lipZ = st.zytoplasma.count * PROD.zytoLipid * zytoMult * eff.wachstum;
-    lipT = (st.fettsaeure?.count ?? 0) * PROD.transLipid * fatWork * eff.synthese;
-    lCap = lipidCap(s);
-    const l = (r.lipids ?? D(0)).add((lipZ + lipT) * dt);
-    r.lipids = l.gt(lCap) ? D(lCap) : l;
+    const lb = lipidBoost(s);
+    lipZ = st.zytoplasma.count * PROD.zytoLipid * zytoMult * eff.wachstum * lb;
+    lipT = (st.fettsaeure?.count ?? 0) * PROD.transLipid * fatWork * eff.synthese * lb;
+    r.lipids = (r.lipids ?? D(0)).add((lipZ + lipT) * dt);
   }
 
   // Kampf
@@ -356,6 +357,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.enzymeRate = enzymeRate;
   live.proteinNet = proteinRate - foldUse;
   live.sinkDemand = demand;
+  live.structAtp = { zytoplasma: demand.wachstum, ribosom: demand.protein, geissel: demand.bewegung, chaperon: demand.faltung, fettsaeure: fatAtp, golgi: golgiAtp };
   live.sinkEff = eff;
   live.biomassRate = bioRate;
   live.aminoRate = aminoProd + aminoImport + aminoLoot - aminoUse;
@@ -368,7 +370,6 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.lipidZyto = lipZ;
   live.lipidTrans = lipT;
   live.lipidRate = lipZ + lipT;
-  live.lipidCap = lCap;
   live.lootDigest = lootDigest;
   live.nucleotideRate = nucRate;
   live.globalMult = gm;
@@ -398,6 +399,7 @@ function startWave(s: GameState) {
   b.squadMaxHp = s.run.creatures * cs.hp;
   b.squadHp = b.squadMaxHp;
   b.cooldown = 0;
+  b.t = 0;
 }
 
 function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
@@ -431,8 +433,10 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
 
     // Lysozym wirkt gegen gepanzerte Bosse zusätzlich
     const bossBonus = w.boss ? Math.pow(CENZ.lysozym.boss ?? 1, r.cEnz?.lysozym ?? 0) : 1;
-    const ourDps = r.creatures * cs.dps * bossBonus * energy * (b.squadHp / b.squadMaxHp);
-    const theirDps = w.dps * (b.enemyHp / b.enemyMaxHp) * cs.taken;
+    const pace = w.boss ? CREATURE.bossPace : CREATURE.pace;
+    const ourDps = r.creatures * cs.dps * bossBonus * energy * (b.squadHp / b.squadMaxHp) * pace;
+    const theirDps = w.dps * (b.enemyHp / b.enemyMaxHp) * cs.taken * pace;
+    b.t = (b.t ?? 0) + h;
     b.enemyHp -= ourDps * h;
     b.squadHp -= theirDps * h;
 
@@ -449,7 +453,7 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
         s.prestige.alpha = true;
         ev.push({ type: 'unlock', text: 'Das Alphaproteobakterium ist besiegt! Mit dem Gen Mitochondrium bleibt es in der Zelle.' });
       }
-      ev.push({ type: 'win', wave: b.wave, name: w.name, firstTime: first });
+      ev.push({ type: 'win', wave: b.wave, name: w.name, firstTime: first, dur: b.t ?? 0 });
       if (b.lastBoss && b.lastBoss.wave === b.wave) b.lastBoss = { wave: 0, hp: 0 };
       if (s.settings.autoAdvance) {
         if (b.farm > 0) b.farm -= 1;
@@ -460,7 +464,7 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
       b.cooldown = CREATURE.pauseAfterWin;
       b.enemyHp = 0;
     } else if (b.squadHp <= 0) {
-      ev.push({ type: 'loss', wave: b.wave, name: w.name });
+      ev.push({ type: 'loss', wave: b.wave, name: w.name, dur: b.t ?? 0 });
       // Fortschritt beim Boss merken (Feedback 108): „Boss bei 62 % Lebenspunkten“
       if (w.boss) b.lastBoss = { wave: b.wave, hp: Math.max(0, b.enemyHp / b.enemyMaxHp) };
       if (s.settings.autoAdvance && b.wave > 1) {

@@ -73,6 +73,25 @@
     return `Dein Schwarm ist etwa ${fmtFactor(1 / f).slice(1)}-mal so stark wie der Boss.`;
   }
   let later = $state(0);
+
+  // ---------- Kampfkraft immer sichtbar, Zuwachs nach jedem Kauf (Feedback 120) ----------
+  /** Kampfkraft ohne ATP-Schwankung: ändert sich nur durch Käufe */
+  const power = $derived(r.creatures > 0 ? squadStrength(s) : 0);
+  const buyKey = $derived(r.creatures + Object.values(r.traits).reduce((a, b) => a + b, 0) + Object.values(r.cEnz ?? {}).reduce((a, b) => a + b, 0));
+  let lastKey = -1;
+  let lastPower = 0;
+  let gain = $state<{ id: number; text: string } | null>(null);
+  let gid = 0;
+  $effect(() => {
+    const k = buyKey, pw = power;
+    if (lastKey >= 0 && k > lastKey && lastPower > 0 && pw > lastPower) {
+      const id = ++gid;
+      gain = { id, text: `+${fmt(((pw / lastPower) - 1) * 100, 1)} %` };
+      setTimeout(() => { if (gain?.id === id) gain = null; }, 2200);
+    }
+    lastKey = k;
+    lastPower = pw;
+  });
   function begin() { if (startBoss(s)) { later = 0; sfx('buy'); } }
 </script>
 
@@ -142,7 +161,10 @@
 {/if}
 
 <div class="row-head sticky">
-  <h2>{CREATURE.name}n</h2>
+  <div class="kk">
+    <h2>{CREATURE.name}n</h2>
+    {#if power > 0}<div class="small num kpow">Kampfkraft <b>{fmt(power)}</b>{#if gain}{#key gain.id}<span class="kgain">{gain.text}</span>{/key}{/if}</div>{/if}
+  </div>
   <BuyAmount />
 </div>
 <div data-focus="creature">
@@ -247,6 +269,11 @@
 <style>
   .needtxt { color: var(--r-atp-low); font-weight: 700; }
   .bosslater { width: 100%; margin: 0 0 8px; }
+  .kk { display: grid; gap: 0; }
+  .kpow { color: var(--ink-2); }
+  .kpow b { color: var(--ink); }
+  .kgain { margin-left: 6px; color: var(--good); font-weight: 700; animation: kgain 2.2s ease-out forwards; }
+  @keyframes kgain { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
   .stock { margin: 8px 4px 0; }
   .actions .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .fx { color: var(--good); }

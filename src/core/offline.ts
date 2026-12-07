@@ -1,6 +1,6 @@
 import { D, type Num } from './num';
 import { tick } from './tick';
-import { offlineCapHours } from './actions';
+import { offlineCapHours, autoBuy } from './actions';
 import type { GameState } from './state';
 
 export interface OfflineReport {
@@ -32,6 +32,7 @@ export function simulateOffline(s: GameState, awaySec: number): OfflineReport | 
       if (e.type === 'win') wins++;
       else if (e.type === 'loss') losses++;
     }
+    autoBuy(s, step);
     t += step;
   }
   return {

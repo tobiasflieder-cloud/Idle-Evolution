@@ -18,7 +18,10 @@
   import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
   import type { ResId } from '../resources';
-  import BulkBar from '../components/BulkBar.svelte';
+  import UpgradesView from '../components/UpgradesView.svelte';
+  import ImpactLine from '../components/ImpactLine.svelte';
+  import { autoUnlocked, AUTO } from '../../core/actions';
+  import { log } from '../log';
 
   const PATHS: { id: PathId; name: string; gene?: 'relA' | 'paralog' }[] = [
     { id: 'eff', name: 'Ertrag' },
@@ -66,6 +69,10 @@
   // Zellansicht beim Scrollen (Feedback 95): nur zwei Zustände (groß/klein) per Schwellwert statt bei jedem
   // Scrollschritt die Höhe zu ändern. Scroll-Ereignisse höchstens einmal pro Bild, Layout ändert sich nur beim Umschalten.
   let compact = $state(false);
+  /** Unterreiter: Strukturen oder alle Upgrades (Feedback 115) */
+  let view = $state<'struct' | 'up'>('struct');
+  function setView(v: 'struct' | 'up') { if (view !== v) log('tab', { id: 'zelle-' + v }); view = v; }
+  const anyUpgrade = $derived(visible.some((d) => structureUnlocked(s, d.id) && hasUpgrade(d)));
   /** Höhe der festen Zellansicht: darunter klebt die ×1/×10/Max-Auswahl (Feedback 112) */
   let pinH = $state(0);
   $effect(() => {
@@ -184,11 +191,9 @@
       }
       case 'nukleoid': return { segs: [`Biomasse ${fmtFactor(1 + st.count * PROD.nukleoidBiomass)}, DNA beim Generationswechsel ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`] };
       case 'fettsaeure': {
-        const full = L.lipidRate >= L.lipidCap * 0.999 && L.lipidCap > 0;
-        const atCap = s.run.lipids.toNumber() >= L.lipidCap * 0.999 && L.lipidCap > 0;
         return {
           segs: ['Nehmen auf: ', { res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }, ` · aus dem Zytoplasma ${fmt(L.lipidZyto)}/s`],
-          hint: atCap || full ? { text: 'Der Lipid-Speicher ist voll: Lipidtröpfchen (Stoffwechsel) vergrößern ihn.', label: 'Speicher', value: `${fmt(L.lipidCap)}`, neutral: true } : L.sinkEff.synthese < 0.99 ? 'Es fehlt ATP: Die Transporter arbeiten langsamer.' : undefined,
+          hint: L.sinkEff.synthese < 0.99 ? 'Es fehlt ATP: Die Transporter arbeiten langsamer.' : undefined,
         };
       }
       case 'golgi': {
@@ -216,10 +221,26 @@
 {/if}
 
 <div class="row-head sticky" style:top="{pinH - 12}px">
-  <h2>Strukturen</h2>
+  <!-- Unterreiter (Feedback 115): Strukturen oder alle Upgrades auf einer Seite -->
+  <div class="seg2" role="tablist" aria-label="Ansicht">
+    <button class:on={view === 'struct'} role="tab" aria-selected={view === 'struct'} onclick={() => setView('struct')}>Strukturen</button>
+    <button class:on={view === 'up'} role="tab" aria-selected={view === 'up'} onclick={() => setView('up')}>Upgrades{#if anyUpgrade}<span class="dot2" aria-label="etwas bezahlbar"></span>{/if}</button>
+  </div>
   <BuyAmount />
 </div>
-<BulkBar kinds={['struct', 'eff', 'eco', 'special']} />
+{#if view === 'up'}
+  <UpgradesView onjump={() => setView('struct')} />
+{:else}
+{#if autoUnlocked(s)}
+  <!-- Auto-Kauf (Feedback 117): Schalter an jeder Struktur, Ausgabegrenze für alle -->
+  <div class="auto small">
+    <span>Auto-Kauf (etwa alle {AUTO.every} s eine Stufe):</span>
+    <div class="seg2 mini" role="group" aria-label="Ausgabegrenze">
+      <button class:on={s.settings.autoLimit === 'none'} onclick={() => (s.settings.autoLimit = 'none')}>Ohne Limit</button>
+      <button class:on={s.settings.autoLimit !== 'none'} onclick={() => (s.settings.autoLimit = 'half')}>Limit 50 %</button>
+    </div>
+  </div>
+{/if}
 
 {#each visible as d (d.id)}
   {@const st = s.run.structures[d.id]}
@@ -257,10 +278,14 @@
           {#if st.spec && d.spec}<span class="specbadge small">★ {d.spec.name}</span> {/if}{#each PATHS.filter((p) => d[p.id]) as p, i (p.id)}{#if i > 0} · {/if}<span class:off={!pathUnlocked(s, d.id, p.id)}>{p.name} {pathUnlocked(s, d.id, p.id) ? pathLevel(s, d.id, p.id) : '–'}</span>{/each}
         </span>
         </div>
-        <button class="btn ghost up" onclick={() => (detail = d.id)}>
-          Upgrades{#if hasUpgrade(d)}<span class="dot" aria-label="etwas bezahlbar"></span>{/if}
-        </button>
+        <div class="acts">
+          {#if autoUnlocked(s)}<label class="autot small"><input type="checkbox" bind:checked={s.settings.auto[d.id]} onchange={() => log('auto', { id: d.id, on: s.settings.auto[d.id] })} /> Auto</label>{/if}
+          <button class="btn ghost up" onclick={() => (detail = d.id)}>
+            Upgrades{#if hasUpgrade(d)}<span class="dot" aria-label="etwas bezahlbar"></span>{/if}
+          </button>
+        </div>
       </div>
+      {#if st.count > 0}<div class="imp"><ImpactLine id={d.id} what="struct" n={q.n || 1} /></div>{/if}
       {#if nm}
         {@const prev = [...(d.milestones ?? [])].reverse().find((m) => m.at <= st.count)?.at ?? 0}
         <div class="msbar" title="Nächster Meilenstein: {nm.name} bei {nm.at}"><span style:width="{((st.count - prev) / (nm.at - prev)) * 100}%"></span></div>
@@ -272,6 +297,8 @@
     </div>
   {/if}
 {/each}
+
+{/if}
 
 {#if detail}
   <StructureDetail id={detail} onclose={closeDetail} onspecialized={(x) => (specDone = x)} />
@@ -294,6 +321,17 @@
   .cellpin.compact :global(svg.cell) { height: 15.6dvh; max-height: 143px; }
   .prog { margin-top: 4px; text-align: right; }
   .row-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px 8px; }
+  .seg2 { display: inline-flex; border: 1.4px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .seg2 button { border: none; background: transparent; padding: 6px 12px; min-height: 36px; font-weight: 700; font-family: var(--serif); font-size: 1rem; position: relative; }
+  .seg2.mini button { font-family: var(--sans); font-size: 0.78rem; font-weight: 600; min-height: 30px; padding: 3px 10px; }
+  .seg2 button + button { border-left: 1px solid var(--ink-3); }
+  .seg2 .on { background: var(--ochre-soft); }
+  .dot2 { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--r-atp); }
+  .auto { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 0 2px 8px; color: var(--ink-2); }
+  .acts { display: flex; align-items: center; gap: 8px; }
+  .autot { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
+  .autot input { width: 18px; height: 18px; accent-color: var(--sage); }
+  .imp { padding-left: 34px; }
   .row-head.sticky { position: sticky; z-index: 2; margin: 0 -16px 8px; padding: 6px 18px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
   /* Schlanke Zwei-Zeilen-Einträge */
   .row {

@@ -46,7 +46,7 @@
       case 'glykogen': return `+${fmt(META_VAL.glyStoreSeconds)} s Vorrat`;
       case 'denovo': return `+${fmt(L.aminoProd * META_VAL.nucPerLevel, 2)} Nukleotide/s`;
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel)}`;
-      case 'lipidtropfen': return `Speicher ${fmtFactor(META_VAL.lipidDrop)}`;
+      case 'lipidtropfen': return `Lipide ${fmtFactor(META_VAL.lipidDrop)}`;
     }
   }
   /** Jetziger Zustand */
@@ -58,7 +58,7 @@
       case 'glykogen': return `Vorrat ${fmt(s.run.glycogen)} von ${fmt(L.glyCap)} Glukose · ${L.glyFlow > 0.001 ? `lagert ${fmt(L.glyFlow)}/s ein` : L.glyFlow < -0.001 ? `baut ${fmt(-L.glyFlow)}/s ab` : 'ruht'}`;
       case 'denovo': return `Bildet ${fmt(L.nucDeNovo, 2)} Nukleotide/s · kostet ${fmt(grow * META_VAL.nucAtpShare * l)} ATP/s`;
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel * l)}: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} Enzyme/s`;
-      case 'lipidtropfen': return `Speicher ${fmt(L.lipidCap)} Lipide · jetzt ${fmt(s.run.lipids)}`;
+      case 'lipidtropfen': return `Lipide ${fmtFactor(Math.pow(META_VAL.lipidDrop, l))}: ${fmt(L.lipidRate)} Lipide/s`;
     }
   }
 
@@ -110,8 +110,13 @@
     <div class="atp">
       <Icon id="atp" size={40} />
       <div class="grow">
-        <div class="erow"><span>Erzeugt</span><Amt res="atp" value="{fmt(L.atpSupply)}/s" size="md" strong /></div>
-        <div class="erow"><span>Benötigt</span><Amt res="atp" value="{fmt(L.atpDemand)}/s" size="md" /></div>
+        <div class="erow"><span>Bildung (Kapazität)</span><Amt res="atp" value="{fmt(L.atpSupply)}/s" size="md" strong /></div>
+        <div class="erow"><span>Bedarf</span><Amt res="atp" value="{fmt(L.atpDemand)}/s" size="md" /></div>
+        <div class="erow small"><span>Auslastung</span><b class="num">{fmt(L.atpSupply > 0 ? (100 * L.atpDemand) / L.atpSupply : 0, 0)} %</b></div>
+        {#if L.aminoFromLoot > 0.2 * L.riboMax && L.riboMax > 0}
+          <!-- Feedback 113: Warum der Bedarf gerade springt -->
+          <div class="small muted">Ribosomen voll ausgelastet durch Aminosäuren aus Beute (Proteasen verdauen gerade {fmt(L.lootDigest)} Beutereste/s): Der ATP-Bedarf der Proteinsynthese ist vorübergehend höher.</div>
+        {/if}
         <Bar value={L.atpDemand > 0 ? Math.min(1, ratio) : 1} color={ratio >= 1 ? 'var(--sage)' : 'var(--ochre)'} height={12} />
         <div class="status small">
           {#if L.atpDemand <= 0}
@@ -288,7 +293,7 @@
       {#if L.aminoAtt > 1.001}<div class="small muted">Attenuation (<i>trpL</i>) fährt die Synthese gerade {fmtFactor(L.aminoAtt)} hoch.</div>{/if}
       <div><Amt res="protein" value={fmt(s.run.proteins)} size="md" strong /> Proteine <span class="small muted num">+{fmt(L.proteinRate)}/s</span></div>
       {#if stageOf(s) === 2}
-        <div><Amt res="lipid" value={fmt(s.run.lipids)} size="md" strong /> Lipide <span class="small muted num">+{fmt(L.lipidRate)}/s · Speicher {fmt(L.lipidCap)}</span></div>
+        <div><Amt res="lipid" value={fmt(s.run.lipids)} size="md" strong /> Lipide <span class="small muted num">+{fmt(L.lipidRate)}/s</span></div>
       {/if}
       {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0}
         <div><Amt res="nukleotid" value={fmt(s.run.nucleotides)} size="md" strong /> Nukleotide <span class="small muted num">+{fmt(L.nucleotideRate, 2)}/s</span></div>

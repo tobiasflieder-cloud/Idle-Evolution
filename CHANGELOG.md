@@ -16,7 +16,18 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.18.0 | `1df3da9` |
 | v0.19.0 | `ffbec3d` |
 | v0.20.0 | `4861d96` |
-| v0.21.0 | Commit „v0.21.0: …“ (Tag lokal) |
+| v0.21.0 | `ed50d16` |
+| v0.22.0 | Commit „v0.22.0: …“ (Tag lokal) |
+
+## v0.22.0 – Balancing nach Simulation, Upgrades-Reiter, Auto-Knopf (Feedback 102, 104–106, 108, 110–115, 117, 119, 120, 122, 124–129)
+- **Simulation erweitert:** DNA, Kampfkraft und Welle bei 1 / 2 / 4 / 11 h Laufzeit; Generation von Asgard-Sieg, Kernhülle, Alpha-Sieg, Mitochondrium; Anteil der Biomasse aus dem Kampf; Kampfdauer; Kaufhandlungen und Wartezeit nach 15 min / 1 h / 4 h Pause; erreichbarer Zucker zu Aufnahme; Kampfkraft pro Ressource (Jägerzelle gegen Merkmal). Vorher/Nachher im Balancing-Stand von GAME_DESIGN.md.
+- **Kampf (106, 108, 113, 119):** Wellen ×1,62 je Welle, ab Welle 35 steiler. Asgard ×20 einer normalen Welle 40 (vorher ×6·10¹⁰), Sieg in der Simulation in Generation 12, Kernhülle nach Generation 15. Kämpfe halb so schnell, Bosse langsamer. Beute nur noch 3–10 s der eigenen Produktion (Boss ×3), Biomasse aus Kampf 22–49 % statt 64–98 %. Jägerzellen und Merkmale gleich lohnend.
+- **DNA und Stammbaum (106, 110, 126):** *dnaE* schwächer, neues Gen *gyrA* weiter oben im Baum als DNA-Faktor, höhere Preise. Stufe 2: Preise ×70, DNA ×700; Mitochondrium nach 7 Generationen Proto-Eukaryot.
+- **Upgrades (102, 104, 105, 111, 114, 115, 122, 125):** Enzym-Kosten höher, Kostenkurven je Art verschieden, Sparsamkeit und Spezial erst nach einigen Ertrag-Stufen. Spezialisierungen gestaffelt (20/25/30/50 Stück), fester Preis pro Generation, Aufwertung in Stufen (je ×30). ×10/Max ab Generation 3. Neuer Reiter „Upgrades“ in der Zellübersicht.
+- **Auto-Knopf (117):** Gen *lac-Operon* (1.500 DNA). Schalter „Auto“ je Struktur, alle 5 s eine Stufe, „Ohne Limit“ oder „Limit 50 %“. Ersetzt „Alle +1“ bei den Strukturen.
+- **Anzeigen (120, 128):** ATP-Leiste mit Bildung und Auslastung; Kauf-Wirkung auf ATP und Aminosäuren; Kampfkraft fest oben im Kampf-Tab mit „+x %“.
+- **Stoffwechsel (124, 127, 129):** Lipide ohne Speichergrenze, Lipidtröpfchen und Seipin erhöhen die Lipid-Bildung. Milchsäuregärung gedämpft. Membran und Geißel wechseln sich als Zucker-Engpass ab.
+- **Offen:** Rückkehr nach Pause im Bot weiter 10–28 Kaufhandlungen (Ziel 5–10); bitte im echten Spiel mit Auto und ×10/Max prüfen.
 
 ## v0.21.0 – Spielprotokoll und Fehlerbehebungen (Feedback 98–101, 103, 107, 109, 112, 116, 118, 121, 123)
 - **Spielprotokoll (118):** Jede Spieleraktion mit Zeitstempel (Käufe aller Art mit ID, neuer Stufe, Kosten, Währung und Kaufmenge; „Alle +1“ samt der dadurch gekauften Stufen; Gene, Generationswechsel, Gärung, Kampf-Schalter, Wellenwahl, Boss-Start/„Später“; Reiter und Fenster; App geöffnet/geschlossen mit Abwesenheit). Dazu jede Minute ein Schnappschuss (Ressourcen und Raten, DNA, ATP-Angebot und -Bedarf, Generation, Stufe, Welle, Kampfkraft, Zahl der Tipps auf die Zelle). Nur lokal, als Tagesblöcke über 7 Tage. Optionen: „Protokoll exportieren“ (Teilen bzw. Herunterladen als JSON) und „Protokoll löschen“. Auswertung: `npm run analyze -- datei.json` (Klicks und Käufe pro aktiver Minute, Käufe pro Rückkehr, Zeit bis zum nächsten Kauf, Käufe nach Art, Fenster pro Kauf, Verlauf je Generation).
