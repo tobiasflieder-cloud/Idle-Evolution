@@ -410,6 +410,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Diagnose Claude:** Jägerzelle `CREATURE` (data.ts): 20 LP, 2 Schaden/s. Welle 1 (`waveCore`): 30 LP, 1,5 Schaden/s. Die Zelle braucht 15 s für den Sieg, stirbt aber nach gut 13 s. Läuft der Kampf mit ATP-Mangel, fällt der Schaden noch geringer aus.
     - **Entschieden (Tobi):** Den ersten Kampf leichter machen, damit **eine Jägerzelle ohne Upgrades Welle 1 sicher gewinnt** (Fremdgene für das erste Upgrade).
     - **Umsetzung (Vorschlag Claude):** Nur den Einstieg abschwächen, nicht die Jägerzelle stärker machen (sonst verschiebt sich der ganze Kampf). Z. B. Einstiegsfaktor auf Welle 1–3 (LP und Schaden etwa ×0,5 / ×0,7 / ×0,85), sodass eine nackte Zelle Welle 1 mit deutlichem Puffer gewinnt (auch bei ATP-Mangel im Kampf) und Welle 2–3 mit dem ersten Upgrade. Die Fremdgene aus Welle 1 sollen für mindestens ein Kampf-Upgrade reichen. Gleiche Prüfung für Stufe 2 (erste Welle nach dem Generationswechsel mit einer Jägerzelle). Test bzw. Simulation: eine Jägerzelle ohne Merkmale gewinnt Welle 1 in Stufe 1 und Stufe 2.
+139. **Beutereste und Fremdgene im Kampf-Bildschirm größer anzeigen:** Die Anzeige der Beutereste (bzw. der daraus gewonnenen Nukleotide) und der Fremdgene im Kampf-Bildschirm ist zu klein. Größer und auffälliger darstellen (größere Zahl mit Icon, gut sichtbar oben im Kampf-Bereich, z. B. neben der Kampfkraft aus Punkt 120), damit man sie auf einen Blick sieht.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
