@@ -425,6 +425,13 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - Kurz prüfen: Unter „Umgebung“ steht „erreichbar · gerade knapp“, obwohl deutlich mehr erreichbar ist, als die Membran aufnimmt. Text an den tatsächlichen Engpass anpassen (z. B. „reicht“ bzw. „mehr als die Aufnahme“).
 
 144. **Versionsnummer im Spielprotokoll:** Im Export (08.12.) ließ sich der Wechsel von v0.22.0 auf v0.23.0 nur indirekt erkennen (Fenster „Was ist neu“, Neustart, neues Feld `fg`). Neu: Jeder `open`-Eintrag im Protokoll trägt die Spielversion (`v`, z. B. `"0.23.0"`); zusätzlich ein eigener Eintrag `update` (von → nach), wenn beim Öffnen eine neue Version erkannt wird. Der Export-Kopf behält die aktuelle Version. Alte Einträge ohne `v` bleiben gültig.
+    - **Zusätzlich (Tobi):** Solange das Spiel offen ist, alle **5 Minuten** eine Momentaufnahme (`snap`), nicht nur beim Öffnen und Schließen. Im Export vom 08.12. fehlte sonst z. B. der ATP-Mangel von 113 % um 14:50 Uhr (nur 2 von 46 Aufnahmen zeigten einen Mangel). Protokollgröße im Blick behalten (ältere Einträge wie bisher kürzen).
+
+145. **Kampf-Hinweis: Angriff oder Verteidigung? (Tobi, 08.12.):** Tobi kauft die Merkmale immer gesammelt („alle kaufen“), weil man im Kampf nicht sieht, ob gerade Angriff oder Verteidigung mehr bringt. Im Protokoll stehen alle vier Merkmale gleich hoch.
+    - **Neu:** Im Kampf-Reiter für die aktuelle Welle zwei Zeiten zeigen: „Gegner aufgelöst nach X s“ (Gegner-LP ÷ Schaden der Jägerzellen) und „Deine Zellen halten Y s“ (LP ÷ erlittenen Schaden, mit Kapsel/Katalase). Daraus ein kurzer Satz: „Verteidigung bringt mehr“ bzw. „Angriff bringt mehr“ (das jeweils schwächere Ende), bei ähnlichen Zeiten „ausgeglichen“.
+    - Das empfohlene Merkmal (bzw. die passenden: Angriff = Geißel, Toxin, Lysozym; Verteidigung = Zellwand, Kapsel, Katalase) wird **leicht hervorgehoben**, z. B. kleiner Pfeil oder Rahmen. Optional: pro Merkmal „bringt X s schneller/länger“ als Vorschau.
+    - „Alle kaufen“ bleibt unverändert als bequeme Standardwahl.
+    - Gleiche Rechnung wie die echte Kampfsimulation verwenden (inkl. ATP-Mangel im Kampf, Gärungsweg, Gene), damit Hinweis und Ausgang übereinstimmen. Bei Boss-Wellen die Werte des wartenden Bosses zeigen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
