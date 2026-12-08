@@ -413,6 +413,11 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
 130. **Mitochondrium erreicht, neuer Inhalt fehlt:** Tobi hat den Proto-Eukaryoten bis zum Mitochondrium durchgespielt. Hier fehlt jetzt die Stufe **Eukaryot** (siehe Fahrplan 2b). **Idee Tobi:** Der Energiemangel am Ende des Proto-Eukaryoten ist eigentlich gut, wenn mit dem Mitochondrium ein neues Organell kommt, das einen großen Energie-Boost gibt. Biologisch passend: Zellatmung im Mitochondrium liefert pro Glukose etwa 30 ATP statt 2 bei der Gärung, dazu Energie aus Lipiden (β-Oxidation). Design der Stufe Eukaryot ist der nächste große Schritt (eigene Planung mit Tobi, dann eigener Bauauftrag).
 
+146. **Beutereste und Fremdgene beim Scrollen sichtbar (v0.24.0):** Die großen Kacheln „Beutereste“ und „Fremdgene“ oben im Kampf-Reiter sind gut, scrollen aber weg. Unten bei den Merkmalen und Kampf-Enzymen sieht man dann nicht mehr, wie viel man hat.
+    - **Neu:** Die Werte bleiben beim Scrollen sichtbar. Vorschlag Claude: in die bereits feste Kopfzeile (`row-head sticky` mit „Jägerzellen“, Kampfkraft und ×1/×10/Max in `src/ui/tabs/CombatTab.svelte`) eine kompakte Zeile mit Icon + Zahl für **Fremdgene, Proteine und Beutereste** aufnehmen (Proteine, weil die Merkmale damit bezahlt werden; Enzyme dazu, sobald Kampf-Enzyme freigeschaltet sind). Die großen Kacheln oben bleiben.
+    - Fehlt für das nächste Upgrade etwas, die Zahl in der festen Zeile in der Mangelfarbe (wie die Knöpfe).
+    - Kopfzeile bleibt einzeilig bzw. so niedrig wie möglich (Handy, Hochformat).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
