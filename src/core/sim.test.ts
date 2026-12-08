@@ -15,7 +15,7 @@ import {
   geneMissingParents, upgradeRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
   unlockCostOf, specBiomass, geneOpen, startBoss, autoBuy, autoUnlocked,
 } from './actions';
-import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, META, COMBAT_ENZ, ASGARD, ALPHA, type StructureId } from './data';
+import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, META, COMBAT_ENZ, ASGARD, ALPHA, FREMD, type StructureId } from './data';
 import { stageOf } from './tick';
 import { fmtMass, fmtTime, fmt as fmtNum } from './num';
 import { serialize, fromJSON } from './save';
@@ -243,7 +243,7 @@ function simTick(s: GameState, dt: number, acc?: BioAcc) {
   acc.nucNovo += s.live.nucDeNovo * dt;
   acc.nucLoot += Math.max(0, s.live.nucleotideRate - s.live.nucDeNovo) * dt;
   for (const e of ev) {
-    if (e.type === 'win') acc.genes += waveGenes(s, e.wave);
+    if (e.type === 'win') acc.genes += waveGenes(s, e.wave) * (e.firstTime ? FREMD.first : 1);
     if (e.type === 'win' || e.type === 'loss') (waveOf(s, e.wave).boss ? acc.durB : acc.durN).push(e.dur);
   }
 }

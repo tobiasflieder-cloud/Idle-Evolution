@@ -3,7 +3,8 @@
   import { sfx } from '../sound';
   import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, FREMD, type TraitId } from '../../core/data';
   import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat } from '../../core/actions';
-  import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveGenes, waveOf, stageOf, type CreatureStats } from '../../core/tick';
+  import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveGenes, waveOf, stageOf, battleForecast, type CreatureStats } from '../../core/tick';
+  import { RES } from '../resources';
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -96,7 +97,59 @@
   /** Fremdgene (Feedback 136): Info-Text aufklappbar */
   let fgInfo = $state(false);
   const fg = $derived(r.fremdgene);
+
+  // ---------- Angriff oder Verteidigung? (Feedback 145) ----------
+  // Gleiche Rechnung wie der Kampf (battleForecast): Sieg genau dann, wenn die Zellen länger halten,
+  // als sie zum Auflösen des Gegners brauchen. Für jedes Merkmal: Vorhersage nach der nächsten Stufe.
+  type Side = 'atk' | 'def';
+  const SIDE: Record<string, Side> = { geissel: 'atk', toxin: 'atk', lysozym: 'atk', zellwand: 'def', kapsel: 'def', katalase: 'def' };
+  const target = $derived(b.bossWait || b.wave);
+  const fc = $derived(r.creatures > 0 ? battleForecast(s, target, energy) : null);
+  function fcAfter(id: string) {
+    const traits = id in r.traits ? { ...r.traits, [id]: r.traits[id as TraitId] + 1 } : r.traits;
+    const cEnz = id in r.traits ? r.cEnz : { ...(r.cEnz ?? { lysozym: 0, katalase: 0 }), [id]: (r.cEnz?.[id as 'lysozym' | 'katalase'] ?? 0) + 1 };
+    const s2 = { ...s, run: { ...r, traits, cEnz } };
+    return battleForecast(s2, target, energy, creatureStatsFor(s2, traits));
+  }
+  const ids = $derived([...TRAITS.map((x) => x.id as string), ...(r.enzymeEra ? COMBAT_ENZ.map((x) => x.id as string) : [])]);
+  const after = $derived(fc ? Object.fromEntries(ids.map((id) => [id, fcAfter(id)])) : {});
+  /** Empfehlung: bei sicherem Sieg Angriff (schnellere Siege, mehr Beute und Fremdgene pro Minute), sonst das Merkmal, das die Lage am meisten verbessert */
+  const advice = $derived.by((): { side: Side | 'both'; text: string } | null => {
+    if (!fc) return null;
+    if (fc.hold > fc.kill * 1.25) return { side: 'atk', text: 'Angriff bringt mehr: Der Sieg ist sicher, schnellere Siege bringen mehr Beute und Fremdgene pro Minute.' };
+    const best = (side: Side) => Math.max(1, ...ids.filter((id) => SIDE[id] === side).map((id) => after[id].hold / after[id].kill));
+    const a = best('atk'), d = best('def');
+    const lead = fc.win ? 'Knapp.' : `Zu schwach für Welle ${target}.`;
+    if (Math.abs(a / d - 1) < 0.02) return { side: 'both', text: `${lead} Angriff und Verteidigung helfen gerade gleich viel: ausgeglichen.` };
+    return a > d
+      ? { side: 'atk', text: `${lead} Angriff bringt mehr: Die nächste Stufe Angriff verbessert das Verhältnis am stärksten.` }
+      : { side: 'def', text: `${lead} Verteidigung bringt mehr: Die nächste Stufe Verteidigung verbessert das Verhältnis am stärksten.` };
+  });
+  const rec = (id: string) => !!advice && (advice.side === 'both' || advice.side === SIDE[id]);
+  /** „−1,2 s“ bzw. „+3 s halten“ für die nächste Stufe */
+  function gainText(id: string): string {
+    const f = after[id];
+    if (!fc || !f) return '';
+    if (SIDE[id] === 'atk') return fc.kill - f.kill > 0.05 ? `Welle ${target} ${fmt(fc.kill - f.kill, 1)} s schneller` : '';
+    return f.hold - fc.hold > 0.05 ? `hält ${fmt(f.hold - fc.hold, 1)} s länger` : '';
+  }
+  const secs = (x: number) => (Number.isFinite(x) ? `${fmt(x, x < 10 ? 1 : 0)} s` : '–');
 </script>
+
+<!-- Beutereste und Fremdgene groß oben (Feedback 142) -->
+<div class="tiles">
+  <div class="tile" style:--c={RES.beutereste.color} style:--cs={RES.beutereste.soft}>
+    <Icon id="beutereste" size={30} />
+    <div><b class="tv num">{fmt(r.loot)}</b><div class="tiny tl">Beutereste</div>
+      <div class="tiny faint sub">{#if s.live.lootDigest > 0}−{fmt(s.live.lootDigest)}/s → Nukleotide{:else}für Nukleotide (DNA){/if}</div></div>
+  </div>
+  <div class="tile" style:--c={RES.fremdgen.color} style:--cs={RES.fremdgen.soft} data-focus="fremdgene">
+    <Icon id="fremdgen" size={30} />
+    <div><b class="tv num">{fmt(fg)}</b><div class="tiny tl">Fremdgene <button class="qm" aria-label="Was sind Fremdgene?" aria-expanded={fgInfo} onclick={() => (fgInfo = !fgInfo)}>?</button></div>
+      <div class="tiny faint sub">für Merkmale, Kampf-Enzyme</div></div>
+  </div>
+  {#if fgInfo}<p class="small muted fgtext">{FREMD.info}</p>{/if}
+</div>
 
 <div data-focus="wave"></div>
 {#if bw && later !== b.bossWait}
@@ -149,13 +202,6 @@
     <label><input type="checkbox" bind:checked={s.settings.autoAdvance} onchange={() => logCombat('auto', s.settings.autoAdvance ? 1 : 0)} /> Automatisch weiter</label>
   </div>
 </Membrane>
-<div class="stock small"><Amt res="beutereste" value={fmt(r.loot)} strong /> Beutereste{#if s.live.lootDigest > 0}<span class="muted num">&nbsp;· −{fmt(s.live.lootDigest)}/s zu Nukleotiden verdaut</span>{:else}<span class="muted">&nbsp;· Nukleasen verdauen sie zu Nukleotiden (DNA)</span>{/if}</div>
-<!-- Fremdgene (Feedback 136): nur hier im Kampf-Bildschirm, nicht in der Ressourcenleiste -->
-<div class="stock small fg" data-focus="fremdgene">
-  <Amt res="fremdgen" value={fmt(fg)} strong /> Fremdgene <span class="muted">· für Merkmale und Kampf-Enzyme</span>
-  <button class="link" onclick={() => (fgInfo = !fgInfo)}>{fgInfo ? 'weniger' : 'was ist das?'}</button>
-  {#if fgInfo}<p class="small muted fgtext">{FREMD.info}</p>{/if}
-</div>
 
 {#if r.creatures > 0}
   <Membrane tint={ours >= theirs ? 'sage' : 'rose'}>
@@ -165,7 +211,14 @@
       <div class="right"><div class="small muted">Welle {b.wave}</div><b class="big num">{fmt(theirs)}</b></div>
     </div>
     <Bar value={ours / (ours + theirs)} color={ours >= theirs ? 'var(--sage)' : 'var(--rose)'} height={10} />
-    <p class="small faint">Stärke = Wurzel aus (Lebenspunkte × Schaden) aller Zellen. Wer die höhere Stärke hat, gewinnt meistens.</p>
+    {#if fc}
+      <div class="fc small num">
+        <span>Gegner aufgelöst nach <b>{secs(fc.kill)}</b></span>
+        <span>Deine Zellen halten <b>{secs(fc.hold)}</b></span>
+      </div>
+      {#if advice}<p class="small adv"><b>{advice.text}</b>{#if target !== b.wave} <span class="muted">(für den wartenden Boss, Welle {target})</span>{/if}</p>{/if}
+    {/if}
+    <p class="small faint">Stärke = Wurzel aus (Lebenspunkte × Schaden) aller Zellen. Gewonnen ist, wenn deine Zellen länger halten, als sie zum Auflösen brauchen.</p>
   </Membrane>
 {/if}
 
@@ -201,8 +254,9 @@
   {@const up = afterUpgrade(t.id)}
   {@const inBlock = lvl % TRAIT_BLOCK.size}
   {@const nextIsMilestone = (lvl + 1) % TRAIT_BLOCK.size === 0}
-  <div data-focus="trait-{t.id}">
+  <div data-focus="trait-{t.id}" class="recwrap" class:rec={rec(t.id)}>
   <Membrane tint={lvl > 0 ? 'violet' : 'paper'}>
+    {#if rec(t.id)}<span class="recchip tiny">{SIDE[t.id] === 'atk' ? 'Angriff' : 'Verteidigung'} · empfohlen</span>{/if}
     <div class="cr">
       <Icon id={traitIcon[t.id]} size={36} />
       <div class="grow">
@@ -216,7 +270,8 @@
     </div>
     <div class="small delta">
       <div>{lvl === 0 ? 'Entwickeln' : 'Nächste Stufe'}: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, up)}</b></span>
-        {#if r.creatures > 0} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}</div>
+        {#if r.creatures > 0} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}
+        {#if gainText(t.id)}<span class="faint"> · {gainText(t.id)}</span>{/if}</div>
     </div>
     <div class="actions">
       {#if traitGate(s)}
@@ -247,7 +302,9 @@
     {@const lvl = r.cEnz?.[ce.id] ?? 0}
     {@const q = quoteCombatEnz(s, ce.id)}
     {@const ms = (lvl + 1) % TRAIT_BLOCK.size === 0}
+    <div class="recwrap" class:rec={rec(ce.id)}>
     <Membrane tint={lvl > 0 ? 'blue' : 'paper'}>
+      {#if rec(ce.id)}<span class="recchip tiny">{SIDE[ce.id] === 'atk' ? 'Angriff' : 'Verteidigung'} · empfohlen</span>{/if}
       <div class="cr">
         <Icon id="enzym" size={34} />
         <div class="grow">
@@ -272,6 +329,7 @@
         {/if}
       </div>
     </Membrane>
+    </div>
   {/each}
 {/if}
 
@@ -283,10 +341,19 @@
   .kpow b { color: var(--ink); }
   .kgain { margin-left: 6px; color: var(--good); font-weight: 700; animation: kgain 2.2s ease-out forwards; }
   @keyframes kgain { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
-  .stock { margin: 8px 4px 0; }
-  .fg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-  .fgtext { flex-basis: 100%; margin: 4px 0 0; line-height: 1.45; }
-  .link { background: none; border: none; padding: 0 2px; color: var(--accent); text-decoration: underline; font-size: inherit; min-height: 28px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
+  .tile { display: flex; align-items: center; gap: 8px; padding: 6px 10px; min-width: 0; border: 1.5px solid var(--c); background: var(--cs); border-radius: 16px 19px 15px 18px / 18px 15px 19px 16px; }
+  .tv { font-size: 1.35rem; color: var(--c); font-family: var(--serif); line-height: 1.1; }
+  .tl { font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 4px; }
+  .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile > div { min-width: 0; }
+  .qm { width: 20px; height: 20px; min-height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--c); background: none; color: var(--c); font-weight: 700; font-size: 0.75rem; line-height: 1; }
+  .fgtext { grid-column: 1 / -1; margin: 0; line-height: 1.45; }
+  .fc { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 8px 0 2px; }
+  .adv { margin: 4px 0 6px; }
+  .recwrap { position: relative; }
+  .recwrap.rec :global(.membrane) { outline: 2px solid color-mix(in srgb, var(--good) 55%, transparent); outline-offset: 2px; border-radius: 20px; }
+  .recchip { position: absolute; top: -9px; right: 16px; z-index: 1; color: var(--good); border: 1px solid var(--good); border-radius: 999px; padding: 0 7px; background: var(--paper); font-weight: 600; }
   /* fehlende Fremdgene am Knopf hervorheben */
   .short :global(.amt) { border-style: dashed; }
   .actions .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }

@@ -6,7 +6,7 @@ import { fromJSON, serialize } from './save';
 import { simulateOffline } from './offline';
 import { D, fmt, fmtMass } from './num';
 import { STRUCT, ENZ } from './data';
-import { pathUnlocked, buyPath, specialize } from './actions';
+import { pathUnlocked, buyPath, specialize, impactOf } from './actions';
 import { atpPerUnit, structMult, traitMult } from './tick';
 
 describe('Energieverteilung', () => {
@@ -479,5 +479,96 @@ describe('v0.23.0: Beute, Fremdgene, Proteasen', () => {
     tick(s, 1);
     expect(s.run.nucleotides.toNumber()).toBeGreaterThan(0);
     expect(s.run.amino.toNumber()).toBe(0);
+  });
+});
+
+describe('v0.24.0: Kauf-Vorschau über Meilensteine (Feedback 140)', () => {
+  it('Vorschau vor dem Kauf = tatsächlicher Bedarf nach dem Kauf (Ribosom Nr. 25, Polysomen)', () => {
+    const s = newGame(0);
+    s.run.structures.zytoplasma.count = 30;
+    s.run.structures.membran.count = 20;
+    s.run.structures.ribosom.count = 24;
+    s.run.amino = D(1e12);
+    tick(s, 0.1);
+    const before = s.live.atpDemand;
+    const perUnit = s.live.structAtp.ribosom / 24;
+    const im = impactOf(s, 'ribosom', 'struct', 1)!;
+    expect(im.milestone).toBe(true);
+    // Die alte lineare Hochrechnung (ein Stück mehr) läge weit darunter
+    expect(im.atp).toBeGreaterThan(perUnit * 1.5);
+    s.run.structures.ribosom.count = 25;
+    tick(s, 0.1);
+    expect(s.live.atpDemand).toBeCloseTo(before + im.atp, 6);
+    expect(s.live.riboMax).toBeCloseTo(im.aminoNeed!, 6);
+  });
+  it('×10 über mehrere Meilensteine und Pfad-Stufen stimmen ebenfalls', () => {
+    const s = newGame(0);
+    s.run.structures.zytoplasma.count = 45;
+    s.run.structures.membran.count = 20;
+    s.run.structures.ribosom.count = 5;
+    s.run.amino = D(1e12);
+    tick(s, 0.1);
+    const before = s.live.atpDemand;
+    const im = impactOf(s, 'zytoplasma', 'struct', 10)!;
+    s.run.structures.zytoplasma.count = 55;
+    tick(s, 0.1);
+    expect(s.live.atpDemand).toBeCloseTo(before + im.atp, 6);
+    const b2 = s.live.atpDemand;
+    const ip = impactOf(s, 'zytoplasma', 'eff', 3)!;
+    s.run.structures.zytoplasma.eff = (s.run.structures.zytoplasma.eff ?? 0) + 3;
+    tick(s, 0.1);
+    expect(s.live.atpDemand).toBeCloseTo(b2 + ip.atp, 6);
+  });
+});
+
+describe('v0.24.0: Einstieg in den Kampf (Feedback 141, 142)', () => {
+  it('eine Jägerzelle ohne Merkmale gewinnt Welle 1 (auch mit halbem ATP) und bezahlt danach ein Merkmal', async () => {
+    const { battleForecast } = await import('./tick');
+    const { quoteTrait } = await import('./actions');
+    const s = newGame(0);
+    s.run.creatures = 1;
+    expect(battleForecast(s, 1, 1).win).toBe(true);
+    expect(battleForecast(s, 1, 0.5).win).toBe(true);
+    // echter Kampf
+    s.settings.fighting = true;
+    s.settings.autoAdvance = false;
+    s.run.battle = { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 1, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } };
+    const evs = [] as string[];
+    for (let i = 0; i < 600 && !evs.length; i++) for (const e of tick(s, 0.1)) if (e.type === 'win' || e.type === 'loss') evs.push(e.type);
+    expect(evs[0]).toBe('win');
+    s.run.proteins = D(1e9);
+    expect(quoteTrait(s, 'toxin').ok).toBe(true);
+  });
+  it('Stufe 2: die erste Jägerzelle gewinnt Welle 1 ebenfalls, auch ohne Gene', async () => {
+    const { battleForecast } = await import('./tick');
+    const { evolve, quoteTrait } = await import('./actions');
+    const s = newGame(0);
+    s.prestige.generation = 13;
+    evolve(s);
+    s.run.creatures = 1;
+    expect(battleForecast(s, 1, 0.5).win).toBe(true);
+    s.settings.fighting = true;
+    s.settings.autoAdvance = false;
+    s.run.battle = { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 1, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } };
+    const evs = [] as string[];
+    for (let i = 0; i < 600 && !evs.length; i++) for (const e of tick(s, 0.1)) if (e.type === 'win' || e.type === 'loss') evs.push(e.type);
+    expect(evs[0]).toBe('win');
+    s.run.proteins = D(1e15);
+    expect(quoteTrait(s, 'toxin').genes!.lte(s.run.fremdgene)).toBe(true);
+  });
+  it('Vorhersage stimmt mit dem Kampf überein: Sieg genau dann, wenn die Zellen länger halten', async () => {
+    const { battleForecast } = await import('./tick');
+    for (const [n, cr] of [[2, 1], [2, 2], [6, 3], [6, 6]] as const) {
+      const s = newGame(0);
+      s.run.creatures = cr;
+      s.settings.fighting = true;
+      s.settings.autoAdvance = false;
+      s.run.structures.zytoplasma.count = 0;
+      s.run.battle = { active: false, wave: n, enemyHp: 0, enemyMaxHp: 1, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } };
+      const f = battleForecast(s, n, 1);
+      const evs = [] as string[];
+      for (let i = 0; i < 3000 && !evs.length; i++) for (const e of tick(s, 0.1)) if (e.type === 'win' || e.type === 'loss') evs.push(e.type);
+      if (Math.abs(f.hold / f.kill - 1) > 0.05) expect(evs[0]).toBe(f.win ? 'win' : 'loss');
+    }
   });
 });

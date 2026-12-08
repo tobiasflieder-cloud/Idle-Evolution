@@ -18,7 +18,18 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.20.0 | `4861d96` |
 | v0.21.0 | `ed50d16` |
 | v0.22.0 | `89ec5cc` |
-| v0.23.0 | Commit „v0.23.0: …“ |
+| v0.23.0 | `5588d29` |
+| v0.24.0 | Commit „v0.24.0: …“ |
+
+## v0.24.0 – Erste Welle gewinnbar, Fremdgene teurer, Kampf-Hinweis, genaue Kauf-Vorschau (Feedback 139–145)
+- **Upgrades-Filter (139):** Reihenfolge Ertrag · Sparsamkeit · Spezial · Alle, Standard „Ertrag“. Ein gesperrter Filter fällt auf „Ertrag“ zurück. Antippen einer Strukturkarte (und Sprünge aus anderen Reitern) behalten den Filter; nur wenn die Struktur darin gar nicht vorkommt, wird „Alle“ gezeigt.
+- **Kauf-Vorschau (140):** Die Bedarfsrechnung des Ticks ist als `energyBudget` herausgelöst; `impactOf` rechnet den Zustand nach dem Kauf damit aus, statt linear hochzurechnen. Meilenstein-Sprünge (z. B. Ribosom Nr. 25), ×10/Max, Pfad-Stufen und Spezial-Pfade stimmen jetzt; erreicht der Kauf einen Meilenstein, steht „★ Meilenstein“ in der Zeile. Tests: Vorschau = Bedarf nach dem Kauf.
+- **Erste Welle (141):** Welle 1–3 jeder Stufe mit LP und Schaden ×0,5 / ×0,7 / ×0,85. Stufe 2 steigt über 5 Wellen auf die volle Stärke an, statt bei Stufe-1-Welle 19 zu beginnen. Eine Jägerzelle ohne Merkmale gewinnt Welle 1 in beiden Stufen, auch mit halbem ATP (Tests).
+- **Fremdgene (142):** Erster Sieg über eine Welle pro Generation ×20 (Welle 1 bezahlt das erste Merkmal). Merkmale 14, Kampf-Enzyme 70 Fremdgene × 1,3^Stufe, Grundpreis ×1 / ×2 / ×3 / ×4 ab Generation 1 / 2 / 3 / 4. Beutereste und Fremdgene stehen groß oben im Kampf-Tab.
+- **Energiekette (143):** Rot ist immer das tatsächlich begrenzende Glied (Umgebung oder Aufnahme) mit Sprungknöpfen. Ein besserer Gärungsweg erscheint nur noch als neutrale Alternative mit Vor- und Nachteilen. „Umgebung“ sagt jetzt, ob mehr oder weniger Zucker erreichbar ist, als die Membran aufnimmt.
+- **Spielprotokoll (144):** `open` mit Spielversion (`v`), neuer Eintrag `update` (von → nach). Schnappschuss alle 5 Minuten aus der Spielschleife, zusätzlich nach dem Nachrechnen einer Pause. `npm run analyze` zeigt Versionen, Updates und die Zahl der Schnappschüsse.
+- **Kampf-Hinweis (145):** Für die aktuelle bzw. die wartende Boss-Welle: „Gegner aufgelöst nach X s“ und „Deine Zellen halten Y s“ mit derselben Rechnung wie der Kampf (`battleForecast`, Test gegen echte Kämpfe). Satz „Angriff bringt mehr“ / „Verteidigung bringt mehr“ / „ausgeglichen“, passende Merkmale und Kampf-Enzyme mit Rahmen und „empfohlen“, an jedem Merkmal „Welle X 0,5 s schneller“ bzw. „hält 2 s länger“.
+- **Simulation:** Welle 1 fällt in jeder Generation mit der ersten Jägerzelle. Fremdgene und Proteine bremsen in Generation 1 und 4–9 etwa gleich oft (vorher Proteine 4- bis 8-mal so oft), in Generation 2–3 und 10–12 weiter überwiegend Proteine. Asgard weiter in Generation 12.
 
 ## v0.23.0 – Fremdgene, Beute nur Nukleotide, Upgrades-Filter, Energie-Kette (Feedback 131–138)
 - **Fremdgene (136):** Neue Kampf-Ressource (horizontaler Gentransfer, *Vibrio cholerae* mit Typ-VI-Sekretionssystem). Jede besiegte Welle gibt 3 × 1,3^(Welle−1) Fremdgene, Bosse ×5, Finale (Asgard, Alphaproteobakterium) ×10; in Stufe 2 zählt die Welle der Stufe. Merkmale kosten zusätzlich 8 × 1,3^Stufe, Kampf-Enzyme 40 × 1,3^Stufe Fremdgene; Jägerzellen bleiben bei Biomasse. Nur im Kampf-Tab sichtbar (mit „was ist das?“), verfallen beim Generationswechsel. Neues Symbol (DNA-Stück). Protokoll: Aktionen mit `fg`, Schnappschuss mit Fremdgenen und Beuteresten, Auswertung zeigt ausgegebene Fremdgene.

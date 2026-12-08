@@ -5,7 +5,7 @@ import {
 } from './data';
 import { MILESTONES2 } from './milestones';
 import { newRun, phaStart, type GameState } from './state';
-import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf } from './tick';
+import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget } from './tick';
 
 // ---------- Spielprotokoll (Feedback 118): jede Spieleraktion als Ereignis ----------
 /** Ereignis einer Spieleraktion: a = Art, id, neue Stufe, Anzahl, Kosten (als Text) und Währung */
@@ -504,15 +504,17 @@ export function buyCreature(s: GameState): boolean {
 }
 
 /** Fremdgene für die nächste Stufe eines Kampf-Upgrades (Feedback 136, ohne Maßstab der Stufe) */
-export function genesFor(kind: 'trait' | 'cenz', level: number): Num {
+/** Fremdgen-Kosten einer Stufe (Feedback 136, 142) */
+export function genesFor(s: GameState, kind: 'trait' | 'cenz', level: number): Num {
   const c = FREMD[kind];
-  return D(Math.ceil(c.base * Math.pow(c.ratio, level)));
+  const g = Math.min(FREMD.genMax, 1 + FREMD.genStep * Math.max(0, s.prestige.generation - 1));
+  return D(Math.ceil(c.base * g * Math.pow(c.ratio, level)));
 }
 
 export function quoteTrait(s: GameState, id: TraitId): Quote {
   const d = TRAIT[id];
   const q = quote(s.run.proteins, d.baseCost * scaleOf(s, 'prot'), steep(s, d.ratio), s.run.traits[id], 1);
-  const genes = genesFor('trait', s.run.traits[id]);
+  const genes = genesFor(s, 'trait', s.run.traits[id]);
   return { ...q, genes, ok: q.ok && (s.run.fremdgene ?? D(0)).gte(genes) };
 }
 
@@ -520,7 +522,7 @@ export function quoteTrait(s: GameState, id: TraitId): Quote {
 export function quoteCombatEnz(s: GameState, id: CombatEnzId): Quote {
   const d = CENZ[id];
   const q = quote(s.run.enzStock ?? D(0), d.baseCost * scaleOf(s, 'enz'), steep(s, d.ratio), s.run.cEnz?.[id] ?? 0, 1);
-  const genes = genesFor('cenz', s.run.cEnz?.[id] ?? 0);
+  const genes = genesFor(s, 'cenz', s.run.cEnz?.[id] ?? 0);
   return { ...q, genes, ok: q.ok && (s.run.fremdgene ?? D(0)).gte(genes) };
 }
 
@@ -852,29 +854,45 @@ export interface Impact {
   /** Auslastung danach und jetzt (über 1 = Mangel) */
   load: number;
   loadNow: number;
-  /** Ribosomen: Aminosäure-Bedarf danach und jetzt, dazu die Bildung */
+  /** Ribosomen: Aminosäure-Bedarf danach und jetzt, dazu die Bildung danach */
   aminoNeed?: number;
   aminoNow?: number;
   aminoHave?: number;
+  /** Der Kauf erreicht mindestens einen Meilenstein (Sprung im Bedarf, Feedback 140) */
+  milestone?: boolean;
 }
+
+/** Spielstand-Ansicht nach dem Kauf: flache Kopie mit Anzahl bzw. Pfadstufe + n (der echte Stand bleibt unberührt) */
+function afterPurchase(s: GameState, id: StructureId, what: 'struct' | PathId, n: number): GameState {
+  const st = s.run.structures[id];
+  const next = what === 'struct' ? { ...st, count: st.count + n } : { ...st, [pathField(what)]: (st[pathField(what)] ?? 0) + n };
+  return { ...s, run: { ...s.run, structures: { ...s.run.structures, [id]: next } } };
+}
+
+/**
+ * Was ein Kauf für Energie und Aminosäuren bedeutet (Feedback 128, 140): Bedarf vor und nach dem Kauf mit
+ * derselben Rechnung wie im Tick (`energyBudget`), also inklusive Meilensteinen, Spezialisierung, Genen und
+ * Plasmiden. Ändert der Kauf die Zuckeraufnahme (Membran, Geißel), ändert sich auch das Angebot.
+ */
 export function impactOf(s: GameState, id: StructureId, what: 'struct' | PathId, n = 1): Impact | null {
   const L = s.live;
-  const st = s.run.structures[id];
-  const d = STRUCT[id];
-  const cur = L.structAtp?.[id] ?? 0;
-  let atp = 0;
-  if (what === 'struct') atp = st.count > 0 ? (cur / st.count) * n : 0;
-  else if (what === 'eff' && d.eff) atp = cur * (Math.pow(d.eff.mult, n) - 1);
-  else if (what === 'eco' && d.eco) atp = cur * (Math.pow(d.eco.mult, n) - 1);
-  if (!d.sink && what !== 'eco') atp = 0;
-  const load = L.atpSupply > 0 ? (L.atpDemand + atp) / L.atpSupply : 0;
+  if (n <= 0) return null;
+  const dt = 0.1;
+  const a = energyBudget(s, dt);
+  const b = energyBudget(afterPurchase(s, id, what, n), dt);
+  let atp = b.totalDemand - a.totalDemand;
+  if (Math.abs(atp) < 1e-12 * Math.max(1, a.totalDemand)) atp = 0;
+  const supplyAfter = L.atpSupply + (b.uptake * b.apg - a.uptake * a.apg);
   const loadNow = L.atpSupply > 0 ? L.atpDemand / L.atpSupply : 0;
+  const load = supplyAfter > 0 ? (L.atpDemand + atp) / supplyAfter : 0;
   const out: Impact = { atp, load, loadNow };
-  if (id === 'ribosom' && (what === 'struct' || what === 'eff')) {
-    const add = what === 'struct' ? (st.count > 0 ? (L.riboMax / st.count) * n : 0) : L.riboMax * (Math.pow(d.eff!.mult, n) - 1);
-    out.aminoNeed = L.riboMax + add;
-    out.aminoNow = L.riboMax;
-    out.aminoHave = L.aminoProd + L.aminoImport;
+  if (what === 'struct' && milestonesBetween(id, s.run.structures[id].count, s.run.structures[id].count + n, stageOf(s)).length > 0) out.milestone = true;
+  if (id === 'ribosom' && b.riboMax !== a.riboMax) {
+    const w = L.sinkEff?.wachstum ?? 1;
+    const ws = L.sinkEff?.synthese ?? 1;
+    out.aminoNeed = b.riboMax;
+    out.aminoNow = a.riboMax;
+    out.aminoHave = L.aminoProd + L.aminoImport + (b.aminoPot - a.aminoPot) * w + (b.aaPot - a.aaPot) * ws;
   }
   if (atp === 0 && out.aminoNeed === undefined) return null;
   return out;

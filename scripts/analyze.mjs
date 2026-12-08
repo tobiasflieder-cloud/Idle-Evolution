@@ -38,6 +38,15 @@ const clicks = taps + buys.length + tabs + wins + other;
 
 console.log(`Protokoll ${file}`);
 console.log(`  Zeitraum: ${new Date(E[0].t).toLocaleString('de-DE')} – ${new Date(E.at(-1).t).toLocaleString('de-DE')} · ${E.length} Einträge · App-Version ${data.version ?? '?'}`);
+// Versionen (Feedback 144): `v` an jedem open-Eintrag, `update` beim Versionswechsel; ältere Einträge ohne `v`
+{
+  const seen = [];
+  for (const e of E) if (e.k === 'open' && e.v && seen.at(-1) !== e.v) seen.push(e.v);
+  const ups = E.filter((e) => e.k === 'update');
+  const snapsN = E.filter((e) => e.k === 'snap').length;
+  console.log(`  Versionen: ${seen.length ? seen.join(' → ') : 'nicht vermerkt (Protokoll vor v0.24.0)'} · Schnappschüsse: ${snapsN}`);
+  for (const u of ups) console.log(`    Update ${u.from} → ${u.to} am ${new Date(u.t).toLocaleString('de-DE')}`);
+}
 console.log(`  Sitzungen: ${sessions.length} · aktiv insgesamt ${fmtT(activeMs)} · Ø Sitzung ${fmtT(activeMs / Math.max(1, sessions.length))}`);
 console.log(`  Klicks: ${clicks} (${buys.length} Käufe, ${taps} Tipps auf die Zelle, ${tabs} Reiterwechsel, ${wins} Fenster geöffnet, ${other} sonstige)`);
 console.log(`  Klicks pro aktiver Minute: ${(clicks / Math.max(1, activeMs / 60000)).toFixed(1)} · Käufe pro aktiver Minute: ${(buys.length / Math.max(1, activeMs / 60000)).toFixed(1)}`);

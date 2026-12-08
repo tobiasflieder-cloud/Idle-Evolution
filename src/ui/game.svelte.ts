@@ -5,8 +5,9 @@ import { simulateOffline, type OfflineReport } from '../core/offline';
 import { load, save, serialize, fromJSON, clearSave } from '../core/save';
 import { sfx, unlockAudio, pauseAudio } from './sound';
 import { ASGARD, ALPHA } from '../core/data';
-import { setActionHook, autoBuy } from '../core/actions';
-import { log, flush as flushLog, snapshot, startLog } from './log';
+import { setActionHook, autoBuy, structDef } from '../core/actions';
+import type { StructureId } from '../core/data';
+import { log, flush as flushLog, snapshot, startLog, SNAP_EVERY_MS } from './log';
 
 export type Tab = 'zelle' | 'stoffwechsel' | 'kampf' | 'generation' | 'optionen';
 
@@ -35,7 +36,7 @@ export const store = $state({
   focus: null as string | null,
   /** Zellreiter: Strukturen oder alle Upgrades (Feedback 115) und Filter der Upgrades (Feedback 131) */
   cellView: 'struct' as 'struct' | 'up',
-  upFilter: 'alle' as 'alle' | 'eff' | 'eco' | 'special',
+  upFilter: 'eff' as 'alle' | 'eff' | 'eco' | 'special',
   /** Unter-Reiter im Stoffwechsel */
   metaTab: 'energie' as 'energie' | 'verdauung' | 'aufbau',
   /** Nach dem Generationswechsel zum Stammbaum springen (Feedback 63) */
@@ -54,10 +55,21 @@ export const store = $state({
 export function jumpTo(tab: Tab, focus: string) {
   if (tab === 'stoffwechsel') store.metaTab = focus.startsWith('enz-') ? 'verdauung' : focus.startsWith('meta-') ? 'aufbau' : store.metaTab;
   if (focus.startsWith('struct-')) store.cellView = 'struct';
-  if (focus.startsWith('up-')) { store.cellView = 'up'; store.upFilter = 'alle'; }
+  if (focus.startsWith('up-')) { store.cellView = 'up'; keepFilterFor(focus.slice(3) as StructureId); }
   if (focus === 'energy') store.metaTab = 'energie';
   store.tab = tab;
   store.focus = focus;
+}
+
+/**
+ * Sprung zu einer Struktur im Upgrades-Reiter: der gewählte Filter bleibt (Feedback 139). Nur wenn die Struktur
+ * darin gar nicht vorkommt (z. B. keine Sparsamkeit), wird auf „Alle“ gestellt, damit sie sichtbar ist.
+ */
+export function keepFilterFor(id: StructureId) {
+  const f = store.upFilter;
+  if (f === 'alle') return;
+  const d = structDef(store.s, id);
+  if (!(d[f] || (f === 'special' && d.spec))) store.upFilter = 'alle';
 }
 
 let fxN = 0;
@@ -98,6 +110,7 @@ const STEP = 0.1;
 let last = Date.now();
 let acc = 0;
 let running = false;
+let lastSnap = Date.now();
 
 /** Längere Pause (Hintergrund): auf einer Kopie nachrechnen, dann übernehmen. */
 function catchUp(sec: number) {
@@ -107,6 +120,8 @@ function catchUp(sec: number) {
   const report = simulateOffline(raw, sec);
   store.s = raw;
   if (report && sec > 60) store.offline = report;
+  snapshot(store.s);
+  lastSnap = Date.now();
 }
 
 /**
@@ -134,6 +149,8 @@ function frame() {
       n++;
     }
   }
+  // Schnappschuss alle 5 Minuten aus der Spielschleife (Feedback 144): läuft nur, solange das Spiel sichtbar ist
+  if (now - lastSnap >= SNAP_EVERY_MS) { snapshot(store.s); lastSnap = now; }
 }
 
 let loopTimer: ReturnType<typeof setInterval> | undefined;
@@ -150,10 +167,10 @@ export function startLoop() {
   last = Date.now();
   loopTimer = setInterval(frame, store.s.settings.energySaver ? 500 : 200);
   setInterval(() => save(store.s), 10_000);
-  // Protokoll: alle Spieleraktionen aus dem Kern, etwa minütlich ein Schnappschuss, alle 30 s sichern
+  // Protokoll: alle Spieleraktionen aus dem Kern, Schnappschüsse aus der Spielschleife (alle 5 min), alle 30 s sichern
   setActionHook((e) => log('act', { ...e }));
   snapshot(store.s);
-  setInterval(() => { if (document.visibilityState !== 'hidden') snapshot(store.s); }, 60_000);
+  lastSnap = Date.now();
   setInterval(flushLog, 30_000);
   const persist = () => { save(store.s); flushLog(); };
   document.addEventListener('visibilitychange', () => {

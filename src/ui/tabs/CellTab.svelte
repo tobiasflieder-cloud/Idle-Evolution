@@ -6,7 +6,7 @@
   import { GOLGI } from '../../core/data';
   import CellView2 from '../components/CellView2.svelte';
   import { structIcon } from '../resources';
-  import { toast, flashRes, cellFx } from '../game.svelte';
+  import { toast, flashRes, cellFx, keepFilterFor } from '../game.svelte';
   import { sfx } from '../sound';
   import Bar from '../components/Bar.svelte';
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
@@ -66,7 +66,7 @@
   /** Antippen einer Strukturkarte: in den Reiter „Upgrades“ zu dieser Struktur springen (Feedback 131) */
   function openUp(id: StructureId) {
     log('win', { name: 'up-' + id });
-    store.upFilter = 'alle';
+    keepFilterFor(id);
     setView('up');
     store.focus = 'up-' + id;
   }
@@ -74,15 +74,15 @@
     if ((e.target as Element).closest('button, input, label, a')) return;
     openUp(id);
   }
-  /** Filter der Upgrades (Feedback 131): noch nicht freigeschaltete Arten ausgegraut */
+  /** Filter der Upgrades (Feedback 131, 139: Ertrag zuerst und Standard, „Alle“ rechts): noch nicht freigeschaltete Arten ausgegraut */
   const FILTERS = $derived([
-    { id: 'alle', label: 'Alle', lock: null },
     { id: 'eff', label: 'Ertrag', lock: null },
     { id: 'eco', label: 'Sparsamkeit', lock: (s.prestige.genes.relA ?? 0) > 0 ? null : 'Gen relA nötig' },
     { id: 'special', label: 'Spezial', lock: (s.prestige.genes.paralog ?? 0) > 0 || (s.prestige.genes.rpoS ?? 0) > 0 ? null : 'Gen Paraloge Gene oder rpoS nötig' },
+    { id: 'alle', label: 'Alle', lock: null },
   ] as const);
   function setFilter(id: (typeof FILTERS)[number]['id']) { if (store.upFilter !== id) log('tab', { id: 'up-' + id }); store.upFilter = id; }
-  $effect(() => { const fl = FILTERS.find((x) => x.id === store.upFilter); if (fl?.lock) store.upFilter = 'alle'; });
+  $effect(() => { const fl = FILTERS.find((x) => x.id === store.upFilter); if (fl?.lock) store.upFilter = 'eff'; });
   const anyUpgrade = $derived(visible.some((d) => structureUnlocked(s, d.id) && hasUpgrade(d)));
   /** Höhe der festen Zellansicht: darunter klebt die ×1/×10/Max-Auswahl (Feedback 112) */
   let pinH = $state(0);

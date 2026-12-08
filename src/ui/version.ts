@@ -5,6 +5,14 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.24.0': [
+    'Die erste Jägerzelle gewinnt Welle 1 jetzt sicher, auch beim Start als Proto-Eukaryot. Der erste Sieg über eine Welle gibt viel mehr Fremdgene.',
+    'Fremdgene sind teurer und werden mit jeder Generation teurer. Beutereste und Fremdgene stehen groß oben im Kampf-Tab.',
+    'Kampf-Tab: Du siehst, wie schnell dein Schwarm den Gegner auflöst und wie lange er durchhält, und ob Angriff oder Verteidigung gerade mehr bringt. Passende Merkmale sind markiert.',
+    'Die ATP- und Aminosäure-Vorschau beim Kauf rechnet Meilensteine mit (★). Kein Mangel mehr aus heiterem Himmel.',
+    'Energie-Tab: Rot ist jetzt immer der echte Engpass. Ein anderer Gärungsweg steht nur noch als Alternative darunter.',
+    'Upgrades starten auf „Ertrag“, „Alle“ steht rechts, und dein Filter bleibt beim Antippen einer Struktur erhalten.',
+  ],
   '0.23.0': [
     'Neu: Fremdgene. Besiegte Wellen hinterlassen DNA-Stücke, Bosse viel mehr. Merkmale und Kampf-Enzyme kosten jetzt zusätzlich Fremdgene. Sie verfallen beim Generationswechsel.',
     'Kampf gibt keine Biomasse mehr. Beute liefert nur noch Nukleotide, die Protease ist weg (alte Ausgaben bekommst du zurück). Dafür zählt jede besiegte Welle mehr für die DNA.',

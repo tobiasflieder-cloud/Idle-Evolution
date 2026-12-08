@@ -582,18 +582,26 @@ export interface WaveDef {
 /**
  * Fremdgene (Feedback 136): Besiegte Gegner setzen DNA frei, die Zelle nimmt Bruchstücke auf (natürliche
  * Transformation, horizontaler Gentransfer). Nur für Kampf-Upgrades, zusätzlich zu Proteinen bzw. Enzymen.
- * Menge je Welle: base × growth^(Welle − 1), Bosse ×boss, Endbosse ×final. Verfallen beim Generationswechsel.
- * Kosten: Merkmale trait.base × trait.ratio^Stufe, Kampf-Enzyme cenz.base × cenz.ratio^Stufe. Wachstum je Welle
- * und Kostenanstieg je Stufe sind gleich: Die besiegte Welle liegt etwa bei der Merkmal-Stufe, darum kostet eine
- * Stufe in jeder Phase des Spiels etwa gleich viele Siege (kein Wegdriften wie bei Proteinen in späten Generationen).
+ * Menge je Welle: base × growth^(Welle − 1), Bosse ×boss, Endbosse ×final, erster Sieg über die Welle in dieser
+ * Generation ×first. Verfallen beim Generationswechsel.
+ * Kosten: Merkmale trait.base × g × trait.ratio^Stufe, Kampf-Enzyme cenz.base × g × cenz.ratio^Stufe, mit dem
+ * Generationsfaktor g = min(genMax, 1 + genStep × (Generation − 1)). Wachstum je Welle und Kostenanstieg je Stufe
+ * sind gleich: Die besiegte Welle liegt etwa bei der Merkmal-Stufe, darum kostet eine Stufe in jeder Phase etwa
+ * gleich viele Siege. Ein steilerer Anstieg kippt schlagartig (Fremdgene einziger Engpass, Kampf bleibt stehen);
+ * darum wird der Preis über g je Generation angehoben (v0.24.0, Feedback 142).
  */
 export const FREMD = {
   base: 3,
   growth: 1.3,
   boss: 5,
   final: 10,
-  trait: { base: 8, ratio: 1.3 },
-  cenz: { base: 40, ratio: 1.3 },
+  /** Erster Sieg über eine Welle in dieser Generation: ×first (Feedback 141, 142: Welle 1 bezahlt das erste Merkmal) */
+  first: 20,
+  /** Grundpreis je Generation ×(1 + genStep × (Generation − 1)), höchstens ×genMax (Feedback 142) */
+  genStep: 1,
+  genMax: 4,
+  trait: { base: 14, ratio: 1.3 },
+  cenz: { base: 70, ratio: 1.3 },
   info: 'Wer einen Gegner auflöst, setzt dessen DNA frei. Viele Bakterien nehmen solche Bruchstücke auf und bauen nützliche Gene ins eigene Erbgut ein (natürliche Transformation, horizontaler Gentransfer). Vibrio cholerae tötet Nachbarzellen sogar gezielt mit seinem Typ-VI-Sekretionssystem, einer molekularen Speerschleuder, und nimmt danach deren DNA auf. Im Spiel: Fremdgene gibt es nur im Kampf, sie bezahlen zusammen mit Proteinen bzw. Enzymen die Merkmale und Kampf-Enzyme und verfallen beim Generationswechsel.',
 };
 /** Fremdgene einer Welle (Stufe 2: Wellenzählung der Stufe, die Merkmale beginnen dort wieder bei 0) */
@@ -631,8 +639,12 @@ const BOSSES2: Record<number, string> = {
   20: 'Staphylokokken-Kolonie',
   25: 'Bdellovibrio-Rudel',
 };
-/** Stufe 2: Gegner so stark wie Welle n + offset der Stufe 1 (die Gene der Bakterienzeit wirken weiter) */
-export const STAGE2_WAVE = { offset: 18 };
+/**
+ * Stufe 2: Gegner so stark wie Welle n + offset der Stufe 1 (die Gene der Bakterienzeit wirken weiter).
+ * Einstieg (Feedback 141): Der Versatz wächst über die ersten `introWaves` Wellen von 0 auf den vollen Wert,
+ * damit eine neue Jägerzelle ohne Merkmale Welle 1 gewinnt (vorher Welle 1 erst nach 4–11 h).
+ */
+export const STAGE2_WAVE = { offset: 18, introWaves: 5 };
 
 /**
  * Wellen-Modell (Feedback 106, 108): Lebenspunkte und Schaden wachsen je Welle mit `hp` bzw. `dps`.
@@ -646,7 +658,13 @@ export const WAVE = {
   /** Stufe 1: ab Welle 36 zusätzlich je Welle ×ramp auf LP und Schaden (bis zum Asgard-Archaeon) */
   rampFrom: 35,
   ramp: 1.5,
+  /**
+   * Einstieg (Feedback 141): Welle 1–3 jeder Stufe auf LP und Schaden abgeschwächt, damit eine Jägerzelle ohne
+   * Merkmale Welle 1 sicher gewinnt (auch bei ATP-Mangel) und Welle 2–3 mit den ersten Merkmalen fallen.
+   */
+  intro: [0.5, 0.7, 0.85],
 };
+const introOf = (n: number) => WAVE.intro[n - 1] ?? 1;
 
 /** Grundwerte einer Welle der Stufe 1 bzw. der um `offset` verschobenen Welle in Stufe 2 */
 function waveCore(m: number, boss: boolean, rampWaves: number, am: number) {
@@ -661,8 +679,8 @@ export function wave(n: number, stage: Stage = 1): WaveDef {
   if (stage === 2) {
     const boss = n % 5 === 0;
     const alpha = n === ALPHA.wave;
-    const m = n + STAGE2_WAVE.offset;
-    const am = alpha ? ALPHA.strength : 1;
+    const m = n + STAGE2_WAVE.offset * Math.min(1, (n - 1) / STAGE2_WAVE.introWaves);
+    const am = (alpha ? ALPHA.strength : 1) * introOf(n);
     return {
       n,
       name: alpha ? ALPHA.name : BOSSES2[n] ?? (boss ? `Rivalen-Kolonie ${n}` : ENEMY2[(n - 1) % ENEMY2.length]),
@@ -675,7 +693,7 @@ export function wave(n: number, stage: Stage = 1): WaveDef {
   const boss = n % 5 === 0;
   const asgard = n === ASGARD.wave;
   const name = asgard ? ASGARD.name : BOSSES[n] ?? (boss ? `Rivalen-Kolonie ${n}` : ENEMY_NAMES[(n - 1) % ENEMY_NAMES.length]);
-  const am = asgard ? ASGARD.strength : 1; // gleich auf LP und Schaden verteilt
+  const am = (asgard ? ASGARD.strength : 1) * introOf(n); // gleich auf LP und Schaden verteilt
   return {
     n,
     name,

@@ -1,4 +1,5 @@
-// Spielprotokoll (Feedback 118): Spieleraktionen mit Zeitstempel plus etwa minütlich ein Schnappschuss.
+// Spielprotokoll (Feedback 118, 144): Spieleraktionen mit Zeitstempel plus alle 5 Minuten ein Schnappschuss.
+// Jeder `open`-Eintrag trägt die Spielversion (`v`), ein Versionswechsel wird als `update` (von → nach) vermerkt.
 // Nur lokal auf dem Gerät, als Tagesblöcke im localStorage (Ringpuffer über 7 Tage), damit beim Speichern
 // immer nur der Block des aktuellen Tages neu geschrieben wird. Export als JSON zum Auswerten
 // (`npm run analyze -- datei.json`).
@@ -10,6 +11,10 @@ const PREFIX = 'ie-log-';
 const KEEP_DAYS = 7;
 /** Höchstzahl Einträge pro Tag (Schutz gegen vollen Speicher) */
 const MAX_PER_DAY = 40000;
+/** Zuletzt im Protokoll gesehene Spielversion (unabhängig vom Spielstand, Feedback 144) */
+const VERSION_KEY = 'ie-log-version';
+/** Abstand der Schnappschüsse, solange das Spiel offen ist */
+export const SNAP_EVERY_MS = 5 * 60_000;
 
 export type LogEntry = { t: number; k: string } & Record<string, unknown>;
 
@@ -60,7 +65,7 @@ export function log(k: string, data: Record<string, unknown> = {}) {
     entries = loadDay(dk);
   }
   if (entries.length >= MAX_PER_DAY) return;
-  entries.push({ t, k, ...data });
+  entries.push(k === 'open' ? { t, k, v: VERSION, ...data } : { t, k, ...data });
   dirty = true;
 }
 
@@ -81,7 +86,7 @@ export function flush() {
   }
 }
 
-/** Kurzer Schnappschuss des Spielstands (etwa jede Minute, solange das Spiel offen ist) */
+/** Kurzer Schnappschuss des Spielstands (alle 5 Minuten, solange das Spiel offen ist, dazu beim Schließen) */
 export function snapshot(s: GameState) {
   const r = s.run;
   const L = s.live;
@@ -100,6 +105,10 @@ export function startLog(now = Date.now()) {
   prune(now);
   day = dayKey(now);
   entries = loadDay(day);
+  // Update erkennen: andere Version als beim letzten Start (beim allerersten Start ohne Eintrag)
+  let prev: string | null = null;
+  try { prev = localStorage.getItem(VERSION_KEY); localStorage.setItem(VERSION_KEY, VERSION); } catch { /* gesperrt */ }
+  if (prev && prev !== VERSION) log('update', { from: prev, to: VERSION });
 }
 
 /** Alle Tage als eine JSON-Datei */

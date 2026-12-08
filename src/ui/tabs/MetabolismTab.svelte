@@ -44,13 +44,12 @@
   type Jump = { label: string; tab: 'zelle' | 'stoffwechsel'; focus: string };
   const foodLimited = $derived(L.envSupply < L.transportCap);
   const short = $derived(L.atpDemand > 0 && ratio < 0.995);
-  /** Begrenzendes Glied mit Satz und Sprungzielen */
-  const limit = $derived.by((): { link: 'env' | 'mem' | 'conv'; text: string; jumps: Jump[] } => {
-    const bestF = previews.reduce((a, b) => (b.p.atp > a.p.atp + 1e-9 ? b : a));
-    // Umwandlung zuerst, wenn ein anderer Gärungsweg spürbar mehr ATP brächte
-    if (fermentAvailable(s) && bestF.f.id !== (s.run.ferment ?? 'keine') && bestF.p.atp > base.atp * 1.05) {
-      return { link: 'conv', text: `${bestF.f.name} brächte hier ${fmtFactor(bestF.p.atp / Math.max(1e-9, base.atp))} ATP.`, jumps: [{ label: 'Gärungsweg', tab: 'stoffwechsel', focus: 'ferment' }] };
-    }
+  /**
+   * Begrenzendes Glied mit Satz und Sprungzielen (Feedback 143): immer das tatsächlich begrenzende Glied,
+   * Umgebung oder Aufnahme. Die Umwandlung (Gärung) ist in Stufe 1 und beim Proto-Eukaryoten nie der Engpass:
+   * Sie rechnet nur aufgenommenen Zucker um. Ein anderer Gärungsweg steht höchstens als neutrale Alternative darunter.
+   */
+  const limit = $derived.by((): { link: 'env' | 'mem'; text: string; jumps: Jump[] } => {
     if (foodLimited) {
       const j: Jump[] = s.run.enzymes.amylase ? [] : [{ label: 'Amylase', tab: 'stoffwechsel', focus: 'enz-amylase' }];
       if (structDef(s, 'geissel') && (s.run.structures.geissel.count > 0 || s.run.unlocked.geissel)) j.push({ label: 'Geißeln', tab: 'zelle', focus: 'struct-geissel' }, { label: 'Geißel-Upgrades', tab: 'zelle', focus: 'up-geissel' });
@@ -58,6 +57,22 @@
       return { link: 'env', text: `Engpass: erreichbarer Zucker. Die Membran könnte mehr aufnehmen, ${s.run.enzymes.amylase ? 'Geißeln' : 'Amylase oder Geißeln'} bringen mehr Nahrung in Reichweite.`, jumps: j };
     }
     return { link: 'mem', text: 'Engpass: Aufnahme der Membran. Es wäre mehr Zucker erreichbar, als die Transporter schaffen.', jumps: [{ label: 'Membran', tab: 'zelle', focus: 'struct-membran' }, { label: 'Membran-Upgrades', tab: 'zelle', focus: 'up-membran' }] };
+  });
+  /** Neutrale Alternative: anderer Gärungsweg mit Vor- und Nachteil, wenn er spürbar mehr ATP brächte */
+  const alt = $derived.by((): string | null => {
+    if (!fermentAvailable(s)) return null;
+    const bestF = previews.reduce((a, b) => (b.p.atp > a.p.atp + 1e-9 ? b : a));
+    if (bestF.f.id === (s.run.ferment ?? 'keine') || bestF.p.atp <= base.atp * 1.05) return null;
+    const cur = FERMENTS.find((x) => x.id === (s.run.ferment ?? 'keine'))!;
+    const f = bestF.f;
+    const pro: string[] = [`ATP ${fmtFactor(bestF.p.atp / Math.max(1e-9, base.atp))}`];
+    const con: string[] = [];
+    const cmp = (label: string, a: number, b: number) => { const r = b / a; if (Math.abs(r - 1) >= 0.005) (r > 1 ? pro : con).push(`${label} ${fmtFactor(r)}`); };
+    cmp('Aufnahme', cur.uptake, f.uptake);
+    cmp('Wachstum', cur.growth, f.growth);
+    cmp('Schaden', cur.damage, f.damage);
+    cmp('Lebenspunkte', cur.hp, f.hp);
+    return `Alternative: ${f.name}, ${pro.join(', ')}${con.length ? `, aber ${con.join(', ')}` : ''}. Ein Tausch, kein Ausbau.`;
   });
   /** Verbraucher mit der zugehörigen Struktur (für Sparsamkeit) */
   const SINK_STRUCT: Partial<Record<SinkId, StructureId>> = { wachstum: 'zytoplasma', protein: 'ribosom', bewegung: 'geissel', faltung: 'chaperon' };
@@ -176,7 +191,7 @@
     <div class="chain">
       <div class="link" class:lim={limit.link === 'env'} class:bad={short && limit.link === 'env'}>
         <span class="lk">Umgebung</span><Amt res="glukose" value="{fmt(L.envSupply)}/s" />
-        <span class="tiny faint">erreichbar · {L.envFactor > 1.08 ? 'gerade reichlich' : L.envFactor < 0.92 ? 'gerade knapp' : 'normal'}</span>
+        <span class="tiny faint">erreichbar · {foodLimited ? 'weniger als die Aufnahme' : 'mehr als die Aufnahme'}{L.envFactor > 1.08 ? ' (gerade reichlich)' : L.envFactor < 0.92 ? ' (gerade weniger)' : ''}</span>
       </div>
       <span class="arr">→</span>
       <div class="link" class:lim={limit.link === 'mem'} class:bad={short && limit.link === 'mem'}>
@@ -184,7 +199,7 @@
         <span class="tiny faint">{structDef(s, 'membran').name}</span>
       </div>
       <span class="arr">→</span>
-      <div class="link" class:lim={limit.link === 'conv'} class:bad={short && limit.link === 'conv'}>
+      <div class="link">
         <span class="lk">Umwandlung</span><b class="num">×{fmt(L.atpPerGlucose)}</b>
         <span class="tiny faint">ATP je Glukose · Gärung</span>
       </div>
@@ -198,7 +213,8 @@
     <div class="jumps">
       {#each limit.jumps as j (j.focus)}<button class="btn ghost small" onclick={() => jumpTo(j.tab, j.focus)}>{j.label} ›</button>{/each}
     </div>
-    <p class="tiny faint">Aufgenommen wird der kleinere Wert aus erreichbarem Zucker und Aufnahme ({fmt(L.sugarUptake)} Glukose/s).{#if L.glyCap > 0} Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}.{/if}</p>
+    {#if alt}<p class="tiny muted alt">{alt} <button class="linkb" onclick={() => jumpTo('stoffwechsel', 'ferment')}>Gärungsweg ›</button></p>{/if}
+    <p class="tiny faint">Aufgenommen wird der kleinere Wert aus erreichbarem Zucker und Aufnahme ({fmt(L.sugarUptake)} Glukose/s).{#if L.glyCap > 0}{' '}Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}.{/if}</p>
   </Membrane>
   </div>
 
@@ -209,11 +225,11 @@
       {@const eco = ecoOf(k.id)}
       <div class="sink">
         <div class="sname">
-          <div class="line"><b>{k.name}{#if topSink === k.id && share > 0}<span class="chip top">größter Verbraucher</span>{/if}</b><span class="small muted num"><Amt res="atp" value="{fmt(L.sinkDemand[k.id])}/s" /> · {fmt(share * 100, 0)} %</span></div>
+          <div class="line"><b>{k.name}{#if topSink === k.id && share > 0}<span class="chip top">größter</span>{/if}</b><span class="small muted num"><Amt res="atp" value="{fmt(L.sinkDemand[k.id])}/s" /> · {fmt(share * 100, 0)} %</span></div>
           <span class="small faint">{k.info}</span>
           <Bar value={share} color={topSink === k.id ? 'var(--r-atp)' : 'var(--ochre)'} height={7} />
           {#if eco}
-            {#if eco.open && eco.sid}<button class="ecob small" onclick={() => { store.upFilter = 'eco'; jumpTo('zelle', 'up-' + eco.sid); store.upFilter = 'eco'; }}>{eco.text} ›</button>
+            {#if eco.open && eco.sid}<button class="ecob small" onclick={() => { store.upFilter = 'eco'; jumpTo('zelle', 'up-' + eco.sid); }}>{eco.text} ›</button>
             {:else}<span class="tiny faint">{eco.text}</span>{/if}
           {/if}
         </div>
@@ -450,7 +466,9 @@
   .arr { align-self: center; color: var(--ink-3); font-weight: 700; }
   .limtext { margin: 8px 0 4px; font-weight: 600; }
   .jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .alt { margin: 0 0 6px; }
+  .linkb { background: none; border: none; padding: 0; color: var(--ink-2); text-decoration: underline; font: inherit; min-height: 0; }
   .jumps .btn { min-height: 34px; padding: 3px 10px; }
-  .chip.top { margin-left: 6px; color: var(--r-atp); font-family: var(--sans); }
+  .chip.top { white-space: nowrap; margin-left: 6px; color: var(--r-atp); font-family: var(--sans); }
   .ecob { background: none; border: none; padding: 2px 0; color: var(--good); font-weight: 600; text-align: left; justify-self: start; }
 </style>

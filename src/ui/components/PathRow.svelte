@@ -47,7 +47,7 @@
       <b class="fx">{fx(q.n)}</b> · <Amt res={pathRes(s, p)} value={fmt(q.cost)} />
       <span class="lvl">Stufe {lvl} → {lvl + q.n}</span>
     </button>
-    {#if p !== 'special'}<ImpactLine {id} what={p} n={q.n} />{/if}
+    <ImpactLine {id} what={p} n={q.n} />
   {/if}
 </div>
 

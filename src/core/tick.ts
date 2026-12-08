@@ -1,6 +1,6 @@
 import { D } from './num';
 import {
-  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, ALPHA, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, GOLGI, STAGE2, wave,
+  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, ALPHA, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, GOLGI, STAGE2, FREMD, wave,
   type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId, type Stage, type WaveDef,
 } from './data';
 import type { GameState } from './state';
@@ -177,6 +177,25 @@ export function waveGenes(s: GameState, n: number): number {
   return waveOf(s, n).genes;
 }
 
+/**
+ * Kampf-Vorhersage für eine Welle (Feedback 141, 145), mit denselben Größen wie `combat`: Schaden und
+ * Lebenspunkte der Jägerzellen (Merkmale, Kampf-Enzyme, Gene, Gärungsweg), Lysozym gegen Bosse, ATP im Kampf.
+ * `kill`: so lange bräuchten die Zellen, um den Gegner aufzulösen; `hold`: so lange halten sie durch
+ * (jeweils bei voller Stärke beider Seiten). Weil im Kampf beide Seiten mit ihren Lebenspunkten schwächer
+ * werden (Lanchester), gilt genau: Sieg, wenn `hold` > `kill`.
+ */
+export function battleForecast(s: GameState, n: number, energy?: number, cs: CreatureStats = creatureStats(s), creatures = s.run.creatures): { kill: number; hold: number; win: boolean } {
+  const w = waveOf(s, n);
+  const e = energy ?? (s.live.sinkEff?.kampf ?? 1);
+  const bossBonus = w.boss ? Math.pow(CENZ.lysozym.boss ?? 1, s.run.cEnz?.lysozym ?? 0) : 1;
+  const pace = w.boss ? CREATURE.bossPace : CREATURE.pace;
+  const ourDps = creatures * cs.dps * bossBonus * e * pace;
+  const theirDps = w.dps * cs.taken * pace;
+  const kill = ourDps > 0 ? w.hp / ourDps : Infinity;
+  const hold = theirDps > 0 ? (creatures * cs.hp) / theirDps : Infinity;
+  return { kill, hold, win: creatures > 0 && hold > kill };
+}
+
 export function waveStrength(n: number, stage: Stage = 1): number {
   const w = wave(n, stage);
   return Math.sqrt(w.hp * w.dps);
@@ -194,14 +213,16 @@ export function allocate(supply: number, demand: Record<SinkId, number>): Record
 
 // ---------- Tick ----------
 
-export function tick(s: GameState, dt: number): GameEvent[] {
-  const ev: GameEvent[] = [];
+/**
+ * Angebot und Bedarf an Zucker, ATP und Aminosäuren aus dem Spielstand, ohne ihn zu verändern (Feedback 140).
+ * Gemeinsam genutzt von `tick` und der Kauf-Vorschau (`impactOf`), damit Vorschau und Spiel immer
+ * übereinstimmen, auch über Meilensteine und Boni hinweg. `dt` nur für den Aminosäure-Vorrat (wie im Tick).
+ */
+export function energyBudget(s: GameState, dt: number) {
   const r = s.run;
   const st = r.structures;
   const live = s.live;
   const gm = globalMult(s);
-  const prevMax = r.maxBiomass;
-
   // Zucker → ATP
   const cap = transportCap(s);
   const env = envSupply(s, live.sinkEff.bewegung);
@@ -256,6 +277,19 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     faltung: r.enzymeEra ? st.chaperon.count * atpPerUnit(s, 'chaperon') * Math.pow(chapWork, W) * gm : 0,
   };
   const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung;
+  return { cap, env, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, stage2, demand, totalDemand, gm };
+}
+
+export function tick(s: GameState, dt: number): GameEvent[] {
+  const ev: GameEvent[] = [];
+  const r = s.run;
+  const st = r.structures;
+  const live = s.live;
+  const gm = globalMult(s);
+  const prevMax = r.maxBiomass;
+
+  const { cap, env, uptake, apg, zytoMult, nukBio, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, stage2, demand, totalDemand } = energyBudget(s, dt);
+  const meta = r.meta;
 
   // Glykogen: Überschuss einlagern, bei Mangel abbauen
   const glyCap = (meta.glykogen ?? 0) * META_VAL.glyStoreSeconds * cap;
@@ -428,7 +462,7 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
     if (b.enemyHp <= 0) {
       const first = b.wave > r.highestWave;
       r.loot = r.loot.add(waveLoot(s, b.wave));
-      r.fremdgene = (r.fremdgene ?? D(0)).add(waveGenes(s, b.wave));
+      r.fremdgene = (r.fremdgene ?? D(0)).add(waveGenes(s, b.wave) * (first ? FREMD.first : 1));
       if (first) r.highestWave = b.wave;
       if (stageOf(s) === 1 && b.wave === ASGARD.wave && !s.prestige.asgard) {
         s.prestige.asgard = true;
