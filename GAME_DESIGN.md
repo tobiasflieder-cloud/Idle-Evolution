@@ -397,6 +397,10 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
 130. **Mitochondrium erreicht, neuer Inhalt fehlt:** Tobi hat den Proto-Eukaryoten bis zum Mitochondrium durchgespielt. Hier fehlt jetzt die Stufe **Eukaryot** (siehe Fahrplan 2b). **Idee Tobi:** Der Energiemangel am Ende des Proto-Eukaryoten ist eigentlich gut, wenn mit dem Mitochondrium ein neues Organell kommt, das einen großen Energie-Boost gibt. Biologisch passend: Zellatmung im Mitochondrium liefert pro Glukose etwa 30 ATP statt 2 bei der Gärung, dazu Energie aus Lipiden (β-Oxidation). Design der Stufe Eukaryot ist der nächste große Schritt (eigene Planung mit Tobi, dann eigener Bauauftrag).
+139. **Upgrades-Filter: Standard „Ertrag“, „Alle“ nach rechts (v0.23.0):** Der Filter aus Punkt 131 ist gut, startet aber auf „Alle“. Neu:
+    - Reihenfolge der Filterzeile: **Ertrag · Sparsamkeit · Spezial · Alle** („Alle“ ganz rechts).
+    - Standard ist **„Ertrag“** (Startwert `upFilter` in `src/ui/game.svelte.ts`). Ist ein Filter gesperrt (Gen fehlt), fällt die Ansicht auf „Ertrag“ zurück, nicht auf „Alle“ (`$effect` in `src/ui/tabs/CellTab.svelte`).
+    - **(offen)** Antippen einer Strukturkarte setzt den Filter heute auf „Alle“ (`openUp` in `CellTab.svelte`, ebenso `game.svelte.ts` Zeile ~57). Vorschlag Claude: beim Sprung den aktuellen Filter behalten (Standard „Ertrag“), damit die Ansicht nicht unerwartet wechselt.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
