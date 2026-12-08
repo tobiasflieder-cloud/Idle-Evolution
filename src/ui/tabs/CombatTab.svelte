@@ -1,9 +1,9 @@
 <script lang="ts">
   import { store, jumpTo } from '../game.svelte';
   import { sfx } from '../sound';
-  import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, type TraitId } from '../../core/data';
+  import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, FREMD, type TraitId } from '../../core/data';
   import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat } from '../../core/actions';
-  import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveBiomass, waveOf, stageOf, type CreatureStats } from '../../core/tick';
+  import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveGenes, waveOf, stageOf, type CreatureStats } from '../../core/tick';
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -93,6 +93,9 @@
     lastPower = pw;
   });
   function begin() { if (startBoss(s)) { later = 0; sfx('buy'); } }
+  /** Fremdgene (Feedback 136): Info-Text aufklappbar */
+  let fgInfo = $state(false);
+  const fg = $derived(r.fremdgene);
 </script>
 
 <div data-focus="wave"></div>
@@ -136,7 +139,7 @@
     <Bar value={b.enemyMaxHp > 0 ? b.enemyHp / b.enemyMaxHp : 1} color="var(--rose)" />
   </div>
   {#if b.lastBoss?.wave === b.wave && !b.bossWait && b.cooldown > 0 && b.squadHp <= 0}<div class="small muted">Boss noch bei <b class="num">{fmt(b.lastBoss.hp * 100, 0)} %</b> Lebenspunkten.</div>{/if}
-  <div class="status small"><b>{status}</b>{#if b.farm > 0}<div class="faint">› oben für einen sofortigen Versuch</div>{/if} Beute: <Amt res="beutereste" value={fmt(waveLoot(s, b.wave))} /> <Amt res="biomasse" value={fmtMass(waveBiomass(s, b.wave))} /></div>
+  <div class="status small"><b>{status}</b>{#if b.farm > 0}<div class="faint">› oben für einen sofortigen Versuch</div>{/if} Beute: <Amt res="beutereste" value={fmt(waveLoot(s, b.wave))} /> <Amt res="fremdgen" value={fmt(waveGenes(s, b.wave))} /></div>
   {#if s.live.sinkEff.kampf < 1 && b.active && b.cooldown <= 0}
     <div class="small warn">Zu wenig ATP für den Kampf: {fmt(s.live.sinkEff.kampf * 100, 0)} % Schlagkraft</div>
   {/if}
@@ -146,7 +149,13 @@
     <label><input type="checkbox" bind:checked={s.settings.autoAdvance} onchange={() => logCombat('auto', s.settings.autoAdvance ? 1 : 0)} /> Automatisch weiter</label>
   </div>
 </Membrane>
-<div class="stock small"><Amt res="beutereste" value={fmt(r.loot)} strong /> Beutereste{#if s.live.lootDigest > 0}<span class="muted num">&nbsp;· −{fmt(s.live.lootDigest)}/s verdaut</span>{:else}<span class="muted">&nbsp;· werden mit Proteasen/Nukleasen verdaut</span>{/if}</div>
+<div class="stock small"><Amt res="beutereste" value={fmt(r.loot)} strong /> Beutereste{#if s.live.lootDigest > 0}<span class="muted num">&nbsp;· −{fmt(s.live.lootDigest)}/s zu Nukleotiden verdaut</span>{:else}<span class="muted">&nbsp;· Nukleasen verdauen sie zu Nukleotiden (DNA)</span>{/if}</div>
+<!-- Fremdgene (Feedback 136): nur hier im Kampf-Bildschirm, nicht in der Ressourcenleiste -->
+<div class="stock small fg" data-focus="fremdgene">
+  <Amt res="fremdgen" value={fmt(fg)} strong /> Fremdgene <span class="muted">· für Merkmale und Kampf-Enzyme</span>
+  <button class="link" onclick={() => (fgInfo = !fgInfo)}>{fgInfo ? 'weniger' : 'was ist das?'}</button>
+  {#if fgInfo}<p class="small muted fgtext">{FREMD.info}</p>{/if}
+</div>
 
 {#if r.creatures > 0}
   <Membrane tint={ours >= theirs ? 'sage' : 'rose'}>
@@ -211,14 +220,14 @@
     </div>
     <div class="actions">
       {#if traitGate(s)}
-        <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> <span class="small muted">(oben in diesem Tab) ›</span> · danach <Amt res="protein" value={fmt(qt.cost)} /></button>
+        <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> <span class="small muted">(oben in diesem Tab) ›</span> · danach <Amt res="protein" value={fmt(qt.cost)} /> <Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></button>
       {:else}
       <button class="btn violet" class:milestone={nextIsMilestone} disabled={!qt.ok} onclick={() => {
         // Meilenstein vor dem Kauf merken: danach bezieht sich nextIsMilestone schon auf die übernächste Stufe (Feedback 71)
         const ms = nextIsMilestone;
         if (buyTrait(s, t.id)) sfx(ms ? 'milestone' : 'buy');
       }}>
-        {#if nextIsMilestone}★ <b class="fx">{fmtFactor(t.mult * TRAIT_BLOCK.mult)}</b> {t.role} (Meilenstein){:else}<b class="fx">{fmtFactor(t.mult)}</b> {t.role}{/if} · <Amt res="protein" value={fmt(qt.cost)} />
+        {#if nextIsMilestone}★ <b class="fx">{fmtFactor(t.mult * TRAIT_BLOCK.mult)}</b> {t.role} (Meilenstein){:else}<b class="fx">{fmtFactor(t.mult)}</b> {t.role}{/if} · <Amt res="protein" value={fmt(qt.cost)} /> <span class:short={qt.genes && fg.lt(qt.genes)}><Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></span>
         <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
       </button>
       {/if}
@@ -254,10 +263,10 @@
       </div>
       <div class="actions">
         {#if r.creatures <= 0}
-          <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> › · danach <Amt res="enzym" value={fmt(q.cost)} /></button>
+          <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> › · danach <Amt res="enzym" value={fmt(q.cost)} /> <Amt res="fremdgen" value={fmt(q.genes ?? 0)} /></button>
         {:else}
           <button class="btn blue" class:milestone={ms} disabled={!q.ok} onclick={() => { const m = ms; if (buyCombatEnz(s, ce.id)) sfx(m ? 'milestone' : 'buy'); }}>
-            {#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(ce.mult)}` : `Schaden ${fmtFactor(ce.mult)}`}</b>{#if ms} (Meilenstein){/if} · <Amt res="enzym" value={fmt(q.cost)} />
+            {#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(ce.mult)}` : `Schaden ${fmtFactor(ce.mult)}`}</b>{#if ms} (Meilenstein){/if} · <Amt res="enzym" value={fmt(q.cost)} /> <span class:short={q.genes && fg.lt(q.genes)}><Amt res="fremdgen" value={fmt(q.genes ?? 0)} /></span>
             <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
           </button>
         {/if}
@@ -275,6 +284,11 @@
   .kgain { margin-left: 6px; color: var(--good); font-weight: 700; animation: kgain 2.2s ease-out forwards; }
   @keyframes kgain { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
   .stock { margin: 8px 4px 0; }
+  .fg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .fgtext { flex-basis: 100%; margin: 4px 0 0; line-height: 1.45; }
+  .link { background: none; border: none; padding: 0 2px; color: var(--accent); text-decoration: underline; font-size: inherit; min-height: 28px; }
+  /* fehlende Fremdgene am Knopf hervorheben */
+  .short :global(.amt) { border-style: dashed; }
   .actions .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .fx { color: var(--good); }
   .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }

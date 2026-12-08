@@ -89,7 +89,7 @@ export function snapshot(s: GameState) {
   log('snap', {
     gen: s.prestige.generation, stage: s.prestige.stage ?? 1, rt: Math.round(r.time),
     bio: n(r.biomass), bioR: n(L.biomassRate), amino: n(r.amino), aminoR: L.aminoRate,
-    prot: n(r.proteins), protR: L.proteinNet, enz: n(r.enzStock), enzR: L.enzymeRate, lip: n(r.lipids), nuc: n(r.nucleotides),
+    prot: n(r.proteins), protR: L.proteinNet, enz: n(r.enzStock), enzR: L.enzymeRate, lip: n(r.lipids), nuc: n(r.nucleotides), fg: n(r.fremdgene), loot: n(r.loot),
     dna: n(s.prestige.dna), atpS: L.atpSupply, atpD: L.atpDemand,
     wave: r.highestWave, bw: r.battle.wave, str: r.creatures > 0 ? squadStrength(s) : 0, cr: r.creatures, taps,
   });

@@ -6,7 +6,6 @@
   import { GOLGI } from '../../core/data';
   import CellView2 from '../components/CellView2.svelte';
   import { structIcon } from '../resources';
-  import StructureDetail from '../components/StructureDetail.svelte';
   import { toast, flashRes, cellFx } from '../game.svelte';
   import { sfx } from '../sound';
   import Bar from '../components/Bar.svelte';
@@ -53,25 +52,37 @@
   const BOOST_RES: Record<BoostKind, string> = {
     biomass: 'biomasse', amino: 'aminosaeure', uptake: 'atp', env: 'atp', ribo: 'protein', protOut: 'protein', plasmid: 'biomasse', nukDna: 'dna', loot: 'beutereste', fold: 'enzym', lipid: 'lipid', golgi: 'enzym',
   };
-  /** Spezialisierung wird erst beim Schließen der Upgrades-Ansicht in der Zelle gezeigt (Feedback 47) */
-  let specDone = $state<StructureId | null>(null);
-  function closeDetail() {
-    if (specDone) { cellFx(specDone, 'spec'); sfx('spec'); }
-    specDone = null;
-    detail = null;
-  }
 
   function unlock(d: StructureDef) {
     if (unlockStructure(s, d.id)) { toast(`Neu: ${d.name}`, 'good'); sfx('milestone'); }
   }
-  let detail = $state<StructureId | null>(null);
 
   // Zellansicht beim Scrollen (Feedback 95): nur zwei Zustände (groß/klein) per Schwellwert statt bei jedem
   // Scrollschritt die Höhe zu ändern. Scroll-Ereignisse höchstens einmal pro Bild, Layout ändert sich nur beim Umschalten.
   let compact = $state(false);
   /** Unterreiter: Strukturen oder alle Upgrades (Feedback 115) */
-  let view = $state<'struct' | 'up'>('struct');
-  function setView(v: 'struct' | 'up') { if (view !== v) log('tab', { id: 'zelle-' + v }); view = v; }
+  const view = $derived(store.cellView);
+  function setView(v: 'struct' | 'up') { if (store.cellView !== v) log('tab', { id: 'zelle-' + v }); store.cellView = v; }
+  /** Antippen einer Strukturkarte: in den Reiter „Upgrades“ zu dieser Struktur springen (Feedback 131) */
+  function openUp(id: StructureId) {
+    log('win', { name: 'up-' + id });
+    store.upFilter = 'alle';
+    setView('up');
+    store.focus = 'up-' + id;
+  }
+  function cardClick(e: MouseEvent, id: StructureId) {
+    if ((e.target as Element).closest('button, input, label, a')) return;
+    openUp(id);
+  }
+  /** Filter der Upgrades (Feedback 131): noch nicht freigeschaltete Arten ausgegraut */
+  const FILTERS = $derived([
+    { id: 'alle', label: 'Alle', lock: null },
+    { id: 'eff', label: 'Ertrag', lock: null },
+    { id: 'eco', label: 'Sparsamkeit', lock: (s.prestige.genes.relA ?? 0) > 0 ? null : 'Gen relA nötig' },
+    { id: 'special', label: 'Spezial', lock: (s.prestige.genes.paralog ?? 0) > 0 || (s.prestige.genes.rpoS ?? 0) > 0 ? null : 'Gen Paraloge Gene oder rpoS nötig' },
+  ] as const);
+  function setFilter(id: (typeof FILTERS)[number]['id']) { if (store.upFilter !== id) log('tab', { id: 'up-' + id }); store.upFilter = id; }
+  $effect(() => { const fl = FILTERS.find((x) => x.id === store.upFilter); if (fl?.lock) store.upFilter = 'alle'; });
   const anyUpgrade = $derived(visible.some((d) => structureUnlocked(s, d.id) && hasUpgrade(d)));
   /** Höhe der festen Zellansicht: darunter klebt die ×1/×10/Max-Auswahl (Feedback 112) */
   let pinH = $state(0);
@@ -81,8 +92,6 @@
     let queued = false;
     const check = () => {
       queued = false;
-      // Solange die Upgrades-Ansicht offen ist, bleibt die Zelle wie sie ist (Feedback 99)
-      if (detail) return;
       const t = main.scrollTop;
       // Hysterese: erst ab 160 px klein, erst unter 60 px wieder groß (kein Flackern an der Grenze)
       const next = compact ? t > 60 : t > 160;
@@ -158,7 +167,7 @@
         const got = { res: 'aminosaeure' as ResId, value: `${fmt(L.aminoUse)}/s` };
         if (L.riboLimit === 'amino') return {
           segs: ['Könnten ', cap, ' verarbeiten, bekommen aber nur ', got, ' Aminosäuren.'],
-          hint: 'Mehr Ribosomen bringen gerade nichts. Hilft: mehr Zytoplasma, Aminosäure-Transporter, Proteasen oder das Gen trpL.',
+          hint: 'Mehr Ribosomen bringen gerade nichts. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL.',
         };
         if (L.riboLimit === 'atp') return {
           segs: ['Könnten ', cap, ' verarbeiten, schaffen wegen ATP-Mangel nur ', got, '.'],
@@ -227,6 +236,14 @@
     <button class:on={view === 'up'} role="tab" aria-selected={view === 'up'} onclick={() => setView('up')}>Upgrades{#if anyUpgrade}<span class="dot2" aria-label="etwas bezahlbar"></span>{/if}</button>
   </div>
   <BuyAmount />
+  {#if view === 'up'}
+    <!-- Filter (Feedback 131): eine Zeile, bleibt mit ×1/×10/Max beim Scrollen sichtbar -->
+    <div class="filt" role="tablist" aria-label="Upgrade-Art">
+      {#each FILTERS as fl (fl.id)}
+        <button class:on={store.upFilter === fl.id} role="tab" aria-selected={store.upFilter === fl.id} disabled={!!fl.lock} title={fl.lock ?? ''} onclick={() => setFilter(fl.id)}>{fl.label}</button>
+      {/each}
+    </div>
+  {/if}
 </div>
 {#if view === 'up'}
   <UpgradesView onjump={() => setView('struct')} />
@@ -259,11 +276,13 @@
   {:else}
     {@const ef = effectOf(d)}
     {@const nm = nextMilestone(d.id, st.count, stage)}
-    <div class="row" data-focus="struct-{d.id}">
+    <!-- Antippen der Karte springt in den Reiter „Upgrades“ zu dieser Struktur (Feedback 131) -->
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="row tap" data-focus="struct-{d.id}" onclick={(e) => cardClick(e, d.id)}>
       <div class="r1">
-        <button class="name" onclick={() => (detail = d.id)} aria-label="{d.name}: Upgrades">
+        <button class="name" onclick={() => openUp(d.id)} aria-label="{d.name}: Upgrades">
           <Icon id={structIcon(d.id, stage)} size={28} />
-          <span class="nm"><b>{d.name}</b> <span class="count num">{st.count}</span></span>
+          <span class="nm"><b>{d.name}</b> <span class="count num">{st.count}</span>{#if hasUpgrade(d)}<span class="dot" aria-label="Upgrade bezahlbar"></span>{/if}<span class="go faint">›</span></span>
         </button>
         <button class="btn green buy" disabled={!q.ok} onclick={() => buy(d.id)}>
           +{q.n || 1} <Amt res="biomasse" value={fmtMass(q.cost)} />{#if q.lipids && q.lipids.gt(0)}<Amt res="lipid" value={fmt(q.lipids)} />{/if}
@@ -278,12 +297,11 @@
           {#if st.spec && d.spec}<span class="specbadge small">★ {d.spec.name}</span> {/if}{#each PATHS.filter((p) => d[p.id]) as p, i (p.id)}{#if i > 0} · {/if}<span class:off={!pathUnlocked(s, d.id, p.id)}>{p.name} {pathUnlocked(s, d.id, p.id) ? pathLevel(s, d.id, p.id) : '–'}</span>{/each}
         </span>
         </div>
-        <div class="acts">
-          {#if autoUnlocked(s)}<label class="autot small"><input type="checkbox" bind:checked={s.settings.auto[d.id]} onchange={() => log('auto', { id: d.id, on: s.settings.auto[d.id] })} /> Auto</label>{/if}
-          <button class="btn ghost up" onclick={() => (detail = d.id)}>
-            Upgrades{#if hasUpgrade(d)}<span class="dot" aria-label="etwas bezahlbar"></span>{/if}
-          </button>
-        </div>
+        {#if autoUnlocked(s)}
+          <div class="acts">
+            <label class="autot small"><input type="checkbox" bind:checked={s.settings.auto[d.id]} onchange={() => log('auto', { id: d.id, on: s.settings.auto[d.id] })} /> Auto</label>
+          </div>
+        {/if}
       </div>
       {#if st.count > 0}<div class="imp"><ImpactLine id={d.id} what="struct" n={q.n || 1} /></div>{/if}
       {#if nm}
@@ -300,9 +318,6 @@
 
 {/if}
 
-{#if detail}
-  <StructureDetail id={detail} onclose={closeDetail} onspecialized={(x) => (specDone = x)} />
-{/if}
 
 <style>
   @media (max-width: 400px) { .r2 { padding-left: 0 !important; } }
@@ -320,7 +335,7 @@
   .cellpin :global(svg.cell) { height: 24dvh; width: 100%; max-height: 220px; }
   .cellpin.compact :global(svg.cell) { height: 15.6dvh; max-height: 143px; }
   .prog { margin-top: 4px; text-align: right; }
-  .row-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px 8px; }
+  .row-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin: 8px 2px 8px; }
   .seg2 { display: inline-flex; border: 1.4px solid var(--line); border-radius: 999px; overflow: hidden; }
   .seg2 button { border: none; background: transparent; padding: 6px 12px; min-height: 36px; font-weight: 700; font-family: var(--serif); font-size: 1rem; position: relative; }
   .seg2.mini button { font-family: var(--sans); font-size: 0.78rem; font-weight: 600; min-height: 30px; padding: 3px 10px; }
@@ -362,11 +377,15 @@
     padding: 0 7px;
   }
   .pl .off { opacity: 0.55; }
-  .up { min-height: 32px; padding: 2px 12px; font-size: 0.85rem; position: relative; }
+  .row.tap { cursor: pointer; }
+  .go { font-size: 1.1rem; line-height: 1; margin-left: 2px; }
+  .filt { flex-basis: 100%; display: flex; gap: 4px; margin-top: 6px; }
+  .filt button { flex: 1; min-height: 32px; padding: 2px 4px; border: 1.3px solid var(--line-soft); background: var(--paper-2); border-radius: 999px; font-size: 0.8rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+  .filt button.on { border-color: var(--r-atp); color: var(--ink); background: var(--ochre-soft); }
+  .filt button:disabled { opacity: 0.4; border-style: dashed; }
   .dot {
-    position: absolute;
-    top: -3px;
-    right: -3px;
+    display: inline-block;
+    flex: none;
     width: 11px;
     height: 11px;
     border-radius: 50%;

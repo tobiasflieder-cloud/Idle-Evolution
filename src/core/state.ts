@@ -4,7 +4,8 @@ import {
   type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId,
 } from './data';
 
-export const SAVE_VERSION = 1;
+/** 2: Proteasen entfallen, Fremdgene neu (v0.23.0) */
+export const SAVE_VERSION = 2;
 
 export interface StructureState {
   count: number;
@@ -45,6 +46,8 @@ export interface RunState {
   proteins: Num;
   loot: Num;
   nucleotides: Num;
+  /** Fremdgene aus dem Kampf (Feedback 136), nur für Kampf-Upgrades */
+  fremdgene: Num;
   /** Ressource Enzyme (gefaltete Proteine, Feedback 70) */
   enzStock: Num;
   /** Lipide (Stufe 2): Baumaterial für Membranen, begrenzter Speicher */
@@ -139,7 +142,6 @@ export interface LiveStats {
   biomassRate: Num;
   aminoRate: number; // netto
   aminoProd: number; // gebildet (Zytoplasma)
-  aminoFromLoot: number; // aus Beute (Proteasen)
   aminoUse: number; // von Ribosomen verbraucht
   riboMax: number; // mögliche Verarbeitung bei voller Energie und genug Aminosäuren
   riboLimit: 'amino' | 'atp' | 'none';
@@ -179,7 +181,7 @@ export function emptyLive(): LiveStats {
   return {
     sugarUptake: 0, transportCap: 0, envSupply: 0, atpSupply: 0, atpDemand: 0,
     sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1 },
-    biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoFromLoot: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
+    biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
     envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
   };
@@ -208,6 +210,7 @@ export function newRun(prestige?: PrestigeState): RunState {
     proteins: D(0),
     loot: D(0),
     nucleotides: D(0),
+    fremdgene: D(0),
     enzStock: D(0),
     lipids: D(0),
     // Stufe 2: Chaperone und Enzyme gehören von Anfang an dazu

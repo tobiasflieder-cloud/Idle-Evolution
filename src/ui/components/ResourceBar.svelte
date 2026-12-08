@@ -42,7 +42,7 @@
   const flash = $derived(store.flash);
   const per = (x: number) => `${fmt(x)}/s`;
   const signed = (x: number) => (x < -0.0005 ? `−${fmt(-x)}/s` : `+${fmt(Math.max(0, x))}/s`);
-  const aminoIn = $derived(L.aminoProd + L.aminoFromLoot + L.aminoImport);
+  const aminoIn = $derived(L.aminoProd + L.aminoImport);
   const hasRibo = $derived(s.run.structures.ribosom.count > 0);
   const stage2 = $derived(stageOf(s) === 2);
   const aminoShort = $derived(hasRibo && aminoIn < L.riboMax * 0.995);
@@ -59,17 +59,17 @@
       balance: L.atpSupply < L.atpDemand * 0.995
         ? { label: 'Es fehlen', value: per(L.atpDemand - L.atpSupply), text: 'Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft (Details im Stoffwechsel).', bad: true }
         : { label: 'Überschuss', value: `+${per(L.atpSupply - L.atpDemand)}`, text: 'Ungenutzt, denn ATP wird nicht gelagert. Du kannst mehr Prozesse betreiben.', bad: false },
-      low: atpRatio < 1,
+      // Feedback 132: Mangel (Auslastung über 100 %) rot
+      low: atpRatio < 0.995,
       show: running,
     },
     {
       // Bilanz aus Bildung und Bedarf (Feedback 57): rot, wenn die Ribosomen mehr wollen als da ist
       id: 'aminosaeure', short: fmt(s.run.amino), amount: `Vorrat ${fmt(s.run.amino)}`, rate: signed(aminoIn - (hasRibo ? L.riboMax : 0)), bad: hasRibo && aminoIn < L.riboMax * 0.995,
-      // Engpass: Vorrat unter 1 s Bedarf zählt als leer, damit nichts flackert (Beute-Schübe nur in den Details)
+      // Engpass: Vorrat unter 1 s Bedarf zählt als leer, damit nichts flackert
       empty: hasRibo && aminoIn < L.riboMax * 0.995 && s.run.amino.toNumber() < L.riboMax ? { missing: L.riboMax - aminoIn } : undefined,
       rows: [
         { label: 'Gebildet im Zytoplasma', value: per(L.aminoProd) },
-        ...(L.aminoFromLoot > 0 ? [{ label: 'Aus Beute (Proteasen)', value: per(L.aminoFromLoot) }] : []),
         ...(L.aminoImport > 0 ? [{ label: 'Aufgenommen (Transporter)', value: per(L.aminoImport) }] : []),
         ...(L.aminoAtt > 1.001 ? [{ label: 'davon durch Attenuation (trpL)', value: `${fmtFactor(L.aminoAtt)}` }] : []),
         ...(hasRibo ? [{ label: 'Bedarf der Ribosomen', value: per(L.riboMax) }, { label: 'Verbraucht', value: per(L.aminoUse) }] : []),
@@ -77,7 +77,7 @@
       balance: !hasRibo
         ? { label: 'Überschuss', value: `+${per(aminoIn)}`, text: 'Wird gelagert (noch keine Ribosomen).', bad: false }
         : aminoIn < L.riboMax * 0.995
-          ? { label: 'Es fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Nachschub. Hilft: mehr Zytoplasma, Aminosäure-Transporter, Proteasen oder das Gen trpL (Attenuation). Beute-Schübe füllen den Vorrat nur kurz.', bad: true }
+          ? { label: 'Es fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Nachschub. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL (Attenuation).', bad: true }
           : { label: 'Überschuss', value: `+${per(aminoIn - L.riboMax)}`, text: 'Wird gelagert.', bad: false },
       hint: 'Baustoff: Ribosomen verknüpfen Aminosäuren zu Proteinen (5 : 1).',
       show: running,
@@ -91,7 +91,7 @@
         ...(L.foldUse > 0 ? [{ label: 'Gefaltet zu Enzymen (Chaperone)', value: per(L.foldUse) }, { label: 'Bleibt übrig', value: per(L.proteinNet) }] : []),
         ...(stage2 ? [{ label: 'Aminosäuren gebildet', value: per(aminoIn) }, { label: 'Bedarf der Ribosomen', value: per(L.riboMax) }] : []),
       ],
-      balance: stage2 && aminoShort ? { label: 'Aminosäuren fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Aminosäuren. Hilft: mehr Zytoplasma, Aminosäure-Transporter, Proteasen oder das Gen trpL.', bad: true } : undefined,
+      balance: stage2 && aminoShort ? { label: 'Aminosäuren fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Aminosäuren. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL.', bad: true } : undefined,
       hint: s.run.enzymeEra ? 'Für Ertrag-Pfade, Merkmale und das Bilden der Verdauungsenzyme. Chaperone falten einen Teil zu Enzymen.' : 'Für Effizienz-Level, Enzyme und Merkmale.',
       show: hasRibo || s.run.proteins.gt(0),
     },
@@ -150,7 +150,7 @@
     </div>
     <!-- Darunter ATP als Energiebalken über die volle Breite, mit Zahl (Feedback 90, 92) -->
     {#if atp}
-      <button class="atprow" class:flash={flash.includes('atp')} class:low={atp.low} style:--c={atp.low ? 'var(--r-atp-low)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
+      <button class="atprow" class:flash={flash.includes('atp')} class:low={atp.low} style:--c={atp.low ? 'var(--bad)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
         <span class="ic"><Icon id="atp" size={17} /></span>
         <!-- Balken = Auslastung der Bildung; man sieht, wie viel Luft noch ist (Feedback 128) -->
         <span class="cover"><span style:width="{Math.min(1, atpLoad) * 100}%"></span></span>

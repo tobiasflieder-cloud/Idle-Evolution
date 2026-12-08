@@ -16,7 +16,7 @@ def fill(color, d, op=.22):
 C = {
  'bio': 'var(--r-biomasse)', 'atp': 'var(--r-atp)', 'glu': 'var(--r-glukose)', 'ami': 'var(--r-aminosaeure)',
  'pro': 'var(--r-protein)', 'enz': 'var(--r-enzym)', 'loot': 'var(--r-beutereste)', 'nuc': 'var(--r-nukleotid)',
- 'dna': 'var(--r-dna)', 'line': 'var(--cell-line)', 'ribo': 'var(--cell-ribo)', 'cdna': 'var(--cell-dna)',
+ 'dna': 'var(--r-dna)', 'fg': 'var(--r-fremdgen)', 'line': 'var(--cell-line)', 'ribo': 'var(--cell-ribo)', 'cdna': 'var(--cell-dna)',
  'ochre': 'var(--ochre)', 'violet': 'var(--violet)', 'rose': 'var(--rose)', 'blue': 'var(--blue)', 'cur': 'currentColor',
 }
 
@@ -69,6 +69,12 @@ I['enzym'] = icon(C['enz'], f'<path d="{enz}"/><circle cx="25" cy="16" r="2.6"/>
 # DNA: Doppelhelix mit Basenpaaren
 I['dna'] = icon(C['dna'],
   '<path d="M10 3c0 7 12 7 12 13s-12 6-12 13"/><path d="M22 3c0 7-12 7-12 13s12 6 12 13"/><path d="M12 7h8M14 11.5h4M14 20.5h4M12 25h8"/>')
+
+# Fremdgene (Feedback 136): abgerissenes DNA-Stück einer fremden Zelle, Bruchkanten gezackt, wird aufgenommen
+I['fremdgen'] = icon(C['fg'],
+  '<path d="M9 7c0 5 9 5 9 10s-9 5-9 8"/><path d="M18 7c0 5-9 5-9 10s9 5 9 8"/><path d="M11 11h5M12.5 20.5h2"/>'
+  '<path d="M7 5.5l2 1.5 2-1.6 2 1.6 2-1.6 2 1.6 2-1.5"/><path d="M7 26.5l2-1.5 2 1.6 2-1.6 2 1.6 2-1.6 2 1.5"/>'
+  '<path d="M23 12.5h5.5M26 9.5l2.6 3-2.6 3"/>')
 
 # Nukleotid: Phosphat – Zucker (Fünfeck) – Base
 I['nukleotid'] = icon(C['nuc'],

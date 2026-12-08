@@ -5,6 +5,14 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.23.0': [
+    'Neu: Fremdgene. Besiegte Wellen hinterlassen DNA-Stücke, Bosse viel mehr. Merkmale und Kampf-Enzyme kosten jetzt zusätzlich Fremdgene. Sie verfallen beim Generationswechsel.',
+    'Kampf gibt keine Biomasse mehr. Beute liefert nur noch Nukleotide, die Protease ist weg (alte Ausgaben bekommst du zurück). Dafür zählt jede besiegte Welle mehr für die DNA.',
+    'Tippe eine Strukturkarte an: Du landest bei ihren Upgrades. Der Upgrades-Reiter hat einen Filter Alle · Ertrag · Sparsamkeit · Spezial.',
+    'Energie-Tab: Die Kette Umgebung → Aufnahme → Gärung → ATP zeigt, welches Glied bremst, mit Sprung zur Lösung. Der größte Verbraucher ist markiert.',
+    'Farben: Rot heißt Mangel, Gelb heißt „dieser Kauf würde knapp“. Die Kauf-Anzeige ist kürzer und hat Symbole.',
+    'Spezialisierungen kosten mehr und jede deutlich mehr als die vorige.',
+  ],
   '0.22.0': [
     'Neu: Reiter „Upgrades“ in der Zellübersicht. Alle Upgrades aller Strukturen auf einer Seite.',
     'Neu: Gen lac-Operon. Danach kauft „Auto“ an einer Struktur alle 5 Sekunden eine Stufe, wahlweise ohne Limit oder mit höchstens 50 % deines Vorrats.',

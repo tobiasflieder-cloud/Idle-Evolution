@@ -1,5 +1,8 @@
-import { D, isNum } from './num';
+import { D, isNum, costSeries } from './num';
 import { newGame, emptyLive, SAVE_VERSION, type GameState } from './state';
+import { PROD } from './data';
+import { steep } from './actions';
+import { scaleOf } from './tick';
 
 const KEY = 'idle-evolution-save';
 
@@ -30,12 +33,41 @@ function fillDefaults<T>(target: T, defaults: T): T {
   return out as T;
 }
 
-// Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1.
+/** Werte der entfallenen Proteasen (bis v0.22.0), nur für die Erstattung beim Laden alter Spielstände */
+export const OLD_PROTEASE = { cost: 1200, lvlBase: 1500, lvlRatio: 2.3 };
+
+/**
+ * Version 1 → 2 (Feedback 135): Proteasen entfallen. Ausgegebene Kosten werden erstattet: das Bilden in Proteinen,
+ * die weiteren Stufen in der Währung der laufenden Generation (Enzyme in der Enzym-Ära, sonst Proteine).
+ * Läuft nach dem Auffüllen der Standardwerte, damit die Preisfunktionen einen vollständigen Spielstand sehen.
+ */
+function dropProtease(s: GameState) {
+  const r = s.run as GameState['run'] & { enzymes: Record<string, boolean>; enzLvl: Record<string, number> };
+  const had = !!r.enzymes?.protease;
+  const lvl = Math.max(0, Number(r.enzLvl?.protease ?? 0) || 0);
+  if (had) {
+    r.proteins = r.proteins.add(OLD_PROTEASE.cost * scaleOf(s, 'prot'));
+    if (lvl > 0) {
+      const era = r.enzymeEra;
+      const base = era ? OLD_PROTEASE.lvlBase * PROD.enzymeCostFactor * scaleOf(s, 'enz') : OLD_PROTEASE.lvlBase * scaleOf(s, 'prot');
+      const back = costSeries(base, steep(s, OLD_PROTEASE.lvlRatio), 0, lvl);
+      if (era) r.enzStock = r.enzStock.add(back);
+      else r.proteins = r.proteins.add(back);
+    }
+  }
+  if (r.enzymes) delete r.enzymes.protease;
+  if (r.enzLvl) delete r.enzLvl.protease;
+}
+
+// Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1 (roh, vor dem Auffüllen),
+// LATE[n] läuft danach auf dem vollständigen Spielstand.
 const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = {};
+const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease };
 
 export function fromJSON(json: string): GameState {
   const raw = JSON.parse(json, revive) as Record<string, unknown>;
-  let v = typeof raw.version === 'number' ? raw.version : 1;
+  const from = typeof raw.version === 'number' ? raw.version : 1;
+  let v = from;
   while (v < SAVE_VERSION) {
     MIGRATIONS[v]?.(raw);
     v++;
@@ -43,6 +75,7 @@ export function fromJSON(json: string): GameState {
   raw.version = SAVE_VERSION;
   const s = fillDefaults(raw as unknown as GameState, newGame());
   s.live = emptyLive();
+  for (let k = from; k < SAVE_VERSION; k++) LATE[k]?.(s);
   return s;
 }
 

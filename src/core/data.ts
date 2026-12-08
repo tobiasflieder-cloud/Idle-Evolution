@@ -92,6 +92,19 @@ export interface Specialization {
 
 const ECO_INFO = 'Weniger ATP-Bedarf pro Stück.';
 
+/**
+ * Grundpreise der Spezialisierungen (Feedback 104, 137): in der Staffel-Reihenfolge Membran → Ribosomen →
+ * Geißel → Zytoplasma kostet jede ein Vielfaches der vorigen (Proteine ×SPEC_STEP), damit nach einer Pause
+ * höchstens eine neue bezahlbar ist.
+ */
+const SPEC_STEP = 3;
+const SPEC_COST = {
+  membran: { bio: 2e6, prot: 6000 },
+  ribosom: { bio: 5e6, prot: 6000 * SPEC_STEP },
+  geissel: { bio: 1.2e7, prot: 6000 * SPEC_STEP ** 2 },
+  zytoplasma: { bio: 3e7, prot: 6000 * SPEC_STEP ** 3 },
+};
+
 export const STRUCTURES: StructureDef[] = [
   {
     id: 'zytoplasma',
@@ -116,7 +129,7 @@ export const STRUCTURES: StructureDef[] = [
     milestones: MILESTONES.zytoplasma,
     spec: {
       gate: { type: 'wave', level: 10 },
-      name: 'Dichtes Zytoplasma', at: 50, biomass: 1.6e7, proteins: 20000, boosts: { biomass: 2 },
+      name: 'Dichtes Zytoplasma', at: 50, biomass: SPEC_COST.zytoplasma.bio, proteins: SPEC_COST.zytoplasma.prot, boosts: { biomass: 2 },
       info: 'Makromolekulares Crowding: Im dicht gepackten Zytoplasma treffen Enzyme und Substrate öfter aufeinander, Reaktionen laufen schneller.',
     },
     sink: 'wachstum',
@@ -143,7 +156,7 @@ export const STRUCTURES: StructureDef[] = [
     lipid: 60,
     spec: {
       gate: { type: 'enzyme', id: 'amylase', level: 2 },
-      name: 'Doppelmembran', at: 20, biomass: 1.5e6, proteins: 2500, boosts: { uptake: 1.5 },
+      name: 'Doppelmembran', at: 20, biomass: SPEC_COST.membran.bio, proteins: SPEC_COST.membran.prot, boosts: { uptake: 1.5 },
       info: 'Eine äußere Membran (wie bei gramnegativen Bakterien) umschließt den Periplasma-Raum. Dort sammeln Bindeproteine Zucker und reichen ihn an die Transporter weiter.',
     },
   },
@@ -157,7 +170,7 @@ export const STRUCTURES: StructureDef[] = [
     unlockCost: 200,
     // teuer mit steilem Anstieg, große Schritte
     eff: { baseCost: 40, ratio: 2.4, mult: 1.45, label: 'Translationsfaktoren', gates: [
-      { from: 10, need: { type: 'enzyme', id: 'protease', level: 3 } },
+      { from: 10, need: { type: 'enzyme', id: 'nuklease', level: 2 } },
     ] },
     eco: { baseCost: 200, ratio: 2.4, mult: 0.85, label: 'Energiesparende Translation', info: `${ECO_INFO} Weniger GTP-Verbrauch pro verknüpfter Aminosäure.` },
     special: {
@@ -168,8 +181,8 @@ export const STRUCTURES: StructureDef[] = [
     milestones: MILESTONES.ribosom,
     lipid: 40,
     spec: {
-      gate: { type: 'enzyme', id: 'protease', level: 2 },
-      name: 'Bindungsbooster', at: 30, biomass: 4e6, proteins: 6000, boosts: { ribo: 2 },
+      gate: { type: 'enzyme', id: 'nuklease', level: 1 },
+      name: 'Bindungsbooster', at: 30, biomass: SPEC_COST.ribosom.bio, proteins: SPEC_COST.ribosom.prot, boosts: { ribo: 2 },
       info: 'Elongationsfaktoren (z. B. EF-Tu, EF-G) beschleunigen jeden Schritt: Beladene tRNAs kommen schneller an, das Ribosom rückt schneller weiter.',
     },
     sink: 'protein',
@@ -196,7 +209,7 @@ export const STRUCTURES: StructureDef[] = [
     lipid: 80,
     spec: {
       gate: { type: 'trait', id: 'geissel', level: 10 },
-      name: 'Peritriche Begeißelung', at: 25, biomass: 8e6, proteins: 10000, boosts: { env: 1.5 },
+      name: 'Peritriche Begeißelung', at: 25, biomass: SPEC_COST.geissel.bio, proteins: SPEC_COST.geissel.prot, boosts: { env: 1.5 },
       info: 'Geißeln über die ganze Zelloberfläche verteilt (wie bei E. coli): Sie bündeln sich zum Schwimmen und lassen die Zelle bei Bedarf schnell die Richtung wechseln.',
     },
     sink: 'bewegung',
@@ -281,21 +294,21 @@ export const STAGE2_STRUCT: Partial<Record<StructureId, Partial<StructureDef>>> 
     name: 'Plasmamembran',
     short: 'Transportkapazität für Zucker',
     info: 'Die äußere Membran der Zelle, ohne starre Zellwand. Transporter nehmen Zucker auf; die Membran ist beweglich und kann sich einstülpen.',
-    spec: { gate: { type: 'enzyme', id: 'amylase', level: 2 }, name: 'Endozytose', at: 20, biomass: 1.5e6, proteins: 2500, boosts: { uptake: 1.5 },
+    spec: { gate: { type: 'enzyme', id: 'amylase', level: 2 }, name: 'Endozytose', at: 20, biomass: SPEC_COST.membran.bio, proteins: SPEC_COST.membran.prot, boosts: { uptake: 1.5 },
       info: 'Die Membran stülpt sich ein und schnürt Bläschen mit Nahrung ab (z. B. mit Clathrin). So kommt mehr Zucker in die Zelle; ein Vorläufer des späteren Verschlingens.' },
   },
   ribosom: {
     name: 'Raues ER',
     short: 'Ribosomen am ER: Proteinsynthese',
     info: 'Ribosomen (80S) sitzen auf dem rauen endoplasmatischen Retikulum, einem Membrannetz, das an die Kernhülle anschließt. Neue Proteine wandern direkt ins ER, werden dort gefaltet und weitergeschickt.',
-    spec: { gate: { type: 'enzyme', id: 'protease', level: 2 }, name: 'Elongationsfaktoren', at: 30, biomass: 4e6, proteins: 6000, boosts: { ribo: 2 },
+    spec: { gate: { type: 'enzyme', id: 'nuklease', level: 1 }, name: 'Elongationsfaktoren', at: 30, biomass: SPEC_COST.ribosom.bio, proteins: SPEC_COST.ribosom.prot, boosts: { ribo: 2 },
       info: 'eEF1A bringt beladene tRNAs, eEF2 schiebt das Ribosom weiter: Jeder Schritt der Translation läuft schneller.' },
   },
   geissel: {
     name: 'Geißel (9+2)',
     short: 'Schwimmen: macht mehr Zucker erreichbar',
     info: 'Eine eukaryotische Geißel ist ganz anders gebaut als die bakterielle: ein Bündel aus 9 + 2 Mikrotubuli, von Membran umhüllt. Dynein-Motoren verbiegen es und verbrauchen dabei direkt ATP.',
-    spec: { gate: { type: 'trait', id: 'geissel', level: 10 }, name: 'Zwei Geißeln', at: 25, biomass: 8e6, proteins: 10000, boosts: { env: 1.5 },
+    spec: { gate: { type: 'trait', id: 'geissel', level: 10 }, name: 'Zwei Geißeln', at: 25, biomass: SPEC_COST.geissel.bio, proteins: SPEC_COST.geissel.prot, boosts: { env: 1.5 },
       info: 'Viele Einzeller haben zwei Geißeln, die unterschiedlich schlagen: eine zieht, eine steuert.' },
   },
   nukleoid: {
@@ -325,7 +338,6 @@ export const PROD = {
   nukleoidBiomass: 0.1,
   nukleoidDna: 0.1,
   lootDigestRate: 0.03, // Anteil Beutereste pro Sekunde (Feedback 113: gleichmäßiger, keine ATP-Sprünge)
-  proteaseAmino: 4, // Aminosäuren pro Beuterest
   nukleaseNuc: 0.5, // Nukleotide pro Beuterest
   chapProtein: 1, // Proteine/s, die ein Chaperon höchstens faltet
   enzymePerProtein: 0.5, // Enzyme pro gefaltetem Protein
@@ -435,7 +447,8 @@ export const SINKS: { id: SinkId; name: string; info: string }[] = [
 ];
 
 // ---------- Enzyme ----------
-export type EnzymeId = 'amylase' | 'protease' | 'nuklease';
+// Feedback 135: Proteasen entfallen (Beute liefert nur noch Nukleotide, die Produktion bleibt gleichmäßig)
+export type EnzymeId = 'amylase' | 'nuklease';
 export interface EnzymeDef {
   id: EnzymeId;
   name: string;
@@ -453,14 +466,6 @@ export const ENZYMES: EnzymeDef[] = [
     cost: 1500,
     requiresWave: 0,
     lvl: { baseCost: 2500, ratio: 2.6, mult: 1.1, label: 'Stärke-Angebot', gates: [{ from: 5, need: { type: 'wave', level: 20 } }] },
-  },
-  {
-    id: 'protease',
-    name: 'Proteasen',
-    info: 'Bauen die Proteine in Beuteresten zu Aminosäuren ab. Mehr Aminosäuren, mehr Proteine.',
-    cost: 1200,
-    requiresWave: 1,
-    lvl: { baseCost: 1500, ratio: 2.3, mult: 1.2, label: 'Aminosäuren aus Beute', gates: [{ from: 4, need: { type: 'structure', id: 'ribosom', level: 50 } }] },
   },
   {
     id: 'nuklease',
@@ -570,7 +575,30 @@ export interface WaveDef {
   hp: number;
   dps: number;
   loot: number; // Beutereste
-  biomass: number; // pg
+  /** Fremdgene (Feedback 136): DNA-Bruchstücke, nur für Kampf-Upgrades */
+  genes: number;
+}
+
+/**
+ * Fremdgene (Feedback 136): Besiegte Gegner setzen DNA frei, die Zelle nimmt Bruchstücke auf (natürliche
+ * Transformation, horizontaler Gentransfer). Nur für Kampf-Upgrades, zusätzlich zu Proteinen bzw. Enzymen.
+ * Menge je Welle: base × growth^(Welle − 1), Bosse ×boss, Endbosse ×final. Verfallen beim Generationswechsel.
+ * Kosten: Merkmale trait.base × trait.ratio^Stufe, Kampf-Enzyme cenz.base × cenz.ratio^Stufe. Wachstum je Welle
+ * und Kostenanstieg je Stufe sind gleich: Die besiegte Welle liegt etwa bei der Merkmal-Stufe, darum kostet eine
+ * Stufe in jeder Phase des Spiels etwa gleich viele Siege (kein Wegdriften wie bei Proteinen in späten Generationen).
+ */
+export const FREMD = {
+  base: 3,
+  growth: 1.3,
+  boss: 5,
+  final: 10,
+  trait: { base: 8, ratio: 1.3 },
+  cenz: { base: 40, ratio: 1.3 },
+  info: 'Wer einen Gegner auflöst, setzt dessen DNA frei. Viele Bakterien nehmen solche Bruchstücke auf und bauen nützliche Gene ins eigene Erbgut ein (natürliche Transformation, horizontaler Gentransfer). Vibrio cholerae tötet Nachbarzellen sogar gezielt mit seinem Typ-VI-Sekretionssystem, einer molekularen Speerschleuder, und nimmt danach deren DNA auf. Im Spiel: Fremdgene gibt es nur im Kampf, sie bezahlen zusammen mit Proteinen bzw. Enzymen die Merkmale und Kampf-Enzyme und verfallen beim Generationswechsel.',
+};
+/** Fremdgene einer Welle (Stufe 2: Wellenzählung der Stufe, die Merkmale beginnen dort wieder bei 0) */
+function waveGenes(m: number, boss: boolean, final: boolean): number {
+  return FREMD.base * Math.pow(FREMD.growth, m - 1) * (boss ? FREMD.boss : 1) * (final ? FREMD.final : 1);
 }
 
 /**
@@ -641,7 +669,7 @@ export function wave(n: number, stage: Stage = 1): WaveDef {
       boss,
       ...waveCore(m, boss, n - (ALPHA.wave - 5), am),
       loot: 3 * Math.pow(m, 1.5) * (boss ? 3 : 1) * (alpha ? 20 : 1),
-      biomass: 15 * Math.pow(1.35, n - 1) * (boss ? 3 : 1),
+      genes: waveGenes(n, boss, alpha),
     };
   }
   const boss = n % 5 === 0;
@@ -655,7 +683,7 @@ export function wave(n: number, stage: Stage = 1): WaveDef {
     ...waveCore(n, boss, n - WAVE.rampFrom, am),
     // Polynomial statt exponentiell, damit sich der Kampf nicht selbst hochschaukelt
     loot: 3 * Math.pow(n, 1.5) * (boss ? 3 : 1) * (asgard ? 20 : 1),
-    biomass: 15 * Math.pow(1.35, n - 1) * (boss ? 3 : 1),
+    genes: waveGenes(n, boss, asgard),
   };
 }
 
@@ -721,7 +749,7 @@ export const GENES: GeneDef[] = [
   { id: 'tra', name: 'tra-Gene', title: 'Konjugation', info: 'Horizontaler Gentransfer: Plasmide werden zwischen Zellen weitergegeben. ×1,1 Plasmid-Bonus pro Stufe. Kreuzung aus Kampf und Erbgut.', baseCost: 60, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['paralog', 'mur'] },
   // Ebene 4
   { id: 'isel', name: 'IS-Elemente', title: 'Transposons', info: 'Springende Gene vergrößern und verändern das Genom: Genom-Bonus ×1,1 pro Stufe. Kreuzung aus Wachstum und Erbgut.', baseCost: 400, ratio: 3, max: 5, mult: 1.1, branch: 'wachstum', tier: 5, col: 0, parents: ['spo0A', 'paralog'] },
-  { id: 'crp', name: 'crp', title: 'cAMP-Rezeptorprotein', info: 'Globaler Regulator der Katabolitrepression: Amylase, Proteasen und Nukleasen wirken ×1,2 stärker pro Stufe.', baseCost: 300, ratio: 3, max: 5, mult: 1.2, branch: 'stoffwechsel', tier: 5, col: 1, parents: ['amyE'] },
+  { id: 'crp', name: 'crp', title: 'cAMP-Rezeptorprotein', info: 'Globaler Regulator der Katabolitrepression: Amylase und Nukleasen wirken ×1,2 stärker pro Stufe.', baseCost: 300, ratio: 3, max: 5, mult: 1.2, branch: 'stoffwechsel', tier: 5, col: 1, parents: ['amyE'] },
   { id: 'quorum', name: 'luxI/luxR', title: 'Quorum Sensing', info: 'Zellen messen ihre Dichte über Signalstoffe und greifen gemeinsam an: Jägerzellen kosten ×0,85 pro Stufe.', baseCost: 350, ratio: 3, max: 5, mult: 0.85, branch: 'kampf', tier: 4, col: 2, parents: ['exo'] },
   { id: 'gyrA', name: 'gyrA', title: 'DNA-Gyrase', info: 'Die Gyrase verdrillt die DNA (Supercoiling): Das Chromosom wird kompakter und lässt sich schneller kopieren. ×1,6 DNA beim Generationswechsel pro Stufe (großer DNA-Boost weiter oben im Baum, Feedback 110).', baseCost: 200, ratio: 3.5, max: 10, mult: 1.6, branch: 'erbgut', tier: 4, col: 3, parents: ['tra'] },
   // Ebene 5
@@ -779,6 +807,8 @@ export const PRESTIGE = {
   /** DNA-Basis = dnaBase × (max. Biomasse / minBiomass)^dnaExp */
   dnaBase: 2,
   dnaExp: 1 / 3,
+  /** DNA-Faktor je besiegter Welle (v0.23.0: 0,09 statt 0,05, Ersatz für die entfallene Wellen-Biomasse) */
+  dnaPerWave: 0.09,
   offlineBaseHours: 8,
   offlinePerSpo0A: 4,
 };

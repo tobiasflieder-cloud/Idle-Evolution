@@ -77,7 +77,9 @@
         // Nur den Inhaltsbereich scrollen, nicht die ganze Seite
         const r = el.getBoundingClientRect();
         const m = main.getBoundingClientRect();
-        main.scrollBy({ top: r.top - m.top - m.height / 2 + r.height / 2, behavior: 'smooth' });
+        // Hohe Elemente (z. B. eine Struktur im Upgrades-Reiter) mit dem Kopf unter der festen Kopfzeile, sonst mittig
+        const top = r.height > m.height * 0.4 ? r.top - m.top - m.height * 0.36 : r.top - m.top - m.height / 2 + r.height / 2;
+        main.scrollBy({ top, behavior: 'smooth' });
         el.classList.add('tip-pulse');
         setTimeout(() => el.classList.remove('tip-pulse'), 4300);
       }

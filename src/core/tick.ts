@@ -172,17 +172,9 @@ export function waveLoot(s: GameState, n: number): number {
   return waveOf(s, n).loot * structMult(s, 'geissel', 'loot') * geneMult(s, 'exo');
 }
 
-/**
- * Biomasse-Belohnung einer Welle: so viele Sekunden der eigenen Produktion, wie die Welle hoch ist (mind. 20 s),
- * aber mindestens der Grundwert. So bleibt der Kampf lohnend, ohne die Wirtschaft zu überholen.
- */
-export function waveBiomass(s: GameState, n: number) {
-  const w = waveOf(s, n);
-  // Feedback 113: eine normale Welle bringt etwa 3–10 Sekunden Eigenproduktion, Bosse das Dreifache
-  const secs = Math.min(10, 3 + n / 8) * (w.boss ? 3 : 1);
-  const fromRate = s.live.biomassRate.mul(secs);
-  const base = D(15 * (w.boss ? 3 : 1) * genomeMult(s) * scaleOf(s, 'bio'));
-  return fromRate.gt(base) ? fromRate : base;
+/** Fremdgene einer Welle (Feedback 136). Wellen geben keine Biomasse mehr (Feedback 135). */
+export function waveGenes(s: GameState, n: number): number {
+  return waveOf(s, n).genes;
 }
 
 export function waveStrength(n: number, stage: Stage = 1): number {
@@ -289,23 +281,17 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   amino -= aminoUse * dt;
   const proteinRate = (aminoUse / PROD.aminoPerProtein) * structMult(s, 'ribosom', 'protOut') * (1 + plasmidBonus(s)) * (r.enzymeEra ? PROD.groelProtein : 1);
 
-  // Beutereste verdauen
+  // Beutereste verdauen: nur noch Nukleotide (Nukleasen, Feedback 135)
   let lootDigest = 0;
   let nucRate = 0;
-  let aminoLoot = 0;
-  if (r.enzymes.protease || r.enzymes.nuklease) {
+  if (r.enzymes.nuklease) {
     const l = r.loot.toNumber();
     const d = l * (1 - Math.exp(-PROD.lootDigestRate * dt));
     lootDigest = d / dt;
     r.loot = D(Math.max(0, l - d));
-    const pa = PROD.proteaseAmino * enzymePower(s, 'protease');
     const nn = PROD.nukleaseNuc * enzymePower(s, 'nuklease');
-    if (r.enzymes.protease) amino += d * pa;
-    if (r.enzymes.protease) aminoLoot = lootDigest * pa;
-    if (r.enzymes.nuklease) {
-      r.nucleotides = r.nucleotides.add(d * nn);
-      nucRate = lootDigest * nn;
-    }
+    r.nucleotides = r.nucleotides.add(d * nn);
+    nucRate = lootDigest * nn;
   }
   if (nucDeNovo > 0) {
     r.nucleotides = r.nucleotides.add(nucDeNovo * dt);
@@ -360,10 +346,9 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.structAtp = { zytoplasma: demand.wachstum, ribosom: demand.protein, geissel: demand.bewegung, chaperon: demand.faltung, fettsaeure: fatAtp, golgi: golgiAtp };
   live.sinkEff = eff;
   live.biomassRate = bioRate;
-  live.aminoRate = aminoProd + aminoImport + aminoLoot - aminoUse;
+  live.aminoRate = aminoProd + aminoImport - aminoUse;
   live.proteinRate = proteinRate;
   live.aminoProd = aminoProd;
-  live.aminoFromLoot = aminoLoot;
   live.aminoUse = aminoUse;
   live.riboMax = riboMax;
   live.riboLimit = riboMax <= 0 ? 'none' : riboLoad < 0.98 ? 'amino' : eff.protein < 0.98 ? 'atp' : 'none';
@@ -443,7 +428,7 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
     if (b.enemyHp <= 0) {
       const first = b.wave > r.highestWave;
       r.loot = r.loot.add(waveLoot(s, b.wave));
-      r.biomass = r.biomass.add(waveBiomass(s, b.wave));
+      r.fremdgene = (r.fremdgene ?? D(0)).add(waveGenes(s, b.wave));
       if (first) r.highestWave = b.wave;
       if (stageOf(s) === 1 && b.wave === ASGARD.wave && !s.prestige.asgard) {
         s.prestige.asgard = true;

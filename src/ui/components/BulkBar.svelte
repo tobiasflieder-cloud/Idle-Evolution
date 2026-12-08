@@ -29,7 +29,7 @@
         <div class="one">
           <button class="btn ghost" disabled={!p.ok} onclick={() => go(k)} aria-label="{BULK_LABEL[k]}: alle +1">
             <span class="lbl">{BULK_LABEL[k]}</span>
-            <Amt res={p.res} value={amount(p.res, p.cost)} />
+            <Amt res={p.res} value={amount(p.res, p.cost)} />{#if p.genes.gt(0)}<Amt res="fremdgen" value={fmt(p.genes)} />{/if}
           </button>
           {#if !p.ok}<span class="miss small num">fehlen {amount(p.res, p.missing)}</span>{/if}
         </div>

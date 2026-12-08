@@ -33,6 +33,9 @@ export const store = $state({
   cellFx: null as { id: string; kind: 'spec' | 'milestone'; n: number } | null,
   /** Element, zu dem nach einem Tab-Wechsel gesprungen wird (Tor-Hinweise, Feedback 65) */
   focus: null as string | null,
+  /** Zellreiter: Strukturen oder alle Upgrades (Feedback 115) und Filter der Upgrades (Feedback 131) */
+  cellView: 'struct' as 'struct' | 'up',
+  upFilter: 'alle' as 'alle' | 'eff' | 'eco' | 'special',
   /** Unter-Reiter im Stoffwechsel */
   metaTab: 'energie' as 'energie' | 'verdauung' | 'aufbau',
   /** Nach dem Generationswechsel zum Stammbaum springen (Feedback 63) */
@@ -50,6 +53,9 @@ export const store = $state({
 /** Zu einem Reiter wechseln und dort ein Element hervorheben */
 export function jumpTo(tab: Tab, focus: string) {
   if (tab === 'stoffwechsel') store.metaTab = focus.startsWith('enz-') ? 'verdauung' : focus.startsWith('meta-') ? 'aufbau' : store.metaTab;
+  if (focus.startsWith('struct-')) store.cellView = 'struct';
+  if (focus.startsWith('up-')) { store.cellView = 'up'; store.upFilter = 'alle'; }
+  if (focus === 'energy') store.metaTab = 'energie';
   store.tab = tab;
   store.focus = focus;
 }

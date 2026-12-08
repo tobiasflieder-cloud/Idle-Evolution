@@ -17,7 +17,18 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.19.0 | `ffbec3d` |
 | v0.20.0 | `4861d96` |
 | v0.21.0 | `ed50d16` |
-| v0.22.0 | Commit „v0.22.0: …“ (Tag lokal) |
+| v0.22.0 | `89ec5cc` |
+| v0.23.0 | Commit „v0.23.0: …“ |
+
+## v0.23.0 – Fremdgene, Beute nur Nukleotide, Upgrades-Filter, Energie-Kette (Feedback 131–138)
+- **Fremdgene (136):** Neue Kampf-Ressource (horizontaler Gentransfer, *Vibrio cholerae* mit Typ-VI-Sekretionssystem). Jede besiegte Welle gibt 3 × 1,3^(Welle−1) Fremdgene, Bosse ×5, Finale (Asgard, Alphaproteobakterium) ×10; in Stufe 2 zählt die Welle der Stufe. Merkmale kosten zusätzlich 8 × 1,3^Stufe, Kampf-Enzyme 40 × 1,3^Stufe Fremdgene; Jägerzellen bleiben bei Biomasse. Nur im Kampf-Tab sichtbar (mit „was ist das?“), verfallen beim Generationswechsel. Neues Symbol (DNA-Stück). Protokoll: Aktionen mit `fg`, Schnappschuss mit Fremdgenen und Beuteresten, Auswertung zeigt ausgegebene Fremdgene.
+- **Beute (135):** Wellen und Bosse geben keine Biomasse mehr. Beutereste werden nur noch von Nukleasen zu Nukleotiden verdaut. Die Protease ist ganz entfernt (Daten, Tore, Texte, Tests, Simulation). Ersatz-Tore: Ribosomen-Ertrag ab Stufe 10 und Ribosomen-Spezialisierung brauchen Nukleasen. Alte Spielstände bekommen Kauf- und Stufenkosten der Protease erstattet (Spielstand-Version 2). Ausgleich: DNA-Faktor je besiegter Welle +9 % statt +5 %.
+- **Spezialisierungen (137):** In der Reihenfolge Membran → Ribosomen → Geißel → Zytoplasma kostet jede das Dreifache an Proteinen der vorigen (6 k / 18 k / 54 k / 162 k) und mehr Biomasse (2 / 5 / 12 / 30 µg).
+- **Upgrades (131):** Kein „Upgrades“-Knopf mehr auf den Strukturkarten. Antippen der Karte springt in den Upgrades-Reiter zur Struktur und lässt sie kurz aufleuchten. Filter Alle · Ertrag · Sparsamkeit · Spezial, fest mit ×1/×10/Max; noch nicht freigeschaltete Arten grau. +1 bleibt auf der Karte.
+- **Farben (132, 134):** Echter Mangel rot, auch die ATP-Zeile der Leiste bei Auslastung über 100 %. „Nächster Kauf löst Mangel aus“ gelb statt orange.
+- **Kauf-Wirkung (133):** Kurz mit Symbolen: `[ATP] +12G/s → 87 %` und `[AS] 4,1G / 5,0G/s`, „Mangel“ nur bei Bedarf über Bildung.
+- **Energie-Tab (138):** Kette Umgebung → Aufnahme (Membran) → Umwandlung (Gärung) → ATP mit Werten. Das begrenzende Glied ist markiert, mit einem Satz und Sprungknopf. Beim Verbrauch: größter Anteil markiert und Hinweis, wo Sparsamkeit noch geht.
+- **Simulation:** Generation 1 Wechsel nach 2 h 30 wie bisher, DNA nach 4 h / 11 h 36 / 141 (vorher 43 / 132). Asgard fällt weiter in Generation 12. Fremdgene bremsen Kampf-Upgrades spürbar, Proteine bleiben aber der häufigere Engpass. Nach 15 min oder 1 h Pause höchstens eine neue Spezialisierung (Ausnahme Generation 10 mit 2), nach 4 h Pause im späten Spiel mehrere.
 
 ## v0.22.0 – Balancing nach Simulation, Upgrades-Reiter, Auto-Knopf (Feedback 102, 104–106, 108, 110–115, 117, 119, 120, 122, 124–129)
 - **Simulation erweitert:** DNA, Kampfkraft und Welle bei 1 / 2 / 4 / 11 h Laufzeit; Generation von Asgard-Sieg, Kernhülle, Alpha-Sieg, Mitochondrium; Anteil der Biomasse aus dem Kampf; Kampfdauer; Kaufhandlungen und Wartezeit nach 15 min / 1 h / 4 h Pause; erreichbarer Zucker zu Aufnahme; Kampfkraft pro Ressource (Jägerzelle gegen Merkmal). Vorher/Nachher im Balancing-Stand von GAME_DESIGN.md.

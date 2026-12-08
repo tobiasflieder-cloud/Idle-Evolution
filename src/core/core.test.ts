@@ -112,9 +112,8 @@ describe('Strukturen freischalten', () => {
     s.run.proteins = D(1e6);
     expect(specialize(s, 'ribosom')).toBe(false); // Tor: Gen rpoS (Feedback 87)
     s.prestige.genes.rpoS = 1;
-    expect(specialize(s, 'ribosom')).toBe(false); // Tor: Proteasen Stufe 2
-    s.run.enzymes.protease = true;
-    s.run.enzLvl.protease = 1;
+    expect(specialize(s, 'ribosom')).toBe(false); // Tor: Nukleasen (Feedback 135, früher Proteasen)
+    s.run.enzymes.nuklease = true;
     expect(specialize(s, 'ribosom')).toBe(true);
     expect(structMult(s, 'ribosom', 'ribo')).toBeCloseTo(5.2);
     // Aufwertung auf Stufe 2 (Feedback 114): ×2 → ×3, Kosten ×30
@@ -203,15 +202,15 @@ describe('Zellansicht wächst weiter', () => {
 import { gateMissing, pathGate, geneMissingParents, buyEnzymeLevel } from './actions';
 import { newGame as ng } from './state';
 describe('Tore und Stammbaum', () => {
-  it('Ribosomen-Ertrag über Stufe 10 braucht Proteasen Stufe 3', () => {
+  it('Ribosomen-Ertrag über Stufe 10 braucht Nukleasen Stufe 2', () => {
     const s = ng(0);
     s.run.structures.ribosom.count = 5;
     s.run.structures.ribosom.eff = 9;
     s.run.proteins = D(1e12);
-    expect(pathGate(s, 'ribosom', 'eff')).toBe('Proteasen Stufe 3');
+    expect(pathGate(s, 'ribosom', 'eff')).toBe('Nukleasen Stufe 2');
     expect(buyPath(s, 'ribosom', 'eff')).toBe(false);
-    s.run.enzymes.protease = true;
-    s.run.enzLvl.protease = 2;
+    s.run.enzymes.nuklease = true;
+    s.run.enzLvl.nuklease = 1;
     expect(buyPath(s, 'ribosom', 'eff')).toBe(true);
     expect(gateMissing(s, { type: 'wave', level: 3 })).toBe('Welle 3 besiegen');
   });
@@ -247,7 +246,11 @@ describe('Merkmale und Attenuation', () => {
     expect(traitGate(s)).toBe('erste Jägerzelle');
     expect(buyTrait(s, 'zellwand')).toBe(false);
     s.run.creatures = 1;
+    // Fremdgene sind die zweite Kostenart (Feedback 136)
+    expect(buyTrait(s, 'zellwand')).toBe(false);
+    s.run.fremdgene = D(1e6);
     expect(buyTrait(s, 'zellwand')).toBe(true);
+    expect(s.run.fremdgene.toNumber()).toBeLessThan(1e6);
   });
   it('trpL schließt eine Aminosäure-Lücke', () => {
     const mk = (trp: number) => {
@@ -429,5 +432,52 @@ describe('Teil 1 v0.21.0', () => {
     expect(s.run.biomass.toNumber()).toBe(8e4);
     evolve(s);
     expect(s.run.biomass.toNumber()).toBe(0);
+  });
+});
+
+describe('v0.23.0: Beute, Fremdgene, Proteasen', () => {
+  it('Wellen geben keine Biomasse, aber Beutereste und Fremdgene', () => {
+    const s = newGame(0);
+    s.run.creatures = 1;
+    s.settings.fighting = true;
+    s.run.battle = { active: true, wave: 3, enemyHp: 1e-9, enemyMaxHp: 1, squadHp: 1, squadMaxHp: 1, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } };
+    tick(s, 0.1);
+    expect(s.run.biomass.toNumber()).toBe(0);
+    expect(s.run.loot.toNumber()).toBeGreaterThan(0);
+    expect(s.run.fremdgene.toNumber()).toBeGreaterThan(0);
+  });
+  it('Bosse geben deutlich mehr Fremdgene', () => {
+    expect(waveDef(5).genes).toBeGreaterThan(3 * waveDef(4).genes);
+  });
+  it('Fremdgene verfallen beim Generationswechsel', () => {
+    const s = newGame(0);
+    s.run.fremdgene = D(500);
+    s.run.biomass = D(1e7); s.run.maxBiomass = D(1e7);
+    expect(doPrestige(s)).toBeGreaterThan(0);
+    expect(s.run.fremdgene.toNumber()).toBe(0);
+  });
+  it('alter Spielstand: Proteasen werden entfernt und erstattet', () => {
+    const s = newGame(0);
+    s.run.proteins = D(100);
+    const raw = JSON.parse(serialize(s));
+    raw.version = 1;
+    raw.run.enzymes.protease = true;
+    raw.run.enzLvl.protease = 2;
+    delete raw.run.fremdgene;
+    const back = fromJSON(JSON.stringify(raw));
+    expect('protease' in back.run.enzymes).toBe(false);
+    expect('protease' in back.run.enzLvl).toBe(false);
+    // 100 + 1200 (Bilden) + 1500 + 1500 × 2,3 (zwei Stufen)
+    expect(back.run.proteins.toNumber()).toBeCloseTo(100 + 1200 + 1500 + 1500 * 2.3, 3);
+    expect(back.run.fremdgene.toNumber()).toBe(0);
+    tick(back, 0.1);
+  });
+  it('Nukleasen verdauen Beute nur zu Nukleotiden', () => {
+    const s = newGame(0);
+    s.run.enzymes.nuklease = true;
+    s.run.loot = D(1000);
+    tick(s, 1);
+    expect(s.run.nucleotides.toNumber()).toBeGreaterThan(0);
+    expect(s.run.amino.toNumber()).toBe(0);
   });
 });

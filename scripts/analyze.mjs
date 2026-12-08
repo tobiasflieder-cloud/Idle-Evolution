@@ -89,13 +89,16 @@ const snaps = E.filter((e) => e.k === 'snap');
 const gens = new Map();
 for (const s of snaps) {
   const key = `${s.stage ?? 1}-${s.gen}`;
-  const g = gens.get(key) ?? { stage: s.stage ?? 1, gen: s.gen, first: s.t, last: s.t, rt: 0, wave: 0, str: 0, bio: 0, dna: 0 };
-  g.last = s.t; g.rt = Math.max(g.rt, s.rt ?? 0); g.wave = Math.max(g.wave, s.wave ?? 0); g.str = Math.max(g.str, s.str ?? 0); g.bio = Math.max(g.bio, s.bio ?? 0); g.dna = Math.max(g.dna, s.dna ?? 0);
+  const g = gens.get(key) ?? { stage: s.stage ?? 1, gen: s.gen, first: s.t, last: s.t, rt: 0, wave: 0, str: 0, bio: 0, dna: 0, fg: 0 };
+  g.last = s.t; g.rt = Math.max(g.rt, s.rt ?? 0); g.wave = Math.max(g.wave, s.wave ?? 0); g.str = Math.max(g.str, s.str ?? 0); g.bio = Math.max(g.bio, s.bio ?? 0); g.dna = Math.max(g.dna, s.dna ?? 0); g.fg = Math.max(g.fg, s.fg ?? 0);
   gens.set(key, g);
 }
 const e = (x) => (x >= 1e3 ? x.toExponential(2) : String(Math.round(x)));
 console.log('  Generationen (Schnappschüsse):');
-for (const g of gens.values()) console.log(`    Stufe ${g.stage} · Gen. ${g.gen}: Laufzeit bis ${fmtT(g.rt * 1000)} · höchste Welle ${g.wave} · Kampfkraft ${e(g.str)} · Biomasse ${e(g.bio)} pg · DNA-Vorrat ${e(g.dna)}`);
+for (const g of gens.values()) console.log(`    Stufe ${g.stage} · Gen. ${g.gen}: Laufzeit bis ${fmtT(g.rt * 1000)} · höchste Welle ${g.wave} · Kampfkraft ${e(g.str)} · Biomasse ${e(g.bio)} pg · DNA-Vorrat ${e(g.dna)}${g.fg ? ` · Fremdgene-Vorrat bis ${e(g.fg)}` : ''}`);
+// Fremdgene (v0.23.0): ausgegeben für Merkmale und Kampf-Enzyme
+const fgSpent = E.filter((x) => x.k === 'act' && x.fg).reduce((a, x) => a + Number(x.fg), 0);
+if (fgSpent) console.log(`  Fremdgene ausgegeben: ${e(fgSpent)} (Merkmale und Kampf-Enzyme)`);
 const prest = E.filter((x) => x.k === 'act' && x.a === 'prestige');
 if (prest.length) console.log(`  Generationswechsel: ${prest.map((p) => `Gen. ${p.lvl} (+${e(p.n)} DNA)`).join(' · ')}`);
 const bosses = E.filter((x) => x.k === 'bossWait' || (x.k === 'act' && x.a === 'bossStart'));

@@ -1,12 +1,13 @@
 <script lang="ts">
   // Stoffwechsel nach Funktion gegliedert (Feedback 60): Energie · Verdauung · Aufbau (Aufnahme, Synthese und Speicher).
-  import { store, toast } from '../game.svelte';
+  import { store, toast, jumpTo } from '../game.svelte';
   import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
   import {
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
-    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes, enzymeCost,
+    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes, enzymeCost, structDef, pathLock,
   } from '../../core/actions';
-  import { enzymeLevel, enzymePower, stageOf } from '../../core/tick';
+  import { enzymeLevel, enzymePower, stageOf, ECO_MAX } from '../../core/tick';
+  import type { StructureId } from '../../core/data';
   import { fmt, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -38,6 +39,39 @@
     (id === 'kampf' && s.run.creatures > 0) ||
     (id === 'synthese' && (s.run.meta.aaTransport > 0 || s.run.meta.denovo > 0 || s.run.structures.fettsaeure.count > 0 || s.run.structures.golgi.count > 0)) ||
     (id === 'faltung' && s.run.structures.chaperon.count > 0);
+
+  // ---------- Energiekette (Feedback 138): Umgebung → Aufnahme → Umwandlung → ATP ----------
+  type Jump = { label: string; tab: 'zelle' | 'stoffwechsel'; focus: string };
+  const foodLimited = $derived(L.envSupply < L.transportCap);
+  const short = $derived(L.atpDemand > 0 && ratio < 0.995);
+  /** Begrenzendes Glied mit Satz und Sprungzielen */
+  const limit = $derived.by((): { link: 'env' | 'mem' | 'conv'; text: string; jumps: Jump[] } => {
+    const bestF = previews.reduce((a, b) => (b.p.atp > a.p.atp + 1e-9 ? b : a));
+    // Umwandlung zuerst, wenn ein anderer Gärungsweg spürbar mehr ATP brächte
+    if (fermentAvailable(s) && bestF.f.id !== (s.run.ferment ?? 'keine') && bestF.p.atp > base.atp * 1.05) {
+      return { link: 'conv', text: `${bestF.f.name} brächte hier ${fmtFactor(bestF.p.atp / Math.max(1e-9, base.atp))} ATP.`, jumps: [{ label: 'Gärungsweg', tab: 'stoffwechsel', focus: 'ferment' }] };
+    }
+    if (foodLimited) {
+      const j: Jump[] = s.run.enzymes.amylase ? [] : [{ label: 'Amylase', tab: 'stoffwechsel', focus: 'enz-amylase' }];
+      if (structDef(s, 'geissel') && (s.run.structures.geissel.count > 0 || s.run.unlocked.geissel)) j.push({ label: 'Geißeln', tab: 'zelle', focus: 'struct-geissel' }, { label: 'Geißel-Upgrades', tab: 'zelle', focus: 'up-geissel' });
+      else j.push({ label: 'Geißel freischalten', tab: 'zelle', focus: 'struct-geissel' });
+      return { link: 'env', text: `Engpass: erreichbarer Zucker. Die Membran könnte mehr aufnehmen, ${s.run.enzymes.amylase ? 'Geißeln' : 'Amylase oder Geißeln'} bringen mehr Nahrung in Reichweite.`, jumps: j };
+    }
+    return { link: 'mem', text: 'Engpass: Aufnahme der Membran. Es wäre mehr Zucker erreichbar, als die Transporter schaffen.', jumps: [{ label: 'Membran', tab: 'zelle', focus: 'struct-membran' }, { label: 'Membran-Upgrades', tab: 'zelle', focus: 'up-membran' }] };
+  });
+  /** Verbraucher mit der zugehörigen Struktur (für Sparsamkeit) */
+  const SINK_STRUCT: Partial<Record<SinkId, StructureId>> = { wachstum: 'zytoplasma', protein: 'ribosom', bewegung: 'geissel', faltung: 'chaperon' };
+  const topSink = $derived(SINKS.filter((x) => sinkVisible(x.id)).reduce<SinkId | null>((a, k) => (a === null || L.sinkDemand[k.id] > L.sinkDemand[a] ? k.id : a), null));
+  /** Sparsamkeit eines Verbrauchers: „Stufe 2/6“, gesperrt oder voll */
+  function ecoOf(id: SinkId): { text: string; open: boolean; sid?: StructureId } | null {
+    const sid = SINK_STRUCT[id];
+    if (!sid || !structDef(s, sid).eco) return null;
+    const lvl = s.run.structures[sid].eco ?? 0;
+    if (lvl >= ECO_MAX) return { text: `Sparsamkeit voll (${ECO_MAX}/${ECO_MAX})`, open: false };
+    const lock = pathLock(s, sid, 'eco');
+    if (lock) return { text: `Sparsamkeit: ${lock}`, open: false };
+    return { text: `Sparsamkeit ${lvl}/${ECO_MAX} möglich`, open: true, sid };
+  }
 
   /** Wirkung der nächsten Stufe (prozentual, wächst mit, Feedback 67) */
   function metaFx(id: MetaId): string {
@@ -113,11 +147,7 @@
         <div class="erow"><span>Bildung (Kapazität)</span><Amt res="atp" value="{fmt(L.atpSupply)}/s" size="md" strong /></div>
         <div class="erow"><span>Bedarf</span><Amt res="atp" value="{fmt(L.atpDemand)}/s" size="md" /></div>
         <div class="erow small"><span>Auslastung</span><b class="num">{fmt(L.atpSupply > 0 ? (100 * L.atpDemand) / L.atpSupply : 0, 0)} %</b></div>
-        {#if L.aminoFromLoot > 0.2 * L.riboMax && L.riboMax > 0}
-          <!-- Feedback 113: Warum der Bedarf gerade springt -->
-          <div class="small muted">Ribosomen voll ausgelastet durch Aminosäuren aus Beute (Proteasen verdauen gerade {fmt(L.lootDigest)} Beutereste/s): Der ATP-Bedarf der Proteinsynthese ist vorübergehend höher.</div>
-        {/if}
-        <Bar value={L.atpDemand > 0 ? Math.min(1, ratio) : 1} color={ratio >= 1 ? 'var(--sage)' : 'var(--ochre)'} height={12} />
+        <Bar value={L.atpDemand > 0 ? Math.min(1, ratio) : 1} color={ratio >= 0.995 ? 'var(--sage)' : 'var(--bad)'} height={12} />
         <div class="status small">
           {#if L.atpDemand <= 0}
             Noch kein Verbrauch.
@@ -136,42 +166,56 @@
     </div>
     <p class="small muted">
       ATP wird nicht gelagert: Es ist eine Leistung pro Sekunde und wird automatisch auf alle laufenden Prozesse verteilt.
-      Die Gärung liefert netto {fmt(L.atpPerGlucose)} ATP pro Glukose.
     </p>
-    <div class="small flow">
-      <span>Zucker aufgenommen: <Amt res="glukose" value="{fmt(L.sugarUptake)}/s" strong /> <span class="faint">(der kleinere Wert der beiden:)</span></span>
-      <span class:limit={ratio < 0.995 && membraneLimited} class="faint">· Transport der Membran: {fmt(L.transportCap)}/s</span>
-      <span class:limit={ratio < 0.995 && !membraneLimited} class="faint">· Erreichbarer Zucker: {fmt(L.envSupply)}/s, {L.envFactor > 1.08 ? 'gerade reichlich' : L.envFactor < 0.92 ? 'gerade knapp' : 'normal'} ({fmtFactor(L.envFactor)})</span>
-      {#if L.glyCap > 0}<span class="faint">Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}</span>{/if}
-    </div>
   </Membrane>
 
-  {#if ratio < 1}
-    <Membrane tint="rose">
-      <h3 class="warn">Engpass: zu wenig ATP</h3>
-      <div class="small sline"><span>Deckung</span><b class="num">{fmt(ratio * 100, 0)} %</b></div>
-      <div class="small sline" class:limit={membraneLimited}><span>Transport der Membran</span><b class="num">{fmt(L.transportCap)} Glukose/s</b></div>
-      <div class="small sline" class:limit={!membraneLimited}><span>Erreichbarer Zucker</span><b class="num">{fmt(L.envSupply)} Glukose/s</b></div>
-      <p class="small">
-        Alle Prozesse laufen langsamer.
-        {#if membraneLimited}
-          Die <b>Zellmembran</b> kann nicht genug Zucker aufnehmen. → Mehr <b>Zellmembran</b> kaufen oder ihren Ertrag steigern.
-        {:else}
-          Es ist nicht genug <b>Zucker erreichbar</b>. → {s.run.enzymes.amylase ? 'Mehr Geißeln: Sie machen mehr Zucker erreichbar.' : 'Amylase bilden (erschließt Stärke) oder Geißeln bauen.'}
-        {/if}
-      </p>
-    </Membrane>
-  {/if}
+  <!-- Energiekette (Feedback 138): wo verbessern, um mehr ATP zu bekommen? -->
+  <h3 class="h">Woher das ATP kommt</h3>
+  <div data-focus="energy">
+  <Membrane tint={short ? 'rose' : 'paper'}>
+    <div class="chain">
+      <div class="link" class:lim={limit.link === 'env'} class:bad={short && limit.link === 'env'}>
+        <span class="lk">Umgebung</span><Amt res="glukose" value="{fmt(L.envSupply)}/s" />
+        <span class="tiny faint">erreichbar · {L.envFactor > 1.08 ? 'gerade reichlich' : L.envFactor < 0.92 ? 'gerade knapp' : 'normal'}</span>
+      </div>
+      <span class="arr">→</span>
+      <div class="link" class:lim={limit.link === 'mem'} class:bad={short && limit.link === 'mem'}>
+        <span class="lk">Aufnahme</span><Amt res="glukose" value="{fmt(L.transportCap)}/s" />
+        <span class="tiny faint">{structDef(s, 'membran').name}</span>
+      </div>
+      <span class="arr">→</span>
+      <div class="link" class:lim={limit.link === 'conv'} class:bad={short && limit.link === 'conv'}>
+        <span class="lk">Umwandlung</span><b class="num">×{fmt(L.atpPerGlucose)}</b>
+        <span class="tiny faint">ATP je Glukose · Gärung</span>
+      </div>
+      <span class="arr">→</span>
+      <div class="link out" class:bad={short}>
+        <span class="lk">ATP</span><Amt res="atp" value="{fmt(L.atpSupply)}/s" />
+        <span class="tiny faint">Bedarf {fmt(L.atpDemand)}/s</span>
+      </div>
+    </div>
+    <p class="small limtext" class:warn={short}>{short ? limit.text : `Kein Mangel. Für noch mehr ATP gilt: ${limit.text}`}</p>
+    <div class="jumps">
+      {#each limit.jumps as j (j.focus)}<button class="btn ghost small" onclick={() => jumpTo(j.tab, j.focus)}>{j.label} ›</button>{/each}
+    </div>
+    <p class="tiny faint">Aufgenommen wird der kleinere Wert aus erreichbarem Zucker und Aufnahme ({fmt(L.sugarUptake)} Glukose/s).{#if L.glyCap > 0} Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}.{/if}</p>
+  </Membrane>
+  </div>
 
   <h3 class="h">Verbrauch</h3>
   <Membrane>
     {#each SINKS.filter((x) => sinkVisible(x.id)) as k (k.id)}
       {@const share = L.atpDemand > 0 ? L.sinkDemand[k.id] / L.atpDemand : 0}
+      {@const eco = ecoOf(k.id)}
       <div class="sink">
         <div class="sname">
-          <div class="line"><b>{k.name}</b><span class="small muted num"><Amt res="atp" value="{fmt(L.sinkDemand[k.id])}/s" /> · {fmt(share * 100, 0)} %</span></div>
+          <div class="line"><b>{k.name}{#if topSink === k.id && share > 0}<span class="chip top">größter Verbraucher</span>{/if}</b><span class="small muted num"><Amt res="atp" value="{fmt(L.sinkDemand[k.id])}/s" /> · {fmt(share * 100, 0)} %</span></div>
           <span class="small faint">{k.info}</span>
-          <Bar value={share} color="var(--ochre)" height={7} />
+          <Bar value={share} color={topSink === k.id ? 'var(--r-atp)' : 'var(--ochre)'} height={7} />
+          {#if eco}
+            {#if eco.open && eco.sid}<button class="ecob small" onclick={() => { store.upFilter = 'eco'; jumpTo('zelle', 'up-' + eco.sid); store.upFilter = 'eco'; }}>{eco.text} ›</button>
+            {:else}<span class="tiny faint">{eco.text}</span>{/if}
+          {/if}
         </div>
       </div>
     {/each}
@@ -266,7 +310,7 @@
     <ul class="sources small">
       <li><Icon id="glukose" size={22} /> Glukose <span class="ok">nutzbar</span></li>
       <li><Icon id="staerke" size={22} /> Stärke {#if s.run.enzymes.amylase}<span class="ok">nutzbar</span>{:else}<span class="faint">braucht Amylase</span>{/if}</li>
-      <li><Icon id="beutereste" size={22} /> Beutereste <Amt res="beutereste" value={fmt(s.run.loot)} /> {#if s.run.enzymes.protease || s.run.enzymes.nuklease}<span class="ok">werden verdaut&nbsp;{#if L.lootDigest > 0} (−{fmt(L.lootDigest)}/s){/if}</span>{:else}<span class="faint">braucht Proteasen/Nukleasen</span>{/if}</li>
+      <li><Icon id="beutereste" size={22} /> Beutereste <Amt res="beutereste" value={fmt(s.run.loot)} /> {#if s.run.enzymes.nuklease}<span class="ok">werden zu Nukleotiden verdaut&nbsp;{#if L.lootDigest > 0} (−{fmt(L.lootDigest)}/s){/if}</span>{:else}<span class="faint">braucht Nukleasen</span>{/if}</li>
       {#if stageOf(s) === 2}
         <li><Icon id="lipid" size={22} /> Fettsäuren {#if s.run.structures.fettsaeure.count > 0}<span class="ok">werden aufgenommen ({fmt(L.lipidRate)}/s)</span>{:else}<span class="faint">brauchen Fettsäure-Transporter</span>{/if}</li>
         <li class="faint"><Icon id="sauerstoff" size={22} /> Sauerstoff, Licht … später</li>
@@ -289,7 +333,7 @@
   <Membrane tint="rose">
     <div class="res">
       <div><Amt res="aminosaeure" value={fmt(s.run.amino)} size="md" strong /> Aminosäuren
-        <span class="small num" class:gain={L.aminoProd + L.aminoFromLoot + L.aminoImport >= L.riboMax} class:warn={L.aminoProd + L.aminoFromLoot + L.aminoImport < L.riboMax}>Bilanz {fmt(L.aminoProd + L.aminoFromLoot + L.aminoImport - L.riboMax)}/s</span></div>
+        <span class="small num" class:gain={L.aminoProd + L.aminoImport >= L.riboMax} class:warn={L.aminoProd + L.aminoImport < L.riboMax}>Bilanz {fmt(L.aminoProd + L.aminoImport - L.riboMax)}/s</span></div>
       {#if L.aminoAtt > 1.001}<div class="small muted">Attenuation (<i>trpL</i>) fährt die Synthese gerade {fmtFactor(L.aminoAtt)} hoch.</div>{/if}
       <div><Amt res="protein" value={fmt(s.run.proteins)} size="md" strong /> Proteine <span class="small muted num">+{fmt(L.proteinRate)}/s</span></div>
       {#if stageOf(s) === 2}
@@ -395,4 +439,18 @@
   .arrows .same { color: var(--ink-3); font-weight: 500; }
   .tiny { font-size: 0.75rem; line-height: 1.35; }
   .need-text { color: var(--r-atp-low); font-weight: 700; }
+  .chain { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; align-items: stretch; gap: 2px; }
+  .link { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 5px 2px; border: 1.3px solid var(--line-soft); border-radius: 12px; min-width: 0; }
+  .link .lk { font-size: 0.72rem; font-weight: 700; color: var(--ink-2); }
+  .link :global(.amt) { font-size: 0.78rem; padding: 0 4px 0 2px; }
+  .link.lim { border-color: var(--warn); box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 30%, transparent); }
+  .link.bad { border-color: var(--bad); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 35%, transparent); }
+  .link.out { border-style: dashed; }
+  .link.out.bad { border-style: solid; }
+  .arr { align-self: center; color: var(--ink-3); font-weight: 700; }
+  .limtext { margin: 8px 0 4px; font-weight: 600; }
+  .jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .jumps .btn { min-height: 34px; padding: 3px 10px; }
+  .chip.top { margin-left: 6px; color: var(--r-atp); font-family: var(--sans); }
+  .ecob { background: none; border: none; padding: 2px 0; color: var(--good); font-weight: 600; text-align: left; justify-self: start; }
 </style>

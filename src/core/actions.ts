@@ -1,6 +1,6 @@
 import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
 import {
-  STRUCT, STRUCTURES, STAGE2_STRUCT, STAGE2, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
+  STRUCT, STRUCTURES, STAGE2_STRUCT, STAGE2, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId, type StructureDef, type Stage,
 } from './data';
 import { MILESTONES2 } from './milestones';
@@ -9,7 +9,7 @@ import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel,
 
 // ---------- Spielprotokoll (Feedback 118): jede Spieleraktion als Ereignis ----------
 /** Ereignis einer Spieleraktion: a = Art, id, neue Stufe, Anzahl, Kosten (als Text) und Währung */
-export interface ActionEvent { a: string; id?: string; lvl?: number; n?: number; cost?: string; res?: string; mode?: string; bulk?: string }
+export interface ActionEvent { a: string; id?: string; lvl?: number; n?: number; cost?: string; res?: string; mode?: string; bulk?: string; /** Fremdgene (Feedback 136) */ fg?: string }
 let actionHook: ((e: ActionEvent) => void) | null = null;
 let bulkCtx: string | null = null;
 /** Die Oberfläche hängt hier das Protokoll an; der Kern bleibt ohne Abhängigkeit (Simulation: kein Haken). */
@@ -37,7 +37,7 @@ export function traitText(s: GameState, id: TraitId): { name: string; info: stri
 
 // ---------- Tore (Feedback 54) ----------
 
-/** Fehlende Bedingung eines Tors als Text („Protease Stufe 3“), oder null, wenn erfüllt. */
+/** Fehlende Bedingung eines Tors als Text („Nukleasen Stufe 2“), oder null, wenn erfüllt. */
 export function gateMissing(s: GameState, g: Gate | undefined): string | null {
   if (!g) return null;
   const r = s.run;
@@ -118,6 +118,8 @@ export interface Quote {
   ok: boolean;
   /** Stufe 2: zusätzlich Lipide als Baumaterial */
   lipids?: Num;
+  /** Kampf-Upgrades: zusätzlich Fremdgene (Feedback 136) */
+  genes?: Num;
 }
 
 /** ×10 und Max erst ab Generation 3 (Feedback 112), in Stufe 2 immer */
@@ -501,15 +503,25 @@ export function buyCreature(s: GameState): boolean {
   return true;
 }
 
+/** Fremdgene für die nächste Stufe eines Kampf-Upgrades (Feedback 136, ohne Maßstab der Stufe) */
+export function genesFor(kind: 'trait' | 'cenz', level: number): Num {
+  const c = FREMD[kind];
+  return D(Math.ceil(c.base * Math.pow(c.ratio, level)));
+}
+
 export function quoteTrait(s: GameState, id: TraitId): Quote {
   const d = TRAIT[id];
-  return quote(s.run.proteins, d.baseCost * scaleOf(s, 'prot'), steep(s, d.ratio), s.run.traits[id], 1);
+  const q = quote(s.run.proteins, d.baseCost * scaleOf(s, 'prot'), steep(s, d.ratio), s.run.traits[id], 1);
+  const genes = genesFor('trait', s.run.traits[id]);
+  return { ...q, genes, ok: q.ok && (s.run.fremdgene ?? D(0)).gte(genes) };
 }
 
 // ---------- Kampf-Enzyme (Feedback 78): nur in der Enzym-Ära, bezahlt mit Enzymen ----------
 export function quoteCombatEnz(s: GameState, id: CombatEnzId): Quote {
   const d = CENZ[id];
-  return quote(s.run.enzStock ?? D(0), d.baseCost * scaleOf(s, 'enz'), steep(s, d.ratio), s.run.cEnz?.[id] ?? 0, 1);
+  const q = quote(s.run.enzStock ?? D(0), d.baseCost * scaleOf(s, 'enz'), steep(s, d.ratio), s.run.cEnz?.[id] ?? 0, 1);
+  const genes = genesFor('cenz', s.run.cEnz?.[id] ?? 0);
+  return { ...q, genes, ok: q.ok && (s.run.fremdgene ?? D(0)).gte(genes) };
 }
 
 export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
@@ -517,8 +529,9 @@ export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
   const q = quoteCombatEnz(s, id);
   if (!q.ok) return false;
   s.run.enzStock = s.run.enzStock.sub(q.cost);
+  s.run.fremdgene = s.run.fremdgene.sub(q.genes!);
   s.run.cEnz[id] += 1;
-  emit({ a: 'cenz', id, lvl: s.run.cEnz[id], cost: q.cost.toString(), res: 'enzym' });
+  emit({ a: 'cenz', id, lvl: s.run.cEnz[id], cost: q.cost.toString(), res: 'enzym', fg: q.genes!.toString() });
   return true;
 }
 
@@ -531,8 +544,9 @@ export function buyTrait(s: GameState, id: TraitId): boolean {
   const q = quoteTrait(s, id);
   if (!q.ok || traitGate(s)) return false;
   s.run.proteins = s.run.proteins.sub(q.cost);
+  s.run.fremdgene = s.run.fremdgene.sub(q.genes!);
   s.run.traits[id] += 1;
-  emit({ a: 'trait', id, lvl: s.run.traits[id], cost: q.cost.toString(), res: 'protein' });
+  emit({ a: 'trait', id, lvl: s.run.traits[id], cost: q.cost.toString(), res: 'protein', fg: q.genes!.toString() });
   return true;
 }
 
@@ -554,7 +568,8 @@ export function dnaBreakdown(s: GameState): { total: number; raw: number; factor
   const base = r.maxBiomass.lt(minBiomassOf(s)) ? 0 : PRESTIGE.dnaBase * Math.pow(r.maxBiomass.div(PRESTIGE.minBiomass).toNumber(), PRESTIGE.dnaExp);
   const factors: DnaFactor[] = [
     { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: `Basis aus ${fmtMassShort(r.maxBiomass)}` },
-    { id: 'wellen', label: 'Besiegte Wellen', value: 1 + 0.05 * r.highestWave, detail: `Welle ${r.highestWave}: +5 % je Welle` },
+    // Feedback 135: Wellen geben keine Biomasse mehr; dafür zählt jede besiegte Welle mehr für die DNA (+9 % statt +5 %)
+    { id: 'wellen', label: 'Besiegte Wellen', value: 1 + PRESTIGE.dnaPerWave * r.highestWave, detail: `Welle ${r.highestWave}: +${Math.round(PRESTIGE.dnaPerWave * 100)} % je Welle` },
     { id: 'nukleoid', label: stageOf(s) === 2 ? 'Zellkern' : 'Nukleoide', value: 1 + nukDnaPer(s) * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(nukDnaPer(s) * 100)} %` },
     { id: 'polymerase', label: DNA_BOOST.polymerase.name, value: Math.pow(DNA_BOOST.polymerase.mult, r.dnaBoost.polymerase), detail: `Stufe ${r.dnaBoost.polymerase}` },
     { id: 'replikation', label: DNA_BOOST.replikation.name, value: Math.pow(DNA_BOOST.replikation.mult, r.dnaBoost.replikation), detail: `Stufe ${r.dnaBoost.replikation}` },
@@ -712,16 +727,13 @@ export function enzymePreview(s: GameState, id: EnzymeId): EnzymePreview {
       note: upA < envA ? 'Die Membran begrenzt die Aufnahme: mehr Membran nutzt die Stärke voll aus.' : undefined,
     };
   }
-  const anyDigest = r.enzymes.protease || r.enzymes.nuklease;
-  const digest = r.loot.toNumber() * PROD.lootDigestRate; // Beutereste/s (Näherung)
-  const curDigest = anyDigest ? s.live.lootDigest : 0;
-  const perLoot = (id === 'protease' ? PROD.proteaseAmino : PROD.nukleaseNuc) * enzymePower(s, id);
-  const unit = id === 'protease' ? 'Aminosäuren/s' : 'Nukleotide/s';
-  const before = has ? curDigest * perLoot : 0;
-  const after = has ? before : (anyDigest ? curDigest : digest) * perLoot;
+  // Nukleasen: Beutereste → Nukleotide (die einzige Verwertung der Beute, Feedback 135)
+  const digest = has ? s.live.lootDigest : r.loot.toNumber() * PROD.lootDigestRate; // Beutereste/s (Näherung)
+  const perLoot = PROD.nukleaseNuc * enzymePower(s, id);
+  const before = has ? digest * perLoot : 0;
   return {
-    lines: [{ label: id === 'protease' ? 'Aminosäuren aus Beute' : 'Nukleotide aus Beute', before, after, unit }],
-    note: `${fmtPer(perLoot)} ${id === 'protease' ? 'Aminosäuren' : 'Nukleotide'} pro Beuterest. Die Rate gilt für den jetzigen Vorrat an Beuteresten; Nachschub gibt es für besiegte Wellen.`,
+    lines: [{ label: 'Nukleotide aus Beute', before, after: digest * perLoot, unit: 'Nukleotide/s' }],
+    note: `${fmtPer(perLoot)} Nukleotide pro Beuterest. Die Rate gilt für den jetzigen Vorrat an Beuteresten; Nachschub gibt es für besiegte Wellen.`,
   };
 }
 
@@ -747,12 +759,14 @@ export interface BulkPlan {
   missing: Num;
   /** Stufe 2: zusätzlich Lipide (nur Strukturen) */
   lipids: Num;
+  /** Kampf-Upgrades: zusätzlich Fremdgene */
+  genes: Num;
 }
 export const BULK_LABEL: Record<BulkId, string> = {
   struct: 'Strukturen', eff: 'Ertrag', eco: 'Sparsamkeit', special: 'Spezial', trait: 'Merkmale', enzLvl: 'Enzym-Stufen', meta: 'Stoffwechsel', cenz: 'Kampf-Enzyme',
 };
 
-interface BulkItem { cost: Num; buy: () => boolean; lipids?: Num }
+interface BulkItem { cost: Num; buy: () => boolean; lipids?: Num; genes?: Num }
 
 function bulkItems(s: GameState, id: BulkId): { res: BulkRes; items: BulkItem[] } {
   const r = s.run;
@@ -782,7 +796,7 @@ function bulkItems(s: GameState, id: BulkId): { res: BulkRes; items: BulkItem[] 
       return { res: id === 'eff' ? 'protein' : ur, items };
     case 'trait':
       if (traitGate(s)) return { res: 'protein', items };
-      for (const t of Object.values(TRAIT)) items.push({ cost: quoteTrait(s, t.id).cost, buy: () => buyTrait(s, t.id) });
+      for (const t of Object.values(TRAIT)) { const q = quoteTrait(s, t.id); items.push({ cost: q.cost, genes: q.genes, buy: () => buyTrait(s, t.id) }); }
       return { res: 'protein', items };
     case 'enzLvl':
       for (const e of Object.values(ENZ)) {
@@ -801,7 +815,7 @@ function bulkItems(s: GameState, id: BulkId): { res: BulkRes; items: BulkItem[] 
       return { res: ur, items };
     case 'cenz':
       if (!r.enzymeEra || r.creatures <= 0) return { res: 'enzym', items };
-      for (const c of Object.values(CENZ)) items.push({ cost: quoteCombatEnz(s, c.id).cost, buy: () => buyCombatEnz(s, c.id) });
+      for (const c of Object.values(CENZ)) { const q = quoteCombatEnz(s, c.id); items.push({ cost: q.cost, genes: q.genes, buy: () => buyCombatEnz(s, c.id) }); }
       return { res: 'enzym', items };
   }
 }
@@ -814,9 +828,10 @@ export function bulkPlan(s: GameState, id: BulkId): BulkPlan {
   const { res, items } = bulkItems(s, id);
   const cost = items.reduce((a, x) => a.add(x.cost), D(0));
   const lipids = items.reduce((a, x) => a.add(x.lipids ?? 0), D(0));
+  const genes = items.reduce((a, x) => a.add(x.genes ?? 0), D(0));
   const have = bulkBudget(s, res);
-  const ok = items.length > 0 && have.gte(cost) && s.run.lipids.gte(lipids);
-  return { n: items.length, cost, res, ok, missing: have.gte(cost) ? D(0) : cost.sub(have).max(0), lipids };
+  const ok = items.length > 0 && have.gte(cost) && s.run.lipids.gte(lipids) && (s.run.fremdgene ?? D(0)).gte(genes);
+  return { n: items.length, cost, res, ok, missing: have.gte(cost) ? D(0) : cost.sub(have).max(0), lipids, genes };
 }
 
 /** Kauft alles der Art um +1, nur wenn das Ganze bezahlbar ist. Gibt die Zahl der gestiegenen Dinge zurück. */
@@ -832,7 +847,16 @@ export function buyBulk(s: GameState, id: BulkId): number {
 
 // ---------- Kapazität und Auslastung (Feedback 128) ----------
 /** Folgen eines Kaufs für Energie und Aminosäuren: zusätzlicher ATP-Bedarf, Auslastung danach, Aminosäure-Lage */
-export interface Impact { atp: number; load: number; aminoNeed?: number; aminoHave?: number }
+export interface Impact {
+  atp: number;
+  /** Auslastung danach und jetzt (über 1 = Mangel) */
+  load: number;
+  loadNow: number;
+  /** Ribosomen: Aminosäure-Bedarf danach und jetzt, dazu die Bildung */
+  aminoNeed?: number;
+  aminoNow?: number;
+  aminoHave?: number;
+}
 export function impactOf(s: GameState, id: StructureId, what: 'struct' | PathId, n = 1): Impact | null {
   const L = s.live;
   const st = s.run.structures[id];
@@ -844,11 +868,13 @@ export function impactOf(s: GameState, id: StructureId, what: 'struct' | PathId,
   else if (what === 'eco' && d.eco) atp = cur * (Math.pow(d.eco.mult, n) - 1);
   if (!d.sink && what !== 'eco') atp = 0;
   const load = L.atpSupply > 0 ? (L.atpDemand + atp) / L.atpSupply : 0;
-  const out: Impact = { atp, load };
+  const loadNow = L.atpSupply > 0 ? L.atpDemand / L.atpSupply : 0;
+  const out: Impact = { atp, load, loadNow };
   if (id === 'ribosom' && (what === 'struct' || what === 'eff')) {
     const add = what === 'struct' ? (st.count > 0 ? (L.riboMax / st.count) * n : 0) : L.riboMax * (Math.pow(d.eff!.mult, n) - 1);
     out.aminoNeed = L.riboMax + add;
-    out.aminoHave = L.aminoProd + L.aminoFromLoot + L.aminoImport;
+    out.aminoNow = L.riboMax;
+    out.aminoHave = L.aminoProd + L.aminoImport;
   }
   if (atp === 0 && out.aminoNeed === undefined) return null;
   return out;
