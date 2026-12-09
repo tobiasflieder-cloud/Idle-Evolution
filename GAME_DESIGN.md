@@ -478,6 +478,13 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
 
+151. **Kampf-Kopfzeile schöner, Kampfkraft prominenter (v0.27.0, Screenshot Tobi):** Die Vorratszeile aus Punkt 146 stimmt inhaltlich, wirkt aber wie lose Zahlen; „Kampfkraft“ ist zu klein. **Entschieden (Tobi): Variante A** aus dem Entwurf im Chat:
+    - **Kampfkraft als Plakette** links in der festen Kopfzeile (`row-head sticky` in `src/ui/tabs/CombatTab.svelte`): kleines Etikett „Kampfkraft“, darunter die Zahl groß (etwa Überschriftgröße), eigener Rahmen und Hintergrund in einem Kampf-Farbton (z. B. `--good` bzw. salbeigrün wie die Jägerzellen-Membran). Die Zuwachs-Anzeige (`kgain`) bleibt an der Plakette.
+    - Rechts daneben „Jägerzellen“ als Titel, darunter die Vorräte als **Kapseln** (Icon + Zahl, abgerundet), gestaltet wie die Preisschilder auf den Upgrade-Knöpfen.
+    - **Farben wie im Spiel:** jede Kapsel in der Farbe ihrer Ressource aus `src/ui/resources.ts` (`RES[…].color` für Schrift/Rahmen, `RES[…].soft` für den Hintergrund), also Proteine lila, Fremdgene, Beutereste und Enzyme in ihren eigenen Farben.
+    - Fehlt etwas für das nächste Upgrade (`short`): Kapsel mit rotem Rand bzw. Mangelfarbe, wie bisher.
+    - ×1/×10/Max-Knopf bleibt rechts. Kopfzeile insgesamt nicht höher als nötig (Handy).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
