@@ -483,6 +483,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - Rechts daneben „Jägerzellen“ als Titel, darunter die Vorräte als **Kapseln** (Icon + Zahl, abgerundet), gestaltet wie die Preisschilder auf den Upgrade-Knöpfen.
     - **Farben wie im Spiel:** jede Kapsel in der Farbe ihrer Ressource aus `src/ui/resources.ts` (`RES[…].color` für Schrift/Rahmen, `RES[…].soft` für den Hintergrund), also Proteine lila, Fremdgene, Beutereste und Enzyme in ihren eigenen Farben.
     - Fehlt etwas für das nächste Upgrade (`short`): Kapsel mit rotem Rand bzw. Mangelfarbe, wie bisher.
+    - **Wellenvergleich an der Plakette (Tobi):** kleine Zeile unter der Kampfkraft-Zahl, z. B. „Welle 5: ~30“ (Stärke der aktuellen bzw. wartenden Boss-Welle, gleiche Einheit wie die Kampfkraft: `waveStrengthFor` aus `tick.ts`, wie `squadStrength`). Farbe: grün, wenn die Kampfkraft darüber liegt, gelb knapp, rot deutlich darunter. Stimmt der Vergleich nicht mit dem tatsächlichen Ausgang überein (z. B. wegen Phagozytose oder ATP-Mangel im Kampf), lieber dieselbe Rechnung wie der Kampf-Hinweis aus Punkt 145 nehmen.
     - ×1/×10/Max-Knopf bleibt rechts. Kopfzeile insgesamt nicht höher als nötig (Handy).
 
 ## Offene Punkte
