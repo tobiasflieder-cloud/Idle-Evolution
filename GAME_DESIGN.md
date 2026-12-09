@@ -389,6 +389,12 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - **Aufteilung in zwei Evolutionsstufen (Tobi, 2.12.):** Proto-Eukaryot (bis zum Mitochondrium-Boss als großes Finale) und Eukaryot (Phagozytose und der Rest). Biologisch gut gedeckt: Eine verbreitete Annahme ist, dass erst die Energie der Mitochondrien aufwendige Dinge wie Phagozytose ermöglicht hat. **Nicht in jeder Generation etwas Neues:** Pro Stufe nur wenige große Neuerungen, dazwischen Generationen zum Ausbauen.
 - **Verteilung über den Stammbaum:** Beim Eukaryoten kommt viel Neues dazu. Nicht alles auf einmal freischalten, sondern über einen eigenen Eukaryoten-Stammbaum verteilen. Vorschlag für die Reihenfolge (noch abzustimmen): Kernhülle → raues ER/Golgi → Lipid-Aufnahme (Fettsäure-Transporter) → Mitochondrium (Boss + Gen) → β-Oxidation → Phagozytose (Lipid-Schwelle) → Sterole (Gen, Sauerstoff) → Lysosomen → glattes ER (Lipid-Synthese).
 
+**Planung Stufe Eukaryot (Tobi, 9.12.)**
+- **Kampf bleibt keine Nahrungsquelle:** Aminosäuren und Lipide kommen nicht aus dem Kampf (Phagozytose/Lysosomen), weil das schwankt, schlecht planbar ist und plötzlich Mängel erzeugt. Die Wirtschaft bleibt planbar; Beute bleibt wie bisher (Beutereste → Nukleotide, Fremdgene).
+- **Viren als normale Gegner** (keine Infektions-Mechanik), mit Fokus darauf, dass man **deutlich mehr Verteidigung** braucht. Allgemein soll der Kampf flexibler werden: Gegnertypen mit unterschiedlichem Profil, die mal mehr Angriff, mal mehr Verteidigung verlangen (passt zum Kampf-Hinweis aus Punkt 145).
+- **Sauerstoff als Ressource** (Ausgestaltung offen).
+- **Offen:** genaue Reihenfolge Mitochondrium → Eukaryot (siehe Gespräch 9.12.).
+
 **Festgelegt für den Bau des Proto-Eukaryoten (Tobi, 2.12.)**
 - **Übergang:** Bedingungen Asgard-Boss besiegt + Gen Kernhülle. Großes Evolutions-Event mit Animation (Kernhülle schließt sich um das Nukleoid). Bleibt: DNA, Genomgröße, alle bisherigen Gene samt Wirkung, Einstellungen. Fällt auf 0: alle Anzahlen und Vorräte. Ab dann startet jede Generation als Proto-Eukaryot.
 - **Umbau der Strukturen:** Nukleoid → Zellkern · Ribosomen → Ribosomen am rauen ER · Zellmembran → Plasmamembran · Geißel → eukaryotische Geißel · Zytoplasma und Chaperone bleiben · Plasmide fallen weg · **neu: Golgi** (Export, Qualität, Schnittstelle zum Kampf).
