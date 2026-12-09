@@ -487,6 +487,12 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
 
+154. **Restriktionsenzyme abschaltbar (v0.29.0, Tobi 09.12.):** Der Abbau überzähliger Fremdgene (Punkt 153) läuft auch während der Abwesenheit. Kommt man nach einer Pause zurück, hat man nur Fremdgene für je eine weitere Stufe und ist beim Aufrüsten limitiert. Das fühlt sich gestreckt an.
+    - **Entschieden (Tobi):** Der Abbau ist **abschaltbar**. Schalter im Kampf-Reiter direkt bei den Fremdgenen (bzw. in deren Info), z. B. „Restriktionsenzyme: an/aus“, zusätzlich in den Optionen. Standard: an. Einstellung wird gespeichert und bleibt über Generationen erhalten.
+    - Ist der Abbau aus, wächst der Vorrat wie vor v0.29.0. In der Info kurz erklären, was der Schalter bewirkt.
+    - **(offen)** Vorschlag Claude zusätzlich: Abbau **pausiert während der Abwesenheit** (Offline-Zeit und „Willkommen zurück“), läuft nur bei offenem Spiel. Dann ist man nach einer Pause nicht limitiert, auch wenn der Schalter an ist.
+    - Simulation unverändert mit Abbau an rechnen.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
