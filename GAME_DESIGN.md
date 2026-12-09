@@ -405,6 +405,14 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - **Die Eukaryot-Phase soll lange dauern** (Tobi): deutlich mehr Generationen als der Proto-Eukaryot (dort 8), Neuerungen weit über den Stammbaum 3 verteilt.
 - **Lysosomen → Hydrolasen (neue Ressource):** Lysosomen (freischaltbare Struktur) stellen stetig **Hydrolasen** aus Proteinen her (biologisch: im rauen ER gebildet, im Golgi markiert); planbar, nicht aus der Beute. Verwendung: **spezielle Kampf-Upgrades**, v. a. rund um die Phagozytose (z. B. größere Gegner verschlingen, Wachshülle der Mykobakterien knacken). Zusätzlich verdauen Lysosomen Beutereste schneller zu Nukleotiden.
 - **Glattes ER (freischaltbare Struktur):** eigene **Lipid-Synthese**; später **Entgiftung**: Giftlast der Umgebung gegen Entgiftungsleistung (Cytochrom-P450), Anzeige wie die ATP-Deckung, unter 100 % sinkt die Effizienz aller Strukturen. Giftlast steigt stufenweise und angekündigt (z. B. Antibiotika von Konkurrenten, Schwermetalle). **Die Gift-Mechanik kommt weit hinten im Stammbaum 3** (Tobi).
+- **Weitere Entscheidungen (Tobi, 9.12.):**
+  - **Mitochondrium** bleibt ein einzelnes, dauerhaftes Organell (keine Anzahl), Ausbau nur über Upgrades und Gene.
+  - **Sauerstoff-Aufnahme:** Grundmenge über die Membran (wie Aminosäuren beim Zytoplasma), dazu ein **eigener zweiter Weg** als Struktur. Vorschlag Claude: **Globine** (sauerstoffbindende Proteine; Wimpertierchen wie *Tetrahymena* haben echte Hämoglobine), je Stück mehr Sauerstoff-Aufnahme, wie die Fettsäure-Transporter.
+  - **Übergang:** wie beim Proto-Eukaryoten, alle Anzahlen und Vorräte auf 0, ab dann startet jede Generation als Eukaryot; DNA, Gene (Stammbaum 1 und 2 mit Wirkung) und Mitochondrium bleiben. Wieder ein Preis-Maßstab für die Stufe (Höhe per Simulation).
+  - **Spezial-Pfad** (Punkt 147) kommt in die Stufe Eukaryot, als eines der späteren Gene.
+  - **Kampf:** neue Figur für die Jägerzelle; **Phagozytose** und **Hydrolasen** sind jeweils eigene Upgrades. Welche Gegner in welche Wellen kommen und wo Wimpertierchen und Mimivirus stehen, legt das Balancing fest.
+  - **Nach dem Mimivirus:** „Zellverbund: bald“ (wie heute beim Eukaryoten).
+  - **Boss-Porträts:** Tobi erstellt Wimpertierchen und Mimivirus mit Leonardo (`public/bosses/wimpertierchen.webp`, `public/bosses/mimivirus.webp`, 768×768).
 
 **Festgelegt für den Bau des Proto-Eukaryoten (Tobi, 2.12.)**
 - **Übergang:** Bedingungen Asgard-Boss besiegt + Gen Kernhülle. Großes Evolutions-Event mit Animation (Kernhülle schließt sich um das Nukleoid). Bleibt: DNA, Genomgröße, alle bisherigen Gene samt Wirkung, Einstellungen. Fällt auf 0: alle Anzahlen und Vorräte. Ab dann startet jede Generation als Proto-Eukaryot.
