@@ -151,6 +151,17 @@
     out.push({ res: 'beutereste', v: r.loot, short: false });
     return out;
   });
+  /**
+   * Wellenvergleich an der Plakette (Feedback 151): Stärke der aktuellen bzw. wartenden Boss-Welle. Die Farbe kommt
+   * aus derselben Rechnung wie der Kampf-Hinweis (battleForecast, Punkt 145), damit sie zum tatsächlichen Ausgang passt.
+   */
+  const cmp = $derived.by((): { str: number; tone: 'up' | 'close' | 'down' } | null => {
+    if (!fc) return null;
+    const str = waveStrengthFor(s, target);
+    if (stageOf(s) >= 3 && engulfs(s, target)) return { str, tone: 'up' };
+    const f = Math.sqrt(fc.hold / Math.max(1e-12, fc.kill));
+    return { str, tone: f >= 1.15 ? 'up' : f >= 0.85 ? 'close' : 'down' };
+  });
   // ---------- Stufe 3: Gegnerprofile, Phagozytose, Hydrolasen ----------
   const s3 = $derived(stageOf(s) >= 3);
   /** Was gegen diesen Gegnertyp hilft (Feedback: Viren brauchen Verteidigung, Mykobakterien Angriff) */
@@ -256,15 +267,21 @@
 {/if}
 
 <div class="row-head sticky">
+  {#if power > 0}
+    <!-- Kampfkraft als Plakette (Feedback 151), darunter der Vergleich mit der aktuellen bzw. wartenden Welle -->
+    <div class="plaque num">
+      <span class="pl-label tiny">Kampfkraft</span>
+      <span class="pl-val">{fmt(power)}{#if gain}{#key gain.id}<span class="kgain small">{gain.text}</span>{/key}{/if}</span>
+      {#if cmp}<span class="pl-cmp tiny {cmp.tone}">Welle {target}: ~{fmt(cmp.str)}</span>{/if}
+    </div>
+  {/if}
   <div class="kk">
-    <div class="kline"><h2>{CREATURE.name}n</h2>
-    {#if power > 0}<span class="small num kpow">Kampfkraft <b>{fmt(power)}</b>{#if gain}{#key gain.id}<span class="kgain">{gain.text}</span>{/key}{/if}</span>{/if}</div>
-    <!-- Vorräte fest sichtbar (Feedback 146): rot, wenn für kein nächstes Upgrade genug da ist -->
+    <div class="ktop"><h2>{CREATURE.name}n</h2><BuyAmount compact /></div>
+    <!-- Vorräte als Kapseln in den Ressourcenfarben (Feedback 146, 151): roter Rand, wenn für kein nächstes Upgrade genug da ist -->
     <div class="stocks tiny num">
-      {#each stocks as st (st.res)}<span class="sk" class:short={st.short} title={RES[st.res].name}><Icon id={RES[st.res].icon} size={14} />{fmt(st.v)}</span>{/each}
+      {#each stocks as st (st.res)}<span class="sk" class:short={st.short} style:--c={RES[st.res].color} style:--cs={RES[st.res].soft} title={RES[st.res].name + (st.short ? ': reicht für kein nächstes Upgrade' : '')}><Icon id={RES[st.res].icon} size={13} />{fmt(st.v)}</span>{/each}
     </div>
   </div>
-  <BuyAmount />
 </div>
 <div data-focus="creature">
 <Membrane tint="sage">
@@ -434,14 +451,19 @@
   .ok { color: var(--good); font-weight: 600; }
   .needtxt { color: var(--r-atp-low); font-weight: 700; }
   .bosslater { width: 100%; margin: 0 0 8px; }
-  .kk { display: grid; gap: 1px; min-width: 0; }
-  .kline { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .kline h2 { margin: 0; }
-  .stocks { display: flex; gap: 10px; flex-wrap: wrap; color: var(--ink-2); }
-  .sk { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
-  .sk.short { color: var(--bad); font-weight: 700; }
-  .kpow { color: var(--ink-2); }
-  .kpow b { color: var(--ink); }
+  .kk { display: grid; gap: 3px; min-width: 0; flex: 1; }
+  .kk h2 { margin: 0; line-height: 1.1; font-size: 1.15rem; }
+  .ktop { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .plaque { display: grid; justify-items: start; align-content: center; padding: 3px 9px 4px; border: 1.5px solid var(--sage); background: var(--sage-soft); border-radius: 12px 15px 11px 14px / 14px 11px 15px 12px; line-height: 1.1; flex: none; }
+  .pl-label { color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.62rem; font-weight: 600; }
+  .pl-val { font-family: var(--serif); font-size: 1.3rem; color: var(--ink); white-space: nowrap; }
+  .pl-cmp { font-weight: 600; white-space: nowrap; font-size: 0.7rem; }
+  .pl-cmp.up { color: var(--good); }
+  .pl-cmp.close { color: var(--warn); }
+  .pl-cmp.down { color: var(--bad); }
+  .stocks { display: flex; gap: 4px; flex-wrap: wrap; }
+  .sk { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; color: var(--ink); background: var(--cs); border: 1.3px solid var(--c); border-radius: 8px 10px 8px 11px / 10px 8px 11px 8px; padding: 0 5px 0 3px; line-height: 1.4; }
+  .sk.short { border-color: var(--bad); border-style: dashed; color: var(--bad); font-weight: 700; }
   .kgain { margin-left: 6px; color: var(--good); font-weight: 700; animation: kgain 2.2s ease-out forwards; }
   @keyframes kgain { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
@@ -482,7 +504,7 @@
   .gain { color: var(--good); }
   .row-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 10px; }
   /* ×1/×10/Max bleibt beim Scrollen sichtbar (Feedback 112) */
-  .row-head.sticky { position: sticky; top: -12px; z-index: 3; margin: 16px -16px 10px; padding: 8px 18px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
+  .row-head.sticky { position: sticky; top: -12px; z-index: 3; margin: 16px -16px 10px; padding: 6px 14px; gap: 10px; align-items: stretch; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
   .h { margin: 16px 2px 10px; }
   .cr { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
   .grow { flex: 1; min-width: 0; }

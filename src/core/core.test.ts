@@ -755,3 +755,25 @@ describe('v0.27.0: β-Oxidation entfällt, TOM/TIM-Komplex (Feedback 149)', () =
     expect(mitoCapacity(s)).toBeCloseTo(before * 1.44);
   });
 });
+
+describe('v0.28.0: Fremdgene knapper (Feedback 152)', () => {
+  const winOnce = (wave: number, highest: number) => {
+    const s = newGame(0);
+    s.run.creatures = 1;
+    s.run.highestWave = highest;
+    s.settings.fighting = true;
+    s.settings.autoAdvance = false;
+    s.run.battle = { active: true, wave, enemyHp: 1e-9, enemyMaxHp: 1, squadHp: 1, squadMaxHp: 1, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } };
+    tick(s, 0.1);
+    return s.run.fremdgene.toNumber();
+  };
+  it('Erstsieg-Bonus gilt nur für Welle 1, nicht für jede neue Höchstwelle', async () => {
+    const { FREMD } = await import('./data');
+    const { waveGenes } = await import('./tick');
+    const s = newGame(0);
+    expect(winOnce(1, 0)).toBeCloseTo(waveGenes(s, 1) * FREMD.first);
+    expect(winOnce(1, 1)).toBeCloseTo(waveGenes(s, 1));
+    // Neue Höchstwelle 3: nur der normale Ertrag
+    expect(winOnce(3, 2)).toBeCloseTo(waveGenes(s, 3));
+  });
+});

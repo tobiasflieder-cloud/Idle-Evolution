@@ -623,7 +623,8 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
     if (b.enemyHp <= 0) {
       const first = b.wave > r.highestWave;
       r.loot = r.loot.add(waveLoot(s, b.wave));
-      r.fremdgene = (r.fremdgene ?? D(0)).add(waveGenes(s, b.wave) * (first ? FREMD.first : 1));
+      // Erstsieg-Bonus nur für Welle 1: bezahlt das erste Merkmal (Feedback 141, 152)
+      r.fremdgene = (r.fremdgene ?? D(0)).add(waveGenes(s, b.wave) * (first && b.wave === 1 ? FREMD.first : 1));
       if (first) r.highestWave = b.wave;
       if (stageOf(s) === 1 && b.wave === ASGARD.wave && !s.prestige.asgard) {
         s.prestige.asgard = true;

@@ -22,7 +22,13 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.24.0 | `63a934c` |
 | v0.25.0 | `3c20a49` |
 | v0.26.0 | `349c77d` |
-| v0.27.0 | Commit „v0.27.0: …“ |
+| v0.27.0 | `f112e27` |
+| v0.28.0 | Commit „v0.28.0: …“ |
+
+## v0.28.0 – Kampf-Kopfzeile mit Kampfkraft-Plakette, Fremdgene knapper (Punkt 151, 152)
+- **Kampf-Kopfzeile:** Kampfkraft als Plakette mit Wellenvergleich („Welle 5: ~30“, grün/gelb/rot nach derselben Rechnung wie der Kampf-Hinweis). Daneben „Jägerzellen“ mit schmalem ×1/×10/Max-Knopf und die Vorräte als Kapseln in den Ressourcenfarben; fehlt etwas für das nächste Upgrade, ist die Kapsel rot gestrichelt.
+- **Fremdgene:** Der Erstsieg-Bonus (×20) gilt nur noch für Welle 1, nicht mehr für jede neue Höchstwelle. Dafür Grundertrag 4 statt 3 je Welle. Solange der Kampf vorankommt, reicht der Vorrat meist nur für ein Upgrade; Asgard fällt weiter in Generation 12. In Wartephasen vor Bossen stapelt er sich weiter (offener Punkt 153).
+- **Simulation:** neue Kennzahl „Fremdgen-Vorrat in Upgrade-Preisen“ (Median, Maximum, bei 1 / 2 / 4 h).
 
 ## v0.27.0 – Ohne β-Oxidation, TOM/TIM-Komplex, Organellen in der Zelle (Punkt 149, 150)
 - **β-Oxidation gestrichen:** Lipide sind reines Baumaterial. Gekaufte Stufen des Upgrades werden beim Laden erstattet (Spielstand-Version 5).

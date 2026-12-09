@@ -6,9 +6,11 @@
   // ×10 und Max erst ab Generation 3 (Feedback 112)
   const opts = $derived(store.s.prestige.generation < 3 && (store.s.prestige.stage ?? 1) === 1 ? ([1] as const) : all);
   const cur = $derived(buyAmountOf(store.s));
+  /** Schmale Variante für enge Kopfzeilen (Kampf, Feedback 151) */
+  let { compact = false }: { compact?: boolean } = $props();
 </script>
 
-<div class="seg" role="group" aria-label="Kaufmenge">
+<div class="seg" class:compact role="group" aria-label="Kaufmenge">
   {#each opts as o}
     <button class:on={cur === o} onclick={() => { if (store.s.settings.buyAmount !== o) log('mode', { mode: String(o) }); store.s.settings.buyAmount = o; }}>
       {o === 'max' ? 'Max' : `×${o}`}
@@ -28,4 +30,5 @@
   }
   button + button { border-left: 1px solid var(--ink-3); }
   .on { background: var(--ochre-soft); }
+  .compact button { padding: 4px 8px; min-height: 32px; font-size: 0.8rem; }
 </style>

@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.28.0': [
+    'Kampf: Deine Kampfkraft steht groß in einer Plakette oben, darunter die Stärke der nächsten Welle (grün: reicht, gelb: knapp, rot: zu schwach). Die Vorräte daneben haben jetzt ihre Ressourcenfarben.',
+    'Fremdgene sind knapper: Nur der erste Sieg über Welle 1 gibt den großen Bonus, nicht mehr jede neue Welle. Dafür gibt jede Welle etwas mehr.',
+  ],
   '0.27.0': [
     'β-Oxidation ist gestrichen: Lipide sind reines Baumaterial. Gekaufte Stufen bekommst du zurückerstattet.',
     'Neues Gen TOM/TIM-Komplex statt Carnitin-Shuttle: importiert Proteine ins Mitochondrium, Zellatmung ×1,2 pro Stufe. Deine Stufen bleiben erhalten.',

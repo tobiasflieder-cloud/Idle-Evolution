@@ -701,8 +701,8 @@ export type EnemyKind = 'virus' | 'bakterium' | 'myko' | 'protist';
 /**
  * Fremdgene (Feedback 136): Besiegte Gegner setzen DNA frei, die Zelle nimmt Bruchstücke auf (natürliche
  * Transformation, horizontaler Gentransfer). Nur für Kampf-Upgrades, zusätzlich zu Proteinen bzw. Enzymen.
- * Menge je Welle: base × growth^(Welle − 1), Bosse ×boss, Endbosse ×final, erster Sieg über die Welle in dieser
- * Generation ×first. Verfallen beim Generationswechsel.
+ * Menge je Welle: base × growth^(Welle − 1), Bosse ×boss, Endbosse ×final, erster Sieg über Welle 1 in dieser
+ * Generation ×first (Feedback 152: nicht mehr für jede neue Höchstwelle). Verfallen beim Generationswechsel.
  * Kosten: Merkmale trait.base × g × trait.ratio^Stufe, Kampf-Enzyme cenz.base × g × cenz.ratio^Stufe, mit dem
  * Generationsfaktor g = min(genMax, 1 + genStep × (Generation − 1)). Wachstum je Welle und Kostenanstieg je Stufe
  * sind gleich: Die besiegte Welle liegt etwa bei der Merkmal-Stufe, darum kostet eine Stufe in jeder Phase etwa
@@ -710,11 +710,12 @@ export type EnemyKind = 'virus' | 'bakterium' | 'myko' | 'protist';
  * darum wird der Preis über g je Generation angehoben (v0.24.0, Feedback 142).
  */
 export const FREMD = {
-  base: 3,
+  /** v0.28.0 (Feedback 152): 4 statt 3, weil der Erstsieg-Bonus nur noch für Welle 1 gilt */
+  base: 4,
   growth: 1.3,
   boss: 5,
   final: 10,
-  /** Erster Sieg über eine Welle in dieser Generation: ×first (Feedback 141, 142: Welle 1 bezahlt das erste Merkmal) */
+  /** Erster Sieg über Welle 1 in dieser Generation: ×first, bezahlt das erste Merkmal (Feedback 141, 142; ab v0.28.0 nur Welle 1, Feedback 152) */
   first: 20,
   /** Grundpreis je Generation ×(1 + genStep × (Generation − 1)), höchstens ×genMax (Feedback 142) */
   genStep: 1,

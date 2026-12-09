@@ -117,6 +117,8 @@ interface Tracker {
   hydroBlock?: number;
   /** Stufe 3: Sauerstoff-Deckung (Angebot/Bedarf der Atmung) */
   o2: number[];
+  /** Fremdgen-Vorrat ÷ Fremdgen-Preis des billigsten nächsten Kampf-Upgrades, je Bot-Zug (Feedback 152) */
+  fg?: number[];
 }
 
 /** Ein Bot-Zug. Gibt zurück, wie viele Käufe er gemacht hat. */
@@ -247,6 +249,8 @@ function bot(s: GameState, tr: Tracker): void {
     if (r.ferment !== want) { if (r.ferment === 'keine') news('Gärungsweg'); chooseFerment(s, want); }
   }
   if (t < 2 * 3600 && L.atpDemand > 0) tr.cover.push(L.atpSupply / L.atpDemand);
+  const fgr = fgRatio(s);
+  if (fgr !== undefined) (tr.fg ??= []).push(fgr);
   if (t < 2 * 3600 && L.riboMax > 0) tr.amino.push((L.aminoProd + L.aminoImport) / L.riboMax);
   if (r.creatures > 0 && tr.traitsAtFirst === undefined) tr.traitsAtFirst = Object.values(r.traits).reduce((a, b) => a + b, 0);
   // Spezialisierung, sobald möglich und höchstens die halbe Biomasse kostet
@@ -270,14 +274,28 @@ function simTick(s: GameState, dt: number, acc?: BioAcc) {
   acc.nucNovo += s.live.nucDeNovo * dt;
   acc.nucLoot += Math.max(0, s.live.nucleotideRate - s.live.nucDeNovo) * dt;
   for (const e of ev) {
-    if (e.type === 'win') acc.genes += waveGenes(s, e.wave) * (e.firstTime ? FREMD.first : 1);
+    if (e.type === 'win') acc.genes += waveGenes(s, e.wave) * (e.firstTime && e.wave === 1 ? FREMD.first : 1);
     if (e.type === 'win' || e.type === 'loss') (waveOf(s, e.wave).boss ? acc.durB : acc.durN).push(e.dur);
   }
 }
 
-/** Messpunkt einer Generation: DNA, Kampfkraft und höchste Welle */
-interface Snap { dna: number; str: number; wave: number }
-const snapOf = (s: GameState): Snap => ({ dna: dnaGain(s), str: s.run.creatures > 0 ? squadStrength(s) : 0, wave: s.run.highestWave });
+/**
+ * Fremdgen-Vorrat in „nächsten Upgrade-Preisen“ (Feedback 152): Vorrat ÷ Fremdgen-Preis des billigsten nächsten
+ * Kampf-Upgrades (Merkmale, Kampf-Enzyme, Phagozytose). Ohne Jägerzellen: keine Angabe.
+ */
+function fgRatio(s: GameState): number | undefined {
+  const r = s.run;
+  if (r.creatures <= 0) return undefined;
+  const prices: number[] = TRAITS.map((x) => quoteTrait(s, x.id)).filter((q) => q.n > 0).map((q) => q.genes!.toNumber());
+  if (r.enzymeEra) for (const ce of COMBAT_ENZ) { const q = quoteCombatEnz(s, ce.id); if (q.n > 0) prices.push(q.genes!.toNumber()); }
+  if (phagoOpen(s)) { const q = quotePhago(s); if (q.n > 0) prices.push(q.genes!.toNumber()); }
+  if (!prices.length) return undefined;
+  return r.fremdgene.toNumber() / Math.max(1, Math.min(...prices));
+}
+
+/** Messpunkt einer Generation: DNA, Kampfkraft, höchste Welle und Fremdgen-Vorrat in Upgrade-Preisen */
+interface Snap { dna: number; str: number; wave: number; fg?: number }
+const snapOf = (s: GameState): Snap => ({ dna: dnaGain(s), str: s.run.creatures > 0 ? squadStrength(s) : 0, wave: s.run.highestWave, fg: fgRatio(s) });
 
 /**
  * Kampfkraft-Zuwachs je Sekunde Einkommen (Feedback 119): „eine Zelle mehr“ (Biomasse) gegen das billigste
@@ -400,6 +418,11 @@ function playGeneration(s: GameState, label: string): GenResult {
   log.push(`  Kampfdauer (Median): normale Wellen ${med(bio.durN).toFixed(1)} s, Bosse ${med(bio.durB).toFixed(1)} s · Kämpfe ${bio.durN.length + bio.durB.length}`);
   log.push(`  Zucker: erreichbar/Aufnahmekapazität ${(s.live.envSupply / Math.max(1e-9, s.live.transportCap)).toFixed(2)} (über 1: Membran ist der Engpass) · Gärung ${s.run.ferment}`);
   log.push(`  Fremdgene: erhalten ${fmtNum(bio.genes)}, Vorrat am Ende ${fmtNum(r.fremdgene)} · Kampf-Upgrade gebremst durch Fremdgene ${tr.fgBlock ?? 0}× / durch Proteine ${tr.protBlock ?? 0}× (Bot-Züge) · Nukleotide aus Beute ${((100 * bio.nucLoot) / Math.max(1e-9, bio.nucLoot + bio.nucNovo)).toFixed(0)} % (${fmtNum(bio.nucLoot)} von ${fmtNum(bio.nucLoot + bio.nucNovo)})`);
+  {
+    const fg = [...(tr.fg ?? [])].sort((a, b) => a - b);
+    const f1 = (x?: number) => (x === undefined ? '–' : x < 10 ? x.toFixed(1) : fmtNum(x));
+    log.push(`  Fremdgen-Vorrat in Upgrade-Preisen (Ziel Median ≤ 3): Median ${f1(fg[Math.floor(fg.length / 2)])}, Maximum ${f1(fg[fg.length - 1])} · bei 1 / 2 / 4 h: ${[1, 2, 4].map((h) => (snaps.has(h) ? f1(snaps.get(h)!.fg) : '–')).join(' / ')}`);
+  }
   log.push(`  Kampfkraft am Ende ${fmtNum(r.creatures > 0 ? squadStrength(s) : 0)} · ${cellVsUpgrade(s)}`);
   log.push(`  Käufe (aktive Phase): ${buyTimes.length}, Abstand Ø ${fmtTime(avg(buyGaps))}, max ${fmtTime(max(buyGaps))}, Lücken > 5 min: ${longBuyGaps}`);
   log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
