@@ -82,10 +82,41 @@ function dropSpecialPaths(s: GameState) {
   }
 }
 
+/** Werte des entfallenen Upgrades β-Oxidation (v0.26.0), nur für die Erstattung beim Laden */
+export const OLD_BETAOX = { baseCost: 1500, ratio: 2.1 };
+
+/**
+ * Version 4 → 5 (Punkt 149, roh): Gen Carnitin-Shuttle wird zum TOM/TIM-Komplex (gleiche Stelle im Stammbaum).
+ * Gekaufte Stufen bleiben erhalten und wirken jetzt auf die Kapazität des Mitochondriums.
+ */
+function carnitinToTomTim(raw: Record<string, unknown>) {
+  const genes = (raw.prestige as { genes?: Record<string, number> } | undefined)?.genes;
+  if (!genes || genes.carnitin === undefined) return;
+  genes.tomtim = Math.max(genes.tomtim ?? 0, Number(genes.carnitin) || 0);
+  delete genes.carnitin;
+}
+
+/**
+ * Version 4 → 5 (Punkt 149): Das Stoffwechsel-Upgrade β-Oxidation entfällt. Gekaufte Stufen werden erstattet,
+ * in der Währung der Stoffwechsel-Upgrades (Enzyme in der Enzym-Ära, sonst Proteine).
+ */
+function dropBetaOx(s: GameState) {
+  const r = s.run;
+  const meta = r.meta as Record<string, number>;
+  const lvl = Math.max(0, Number(meta.betaox ?? 0) || 0);
+  delete meta.betaox;
+  if (lvl <= 0) return;
+  const era = r.enzymeEra;
+  const base = era ? OLD_BETAOX.baseCost * PROD.enzymeCostFactor * scaleOf(s, 'enz') : OLD_BETAOX.baseCost * scaleOf(s, 'prot');
+  const back = costSeries(base, steep(s, OLD_BETAOX.ratio), 0, lvl);
+  if (era) r.enzStock = r.enzStock.add(back);
+  else r.proteins = r.proteins.add(back);
+}
+
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1 (roh, vor dem Auffüllen),
 // LATE[n] läuft danach auf dem vollständigen Spielstand.
-const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = {};
-const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths };
+const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = { 4: carnitinToTomTim };
+const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx };
 
 export function fromJSON(json: string): GameState {
   const raw = JSON.parse(json, revive) as Record<string, unknown>;

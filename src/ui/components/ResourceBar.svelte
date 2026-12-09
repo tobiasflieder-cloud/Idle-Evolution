@@ -63,7 +63,6 @@
       rows: [
         { label: 'Bildung (Kapazität)', value: per(L.atpSupply) }, { label: 'Bedarf aller Prozesse', value: per(L.atpDemand) }, { label: 'Auslastung', value: `${fmt(atpLoad * 100, 0)} %` },
         ...(s3 ? [{ label: 'Sauerstoff für die Zellatmung', value: `${fmt(o2Cover * 100, 0)} %` }] : []),
-        ...(L.betaAtp > 0 ? [{ label: 'davon aus β-Oxidation', value: per(L.betaAtp) }] : []),
       ],
       balance: L.atpSupply < L.atpDemand * 0.995
         ? { label: 'Es fehlen', value: per(L.atpDemand - L.atpSupply), text: o2Short ? 'Alle Prozesse laufen langsamer. Engpass ist Sauerstoff: Ein Teil des Zuckers wird nur vergoren. Mehr Globine helfen (Details im Stoffwechsel).' : 'Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft (Details im Stoffwechsel).', bad: true }
@@ -116,7 +115,6 @@
         { label: 'Fettsäure-Transporter', value: per(L.lipidTrans) },
         { label: 'Aus dem Zytoplasma', value: per(L.lipidZyto) },
         ...(L.lipidSer > 0 ? [{ label: 'Glattes ER', value: per(L.lipidSer) }] : []),
-        ...(L.betaBurn > 0 ? [{ label: 'Verbrannt (β-Oxidation)', value: `−${per(L.betaBurn)}` }] : []),
       ],
       hint: 'Baumaterial für Membranen: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide. Lipidtröpfchen (Stoffwechsel) und das Gen Seipin steigern die Bildung.',
       show: stage2,

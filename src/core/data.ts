@@ -425,7 +425,7 @@ export const PROD = {
 };
 
 // ---------- Stoffwechsel-Upgrades (Feedback 53) ----------
-export type MetaId = 'glykogen' | 'denovo' | 'aaTransport' | 'qualitaet' | 'lipidtropfen' | 'cristae' | 'betaox';
+export type MetaId = 'glykogen' | 'denovo' | 'aaTransport' | 'qualitaet' | 'lipidtropfen' | 'cristae';
 export interface MetaDef {
   id: MetaId;
   name: string;
@@ -472,11 +472,6 @@ export const METAS: MetaDef[] = [
     info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen: Das Mitochondrium kann mehr Glukose veratmen. Jede Stufe: Kapazität ×1,35.',
     baseCost: 400, ratio: 1.8, max: 40, stages: [3],
   },
-  {
-    id: 'betaox', name: 'β-Oxidation', short: 'Lipide im Mitochondrium zu ATP abbauen', group: 'mito',
-    info: 'Fettsäuren werden im Mitochondrium Stück für Stück in Acetyl-CoA zerlegt, das in den Citratzyklus geht. Fett liefert pro Gramm mehr als doppelt so viel Energie wie Zucker, braucht aber ebenfalls Sauerstoff. Jede Stufe: 8 % der gebildeten Lipide werden verbrannt (höchstens 80 %).',
-    baseCost: 1500, ratio: 2.1, max: 10, stages: [3], gate: { type: 'gene', id: 'carnitin' },
-  },
 ];
 export const META = Object.fromEntries(METAS.map((m) => [m.id, m])) as Record<MetaId, MetaDef>;
 /** Werte der Stoffwechsel-Upgrades pro Stufe */
@@ -490,7 +485,6 @@ export const META_VAL = {
   nucAtpShare: 0.01, // ATP-Kosten je Stufe: +1 % des ATP-Bedarfs fürs Wachstum (de novo ist teuer)
   lipidDrop: 1.1, // Lipide/s ×1,1 je Stufe Lipidtröpfchen (Feedback 124: kein Speicher-Limit mehr)
   cristae: 1.35, // Kapazität der Zellatmung je Stufe Cristae
-  betaShare: 0.08, // Anteil der gebildeten Lipide, der je Stufe β-Oxidation verbrannt wird
 };
 
 /**
@@ -498,8 +492,8 @@ export const META_VAL = {
  * - Sauerstoff kommt über die Plasmamembran (Diffusion, `memO2` je Stück) und über Globine (`globinO2` je Stück).
  * - Zellatmung: `o2PerGlc` Sauerstoff je veratmeter Glukose (C₆H₁₂O₆ + 6 O₂). Was nicht veratmet werden kann
  *   (zu wenig Sauerstoff oder Kapazität des Mitochondriums), wird vergoren (2 ATP).
- * - Kapazität des Mitochondriums: `mitoCap` Glukose/s × Cristae × Gen Mitochondriale Teilung × Genom-Bonus.
- * - β-Oxidation: verbrannte Lipide × `lipidAtp` ATP (× Genom-Bonus, wie die Glukose), braucht `o2PerLipid` Sauerstoff.
+ * - Kapazität des Mitochondriums: `mitoCap` Glukose/s × Cristae × Gene TOM/TIM und Mitochondriale Teilung × Genom-Bonus.
+ * - Lipide werden nicht verbrannt (β-Oxidation gestrichen, Punkt 149): Sie sind nur Baumaterial.
  * - Sauerstoffkatastrophe: ab Welle `eventWave` der Stufe (einmal, dauerhaft) Sauerstoff der Umgebung ×`eventMult`.
  */
 export const OXY = {
@@ -507,8 +501,6 @@ export const OXY = {
   globinO2: 40,
   o2PerGlc: 6,
   mitoCap: 400,
-  lipidAtp: 1.5,
-  o2PerLipid: 6,
   eventWave: 15,
   eventMult: 2.5,
 };
@@ -802,7 +794,7 @@ export const WIMPER = {
 export const MIMI = {
   wave: 40,
   name: 'Mimivirus',
-  strength: 70,
+  strength: 80,
   info: 'Ein Riesenvirus, größer als manche Bakterien und mit über 1.000 Genen. Es täuscht seine Wirte: Amöben halten es für Beute, verschlingen es per Phagozytose und holen es sich so selbst in die Zelle.',
 };
 /** Stufe 3: Gegner so stark wie Welle n + offset der Stufe 1, Einstieg wie in Stufe 2 */
@@ -937,7 +929,7 @@ export type GeneId =
   // Stufe 2 (Proto-Eukaryot), Wurzel Kernhülle
   | 'sec61' | 'fatp' | 'aktin' | 'histon' | 'copii' | 'seipin' | 'tubulin' | 'topo2' | 'srp' | 'dynein' | 'spliceo' | 'mito' | 'eukaryot'
   // Stufe 3 (Eukaryot), Wurzel Aktomyosin
-  | 'globine' | 'cox' | 'myosin' | 'telomer' | 'vatpase' | 'spektrin' | 'nup' | 'm6p' | 'carnitin' | 'arp23' | 'kohesin'
+  | 'globine' | 'cox' | 'myosin' | 'telomer' | 'vatpase' | 'spektrin' | 'nup' | 'm6p' | 'tomtim' | 'arp23' | 'kohesin'
   | 'rnai' | 'genomdup' | 'fas' | 'mitoteil' | 'p450' | 'zellverbund';
 /** Äste des Stammbaums (Feedback 56) */
 export type BranchId = 'wachstum' | 'stoffwechsel' | 'kampf' | 'erbgut';
@@ -1034,15 +1026,15 @@ export const GENES: GeneDef[] = [
   { id: 'nup', stage: 3, name: 'Kernporen', title: 'Nukleoporine', info: 'Große Proteinkomplexe in der Kernhülle regeln den Verkehr zwischen Kern und Zytoplasma. DNA-Bonus des Zellkerns ×1,15 pro Stufe.', baseCost: 10 * G3, ratio: 3, max: 5, mult: 1.15, branch: 'erbgut', tier: 2, col: 3, parents: ['telomer'] },
   // Ebene 3
   { id: 'm6p', stage: 3, name: 'M6P-Rezeptor', title: 'Adresse Lysosom', info: 'Im Golgi bekommen Hydrolasen eine Mannose-6-phosphat-Markierung; der Rezeptor schickt sie gezielt in die Lysosomen. Hydrolasen ×1,3 pro Stufe.', baseCost: 50 * G3, ratio: 3, max: 8, mult: 1.3, branch: 'wachstum', tier: 3, col: 0, parents: ['vatpase'] },
-  { id: 'carnitin', stage: 3, name: 'Carnitin-Shuttle', title: 'Fettsäuren ins Mitochondrium', info: 'Lange Fettsäuren gelangen nur über Carnitin in die Mitochondrien. Schaltet das Upgrade β-Oxidation frei: Lipide werden zu ATP. Jede weitere Stufe: ATP aus β-Oxidation ×1,2.', baseCost: 60 * G3, ratio: 3, max: 6, mult: 1.2, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['vatpase'] },
+  { id: 'tomtim', stage: 3, name: 'TOM/TIM-Komplex', title: 'Proteinimport ins Mitochondrium', info: 'Fast alle Proteine des Mitochondriums sind im Zellkern codiert. Sie werden im Zytoplasma gebildet und durch die Komplexe TOM (äußere Membran) und TIM (innere Membran) importiert. Mehr Import heißt mehr Atmungsketten: Kapazität der Zellatmung ×1,2 pro Stufe.', baseCost: 60 * G3, ratio: 3, max: 6, mult: 1.2, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['vatpase'] },
   { id: 'arp23', stage: 3, name: 'Arp2/3-Komplex', title: 'Phagozytose', info: 'Arp2/3 verzweigt Aktinfäden zu einem dichten Netz, das die Membran nach vorn schiebt: Die Zelle umfließt Beute und verschlingt sie. Schaltet das Kampf-Upgrade Phagozytose frei. Kreuzung aus Stoffwechsel und Kampf.', baseCost: 80 * G3, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 3, col: 2, parents: ['vatpase', 'spektrin'] },
   { id: 'kohesin', stage: 3, name: 'Kohesin', title: 'Schwesterchromatiden', info: 'Ringförmige Proteinkomplexe halten die kopierten Chromosomen zusammen, bis sie sauber getrennt werden. Genom-Bonus ×1,1 pro Stufe.', baseCost: 60 * G3, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['nup'] },
   // Ebene 4
   { id: 'rnai', stage: 3, name: 'RNA-Interferenz', title: 'Virenabwehr', info: 'Doppelsträngige RNA von Viren wird zerschnitten (Dicer), die Stücke führen einen Komplex zu passender Virus-RNA (RISC). Schaden durch Viren ×0,85 pro Stufe.', baseCost: 800 * G3, ratio: 3, max: 6, mult: 0.85, branch: 'kampf', tier: 4, col: 2, parents: ['arp23'] },
-  { id: 'genomdup', stage: 3, name: 'Genomduplikation', title: 'Ganzes Genom verdoppelt', info: 'Manchmal verdoppelt sich das ganze Genom; die Kopien entwickeln neue Aufgaben. Schaltet den Pfad „Spezial“ aller Strukturen frei (eukaryotische Inhalte). Kreuzung aus Stoffwechsel und Erbgut.', baseCost: 1500 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 4, col: 3, parents: ['kohesin', 'carnitin'] },
+  { id: 'genomdup', stage: 3, name: 'Genomduplikation', title: 'Ganzes Genom verdoppelt', info: 'Manchmal verdoppelt sich das ganze Genom; die Kopien entwickeln neue Aufgaben. Schaltet den Pfad „Spezial“ aller Strukturen frei (eukaryotische Inhalte). Kreuzung aus Stoffwechsel und Erbgut.', baseCost: 1500 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 4, col: 3, parents: ['kohesin', 'tomtim'] },
   // Ebene 5
-  { id: 'fas', stage: 3, name: 'Fettsäure-Synthase', title: 'Glattes ER', info: 'Ein großer Enzymkomplex baut Fettsäuren aus Acetyl-CoA. Schaltet die Struktur Glattes ER frei: eigene Lipid-Synthese. Jede weitere Stufe: Lipide des glatten ER ×1,25. Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 300 * G3, ratio: 3, max: 8, mult: 1.25, branch: 'wachstum', tier: 5, col: 0.5, parents: ['m6p', 'carnitin'] },
-  { id: 'mitoteil', stage: 3, name: 'Mitochondriale Teilung', title: 'Dynamin-Ringe', info: 'Mitochondrien teilen sich wie Bakterien, mit einem Ring aus Dynamin-Proteinen. Ein wachsendes Netz aus Mitochondrien veratmet mehr: Kapazität der Zellatmung ×1,5 pro Stufe.', baseCost: 300 * G3, ratio: 3, max: 6, mult: 1.5, branch: 'stoffwechsel', tier: 5, col: 1.5, parents: ['carnitin', 'rnai'] },
+  { id: 'fas', stage: 3, name: 'Fettsäure-Synthase', title: 'Glattes ER', info: 'Ein großer Enzymkomplex baut Fettsäuren aus Acetyl-CoA. Schaltet die Struktur Glattes ER frei: eigene Lipid-Synthese. Jede weitere Stufe: Lipide des glatten ER ×1,25. Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 300 * G3, ratio: 3, max: 8, mult: 1.25, branch: 'wachstum', tier: 5, col: 0.5, parents: ['m6p', 'tomtim'] },
+  { id: 'mitoteil', stage: 3, name: 'Mitochondriale Teilung', title: 'Dynamin-Ringe', info: 'Mitochondrien teilen sich wie Bakterien, mit einem Ring aus Dynamin-Proteinen. Ein wachsendes Netz aus Mitochondrien veratmet mehr: Kapazität der Zellatmung ×1,5 pro Stufe.', baseCost: 300 * G3, ratio: 3, max: 6, mult: 1.5, branch: 'stoffwechsel', tier: 5, col: 1.5, parents: ['tomtim', 'rnai'] },
   // Ebene 6
   { id: 'p450', stage: 3, name: 'Cytochrom P450', title: 'Entgiftung', info: 'Häm-Enzyme im glatten ER oxidieren Giftstoffe, damit die Zelle sie loswird. Die Zelle wagt sich in nährstoffreiche, aber giftige Lebensräume: erreichbarer Zucker ×2, dafür beginnt die Giftlast. Jede weitere Stufe: Entgiftung ×1,3.', baseCost: 600 * G3, ratio: 3, max: 8, mult: 1.3, branch: 'stoffwechsel', tier: 6, col: 1, parents: ['fas', 'mitoteil'] },
   // Spitze

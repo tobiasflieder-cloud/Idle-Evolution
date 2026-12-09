@@ -105,7 +105,7 @@
       case 'spektrin': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'nup': return { label: 'DNA-Bonus des Zellkerns', now: x(lvl), next: x(lvl + 1) };
       case 'm6p': return { label: 'Hydrolasen', now: x(lvl), next: x(lvl + 1) };
-      case 'carnitin': return { label: 'β-Oxidation', now: xe(lvl), next: xe(lvl + 1) };
+      case 'tomtim': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };
       case 'arp23': return { label: 'Phagozytose', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'kohesin': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'rnai': return { label: 'Schaden durch Viren', now: x(lvl), next: x(lvl + 1) };

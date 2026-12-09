@@ -117,7 +117,6 @@
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel)}`;
       case 'lipidtropfen': return `Lipide ${fmtFactor(META_VAL.lipidDrop)}`;
       case 'cristae': return `Kapazität ${fmtFactor(META_VAL.cristae)}`;
-      case 'betaox': return `+${fmt(META_VAL.betaShare * 100, 0)} % der Lipide verbrennen`;
     }
   }
   /** Jetziger Zustand */
@@ -131,7 +130,6 @@
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel * l)}: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} Enzyme/s`;
       case 'lipidtropfen': return `Lipide ${fmtFactor(Math.pow(META_VAL.lipidDrop, l))}: ${fmt(L.lipidRate)} Lipide/s`;
       case 'cristae': return `Kapazität ${fmt(L.mitoCap)} Glukose/s · veratmet ${fmt(L.respired)}/s`;
-      case 'betaox': return `Verbrennt ${fmt(L.betaBurn)} Lipide/s → ${fmt(L.betaAtp)} ATP/s${L.betaBurn <= 0 && L.lipidGross > 0 ? ' (es fehlt freier Sauerstoff)' : ''}`;
     }
   }
 
@@ -255,7 +253,6 @@
       <Bar value={o2Cover} color={o2Short ? 'var(--bad)' : 'var(--r-sauerstoff)'} height={10} />
       <div class="sline small" class:warn={o2Short}><b>Deckung</b><b class="num">{fmt(o2Cover * 100, 0)} %</b></div>
       <div class="erow small"><span>Veratmet / Kapazität Mitochondrium</span><span class="num">{fmt(L.respired)} / {fmt(L.mitoCap)} Glukose/s</span></div>
-      {#if L.betaBurn > 0}<div class="erow small"><span>β-Oxidation</span><span class="num"><Amt res="lipid" value="−{fmt(L.betaBurn)}/s" /> → <Amt res="atp" value="+{fmt(L.betaAtp)}/s" /></span></div>{/if}
       <p class="tiny muted">Je veratmeter Glukose braucht die Atmungskette {fmt(L.o2PerGlc, 1)} O₂ (C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O). Fehlt Sauerstoff, vergärt die Zelle den Rest: nur 2 ATP je Glukose.{#if s.prestige.o2Event}{' '}<b>Sauerstoffkatastrophe:</b> Cyanobakterien haben die Umgebung mit O₂ angereichert, Angebot {fmtFactor(OXY.eventMult)}.{:else}{' '}Ab Welle {OXY.eventWave} ändert sich die Umgebung.{/if}</p>
     </Membrane>
     </div>
@@ -301,7 +298,7 @@
     {#if mito}
       <p class="small"><b>Zellatmung im Mitochondrium:</b> Pyruvat wird im Citratzyklus vollständig zu CO₂ abgebaut, die Atmungskette baut einen Protonengradienten auf, und die ATP-Synthase gewinnt daraus ATP. Rund <b class="num">{fmt(MITO.atp)}</b> statt 2 ATP pro Glukose, Biomasse <b class="num">{fmtFactor(MITO.biomass)}</b>.</p>
       {#if s3}
-        <p class="tiny muted">Das Mitochondrium ist ein einzelnes, dauerhaftes Organell. Ausgebaut wird es über Cristae, β-Oxidation und Gene (cox, Mitochondrien-Teilung, Carnitin).</p>
+        <p class="tiny muted">Das Mitochondrium ist ein einzelnes, dauerhaftes Organell. Ausgebaut wird es über Cristae und Gene (Cytochrom-c-Oxidase, TOM/TIM-Komplex, Mitochondriale Teilung).</p>
       {:else}
         <p class="tiny muted">Eine Gärung ist nicht mehr nötig; ihre Vor- und Nachteile entfallen. Der Proto-Eukaryot braucht dafür noch keinen eigenen Sauerstoff-Haushalt.</p>
       {/if}

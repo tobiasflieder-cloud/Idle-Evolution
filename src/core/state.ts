@@ -5,7 +5,7 @@ import {
 } from './data';
 
 /** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface StructureState {
   count: number;
@@ -187,8 +187,7 @@ export interface LiveStats {
   lipidTrans: number;
   /** ATP-Bedarf je Struktur (für Kapazitäts-Anzeigen, Feedback 128) */
   structAtp: Record<string, number>;
-  /** Stufe 3: Lipide brutto (vor β-Oxidation) und aus dem glatten ER */
-  lipidGross: number;
+  /** Stufe 3: Lipide aus dem glatten ER */
   lipidSer: number;
   /** Stufe 3: Sauerstoff je Quelle, Verbrauch und Bedarf für volle Atmung (O₂/s) */
   o2Mem: number;
@@ -200,9 +199,6 @@ export interface LiveStats {
   respired: number;
   mitoCap: number;
   o2PerGlc: number;
-  /** Stufe 3: β-Oxidation (verbrannte Lipide/s, ATP/s) */
-  betaBurn: number;
-  betaAtp: number;
   /** Stufe 3: Hydrolasen/s und dafür verbrauchte Proteine/s */
   hydroRate: number;
   lysoProtein: number;
@@ -221,8 +217,8 @@ export function emptyLive(): LiveStats {
     biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
     envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
-    lipidGross: 0, lipidSer: 0, o2Mem: 0, o2Globin: 0, o2Supply: 0, o2Used: 0, o2Want: 0, respired: 0, mitoCap: 0, o2PerGlc: 0,
-    betaBurn: 0, betaAtp: 0, hydroRate: 0, lysoProtein: 0, toxLoad: 0, toxDetox: 0, toxCover: 1, toxEff: 1,
+    lipidSer: 0, o2Mem: 0, o2Globin: 0, o2Supply: 0, o2Used: 0, o2Want: 0, respired: 0, mitoCap: 0, o2PerGlc: 0,
+    hydroRate: 0, lysoProtein: 0, toxLoad: 0, toxDetox: 0, toxCover: 1, toxEff: 1,
   };
 }
 

@@ -157,11 +157,7 @@ export function o2PerGlucose(s: GameState): number {
 }
 /** Kapazität des Mitochondriums (Glukose/s, die es veratmen kann); Stufe 3 */
 export function mitoCapacity(s: GameState): number {
-  return OXY.mitoCap * Math.pow(META_VAL.cristae, s.run.meta.cristae ?? 0) * geneMult(s, 'mitoteil') * globalMult(s);
-}
-/** Anteil der gebildeten Lipide, der in die β-Oxidation geht */
-export function betaShare(s: GameState): number {
-  return Math.min(0.8, META_VAL.betaShare * (s.run.meta.betaox ?? 0));
+  return OXY.mitoCap * Math.pow(META_VAL.cristae, s.run.meta.cristae ?? 0) * geneMult(s, 'tomtim') * geneMult(s, 'mitoteil') * globalMult(s);
 }
 /** Entgiftung aktiv (Gen Cytochrom P450, Stufe 3) */
 export function toxinActive(s: GameState): boolean {
@@ -343,22 +339,17 @@ export function energyBudget(s: GameState, dt: number) {
   const uptake = Math.min(cap, env);
   let apg = energyPath(s).atp;
   // Stufe 3: Zellatmung braucht Sauerstoff und Kapazität im Mitochondrium; der Rest wird vergoren (2 ATP).
-  // β-Oxidation verbrennt einen Teil der gebildeten Lipide mit dem übrigen Sauerstoff.
   const s3 = stageOf(s) === 3;
   let o2 = { mem: 0, globin: 0, total: 0 };
-  let respired = 0, mitoCap = 0, o2Glc = 0, betaBurn = 0, betaAtp = 0, o2Used = 0, o2Want = 0;
+  let respired = 0, mitoCap = 0, o2Glc = 0, o2Used = 0, o2Want = 0;
   if (s3 && hasMito(s)) {
     o2 = oxygenSupply(s);
     mitoCap = mitoCapacity(s);
     o2Glc = o2PerGlucose(s);
     respired = Math.min(uptake, mitoCap, o2.total / o2Glc);
     apg = uptake > 0 ? (respired * MITO.atp + (uptake - respired) * FERMENT.keine.atp) / uptake : FERMENT.keine.atp;
-    const o2Left = Math.max(0, o2.total - respired * o2Glc);
-    const wantBurn = (live.lipidGross ?? 0) * betaShare(s);
-    betaBurn = Math.min(wantBurn, o2Left / OXY.o2PerLipid);
-    betaAtp = betaBurn * OXY.lipidAtp * geneExtra(s, 'carnitin') * gm;
-    o2Used = respired * o2Glc + betaBurn * OXY.o2PerLipid;
-    o2Want = Math.min(uptake, mitoCap) * o2Glc + wantBurn * OXY.o2PerLipid;
+    o2Used = respired * o2Glc;
+    o2Want = Math.min(uptake, mitoCap) * o2Glc;
   }
 
   // Bedarf: wächst mit der Arbeit pro Stück (Feedback 51)
@@ -413,7 +404,7 @@ export function energyBudget(s: GameState, dt: number) {
   };
   if (s3) for (const k of Object.keys(demand) as SinkId[]) if (k !== 'kampf') demand[k] *= STAGE3.atp;
   const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung;
-  return { cap, env, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, o2, respired, mitoCap, o2Glc, betaBurn, betaAtp, o2Used, o2Want };
+  return { cap, env, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, o2, respired, mitoCap, o2Glc, o2Used, o2Want };
 }
 
 export function tick(s: GameState, dt: number): GameEvent[] {
@@ -424,13 +415,13 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const gm = globalMult(s);
   const prevMax = r.maxBiomass;
 
-  const { cap, env, uptake, apg, zytoMult, nukBio, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, o2, respired, mitoCap, o2Glc, betaBurn, betaAtp, o2Used, o2Want } = energyBudget(s, dt);
+  const { cap, env, uptake, apg, zytoMult, nukBio, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, o2, respired, mitoCap, o2Glc, o2Used, o2Want } = energyBudget(s, dt);
   const tox = toxinState(s);
   const meta = r.meta;
 
   // Glykogen: Überschuss einlagern, bei Mangel abbauen
   const glyCap = (meta.glykogen ?? 0) * META_VAL.glyStoreSeconds * cap;
-  const need = Math.max(0, totalDemand - betaAtp) / apg; // Glukose/s für vollen Betrieb
+  const need = totalDemand / apg; // Glukose/s für vollen Betrieb
   let glyFlow = 0;
   let gly = Math.min(r.glycogen ?? 0, glyCap);
   if (glyCap > 0) {
@@ -439,7 +430,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     gly += glyFlow * dt;
   }
   r.glycogen = gly;
-  const supply = (uptake + Math.max(0, -glyFlow)) * apg + betaAtp;
+  const supply = (uptake + Math.max(0, -glyFlow)) * apg;
   const eff = allocate(supply, demand);
 
   // Produktion
@@ -498,9 +489,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     lipT = (st.fettsaeure?.count ?? 0) * PROD.transLipid * fatWork * eff.synthese * lb * tox.eff;
     // Glattes ER (Stufe 3): eigene Synthese
     if (s3) lipS = (st.ser?.count ?? 0) * SER.lipid * effMult(s, 'ser') * structMult(s, 'ser', 'lipid') * geneExtra(s, 'fas') * eff.synthese * lb * tox.eff;
-    // β-Oxidation verbrennt einen Teil davon (höchstens den Zufluss)
-    const burn = Math.min(betaBurn, lipZ + lipT + lipS);
-    r.lipids = (r.lipids ?? D(0)).add((lipZ + lipT + lipS - burn) * dt);
+    r.lipids = (r.lipids ?? D(0)).add((lipZ + lipT + lipS) * dt);
   }
 
   // Kampf
@@ -540,8 +529,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.riboLimit = riboMax <= 0 ? 'none' : riboLoad < 0.98 ? 'amino' : eff.protein < 0.98 ? 'atp' : 'none';
   live.lipidZyto = lipZ;
   live.lipidTrans = lipT;
-  live.lipidRate = lipZ + lipT + lipS - Math.min(betaBurn, lipZ + lipT + lipS);
-  live.lipidGross = lipZ + lipT + lipS;
+  live.lipidRate = lipZ + lipT + lipS;
   live.lipidSer = lipS;
   live.o2Mem = o2.mem;
   live.o2Globin = o2.globin;
@@ -551,8 +539,6 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.respired = respired;
   live.mitoCap = mitoCap;
   live.o2PerGlc = o2Glc;
-  live.betaBurn = betaBurn;
-  live.betaAtp = betaAtp;
   live.hydroRate = hydroRate;
   live.lysoProtein = lysoProt;
   live.toxLoad = tox.load;

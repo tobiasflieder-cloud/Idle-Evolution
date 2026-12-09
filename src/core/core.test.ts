@@ -728,3 +728,30 @@ describe('v0.26.0: Stufe Eukaryot', () => {
     expect(won?.engulfed).toBe(true);
   });
 });
+
+describe('v0.27.0: β-Oxidation entfällt, TOM/TIM-Komplex (Feedback 149)', () => {
+  it('alter Spielstand (Version 4): Carnitin-Shuttle wird TOM/TIM, β-Oxidation wird erstattet', () => {
+    const s = newGame(0);
+    s.run.proteins = D(100);
+    const raw = JSON.parse(serialize(s));
+    raw.version = 4;
+    raw.prestige.genes.carnitin = 3;
+    delete raw.prestige.genes.tomtim;
+    raw.run.meta.betaox = 4;
+    const back = fromJSON(JSON.stringify(raw));
+    expect(back.prestige.genes.tomtim).toBe(3);
+    expect((back.prestige.genes as Record<string, number>).carnitin).toBeUndefined();
+    expect((back.run.meta as Record<string, number>).betaox).toBeUndefined();
+    expect(back.run.proteins.toNumber()).toBeGreaterThan(100);
+  });
+  it('TOM/TIM-Komplex hebt die Kapazität der Zellatmung um ×1,2 je Stufe', async () => {
+    const { mitoCapacity } = await import('./tick');
+    const s = newGame(0);
+    s.prestige.genes.mito = 1;
+    s.run.structures.zytoplasma.count = 10;
+    const before = mitoCapacity(s);
+    expect(before).toBeGreaterThan(0);
+    s.prestige.genes.tomtim = 2;
+    expect(mitoCapacity(s)).toBeCloseTo(before * 1.44);
+  });
+});

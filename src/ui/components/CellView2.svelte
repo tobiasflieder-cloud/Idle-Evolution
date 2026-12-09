@@ -2,10 +2,13 @@
   // Zellansicht der Stufe 2 (Proto-Eukaryot): größere Zelle ohne Zellwand, Zellkern mit Doppelmembran
   // und Poren, raues ER um den Kern, Golgi-Stapel, Lipidtröpfchen, Fettsäure-Transporter und eine
   // eukaryotische Geißel. Jeder Kauf bleibt sichtbar (wie in Stufe 1, Feedback 48).
+  // Ab dem Mitochondrium: eine Bohne mit Cristae (mehr Falten mit dem Upgrade). Stufe 3 (Eukaryot, Punkt 150):
+  // amöboider Umriss mit Scheinfüßchen, glattes ER (Röhren ohne Ribosomen), Lysosomen, Globine unter der Membran.
   import { store } from '../game.svelte';
   import { tap } from '../../core/actions';
   import { fmtMass } from '../../core/num';
   import { looks, type Look } from '../../core/visual';
+  import { hasMito, stageOf } from '../../core/tick';
 
   const st = $derived(store.s.run.structures);
   const L = $derived(store.s.live);
@@ -23,12 +26,23 @@
   const fatLooks = $derived(looks(st.fettsaeure?.count ?? 0, 8));
   const zytoLooks = $derived(looks(st.zytoplasma.count, 30));
   const chapLooks = $derived(looks(st.chaperon?.count ?? 0, 6));
+  const s3 = $derived(stageOf(store.s) >= 3);
+  const mito = $derived(hasMito(store.s));
+  /** Cristae-Falten: 3 am Anfang, mit dem Upgrade bis 9 */
+  const cristae = $derived(Math.min(9, 3 + Math.floor((store.s.run.meta.cristae ?? 0) / 5)));
+  const serLooks = $derived(looks(st.ser?.count ?? 0, 5));
+  const lysoLooks = $derived(looks(st.lysosom?.count ?? 0, 8));
+  const globLooks = $derived(looks(st.globin?.count ?? 0, 12));
   /** Lipidtröpfchen: mehr Tröpfchen bei größerem Vorrat (logarithmisch) */
   const drops = $derived(Math.min(7, Math.max(0, Math.floor(Math.log10(store.s.run.lipids.toNumber() + 1)))));
 
   // Zellumriss: unregelmäßig rund, keine starre Wand
   const OUTLINE = 'M40 95 C 34 48 92 16 168 18 C 244 20 316 34 326 86 C 336 140 280 174 190 174 C 104 176 46 150 40 95 Z';
+  /** Stufe 3: amöboid, unten links ein Scheinfüßchen (sonst wie Stufe 2, damit die Transporter auf der Membran bleiben) */
+  const OUTLINE3 = 'M40 95 C 34 48 92 16 168 18 C 244 20 316 34 326 86 C 336 140 280 174 190 174 C 134 176 100 170 74 160 C 46 170 12 156 20 134 C 26 118 42 116 40 95 Z';
   const N = { x: 150, y: 96, r: 30 };
+  const outline = $derived(s3 ? OUTLINE3 : OUTLINE);
+  const lysoPos = [[312, 96], [300, 150], [226, 92], [180, 62], [318, 124], [282, 164], [244, 166], [206, 110]];
   const zytoPos = Array.from({ length: 30 }, (_, i) => {
     const a = rand(i + 900) * Math.PI * 2;
     const r = 0.55 + 0.4 * Math.sqrt(rand(i + 700));
@@ -81,7 +95,7 @@
 
 <div class="wrap" class:popping bind:this={wrap} onpointerdown={onTap} role="button" tabindex="0" aria-label="Auf die Zelle tippen: Nahrung aufnehmen"
   onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doTap(wrap.clientWidth / 2, wrap.clientHeight / 2); } }}>
-<svg viewBox="0 0 370 190" class="cell" class:starved={eff < 0.6} role="img" aria-label="Querschnitt durch den Proto-Eukaryoten">
+<svg viewBox="0 0 370 190" class="cell" class:starved={eff < 0.6} role="img" aria-label={s3 ? 'Querschnitt durch den Eukaryoten' : 'Querschnitt durch den Proto-Eukaryoten'}>
   <defs>
     <radialGradient id="plasma2" cx="50%" cy="45%" r="65%">
       <stop offset="0" style="stop-color: var(--cell-plasma-1)" />
@@ -102,9 +116,9 @@
 
   <g class="body">
     <!-- Plasmamembran ohne Zellwand; Leuchten ohne Filter -->
-    <path d={OUTLINE} fill="url(#plasma2)" />
-    <path d={OUTLINE} fill="none" stroke="var(--cell-line)" stroke-width="7" style="opacity: var(--icon-glow, 0.22)" />
-    <path d={OUTLINE} fill="none" stroke="var(--cell-line)" stroke-width="1.6" />
+    <path d={outline} fill="url(#plasma2)" />
+    <path d={outline} fill="none" stroke="var(--cell-line)" stroke-width="7" style="opacity: var(--icon-glow, 0.22)" />
+    <path d={outline} fill="none" stroke="var(--cell-line)" stroke-width="1.6" />
 
     <!-- Zytoplasma-Partikel -->
     {#each zytoLooks as l, i (i + ':' + l.stage)}
@@ -159,6 +173,42 @@
       <circle cx={dropPos[i][0]} cy={dropPos[i][1]} r={4 + (i % 3)} fill="var(--r-lipid)" fill-opacity="0.35" stroke="var(--r-lipid)" stroke-width="0.9" />
     {/each}
 
+    <!-- Mitochondrium: Doppelmembran, innere Membran zu Cristae gefaltet (orange wie eine MitoTracker-Färbung) -->
+    {#if mito}
+      <g transform="translate(206 44) rotate(-8)">
+        <rect x="-19" y="-9" width="38" height="18" rx="9" fill="var(--r-glukose)" fill-opacity="0.18" stroke="var(--r-glukose)" stroke-width="1.4" />
+        <rect x="-16" y="-6" width="32" height="12" rx="6" fill="none" stroke="var(--r-glukose)" stroke-width="0.8" opacity="0.8" />
+        {#each Array(cristae) as _, k}
+          {@const x = -13 + (k * 26) / Math.max(1, cristae - 1)}
+          <path d={k % 2 ? `M${x.toFixed(1)} 6v-7` : `M${x.toFixed(1)} -6v7`} stroke="var(--r-glukose)" stroke-width="0.9" stroke-linecap="round" />
+        {/each}
+      </g>
+    {/if}
+
+    <!-- Glattes ER: verzweigte Röhren ohne Ribosomen, unter dem Kern (Lipid-Synthese) -->
+    {#each serLooks as l, i (i + ':' + l.stage)}
+      {@const y = 140 + i * 6}
+      <path class="pop" class:pulse={l.pulse} d="M{158 + (i % 2) * 4} {y} c 6 -5 10 5 16 0 s 10 5 {14 * l.len} 0 m -14 0 l 4 6" fill="none" stroke={col(l, 'var(--r-lipid)')} stroke-width={1.6 * l.w} stroke-linecap="round" opacity="0.85" />
+    {/each}
+
+    <!-- Lysosomen: runde Bläschen mit körnigem Inhalt (Hydrolasen) -->
+    {#each lysoLooks as l, i (i + ':' + l.stage)}
+      {@const p = lysoPos[i]}
+      <g class="pop" class:pulse={l.pulse}>
+        <circle cx={p[0]} cy={p[1]} r={4.2 * l.len} fill="var(--r-hydrolase)" fill-opacity="0.22" stroke={col(l, 'var(--r-hydrolase)')} stroke-width={1 * l.w} />
+        <circle cx={p[0] - 1.3} cy={p[1] - 0.8} r="0.9" fill="var(--r-hydrolase)" /><circle cx={p[0] + 1.4} cy={p[1] + 1} r="0.8" fill="var(--r-hydrolase)" />
+      </g>
+    {/each}
+
+    <!-- Globine: lösliche Proteine (keine Organellen), feine rote Punkte dicht unter der Membran -->
+    {#each globLooks as l, i (i + ':' + l.stage)}
+      {@const p = memPos(i, 12, 0.25)}
+      {@const y = p.top ? p.y + 8 : p.y - 8}
+      <g class="pop" class:pulse={l.pulse} fill={col(l, 'var(--rose)')}>
+        <circle cx={p.x - 1.4} cy={y} r={1 * l.w} /><circle cx={p.x + 1.4} cy={y} r={1 * l.w} /><circle cx={p.x} cy={y - 1.8} r={1 * l.w} />
+      </g>
+    {/each}
+
     <!-- Chaperone (TRiC) -->
     {#each chapLooks as l, i (i + ':' + l.stage)}
       {@const p = chapPos[i]}
@@ -169,7 +219,7 @@
   </g>
   {#if fx}
     {#key fx.n}
-      <path class="fxring" d={OUTLINE} fill="none" stroke="var(--rank-1)" stroke-width="5" />
+      <path class="fxring" d={outline} fill="none" stroke="var(--rank-1)" stroke-width="5" />
     {/key}
   {/if}
 </svg>

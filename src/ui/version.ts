@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.27.0': [
+    'β-Oxidation ist gestrichen: Lipide sind reines Baumaterial. Gekaufte Stufen bekommst du zurückerstattet.',
+    'Neues Gen TOM/TIM-Komplex statt Carnitin-Shuttle: importiert Proteine ins Mitochondrium, Zellatmung ×1,2 pro Stufe. Deine Stufen bleiben erhalten.',
+    'In der Zelle zu sehen: Mitochondrium mit Cristae, glattes ER, Lysosomen und Globine. Der Eukaryot bekommt eine amöboide Form.',
+  ],
   '0.26.0': [
     'Neue Stufe Eukaryot: Nach dem Mitochondrium bringt dich das Gen Eukaryot (Aktomyosin) in die nächste Stufe, mit eigenem Stammbaum 3.',
     'Sauerstoff: Die Zellatmung braucht jetzt O₂. Er kommt über die Membran und die neuen Globine. Fehlt er, wird ein Teil des Zuckers nur vergoren. Achte auf die Sauerstoffkatastrophe!',

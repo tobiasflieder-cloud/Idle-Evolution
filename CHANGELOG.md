@@ -21,7 +21,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.23.0 | `5588d29` |
 | v0.24.0 | `63a934c` |
 | v0.25.0 | `3c20a49` |
-| v0.26.0 | Commit „v0.26.0: …“ |
+| v0.26.0 | `349c77d` |
+| v0.27.0 | Commit „v0.27.0: …“ |
+
+## v0.27.0 – Ohne β-Oxidation, TOM/TIM-Komplex, Organellen in der Zelle (Punkt 149, 150)
+- **β-Oxidation gestrichen:** Lipide sind reines Baumaterial. Gekaufte Stufen des Upgrades werden beim Laden erstattet (Spielstand-Version 5).
+- **TOM/TIM-Komplex** ersetzt das Gen Carnitin-Shuttle (gleiche Stelle im Stammbaum 3): Proteinimport ins Mitochondrium, Kapazität der Zellatmung ×1,2 je Stufe. Gekaufte Stufen bleiben.
+- **Zellansicht:** Mitochondrium mit Cristae, glattes ER, Lysosomen und Globine sind zu sehen; ab Stufe Eukaryot hat die Zelle einen amöboiden Umriss.
+- **Balancing:** Mimivirus Stärke ×80 statt ×70 (fällt nach P450).
 
 ## v0.26.0 – Stufe Eukaryot (Punkt 130)
 - **Übergang:** Das Gen *Eukaryot* (nach dem Mitochondrium, 2 Bio. DNA) führt mit großem Ereignis in die dauerhafte Stufe 3. DNA, Genom, alle Gene, Mitochondrium und Einstellungen bleiben, Anzahlen und Vorräte fallen auf 0. Preise ×3.000, DNA ×30.000, ATP-Bedarf ×6.
