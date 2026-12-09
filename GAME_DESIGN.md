@@ -402,6 +402,9 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
   - **Lysosomen** verdauen Beutereste schneller zu Nukleotiden (mehr DNA).
   - **Wirtschaft:** zwei Energiequellen, die man ausbalanciert: Zellatmung (Glukose + Sauerstoff) und β-Oxidation (Lipide + Sauerstoff, im Mitochondrium); glattes ER für eigene Lipid-Synthese.
   - Spezial-Pfad mit eukaryotischen Inhalten (Punkt 147) prüfen, ob er hierher besser passt als in den Proto-Eukaryoten.
+- **Die Eukaryot-Phase soll lange dauern** (Tobi): deutlich mehr Generationen als der Proto-Eukaryot (dort 8), Neuerungen weit über den Stammbaum 3 verteilt.
+- **Lysosomen → Hydrolasen (neue Ressource):** Lysosomen (freischaltbare Struktur) stellen stetig **Hydrolasen** aus Proteinen her (biologisch: im rauen ER gebildet, im Golgi markiert); planbar, nicht aus der Beute. Verwendung: **spezielle Kampf-Upgrades**, v. a. rund um die Phagozytose (z. B. größere Gegner verschlingen, Wachshülle der Mykobakterien knacken). Zusätzlich verdauen Lysosomen Beutereste schneller zu Nukleotiden.
+- **Glattes ER (freischaltbare Struktur):** eigene **Lipid-Synthese**; später **Entgiftung**: Giftlast der Umgebung gegen Entgiftungsleistung (Cytochrom-P450), Anzeige wie die ATP-Deckung, unter 100 % sinkt die Effizienz aller Strukturen. Giftlast steigt stufenweise und angekündigt (z. B. Antibiotika von Konkurrenten, Schwermetalle). **Die Gift-Mechanik kommt weit hinten im Stammbaum 3** (Tobi).
 
 **Festgelegt für den Bau des Proto-Eukaryoten (Tobi, 2.12.)**
 - **Übergang:** Bedingungen Asgard-Boss besiegt + Gen Kernhülle. Großes Evolutions-Event mit Animation (Kernhülle schließt sich um das Nukleoid). Bleibt: DNA, Genomgröße, alle bisherigen Gene samt Wirkung, Einstellungen. Fällt auf 0: alle Anzahlen und Vorräte. Ab dann startet jede Generation als Proto-Eukaryot.
