@@ -486,6 +486,18 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Wellenvergleich an der Plakette (Tobi):** kleine Zeile unter der Kampfkraft-Zahl, z. B. „Welle 5: ~30“ (Stärke der aktuellen bzw. wartenden Boss-Welle, gleiche Einheit wie die Kampfkraft: `waveStrengthFor` aus `tick.ts`, wie `squadStrength`). Farbe: grün, wenn die Kampfkraft darüber liegt, gelb knapp, rot deutlich darunter. Stimmt der Vergleich nicht mit dem tatsächlichen Ausgang überein (z. B. wegen Phagozytose oder ATP-Mangel im Kampf), lieber dieselbe Rechnung wie der Kampf-Hinweis aus Punkt 145 nehmen.
     - ×1/×10/Max-Knopf bleibt rechts. Kopfzeile insgesamt nicht höher als nötig (Handy).
 
+152. **Fremdgene immer noch viel zu billig (v0.27.0, Tobi 09.12.):** Merkmal Stufe 10 → 11 kostet etwa 200 Fremdgene, Tobi hat 10.000 auf Lager (50-fach). Die Änderung aus Punkt 142 hat nicht gereicht.
+    - **Diagnose Claude:**
+      1. **Erstsieg-Bonus `FREMD.first = 20` gilt für jede neue Höchstwelle**, nicht nur für Welle 1 (`tick.ts`, `first = b.wave > r.highestWave`). Gedacht war er nur dafür, dass Welle 1 das erste Merkmal bezahlt (Punkt 141). So bringt jede neue Welle das 20-Fache: Welle 16 z. B. 3 × 1,3¹⁵ × 20 ≈ 3.000 Fremdgene, während ein Merkmal auf Stufe 10 etwa 190 kostet. Das ist vermutlich die Hauptquelle des Vorrats.
+      2. **Die Simulation misst das Falsche:** Sie zählt, wie oft der Bot bei einem Kauf an Fremdgenen bzw. Proteinen scheitert („Bremsungen“). Der Vorrat wurde trotzdem riesig (Balancing-Stand v0.24.0: 97 k / 74 k am Ende von Generation 3/4). Ein Vorrat, der sich stapelt, zeigt sich in den Bremsungen nicht.
+    - **Ziel:** Fremdgene sind spürbar knapp. Der Vorrat liegt meist bei **höchstens etwa 2–3 nächsten Upgrade-Preisen**, nie dauerhaft beim Vielfachen.
+    - **Umsetzung:**
+      - Erstsieg-Bonus nur noch für **Welle 1** (bzw. als fester Betrag, der genau das erste Merkmal bezahlt), nicht für jede neue Höchstwelle.
+      - Danach Grundpreis/Ertrag neu einstellen. Kennzahl in `npm run sim` ergänzen: **Fremdgen-Vorrat ÷ Preis des billigsten nächsten Kampf-Upgrades** (Median und Maximum je Generation, bei 1 / 2 / 4 h). Zielwert Median ≤ 3.
+      - Den schlagartigen Umschlag aus den verworfenen Versuchen (steilere Kostenkurve → Kampf hängt bei Welle 9–14) vermeiden: lieber den Ertrag absenken als die Kurve steiler machen. Kampfverlauf (Welle bei 4 h) und Asgard (Generation 11–13) sollen etwa bleiben.
+      - Gilt für Stufe 1, Proto-Eukaryot und Eukaryot.
+    - Ergebnis vorher/nachher im Balancing-Stand eintragen.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
