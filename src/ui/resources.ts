@@ -2,7 +2,7 @@
 // Farben als CSS-Variablen (app.css), damit sie im hellen und im dunklen Design passen; das Icon steht immer mit dabei,
 // damit man die Ressource nicht nur an der Farbe erkennen muss.
 
-export type ResId = 'biomasse' | 'atp' | 'glukose' | 'aminosaeure' | 'protein' | 'enzym' | 'beutereste' | 'nukleotid' | 'dna' | 'lipid' | 'fremdgen';
+export type ResId = 'biomasse' | 'atp' | 'glukose' | 'aminosaeure' | 'protein' | 'enzym' | 'beutereste' | 'nukleotid' | 'dna' | 'lipid' | 'fremdgen' | 'sauerstoff' | 'hydrolase';
 
 export interface ResDef {
   name: string;
@@ -26,10 +26,13 @@ export const RES: Record<ResId, ResDef> = {
   lipid: { name: 'Lipide', icon: 'lipid', color: 'var(--r-lipid)', soft: 'var(--r-lipid-soft)' },
   // Feedback 136: nur im Kampf-Bildschirm, nicht in der Ressourcenleiste
   fremdgen: { name: 'Fremdgene', icon: 'fremdgen', color: 'var(--r-fremdgen)', soft: 'var(--r-fremdgen-soft)' },
+  // Stufe 3 (Eukaryot)
+  sauerstoff: { name: 'Sauerstoff', icon: 'sauerstoff', color: 'var(--r-sauerstoff)', soft: 'var(--r-sauerstoff-soft)' },
+  hydrolase: { name: 'Hydrolasen', icon: 'hydrolase', color: 'var(--r-hydrolase)', soft: 'var(--r-hydrolase-soft)' },
 };
 
-/** Icons der Strukturen je Stufe (Stufe 2: eukaryotische Gegenstücke) */
+/** Icons der Strukturen je Stufe (ab Stufe 2: eukaryotische Gegenstücke) */
 const ICON2: Record<string, string> = { nukleoid: 'zellkern', ribosom: 'er', geissel: 'geissel2' };
 export function structIcon(id: string, stage: number): string {
-  return stage === 2 ? ICON2[id] ?? id : id;
+  return stage >= 2 ? ICON2[id] ?? id : id;
 }

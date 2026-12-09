@@ -4,7 +4,7 @@ import { tick, type GameEvent } from '../core/tick';
 import { simulateOffline, type OfflineReport } from '../core/offline';
 import { load, save, serialize, fromJSON, clearSave } from '../core/save';
 import { sfx, unlockAudio, pauseAudio } from './sound';
-import { ASGARD, ALPHA } from '../core/data';
+import { ASGARD, ALPHA, WIMPER, MIMI } from '../core/data';
 import { setActionHook, autoBuy, structDef, specialPathsActive } from '../core/actions';
 import type { StructureId } from '../core/data';
 import { log, flush as flushLog, snapshot, startLog, SNAP_EVERY_MS } from './log';
@@ -45,6 +45,9 @@ export const store = $state({
   asgardReached: false,
   /** Finale der Stufe 2 erreicht */
   alphaReached: false,
+  /** Stufe 3: Zwischenboss und Finale erreicht */
+  wimperReached: false,
+  mimiReached: false,
   /** Großes Ereignis: Evolution zum Proto-Eukaryoten läuft gerade */
   evolving: false,
   /** Ereignis: Endosymbiose (Gen Mitochondrium gekauft) */
@@ -101,6 +104,9 @@ function handle(events: GameEvent[]) {
     if (e.type === 'loss' || (e.type === 'win' && e.firstTime)) log(e.type, { wave: e.wave });
     if ((e.type === 'loss' || e.type === 'win') && e.wave === ASGARD.wave && (store.s.prestige.stage ?? 1) === 1) store.asgardReached = true;
     if ((e.type === 'loss' || e.type === 'win') && e.wave === ALPHA.wave && store.s.prestige.stage === 2) store.alphaReached = true;
+    if ((e.type === 'loss' || e.type === 'win') && e.wave === WIMPER.wave && store.s.prestige.stage === 3) store.wimperReached = true;
+    if ((e.type === 'loss' || e.type === 'win') && e.wave === MIMI.wave && store.s.prestige.stage === 3) store.mimiReached = true;
+    if (e.type === 'o2Event') { toast('Sauerstoffkatastrophe: Cyanobakterien reichern die Umgebung mit O₂ an. Mehr Sauerstoff für die Zellatmung!', 'good'); sfx('milestone'); }
     if (e.type === 'unlock') toast(e.text, 'info');
     else if (e.type === 'loss' && store.tab === 'kampf') { toast(`Niederlage gegen Welle ${e.wave}`, 'bad'); sfx('loss'); }
     else if (e.type === 'win' && store.tab === 'kampf') sfx('win');

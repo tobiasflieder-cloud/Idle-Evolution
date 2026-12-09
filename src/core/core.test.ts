@@ -605,3 +605,126 @@ describe('v0.25.0', () => {
     expect(energyPath(s).growth).toBeCloseTo(1.5);
   });
 });
+
+describe('v0.26.0: Stufe Eukaryot', () => {
+  /** Proto-Eukaryot mit Mitochondrium, Sieg über das Alphaproteobakterium und genug DNA */
+  const proto = async () => {
+    const { evolve } = await import('./actions');
+    const s = newGame(0);
+    s.prestige.generation = 30;
+    evolve(s);
+    s.prestige.genes.mito = 1;
+    s.prestige.alpha = true;
+    s.prestige.dna = D(1e13);
+    return s;
+  };
+  const euk = async () => {
+    const s = await proto();
+    expect(buyGene(s, 'eukaryot')).toBe(true);
+    return s;
+  };
+
+  it('Übergang: Gen Aktomyosin macht dauerhaft zum Eukaryoten; DNA, Gene und Einstellungen bleiben, Vorräte fallen auf 0', async () => {
+    const { geneOpen } = await import('./actions');
+    const { stageOf } = await import('./tick');
+    const s = await proto();
+    s.prestige.genes.bacteriocin = 7;
+    s.settings.buyAmount = 10;
+    s.run.biomass = D(1e9);
+    s.run.structures.zytoplasma.count = 40;
+    expect(geneOpen(s, 'eukaryot')).toBe(true);
+    const dna = s.prestige.dna;
+    expect(buyGene(s, 'eukaryot')).toBe(true);
+    expect(stageOf(s)).toBe(3);
+    expect(s.prestige.dna.lt(dna)).toBe(true);
+    expect(s.prestige.genes.bacteriocin).toBe(7);
+    expect(s.prestige.genes.mito).toBe(1);
+    expect(s.settings.buyAmount).toBe(10);
+    expect(s.run.biomass.toNumber()).toBe(0);
+    expect(s.run.structures.zytoplasma.count).toBe(0);
+    // Stammbaum 3 ist offen, Zellverbund kommt erst
+    expect(geneOpen(s, 'globine')).toBe(true);
+    expect(geneOpen(s, 'zellverbund')).toBe(false);
+    // Der nächste Generationswechsel bleibt in Stufe 3
+    s.run.maxBiomass = D(1e12);
+    s.run.biomass = D(1e12);
+    prestige(s);
+    expect(stageOf(s)).toBe(3);
+  });
+
+  it('neue Organellen erscheinen erst mit ihrem Gen; Plasmide gibt es nicht mehr', async () => {
+    const { structureVisible } = await import('./actions');
+    const s = await euk();
+    s.run.structures.zytoplasma.count = 1;
+    expect(structureVisible(s, 'globin')).toBe(false);
+    expect(structureVisible(s, 'plasmid')).toBe(false);
+    expect(structureVisible(s, 'golgi')).toBe(true);
+    s.prestige.genes.globine = 1;
+    expect(structureVisible(s, 'globin')).toBe(true);
+  });
+
+  it('alter Spielstand (Version 3) bekommt die neuen Felder', () => {
+    const s = newGame(0);
+    s.prestige.stage = 2;
+    const raw = JSON.parse(serialize(s));
+    raw.version = 3;
+    delete raw.run.hydrolases;
+    delete raw.run.phago;
+    delete raw.run.hydro;
+    delete raw.prestige.mimi;
+    delete raw.prestige.genes.globine;
+    const back = fromJSON(JSON.stringify(raw));
+    expect(back.prestige.stage).toBe(2);
+    expect(back.run.hydrolases.toNumber()).toBe(0);
+    expect(back.run.phago).toBe(0);
+    expect(back.run.hydro.wachs).toBe(0);
+    expect(back.prestige.mimi).toBe(false);
+    expect(back.prestige.genes.globine).toBe(0);
+  });
+
+  it('Sauerstoff als Engpass: ohne genug O₂ wird vergoren, Globine heben die Zellatmung', async () => {
+    const s = await euk();
+    s.run.structures.zytoplasma.count = 40;
+    s.run.structures.membran.count = 5;
+    s.run.structures.geissel.count = 20;
+    s.run.meta.cristae = 20;
+    // Sauerstoff diffundiert über die Fläche (Anzahl), Zucker über Transporter (Ertrag): viel Ertrag → O₂ knapp
+    s.run.structures.membran.eff = 30;
+    s.run.structures.geissel.eff = 20;
+    tick(s, 1);
+    expect(s.live.o2Want).toBeGreaterThan(s.live.o2Supply);
+    expect(s.live.atpPerGlucose).toBeLessThan(30);
+    const before = s.live.respired;
+    s.prestige.genes.globine = 1;
+    s.run.structures.globin.count = 40;
+    tick(s, 1);
+    expect(s.live.o2Globin).toBeGreaterThan(0);
+    expect(s.live.respired).toBeGreaterThan(before);
+  });
+
+  it('Phagozytose verschlingt kleine Gegner sofort, Bosse nie', async () => {
+    const { engulfs, squadStrength, waveStrengthFor } = await import('./tick');
+    const { wave } = await import('./data');
+    const s = await euk();
+    s.prestige.genes.arp23 = 1;
+    s.run.creatures = 20;
+    // Welle 2: Pseudomonaden (klein); Welle 3: Mykobakterien (mittel); Welle 5: Boss
+    expect(wave(2, 3).size).toBe(1);
+    expect(wave(3, 3).size).toBe(2);
+    expect(engulfs(s, 2)).toBe(false); // ohne Upgrade
+    s.run.phago = 1;
+    expect(squadStrength(s)).toBeGreaterThan(0.6 * waveStrengthFor(s, 2));
+    expect(engulfs(s, 2)).toBe(true);
+    expect(engulfs(s, 3)).toBe(false); // mittelgroß: erst mit großer Nahrungsvakuole
+    s.run.hydro.gross = 1;
+    expect(engulfs(s, 3, 1e30)).toBe(true);
+    expect(engulfs(s, 5, 1e30)).toBe(false); // Boss
+    // echter Kampf: sofortiger Sieg mit Markierung
+    s.settings.fighting = true;
+    s.settings.autoAdvance = false;
+    s.run.battle = { active: false, wave: 2, enemyHp: 0, enemyMaxHp: 1, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } };
+    let won: { engulfed?: boolean } | undefined;
+    for (let i = 0; i < 50 && !won; i++) for (const e of tick(s, 0.1)) if (e.type === 'win') won = e;
+    expect(won?.engulfed).toBe(true);
+  });
+});

@@ -38,6 +38,8 @@
   --r-enzym: #6f9bff; --r-enzym-soft: #1b2a5c;
   --r-lipid: #c9f25a; --r-lipid-soft: #2c3a10;
   --r-fremdgen: #ff8f70; --r-fremdgen-soft: #48221a;
+  --r-sauerstoff: #8fd8ff; --r-sauerstoff-soft: #133246;
+  --r-hydrolase: #ffb0e0; --r-hydrolase-soft: #45203a;
   /* Warnung „würde knapp“ (gelb, Feedback 134); tatsächlicher Mangel ist --bad (rot, Feedback 132) */
   --warn: #fff06a;
   /* Zellansicht */
@@ -98,6 +100,8 @@
   --r-enzym: #4a6fbf; --r-enzym-soft: #d3ddf3;
   --r-lipid: #6f8a1e; --r-lipid-soft: #e2ecc0;
   --r-fremdgen: #b35a42; --r-fremdgen-soft: #f2d3c8;
+  --r-sauerstoff: #3a7fae; --r-sauerstoff-soft: #cfe5f3;
+  --r-hydrolase: #a3528a; --r-hydrolase-soft: #f1d4e7;
   --warn: #9a7a00;
   --icon-glow: .08;
   --cell-wall: #e8dcc0;

@@ -5,8 +5,8 @@
   import { store } from '../game.svelte';
   import { creatureStats, waveOf, stageOf } from '../../core/tick';
   import { fmt } from '../../core/num';
-  import { hunter, hunter2, foe, boss, foeColor, asgard, alpha } from '../combatArt';
-  import { ASGARD, ALPHA } from '../../core/data';
+  import { hunter, hunter2, hunter3, foe, boss, foeColor, asgard, alpha, wimper, mimi } from '../combatArt';
+  import { ASGARD, ALPHA, WIMPER, MIMI } from '../../core/data';
 
   const s = $derived(store.s);
   const r = $derived(s.run);
@@ -15,11 +15,13 @@
   const stage = $derived(stageOf(s));
   const color = $derived(foeColor(b.wave, w.boss));
   const look = $derived({ ...r.traits, lysozym: r.cEnz?.lysozym ?? 0, katalase: r.cEnz?.katalase ?? 0 });
-  const hunterSvg = $derived(stage === 2 ? hunter2(look) : hunter(look));
+  const hunterSvg = $derived(stage >= 3 ? hunter3(look) : stage === 2 ? hunter2(look) : hunter(look));
   const foeSvg = $derived(w.boss ? boss(w.name, color) : foe(w.name, color));
-  /** Endbosse mit Porträt: Asgard-Archaeon (Stufe 1) und Alphaproteobakterium (Stufe 2) */
+  /** Bosse mit Porträt: Asgard-Archaeon (Stufe 1), Alphaproteobakterium (Stufe 2), Wimpertierchen und Mimivirus (Stufe 3) */
   const portrait = $derived(stage === 1 && b.wave === ASGARD.wave ? { img: 'bosses/asgard.webp', svg: asgard() }
-    : stage === 2 && b.wave === ALPHA.wave ? { img: 'bosses/alphaproteobakterium.webp', svg: alpha() } : null);
+    : stage === 2 && b.wave === ALPHA.wave ? { img: 'bosses/alphaproteobakterium.webp', svg: alpha() }
+    : stage >= 3 && b.wave === WIMPER.wave ? { img: 'bosses/wimpertierchen.webp', svg: wimper() }
+    : stage >= 3 && b.wave === MIMI.wave ? { img: 'bosses/mimivirus.webp', svg: mimi() } : null);
   const scale = $derived(1 + Math.min(0.35, (b.wave - 1) * 0.01));
 
   const fighting = $derived(s.settings.fighting && r.creatures > 0 && b.active && b.cooldown <= 0 && b.enemyHp > 0);

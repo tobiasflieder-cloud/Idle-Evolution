@@ -44,7 +44,12 @@
   const signed = (x: number) => (x < -0.0005 ? `−${fmt(-x)}/s` : `+${fmt(Math.max(0, x))}/s`);
   const aminoIn = $derived(L.aminoProd + L.aminoImport);
   const hasRibo = $derived(s.run.structures.ribosom.count > 0);
-  const stage2 = $derived(stageOf(s) === 2);
+  /** ab Stufe 2 (Proto-Eukaryot und Eukaryot): Lipide statt Aminosäuren in der Leiste */
+  const stage2 = $derived(stageOf(s) >= 2);
+  /** Stufe 3: Sauerstoff begrenzt die Zellatmung */
+  const s3 = $derived(stageOf(s) >= 3);
+  const o2Cover = $derived(L.o2Want > 0 ? Math.min(1, L.o2Supply / L.o2Want) : 1);
+  const o2Short = $derived(s3 && L.o2Want > L.o2Supply * 1.02);
   const aminoShort = $derived(hasRibo && aminoIn < L.riboMax * 0.995);
   const chips = $derived<Chip[]>([
     {
@@ -55,9 +60,13 @@
     },
     {
       id: 'atp', short: per(L.atpSupply), amount: `Bildung ${per(L.atpSupply)} · Auslastung ${fmt(atpLoad * 100, 0)} %`,
-      rows: [{ label: 'Bildung (Kapazität)', value: per(L.atpSupply) }, { label: 'Bedarf aller Prozesse', value: per(L.atpDemand) }, { label: 'Auslastung', value: `${fmt(atpLoad * 100, 0)} %` }],
+      rows: [
+        { label: 'Bildung (Kapazität)', value: per(L.atpSupply) }, { label: 'Bedarf aller Prozesse', value: per(L.atpDemand) }, { label: 'Auslastung', value: `${fmt(atpLoad * 100, 0)} %` },
+        ...(s3 ? [{ label: 'Sauerstoff für die Zellatmung', value: `${fmt(o2Cover * 100, 0)} %` }] : []),
+        ...(L.betaAtp > 0 ? [{ label: 'davon aus β-Oxidation', value: per(L.betaAtp) }] : []),
+      ],
       balance: L.atpSupply < L.atpDemand * 0.995
-        ? { label: 'Es fehlen', value: per(L.atpDemand - L.atpSupply), text: 'Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft (Details im Stoffwechsel).', bad: true }
+        ? { label: 'Es fehlen', value: per(L.atpDemand - L.atpSupply), text: o2Short ? 'Alle Prozesse laufen langsamer. Engpass ist Sauerstoff: Ein Teil des Zuckers wird nur vergoren. Mehr Globine helfen (Details im Stoffwechsel).' : 'Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft (Details im Stoffwechsel).', bad: true }
         : { label: 'Überschuss', value: `+${per(L.atpSupply - L.atpDemand)}`, text: 'Ungenutzt, denn ATP wird nicht gelagert. Du kannst mehr Prozesse betreiben.', bad: false },
       // Feedback 132: Mangel (Auslastung über 100 %) rot
       low: atpRatio < 0.995,
@@ -106,6 +115,8 @@
       rows: [
         { label: 'Fettsäure-Transporter', value: per(L.lipidTrans) },
         { label: 'Aus dem Zytoplasma', value: per(L.lipidZyto) },
+        ...(L.lipidSer > 0 ? [{ label: 'Glattes ER', value: per(L.lipidSer) }] : []),
+        ...(L.betaBurn > 0 ? [{ label: 'Verbrannt (β-Oxidation)', value: `−${per(L.betaBurn)}` }] : []),
       ],
       hint: 'Baumaterial für Membranen: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide. Lipidtröpfchen (Stoffwechsel) und das Gen Seipin steigern die Bildung.',
       show: stage2,
@@ -155,6 +166,7 @@
         <!-- Balken = Auslastung der Bildung; man sieht, wie viel Luft noch ist (Feedback 128) -->
         <span class="cover"><span style:width="{Math.min(1, atpLoad) * 100}%"></span></span>
         <span class="atpval num">{tight(per(L.atpSupply))}&nbsp;· {fmt(atpLoad * 100, 0)}&nbsp;%</span>
+        {#if o2Short}<span class="o2warn num" title="Sauerstoff begrenzt die Zellatmung"><Icon id="sauerstoff" size={14} />{fmt(o2Cover * 100, 0)}&nbsp;%</span>{/if}
       </button>
     {/if}
   </div>
@@ -225,6 +237,7 @@
     background: none; border: none; border-radius: 10px; padding: 2px 2px 1px; min-height: 26px;
     color: var(--c); border-top: 1px solid var(--line-soft);
   }
+  .o2warn { flex: none; display: inline-flex; align-items: center; gap: 1px; font-size: 0.72rem; font-weight: 700; color: var(--warn); white-space: nowrap; }
   .atpval { flex: none; font-size: 0.78rem; font-weight: 700; color: var(--c); white-space: nowrap; min-width: 4.5em; text-align: right; }
   .cover { flex: 1; display: block; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; }
   .cover span { display: block; height: 100%; background: var(--c); border-radius: 99px; box-shadow: 0 0 6px var(--c); }

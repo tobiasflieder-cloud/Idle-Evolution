@@ -20,7 +20,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.22.0 | `89ec5cc` |
 | v0.23.0 | `5588d29` |
 | v0.24.0 | `63a934c` |
-| v0.25.0 | Commit „v0.25.0: …“ |
+| v0.25.0 | `3c20a49` |
+| v0.26.0 | Commit „v0.26.0: …“ |
+
+## v0.26.0 – Stufe Eukaryot (Punkt 130)
+- **Übergang:** Das Gen *Eukaryot* (nach dem Mitochondrium, 2 Bio. DNA) führt mit großem Ereignis in die dauerhafte Stufe 3. DNA, Genom, alle Gene, Mitochondrium und Einstellungen bleiben, Anzahlen und Vorräte fallen auf 0. Preise ×3.000, DNA ×30.000, ATP-Bedarf ×6.
+- **Sauerstoff:** Neue Ressource über Membran (Diffusion) und die Struktur **Globine**. Zellatmung braucht 6 O₂ je Glukose; was nicht veratmet werden kann, wird vergoren. Sauerstoffkatastrophe ab Welle 15 (×2,5). Engpass-Anzeige in Energie-Reiter und Leiste. Mitochondrium als einzelnes Organell mit Cristae (Upgrade) und Genen.
+- **Neue Strukturen:** **Lysosomen** (Hydrolasen aus Proteinen, schnellere Verdauung), **Glattes ER** (eigene Lipid-Synthese, mit P450 Entgiftung). **β-Oxidation** (Carnitin-Shuttle) verbrennt Lipide mit übrigem Sauerstoff. **Entgiftung:** P450 erschließt reichere, giftige Lebensräume; Giftlast in angekündigten Stufen.
+- **Spezial-Pfad** mit eukaryotischen Inhalten (Gen *Genomduplikation*).
+- **Stammbaum 3** (Wurzel Aktomyosin, 17 Gene bis „Zellverbund: bald“), Umschalter 1 · 2 · 3.
+- **Kampf:** neue Gegner mit Profil (Viren → Verteidigung, Mykobakterien → Angriff, Pseudomonaden, Legionellen), Bosse Wimpertierchen (Welle 20) und Mimivirus (Welle 40) mit Porträt, neue amöboide Jägerzelle, **Phagozytose** und **Hydrolasen-Upgrades**.
+- **Simulation:** Stufe Eukaryot 24 Generationen (Proto 20), Wimpertierchen in der 11., Mimivirus in der 24. Eukaryot-Generation, P450 kurz davor. Erste Eukaryot-Generation: Kauf alle 23 s, Wechsel nach 3 h.
 
 ## v0.25.0 – Vorräte in der Kampf-Kopfzeile, Spezial-Pfad erst als Eukaryot, Mitochondrium wirkt sofort (Feedback 146–148)
 - **Kampf-Kopfzeile (146):** In der festen Kopfzeile des Kampf-Reiters stehen Fremdgene, Proteine, Beutereste und (ab Kampf-Enzymen) Enzyme mit Symbol und Zahl. Fehlt etwas für das günstigste nächste Merkmal bzw. Kampf-Enzym, ist die Zahl rot. Die großen Kacheln bleiben.

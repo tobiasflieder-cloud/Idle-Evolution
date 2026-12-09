@@ -1,11 +1,11 @@
 import { D, type Num } from './num';
 import {
-  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, type Stage,
+  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, HYDRO_UP, type Stage, type HydroUpId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId,
 } from './data';
 
-/** 2: Proteasen entfallen, Fremdgene neu (v0.23.0) */
-export const SAVE_VERSION = 3;
+/** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) */
+export const SAVE_VERSION = 4;
 
 export interface StructureState {
   count: number;
@@ -52,6 +52,12 @@ export interface RunState {
   enzStock: Num;
   /** Lipide (Stufe 2): Baumaterial für Membranen, begrenzter Speicher */
   lipids: Num;
+  /** Hydrolasen (Stufe 3): von Lysosomen aus Proteinen gebildet, bezahlen Hydrolasen-Upgrades im Kampf */
+  hydrolases: Num;
+  /** Phagozytose (Stufe 3, Kampf-Upgrade): Stufe (0 = nicht gelernt) */
+  phago: number;
+  /** Hydrolasen-Upgrades (Stufe 3, Kampf) */
+  hydro: Record<HydroUpId, number>;
   /** Enzym-Ära: groEL war beim Start dieser Generation vorhanden (kein Währungswechsel mitten im Lauf) */
   enzymeEra: boolean;
   structures: Record<StructureId, StructureState>;
@@ -91,6 +97,10 @@ export interface PrestigeState {
   stage: Stage;
   /** Finale der Stufe 2: Alphaproteobakterium besiegt (bleibt) */
   alpha: boolean;
+  /** Stufe 3: Wimpertierchen (Mitte) und Mimivirus (Finale) besiegt, Sauerstoffkatastrophe eingetreten (bleibt) */
+  wimper: boolean;
+  mimi: boolean;
+  o2Event: boolean;
 }
 
 export interface Settings {
@@ -115,6 +125,9 @@ export interface Settings {
   seenAsgard: boolean;
   /** Intro des Alphaproteobakteriums gesehen */
   seenAlpha: boolean;
+  /** Intros der Bosse der Stufe 3 gesehen */
+  seenWimper: boolean;
+  seenMimi: boolean;
   /** Auto-Kauf je Struktur (Gen lac-Operon, Feedback 117) */
   auto: Record<string, boolean>;
   /** Ausgabegrenze des Auto-Kaufs: ohne Limit oder höchstens die Hälfte des Vorrats */
@@ -174,6 +187,30 @@ export interface LiveStats {
   lipidTrans: number;
   /** ATP-Bedarf je Struktur (für Kapazitäts-Anzeigen, Feedback 128) */
   structAtp: Record<string, number>;
+  /** Stufe 3: Lipide brutto (vor β-Oxidation) und aus dem glatten ER */
+  lipidGross: number;
+  lipidSer: number;
+  /** Stufe 3: Sauerstoff je Quelle, Verbrauch und Bedarf für volle Atmung (O₂/s) */
+  o2Mem: number;
+  o2Globin: number;
+  o2Supply: number;
+  o2Used: number;
+  o2Want: number;
+  /** Stufe 3: veratmete Glukose/s, Kapazität des Mitochondriums, O₂ je Glukose */
+  respired: number;
+  mitoCap: number;
+  o2PerGlc: number;
+  /** Stufe 3: β-Oxidation (verbrannte Lipide/s, ATP/s) */
+  betaBurn: number;
+  betaAtp: number;
+  /** Stufe 3: Hydrolasen/s und dafür verbrauchte Proteine/s */
+  hydroRate: number;
+  lysoProtein: number;
+  /** Stufe 3: Giftlast, Entgiftung, Deckung, Wirkung auf die Produktion */
+  toxLoad: number;
+  toxDetox: number;
+  toxCover: number;
+  toxEff: number;
 }
 
 export function emptyLive(): LiveStats {
@@ -184,6 +221,8 @@ export function emptyLive(): LiveStats {
     biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
     envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
+    lipidGross: 0, lipidSer: 0, o2Mem: 0, o2Globin: 0, o2Supply: 0, o2Used: 0, o2Want: 0, respired: 0, mitoCap: 0, o2PerGlc: 0,
+    betaBurn: 0, betaAtp: 0, hydroRate: 0, lysoProtein: 0, toxLoad: 0, toxDetox: 0, toxCover: 1, toxEff: 1,
   };
 }
 
@@ -202,7 +241,7 @@ export function newRun(prestige?: PrestigeState): RunState {
   const enzymes = rec(ENZYMES, () => false);
   if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
   // phaC: PHB-Vorrat für die Tochterzelle, nur als Prokaryot (Feedback 121: eine neue Stufe startet immer bei 0)
-  const stage2 = (prestige?.stage ?? 1) === 2;
+  const stage2 = (prestige?.stage ?? 1) >= 2;
   const startBio = stage2 ? 0 : phaStart(prestige?.genes.phaC ?? 0);
   return {
     biomass: D(startBio),
@@ -213,6 +252,9 @@ export function newRun(prestige?: PrestigeState): RunState {
     fremdgene: D(0),
     enzStock: D(0),
     lipids: D(0),
+    hydrolases: D(0),
+    phago: 0,
+    hydro: rec(HYDRO_UP, () => 0),
     // Stufe 2: Chaperone und Enzyme gehören von Anfang an dazu
     enzymeEra: stage2 || (prestige?.genes.groEL ?? 0) > 0,
     structures,
@@ -234,7 +276,7 @@ export function newRun(prestige?: PrestigeState): RunState {
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false };
   return {
     version: SAVE_VERSION,
     lastSaved: now,
@@ -255,6 +297,8 @@ export function newGame(now = Date.now()): GameState {
       energySaver: false,
       seenAsgard: false,
       seenAlpha: false,
+      seenWimper: false,
+      seenMimi: false,
       auto: {},
       autoLimit: 'half',
     },

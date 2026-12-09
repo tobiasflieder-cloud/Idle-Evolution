@@ -5,7 +5,8 @@
   import { store } from '../game.svelte';
   import { sfx } from '../sound';
 
-  const kind = $derived(store.evolving ? 'evo' : store.endosymbiosis ? 'endo' : null);
+  // Stufe 3 (Eukaryot): Aktomyosin macht die Zelle formbar, sie streckt Scheinfüßchen aus
+  const kind = $derived(store.evolving ? (store.s.prestige.stage >= 3 ? 'evo3' : 'evo') : store.endosymbiosis ? 'endo' : null);
   $effect(() => { if (kind) sfx('prestige'); });
   function close() {
     store.evolving = false;
@@ -15,10 +16,20 @@
 </script>
 
 {#if kind}
-  <div class="ev" role="dialog" aria-modal="true" aria-label={kind === 'evo' ? 'Evolution zum Proto-Eukaryoten' : 'Endosymbiose'}>
+  <div class="ev" role="dialog" aria-modal="true" aria-label={kind === 'evo3' ? 'Evolution zum Eukaryoten' : kind === 'evo' ? 'Evolution zum Proto-Eukaryoten' : 'Endosymbiose'}>
     <div class="box">
       <svg viewBox="0 0 240 170" class="anim" aria-hidden="true">
-        {#if kind === 'evo'}
+        {#if kind === 'evo3'}
+          <!-- Die Zelle wird formbar: Scheinfüßchen wachsen, innen ein Netz aus Aktinfäden -->
+          <path class="cellgrow" d="M40 88 C 30 50 70 26 112 30 C 150 22 196 40 200 80 C 222 92 232 112 214 124 C 196 140 160 150 118 148 C 70 152 46 126 40 88 Z" fill="var(--cell-plasma-2)" stroke="var(--cell-line)" stroke-width="1.6" />
+          <path class="er" d="M200 82 C 220 80 236 92 234 104" fill="none" stroke="var(--cell-line)" stroke-width="1.6" pathLength="100" />
+          <circle cx="104" cy="86" r="24" fill="var(--cell-dna)" fill-opacity="0.12" stroke="var(--cell-dna)" stroke-width="1.8" />
+          <rect x="138" y="100" width="34" height="15" rx="7.5" fill="var(--r-glukose)" fill-opacity="0.22" stroke="var(--r-glukose)" stroke-width="1.4" />
+          <path d="M144 104 q 4 6 8 0 t 8 0 t 8 0" fill="none" stroke="var(--r-glukose)" stroke-width="1" />
+          <g class="actin" stroke="var(--r-beutereste)" stroke-width="1.1" fill="none">
+            <path class="er" d="M150 60 L 200 84 M 165 52 L 210 96 M 176 70 L 222 108 M 186 60 L 192 76 M 200 72 L 212 88" pathLength="100" />
+          </g>
+        {:else if kind === 'evo'}
           <!-- Zelle wird größer und runder, keine Wand -->
           <path class="cellgrow" d="M30 85 C 26 40 80 14 125 16 C 180 18 214 40 214 86 C 216 134 176 156 120 156 C 64 158 34 130 30 85 Z" fill="var(--cell-plasma-2)" stroke="var(--cell-line)" stroke-width="1.6" />
           <!-- Nukleoid -->
@@ -40,7 +51,11 @@
           </g>
         {/if}
       </svg>
-      {#if kind === 'evo'}
+      {#if kind === 'evo3'}
+        <h2>Evolution: Eukaryot</h2>
+        <p class="small">Aktinfäden und Myosin-Motoren machen die Zelle <b>formbar</b>: Sie kriecht mit Scheinfüßchen und kann Beute umfließen. Zusammen mit dem Mitochondrium ist sie ein echter <b>Eukaryot</b>.</p>
+        <p class="small muted">DNA, Genomgröße, die Gene der Stammbäume 1 und 2 und das Mitochondrium bleiben, alles andere wird neu aufgebaut. Neu: <b>Sauerstoff</b> für die Zellatmung, <b>Globine</b>, <b>Lysosomen</b> mit Hydrolasen, das <b>glatte ER</b>, ein dritter Stammbaum und neue Gegner bis zum Mimivirus.</p>
+      {:else if kind === 'evo'}
         <h2>Evolution: Proto-Eukaryot</h2>
         <p class="small">Eine Doppelmembran schließt sich um das Erbgut: der <b>Zellkern</b>. Aus ihr wächst das <b>raue ER</b>, die Zelle wird viel größer und verliert ihre starre Wand.</p>
         <p class="small muted">Alle Gene und die DNA bleiben. Die Strukturen werden umgebaut und neu gekauft. Neu: <b>Lipide</b> als Baumaterial, der <b>Golgi-Apparat</b>, ein eigener Stammbaum und neue Gegner. Ab jetzt beginnt jede Generation als Proto-Eukaryot.</p>

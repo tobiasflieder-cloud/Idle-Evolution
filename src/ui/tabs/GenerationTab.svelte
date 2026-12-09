@@ -1,6 +1,6 @@
 <script lang="ts">
   import { store, toast, saveNow } from '../game.svelte';
-  import { DNA_BOOST, ASGARD, ALPHA, type DnaBoostId } from '../../core/data';
+  import { DNA_BOOST, ASGARD, ALPHA, WIMPER, MIMI, type DnaBoostId } from '../../core/data';
   import { dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen } from '../../core/actions';
   import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';
   import Bar from '../components/Bar.svelte';
@@ -21,24 +21,32 @@
   function gainAfter(id: DnaBoostId): number {
     return breakdown.raw * DNA_BOOST[id].mult;
   }
-  const nextMult = $derived(genomeMultFor(p.genome.toNumber() + gain) * geneMult(s, 'isel') * geneMult(s, 'spliceo'));
+  const nextMult = $derived(genomeMultFor(p.genome.toNumber() + gain) * geneMult(s, 'isel') * geneMult(s, 'spliceo') * geneMult(s, 'kohesin'));
   const minBio = $derived(minBiomassOf(s));
   const stage = $derived(stageOf(s));
-  /** Nächster großer Schritt (prominent): Stufe 1 → Kernhülle, Stufe 2 → Mitochondrium */
-  const goal = $derived(stage === 1
+  /** Nächster großer Schritt (prominent): Stufe 1 → Kernhülle, Stufe 2 → Mitochondrium, dann Eukaryot; Stufe 3 → Mimivirus, Zellverbund bald */
+  type Goal = { id: 'kernhuelle' | 'mito' | 'eukaryot' | 'zellverbund'; title: string; won: boolean; boss: string | null; gate: { type: 'boss' | 'alpha' | 'mimi' } | null; btn: string; preview: string; soon?: boolean };
+  const goal = $derived<Goal | null>(stage >= 3
+    ? { id: 'zellverbund', title: 'Zellverbund', soon: true, won: p.mimi, boss: `${MIMI.name} (Welle ${MIMI.wave})`, gate: { type: 'mimi' }, btn: '',
+        preview: p.mimi
+          ? 'Als Nächstes tun sich Zellen zusammen und teilen sich die Arbeit. Diese Stufe kommt bald. Das Finale des Eukaryoten hast du geschafft; bis dahin kannst du weiter DNA sammeln und den Stammbaum ausbauen.'
+          : `Als Nächstes tun sich Zellen zusammen und teilen sich die Arbeit. Diese Stufe kommt bald. Bis dahin: Das ${WIMPER.name} (Welle ${WIMPER.wave}) und das ${MIMI.name} (Welle ${MIMI.wave}) besiegen${p.wimper ? ' (Wimpertierchen ✓)' : ''}.` }
+    : stage === 1
     ? { id: 'kernhuelle' as const, title: 'Schritt zum Eukaryoten', won: p.asgard, boss: `${ASGARD.name} (Welle ${ASGARD.wave})`, gate: { type: 'boss' as const }, btn: 'Evolution: Proto-Eukaryot',
         preview: 'Zellkern und raues ER, eine viel größere Zelle ohne Wand, Lipide als neues Baumaterial, der Golgi-Apparat, ein neuer Stammbaum und neue Gegner. DNA und alle Gene bleiben.' }
-    : p.genes.mito > 0 ? null
+    : p.genes.mito > 0
+    ? { id: 'eukaryot', title: 'Schritt zum Eukaryoten', won: true, boss: null, gate: null, btn: 'Evolution: Eukaryot',
+        preview: 'Aktin und Myosin machen die Zelle formbar. Neu: Sauerstoff für die Zellatmung, Globine, Lysosomen, glattes ER, ein dritter Stammbaum und neue Gegner bis zum Mimivirus. DNA, Genomgröße, die Gene und das Mitochondrium bleiben.' }
     : { id: 'mito' as const, title: 'Endosymbiose: Mitochondrium', won: p.alpha, boss: `${ALPHA.name} (Welle ${ALPHA.wave})`, gate: { type: 'alpha' as const }, btn: 'Endosymbiose: Mitochondrium',
-        preview: 'Das besiegte Alphaproteobakterium wandert in die Zelle und wird zum Mitochondrium. Wirkt sofort und dauerhaft: Zellatmung mit rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5. Die Stufe Eukaryot kommt später.' });
-  const goalCost = $derived(goal ? geneCost(s, goal.id) : null);
+        preview: 'Das besiegte Alphaproteobakterium wandert in die Zelle und wird zum Mitochondrium. Wirkt sofort und dauerhaft: Zellatmung mit rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5. Danach ist der Schritt zum Eukaryoten möglich.' });
+  const goalCost = $derived(goal && !goal.soon ? geneCost(s, goal.id) : null);
   function goEvolve() {
     // Ziel vorher merken: Nach dem Kauf zeigt `goal` schon auf den nächsten Schritt
     const id = goal?.id;
     if (!id || !buyGene(s, id)) return;
     sfx('milestone');
     saveNow();
-    if (id === 'kernhuelle') store.evolving = true;
+    if (id === 'kernhuelle' || id === 'eukaryot') store.evolving = true;
     else store.endosymbiosis = true;
   }
   let confirm = $state(false);
@@ -78,18 +86,29 @@
   </p>
 </Membrane>
 
-{#if goal && goalCost}
-  <!-- Der große Schritt der Stufe, prominent (Stufe 2, Entscheidung „Kernhülle“) -->
+{#if goal && goal.soon}
   <div class="goal">
-    <Membrane tint="rose" pulse>
-      <div class="head"><Icon id={goal.id === 'kernhuelle' ? 'eukaryot' : 'mito'} size={42} /><div><div class="small muted">Nächste Evolution</div><h2>{goal.title}</h2></div></div>
+    <Membrane tint="violet">
+      <div class="head"><Icon id="eukaryot" size={42} /><div><div class="small muted">Nächste Stufe</div><h2>{goal.title}: bald</h2></div></div>
       <p class="small">{goal.preview}</p>
       <div class="conds small">
         <div class="cond" class:met={goal.won}>{goal.won ? '✓' : '✗'} Sieg über das {goal.boss}</div>
+      </div>
+      {#if !goal.won && goal.gate}<GateButton gate={goal.gate} />{/if}
+    </Membrane>
+  </div>
+{:else if goal && goalCost}
+  <!-- Der große Schritt der Stufe, prominent (Stufe 2, Entscheidung „Kernhülle“) -->
+  <div class="goal">
+    <Membrane tint="rose" pulse>
+      <div class="head"><Icon id={goal.id === 'mito' ? 'mito' : 'eukaryot'} size={42} /><div><div class="small muted">Nächste Evolution</div><h2>{goal.title}</h2></div></div>
+      <p class="small">{goal.preview}</p>
+      <div class="conds small">
+        {#if goal.boss}<div class="cond" class:met={goal.won}>{goal.won ? '✓' : '✗'} Sieg über das {goal.boss}</div>{/if}
         <div class="cond" class:met={p.dna.gte(goalCost)}>{p.dna.gte(goalCost) ? '✓' : '✗'} DNA <span class="num">{fmt(p.dna)} / {fmt(goalCost)}</span></div>
       </div>
       <Bar value={Math.min(1, p.dna.div(goalCost).toNumber())} color="var(--r-dna)" height={6} />
-      {#if !goal.won}<GateButton gate={goal.gate} />{/if}
+      {#if !goal.won && goal.gate}<GateButton gate={goal.gate} />{/if}
       {#if goal.won && geneOpen(s, goal.id)}
         <button class="btn violet big" disabled={p.dna.lt(goalCost)} onclick={goEvolve}>{goal.btn} · <Amt res="dna" value={fmt(goalCost)} /></button>
       {:else if goal.won}
@@ -176,7 +195,7 @@
 {/each}
 
 <h3 class="h">Gene: Stammbaum</h3>
-<p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). {stage === 1 ? 'Ganz oben wartet die Kernhülle.' : 'Der Proto-Eukaryot hat einen eigenen Baum; ganz oben wartet das Mitochondrium. Der alte Baum wirkt weiter.'}</p>
+<p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). {stage === 1 ? 'Ganz oben wartet die Kernhülle.' : stage === 2 ? 'Der Proto-Eukaryot hat einen eigenen Baum; ganz oben warten das Mitochondrium und der Schritt zum Eukaryoten. Der alte Baum wirkt weiter.' : 'Der Eukaryot hat einen dritten Baum, Wurzel Aktomyosin; ganz oben wartet der Zellverbund (bald). Die alten Bäume wirken weiter.'}</p>
 <div data-focus="tree"><GeneTree /></div>
 
 {#if confirm}

@@ -1,12 +1,12 @@
 <script lang="ts">
   // Stoffwechsel nach Funktion gegliedert (Feedback 60): Energie · Verdauung · Aufbau (Aufnahme, Synthese und Speicher).
   import { store, toast, jumpTo } from '../game.svelte';
-  import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, MITO, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
+  import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, MITO, OXY, TOX, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
   import {
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
     quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes, enzymeCost, structDef, pathLock,
   } from '../../core/actions';
-  import { enzymeLevel, enzymePower, stageOf, ECO_MAX, hasMito } from '../../core/tick';
+  import { enzymeLevel, enzymePower, stageOf, ECO_MAX, hasMito, toxinActive, toxinState, toxinStep } from '../../core/tick';
   import type { StructureId } from '../../core/data';
   import { fmt, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -26,6 +26,13 @@
   const mito = $derived(hasMito(s));
   const ratio = $derived(L.atpDemand > 0 ? L.atpSupply / L.atpDemand : 1);
   const membraneLimited = $derived(L.transportCap < L.envSupply);
+  /** Stufe 3: Sauerstoff-Haushalt */
+  const s3 = $derived(stageOf(s) >= 3);
+  const o2Cover = $derived(L.o2Want > 0 ? Math.min(1, L.o2Supply / L.o2Want) : 1);
+  const o2Short = $derived(s3 && L.o2Want > L.o2Supply * 1.02);
+  const mitoFull = $derived(s3 && !o2Short && L.mitoCap > 0 && L.respired >= L.mitoCap * 0.98 && L.sugarUptake > L.mitoCap * 1.02);
+  const tox = $derived(toxinActive(s) ? toxinState(s) : null);
+  const toxNext = $derived(toxinActive(s) ? toxinStep(s) : null);
 
   const SUB = [
     // Feedback 123: Energie als letzter, rechter Reiter
@@ -43,7 +50,7 @@
     (id === 'faltung' && s.run.structures.chaperon.count > 0);
 
   // ---------- Energiekette (Feedback 138): Umgebung → Aufnahme → Umwandlung → ATP ----------
-  type Jump = { label: string; tab: 'zelle' | 'stoffwechsel'; focus: string };
+  type Jump = { label: string; tab: 'zelle' | 'stoffwechsel' | 'generation'; focus: string };
   const foodLimited = $derived(L.envSupply < L.transportCap);
   const short = $derived(L.atpDemand > 0 && ratio < 0.995);
   /**
@@ -51,7 +58,18 @@
    * Umgebung oder Aufnahme. Die Umwandlung (Gärung) ist in Stufe 1 und beim Proto-Eukaryoten nie der Engpass:
    * Sie rechnet nur aufgenommenen Zucker um. Ein anderer Gärungsweg steht höchstens als neutrale Alternative darunter.
    */
-  const limit = $derived.by((): { link: 'env' | 'mem'; text: string; jumps: Jump[] } => {
+  const limit = $derived.by((): { link: 'env' | 'mem' | 'o2' | 'mito'; text: string; jumps: Jump[] } => {
+    // Stufe 3: Sauerstoff oder Kapazität des Mitochondriums begrenzt die Zellatmung, Rest wird vergoren
+    if (o2Short) return {
+      link: 'o2',
+      text: `Engpass: Sauerstoff. Nur ${fmt(o2Cover * 100, 0)} % des Pyruvats können veratmet werden, der Rest wird vergoren (2 statt ${fmt(MITO.atp)} ATP je Glukose).`,
+      jumps: [(s.prestige.genes.globine ?? 0) > 0 ? { label: 'Globine', tab: 'zelle', focus: 'struct-globin' } : { label: 'Gen Globine', tab: 'generation', focus: 'tree' }, { label: 'Membran', tab: 'zelle', focus: 'struct-membran' }],
+    };
+    if (mitoFull) return {
+      link: 'mito',
+      text: 'Engpass: das Mitochondrium. Es kommt mehr Zucker an, als es veratmen kann; der Rest wird vergoren.',
+      jumps: [{ label: 'Cristae', tab: 'stoffwechsel', focus: 'meta-cristae' }],
+    };
     if (foodLimited) {
       const j: Jump[] = s.run.enzymes.amylase ? [] : [{ label: 'Amylase', tab: 'stoffwechsel', focus: 'enz-amylase' }];
       if (structDef(s, 'geissel') && (s.run.structures.geissel.count > 0 || s.run.unlocked.geissel)) j.push({ label: 'Geißeln', tab: 'zelle', focus: 'struct-geissel' }, { label: 'Geißel-Upgrades', tab: 'zelle', focus: 'up-geissel' });
@@ -98,6 +116,8 @@
       case 'denovo': return `+${fmt(L.aminoProd * META_VAL.nucPerLevel, 2)} Nukleotide/s`;
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel)}`;
       case 'lipidtropfen': return `Lipide ${fmtFactor(META_VAL.lipidDrop)}`;
+      case 'cristae': return `Kapazität ${fmtFactor(META_VAL.cristae)}`;
+      case 'betaox': return `+${fmt(META_VAL.betaShare * 100, 0)} % der Lipide verbrennen`;
     }
   }
   /** Jetziger Zustand */
@@ -110,8 +130,12 @@
       case 'denovo': return `Bildet ${fmt(L.nucDeNovo, 2)} Nukleotide/s · kostet ${fmt(grow * META_VAL.nucAtpShare * l)} ATP/s`;
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel * l)}: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} Enzyme/s`;
       case 'lipidtropfen': return `Lipide ${fmtFactor(Math.pow(META_VAL.lipidDrop, l))}: ${fmt(L.lipidRate)} Lipide/s`;
+      case 'cristae': return `Kapazität ${fmt(L.mitoCap)} Glukose/s · veratmet ${fmt(L.respired)}/s`;
+      case 'betaox': return `Verbrennt ${fmt(L.betaBurn)} Lipide/s → ${fmt(L.betaAtp)} ATP/s${L.betaBurn <= 0 && L.lipidGross > 0 ? ' (es fehlt freier Sauerstoff)' : ''}`;
     }
   }
+
+  const metaInStage = (m: (typeof METAS)[number]) => !m.stages || m.stages.includes(stageOf(s));
 
   function enzyme(id: EnzymeId) {
     const firstCombat = id === 'amylase' && s.prestige.generation === 1;
@@ -201,9 +225,9 @@
         <span class="tiny faint">{structDef(s, 'membran').name}</span>
       </div>
       <span class="arr">→</span>
-      <div class="link">
+      <div class="link" class:lim={limit.link === 'o2' || limit.link === 'mito'} class:bad={short && (limit.link === 'o2' || limit.link === 'mito')}>
         <span class="lk">Umwandlung</span><b class="num">×{fmt(L.atpPerGlucose)}</b>
-        <span class="tiny faint">ATP je Glukose · {mito ? 'Zellatmung' : 'Gärung'}</span>
+        <span class="tiny faint">ATP je Glukose · {s3 ? `O₂ ${fmt(o2Cover * 100, 0)} %` : mito ? 'Zellatmung' : 'Gärung'}</span>
       </div>
       <span class="arr">→</span>
       <div class="link out" class:bad={short}>
@@ -219,6 +243,37 @@
     <p class="tiny faint">Aufgenommen wird der kleinere Wert aus erreichbarem Zucker und Aufnahme ({fmt(L.sugarUptake)} Glukose/s).{#if L.glyCap > 0}{' '}Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}.{/if}</p>
   </Membrane>
   </div>
+
+  {#if s3}
+    <h3 class="h sec"><Icon id="sauerstoff" size={22} />Sauerstoff</h3>
+    <div data-focus="o2">
+    <Membrane tint={o2Short ? 'rose' : 'paper'}>
+      <div class="erow"><span>Angebot</span><Amt res="sauerstoff" value="{fmt(L.o2Supply)}/s" size="md" strong /></div>
+      <div class="erow small"><span>davon Membran (Diffusion)</span><Amt res="sauerstoff" value="{fmt(L.o2Mem)}/s" /></div>
+      {#if L.o2Globin > 0}<div class="erow small"><span>davon Globine</span><Amt res="sauerstoff" value="{fmt(L.o2Globin)}/s" /></div>{/if}
+      <div class="erow small"><span>Bedarf für volle Atmung</span><Amt res="sauerstoff" value="{fmt(L.o2Want)}/s" /></div>
+      <Bar value={o2Cover} color={o2Short ? 'var(--bad)' : 'var(--r-sauerstoff)'} height={10} />
+      <div class="sline small" class:warn={o2Short}><b>Deckung</b><b class="num">{fmt(o2Cover * 100, 0)} %</b></div>
+      <div class="erow small"><span>Veratmet / Kapazität Mitochondrium</span><span class="num">{fmt(L.respired)} / {fmt(L.mitoCap)} Glukose/s</span></div>
+      {#if L.betaBurn > 0}<div class="erow small"><span>β-Oxidation</span><span class="num"><Amt res="lipid" value="−{fmt(L.betaBurn)}/s" /> → <Amt res="atp" value="+{fmt(L.betaAtp)}/s" /></span></div>{/if}
+      <p class="tiny muted">Je veratmeter Glukose braucht die Atmungskette {fmt(L.o2PerGlc, 1)} O₂ (C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O). Fehlt Sauerstoff, vergärt die Zelle den Rest: nur 2 ATP je Glukose.{#if s.prestige.o2Event}{' '}<b>Sauerstoffkatastrophe:</b> Cyanobakterien haben die Umgebung mit O₂ angereichert, Angebot {fmtFactor(OXY.eventMult)}.{:else}{' '}Ab Welle {OXY.eventWave} ändert sich die Umgebung.{/if}</p>
+    </Membrane>
+    </div>
+    {#if tox && toxNext}
+      <h3 class="h sec"><Icon id="toxin" size={22} />Entgiftung</h3>
+      <div data-focus="tox">
+      <Membrane tint={tox.cover < 0.995 ? 'rose' : 'sage'}>
+        <div class="erow"><span>Giftlast: {toxNext.step.name}</span><b class="num">{fmt(tox.load)}/s</b></div>
+        <div class="erow small"><span>Entgiftung (glattes ER, P450)</span><b class="num">{fmt(tox.detox)}/s</b></div>
+        <Bar value={tox.cover} color={tox.cover < 0.995 ? 'var(--bad)' : 'var(--sage)'} height={10} />
+        <div class="sline small" class:warn={tox.cover < 0.995}><b>Deckung</b><b class="num">{fmt(tox.cover * 100, 0)} %</b></div>
+        {#if tox.cover < 0.995}<p class="small warn">Ungiftiges bleibt liegen: Die ganze Produktion läuft nur mit {fmt(tox.eff * 100, 0)} %. Mehr glattes ER baut.</p>{/if}
+        {#if toxNext.next}<p class="tiny muted">Angekündigt ab Welle {toxNext.next.wave}: {toxNext.next.name}, Last etwa ×{fmt(toxNext.next.load / toxNext.step.load, 1)}.</p>{/if}
+        <p class="tiny faint">Mit Cytochrom P450 erschließt die Zelle nährstoffreiche, aber belastete Lebensräume (erreichbarer Zucker ×{fmt(TOX.envBonus)}). Unter voller Deckung bremst die Giftlast alles bis auf {fmt(TOX.floor * 100, 0)} %.</p>
+      </Membrane>
+      </div>
+    {/if}
+  {/if}
 
   <h3 class="h">Verbrauch</h3>
   <Membrane>
@@ -245,7 +300,11 @@
   <Membrane tint={mito ? 'sage' : 'ochre'}>
     {#if mito}
       <p class="small"><b>Zellatmung im Mitochondrium:</b> Pyruvat wird im Citratzyklus vollständig zu CO₂ abgebaut, die Atmungskette baut einen Protonengradienten auf, und die ATP-Synthase gewinnt daraus ATP. Rund <b class="num">{fmt(MITO.atp)}</b> statt 2 ATP pro Glukose, Biomasse <b class="num">{fmtFactor(MITO.biomass)}</b>.</p>
-      <p class="tiny muted">Eine Gärung ist nicht mehr nötig; ihre Vor- und Nachteile entfallen. Der Proto-Eukaryot braucht dafür noch keinen eigenen Sauerstoff-Haushalt.</p>
+      {#if s3}
+        <p class="tiny muted">Das Mitochondrium ist ein einzelnes, dauerhaftes Organell. Ausgebaut wird es über Cristae, β-Oxidation und Gene (cox, Mitochondrien-Teilung, Carnitin).</p>
+      {:else}
+        <p class="tiny muted">Eine Gärung ist nicht mehr nötig; ihre Vor- und Nachteile entfallen. Der Proto-Eukaryot braucht dafür noch keinen eigenen Sauerstoff-Haushalt.</p>
+      {/if}
     {:else if !fermentAvailable(s)}
       <p class="small"><span class="need-text">Braucht Amylase</span> (Verdauung) · danach wählst du den Gärungsweg.</p>
     {:else}
@@ -265,6 +324,10 @@
     {/if}
   </Membrane>
   </div>
+  {#if s3}
+    <BulkBar kinds={['meta']} />
+    {#each METAS.filter((m) => m.group === 'mito' && metaInStage(m)) as m (m.id)}{@render meta(m)}{/each}
+  {/if}
 {:else if store.metaTab === 'verdauung'}
   <h2 class="h sec"><Icon id="enzym" size={24} />Verdauung</h2>
   <p class="small muted lead">Enzyme, die die Zelle nach außen abgibt: Sie erschließen neue Nahrung und verdauen Beute.</p>
@@ -332,9 +395,15 @@
       <li><Icon id="glukose" size={22} /> Glukose <span class="ok">nutzbar</span></li>
       <li><Icon id="staerke" size={22} /> Stärke {#if s.run.enzymes.amylase}<span class="ok">nutzbar</span>{:else}<span class="faint">braucht Amylase</span>{/if}</li>
       <li><Icon id="beutereste" size={22} /> Beutereste <Amt res="beutereste" value={fmt(s.run.loot)} /> {#if s.run.enzymes.nuklease}<span class="ok">werden zu Nukleotiden verdaut&nbsp;{#if L.lootDigest > 0} (−{fmt(L.lootDigest)}/s){/if}</span>{:else}<span class="faint">braucht Nukleasen</span>{/if}</li>
-      {#if stageOf(s) === 2}
+      {#if stageOf(s) >= 2}
         <li><Icon id="lipid" size={22} /> Fettsäuren {#if s.run.structures.fettsaeure.count > 0}<span class="ok">werden aufgenommen ({fmt(L.lipidRate)}/s)</span>{:else}<span class="faint">brauchen Fettsäure-Transporter</span>{/if}</li>
-        <li class="faint"><Icon id="sauerstoff" size={22} /> Sauerstoff, Licht … später</li>
+        {#if s3}
+          <li><Icon id="sauerstoff" size={22} /> Sauerstoff <span class="ok">wird veratmet ({fmt(L.o2Used)}/s)</span></li>
+          {#if s.run.structures.lysosom?.count > 0}<li><Icon id="hydrolase" size={22} /> Lysosomen <span class="ok">verdauen Beutereste schneller</span></li>{/if}
+          <li class="faint"><Icon id="sauerstoff" size={22} /> Licht … später</li>
+        {:else}
+          <li class="faint"><Icon id="sauerstoff" size={22} /> Sauerstoff, Licht … später</li>
+        {/if}
       {:else}
         <li class="faint"><Icon id="sauerstoff" size={22} /> Lipide, Sauerstoff, Licht … später</li>
       {/if}
@@ -348,7 +417,7 @@
 
   <h2 class="h sec"><Icon id="nukleotid" size={24} />Synthese und Speicher</h2>
   <p class="small muted lead">Die Zelle baut Bausteine selbst auf oder legt Vorräte für schlechte Zeiten an.</p>
-  {#each METAS.filter((m) => m.id !== 'aaTransport' && (!m.stage || m.stage === stageOf(s))) as m (m.id)}{@render meta(m)}{/each}
+  {#each METAS.filter((m) => m.id !== 'aaTransport' && m.group !== 'mito' && metaInStage(m)) as m (m.id)}{@render meta(m)}{/each}
 
   <h3 class="h">Baustoffe</h3>
   <Membrane tint="rose">
@@ -357,14 +426,17 @@
         <span class="small num" class:gain={L.aminoProd + L.aminoImport >= L.riboMax} class:warn={L.aminoProd + L.aminoImport < L.riboMax}>Bilanz {fmt(L.aminoProd + L.aminoImport - L.riboMax)}/s</span></div>
       {#if L.aminoAtt > 1.001}<div class="small muted">Attenuation (<i>trpL</i>) fährt die Synthese gerade {fmtFactor(L.aminoAtt)} hoch.</div>{/if}
       <div><Amt res="protein" value={fmt(s.run.proteins)} size="md" strong /> Proteine <span class="small muted num">+{fmt(L.proteinRate)}/s</span></div>
-      {#if stageOf(s) === 2}
+      {#if stageOf(s) >= 2}
         <div><Amt res="lipid" value={fmt(s.run.lipids)} size="md" strong /> Lipide <span class="small muted num">+{fmt(L.lipidRate)}/s</span></div>
+      {/if}
+      {#if s3 && (s.run.structures.lysosom?.count ?? 0) > 0}
+        <div><Amt res="hydrolase" value={fmt(s.run.hydrolases)} size="md" strong /> Hydrolasen <span class="small muted num">+{fmt(L.hydroRate)}/s</span></div>
       {/if}
       {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0}
         <div><Amt res="nukleotid" value={fmt(s.run.nucleotides)} size="md" strong /> Nukleotide <span class="small muted num">+{fmt(L.nucleotideRate, 2)}/s</span></div>
       {/if}
     </div>
-    <p class="small muted">{PROD.aminoPerProtein} Aminosäuren ergeben eine Einheit Protein.{#if stageOf(s) === 2} Lipide sind Baumaterial: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide.{/if}</p>
+    <p class="small muted">{PROD.aminoPerProtein} Aminosäuren ergeben eine Einheit Protein.{#if stageOf(s) >= 2} Lipide sind Baumaterial: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide.{/if}</p>
   </Membrane>
 {/if}
 
@@ -375,7 +447,7 @@
   <div data-focus="meta-{m.id}">
   <Membrane tint={lvl > 0 ? 'sage' : 'paper'} dim={!!gate}>
     <div class="enz">
-      <Icon id={m.id === 'glykogen' ? 'glukose' : m.id === 'denovo' ? 'nukleotid' : m.id === 'qualitaet' ? 'chaperon' : m.id === 'lipidtropfen' ? 'lipid' : 'aminosaeure'} size={34} />
+      <Icon id={m.id === 'glykogen' ? 'glukose' : m.id === 'denovo' ? 'nukleotid' : m.id === 'qualitaet' ? 'chaperon' : m.id === 'lipidtropfen' ? 'lipid' : m.group === 'mito' ? 'mito' : 'aminosaeure'} size={34} />
       <div class="grow">
         <h3>{m.name} {#if lvl > 0}<span class="small ok">Stufe {lvl}/{m.max}</span>{/if}</h3>
         <p class="small muted">{m.short}. {m.info}</p>

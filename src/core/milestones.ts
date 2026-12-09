@@ -5,6 +5,24 @@ import type { Milestone, StructureId } from './data';
 const m = (at: number, name: string, info: string, boosts: Milestone['boosts']): Milestone => ({ at, name, info, boosts });
 
 export const MILESTONES: Record<StructureId, Milestone[]> = {
+  globin: [
+    m(10, 'Häm-Taschen', 'Das Eisen im Häm bindet Sauerstoff reversibel; die Proteinhülle schützt es vor Oxidation.', { o2: 1.5 }),
+    m(25, 'Kooperative Bindung', 'Mehrere Untereinheiten beeinflussen sich: Bei viel Sauerstoff binden sie leichter, bei wenig geben sie ihn leichter ab.', { o2: 1.5 }),
+    m(50, 'Sauerstoff-Fähre', 'Globine pendeln zwischen Membran und Mitochondrien.', { o2: 2 }),
+    m(100, 'Sauerstoffspeicher', 'Ein großer Vorrat an gebundenem Sauerstoff überbrückt knappe Phasen.', { o2: 3 }),
+  ],
+  lysosom: [
+    m(10, 'Protonenpumpen', 'Mehr V-ATPasen halten den sauren pH-Wert stabil.', { hydro: 1.5 }),
+    m(25, 'Kathepsine', 'Proteasen der Lysosomen zerlegen Proteine der Beute.', { hydro: 1.5, loot: 1.2 }),
+    m(50, 'Autophagie', 'Lysosomen bauen auch eigene, alte Organellen ab und verwerten die Bausteine.', { hydro: 2 }),
+    m(100, 'Verdauungsnetz', 'Lysosomen verschmelzen mit jeder Nahrungsvakuole.', { hydro: 3 }),
+  ],
+  ser: [
+    m(10, 'Acetyl-CoA-Carboxylase', 'Der erste, geschwindigkeitsbestimmende Schritt der Fettsäure-Synthese läuft schneller.', { lipid: 1.5, detox: 1.3 }),
+    m(25, 'Phospholipid-Synthese', 'Enzyme in der ER-Membran bauen Fettsäuren direkt in Membranlipide ein.', { lipid: 1.5, detox: 1.3 }),
+    m(50, 'Biotransformation', 'Giftstoffe werden oxidiert und an Zucker oder Glutathion gekoppelt, damit die Zelle sie ausscheiden kann.', { detox: 2 }),
+    m(100, 'Lipidfabrik', 'Das glatte ER durchzieht die ganze Zelle.', { lipid: 3 }),
+  ],
   fettsaeure: [
     m(10, 'Acyl-CoA-Synthetasen', 'Aufgenommene Fettsäuren werden sofort aktiviert und können die Zelle nicht mehr verlassen.', { lipid: 1.5 }),
     m(25, 'Fettsäure-Bindeproteine', 'Kleine Proteine fangen Fettsäuren an der Membran ab und reichen sie weiter.', { lipid: 1.5 }),

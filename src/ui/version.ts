@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.26.0': [
+    'Neue Stufe Eukaryot: Nach dem Mitochondrium bringt dich das Gen Eukaryot (Aktomyosin) in die nächste Stufe, mit eigenem Stammbaum 3.',
+    'Sauerstoff: Die Zellatmung braucht jetzt O₂. Er kommt über die Membran und die neuen Globine. Fehlt er, wird ein Teil des Zuckers nur vergoren. Achte auf die Sauerstoffkatastrophe!',
+    'Neue Organellen: Lysosomen bilden Hydrolasen, das glatte ER baut selbst Lipide und entgiftet mit Cytochrom P450. β-Oxidation verbrennt Lipide im Mitochondrium.',
+    'Kampf: neue Gegner (Viren brauchen Verteidigung, Mykobakterien Angriff), Phagozytose verschlingt kleine Gegner, Hydrolasen-Upgrades knacken Wachshüllen und Viren. Bosse: Wimpertierchen und Mimivirus.',
+  ],
   '0.25.0': [
     'Kampf-Tab: Fremdgene, Proteine und Beutereste bleiben oben stehen, auch beim Scrollen. Rot heißt: Für das nächste Upgrade fehlt etwas.',
     'Der Spezial-Pfad kommt erst mit der Stufe Eukaryot. Schon gekaufte Stufen bekommst du zurückerstattet.',

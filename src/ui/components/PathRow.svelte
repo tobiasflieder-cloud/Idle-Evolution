@@ -16,7 +16,7 @@
   const d = $derived(structDef(s, id));
   const NAME: Record<PathId, string> = { eff: 'Ertrag', eco: 'Sparsamkeit', special: 'Spezial' };
   const MAIN_LABEL: Record<StructureId, string> = {
-    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Erreichbarer Zucker', chaperon: 'Faltung', plasmid: 'Bonus', nukleoid: 'Bonus', fettsaeure: 'Lipid-Aufnahme', golgi: 'Golgi-Wirkung',
+    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Erreichbarer Zucker', chaperon: 'Faltung', plasmid: 'Bonus', nukleoid: 'Bonus', fettsaeure: 'Lipid-Aufnahme', golgi: 'Golgi-Wirkung', globin: 'Sauerstoff-Aufnahme', lysosom: 'Hydrolasen', ser: 'Lipid-Synthese',
   };
   const e = $derived(d[p]!);
   const lvl = $derived(pathLevel(s, id, p));

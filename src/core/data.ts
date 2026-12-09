@@ -3,9 +3,9 @@ import { MILESTONES } from './milestones';
 // Alle Inhalte als Datentabellen. Balancing passiert hier.
 
 // ---------- Strukturen (Stufe 1: Prokaryot) ----------
-export type StructureId = 'zytoplasma' | 'membran' | 'ribosom' | 'geissel' | 'plasmid' | 'nukleoid' | 'chaperon' | 'fettsaeure' | 'golgi';
-/** Evolutionsstufe: 1 = Prokaryot, 2 = Proto-Eukaryot */
-export type Stage = 1 | 2;
+export type StructureId = 'zytoplasma' | 'membran' | 'ribosom' | 'geissel' | 'plasmid' | 'nukleoid' | 'chaperon' | 'fettsaeure' | 'golgi' | 'globin' | 'lysosom' | 'ser';
+/** Evolutionsstufe: 1 = Prokaryot, 2 = Proto-Eukaryot, 3 = Eukaryot */
+export type Stage = 1 | 2 | 3;
 export type SinkId = 'wachstum' | 'protein' | 'bewegung' | 'kampf' | 'synthese' | 'faltung';
 
 /**
@@ -19,7 +19,8 @@ export type Gate =
   | { type: 'structure'; id: StructureId; level: number }
   | { type: 'gene'; id: GeneId }
   | { type: 'boss' }
-  | { type: 'alpha' };
+  | { type: 'alpha' }
+  | { type: 'mimi' };
 /** Tor ab einer Stufe: Für Stufe `from` und höher wird `need` verlangt. */
 export interface GateAt { from: number; need: Gate }
 
@@ -47,14 +48,16 @@ export interface StructureDef {
   sink?: SinkId;
   /** ATP/s Bedarf pro Stück (wenn sink gesetzt) */
   atp?: number;
-  /** Nur in dieser Stufe vorhanden (sonst in allen) */
-  stage?: Stage;
+  /** Nur in diesen Stufen vorhanden (sonst in allen) */
+  stages?: Stage[];
+  /** Erst sichtbar mit diesem Gen (Stufe 3: Globine, Lysosomen, glattes ER) */
+  gene?: GeneId;
   /** Lipide als Baumaterial ab Anzahl 10 (Stufe 2): Grundbedarf pro Stück */
   lipid?: number;
 }
 
 /** Wofür ein Boost gilt */
-export type BoostKind = 'biomass' | 'amino' | 'uptake' | 'env' | 'ribo' | 'protOut' | 'plasmid' | 'nukDna' | 'loot' | 'fold' | 'lipid' | 'golgi';
+export type BoostKind = 'biomass' | 'amino' | 'uptake' | 'env' | 'ribo' | 'protOut' | 'plasmid' | 'nukDna' | 'loot' | 'fold' | 'lipid' | 'golgi' | 'o2' | 'hydro' | 'detox';
 
 export const BOOST_LABEL: Record<BoostKind, string> = {
   biomass: 'Biomasse',
@@ -69,6 +72,9 @@ export const BOOST_LABEL: Record<BoostKind, string> = {
   fold: 'Faltung zu Enzymen',
   lipid: 'Lipid-Aufnahme',
   golgi: 'Golgi-Wirkung',
+  o2: 'Sauerstoff-Aufnahme',
+  hydro: 'Hydrolasen',
+  detox: 'Entgiftung',
 };
 
 export interface Milestone {
@@ -224,7 +230,7 @@ export const STRUCTURES: StructureDef[] = [
     costRatio: 2.3,
     unlockCost: 800,
     milestones: MILESTONES.plasmid,
-    stage: 1,
+    stages: [1],
   },
   {
     id: 'nukleoid',
@@ -263,7 +269,7 @@ export const STRUCTURES: StructureDef[] = [
     milestones: MILESTONES.fettsaeure,
     sink: 'synthese',
     atp: 1.5,
-    stage: 2,
+    stages: [2, 3],
   },
   {
     id: 'golgi',
@@ -277,10 +283,70 @@ export const STRUCTURES: StructureDef[] = [
     milestones: MILESTONES.golgi,
     sink: 'synthese',
     atp: 2,
-    stage: 2,
+    stages: [2, 3],
     lipid: 120,
   },
+  // ---------- nur Stufe 3 (Eukaryot), jeweils mit einem Gen aus Stammbaum 3 ----------
+  {
+    id: 'globin',
+    name: 'Globine',
+    short: 'Binden Sauerstoff: mehr O₂ für die Zellatmung',
+    info: 'Sauerstoffbindende Proteine mit einer Hämgruppe. Auch Einzeller haben sie: Wimpertierchen wie Tetrahymena besitzen echte Hämoglobine. Globine fangen Sauerstoff an der Membran ab und halten ihn für die Mitochondrien bereit.',
+    baseCost: 300,
+    costRatio: 1.15,
+    unlockCost: 30000,
+    eff: { baseCost: 80, ratio: 2, mult: 1.2, label: 'Häm-Affinität' },
+    milestones: MILESTONES.globin,
+    sink: 'synthese',
+    atp: 1,
+    stages: [3],
+    gene: 'globine',
+    lipid: 40,
+  },
+  {
+    id: 'lysosom',
+    name: 'Lysosomen',
+    short: 'Bilden Hydrolasen aus Proteinen, verdauen Beute schneller',
+    info: 'Saure Verdauungsbläschen. Eine Protonenpumpe (V-ATPase) hält den pH-Wert bei etwa 5, die Hydrolasen darin werden im rauen ER gebildet und im Golgi mit Mannose-6-phosphat markiert. Lysosomen bauen aufgenommene Beute zu Bausteinen ab.',
+    baseCost: 5000,
+    costRatio: 1.25,
+    unlockCost: 80000,
+    eff: { baseCost: 150, ratio: 2.1, mult: 1.2, label: 'Saurer pH' },
+    milestones: MILESTONES.lysosom,
+    sink: 'synthese',
+    atp: 2,
+    stages: [3],
+    gene: 'vatpase',
+    lipid: 150,
+  },
+  {
+    id: 'ser',
+    name: 'Glattes ER',
+    short: 'Eigene Lipid-Synthese; mit Cytochrom P450 Entgiftung',
+    info: 'Das ER ohne Ribosomen. Hier baut die Zelle aus Acetyl-CoA Fettsäuren und Phospholipide selbst auf, statt sie nur aufzunehmen. Mit Cytochrom-P450-Enzymen in seiner Membran macht es außerdem Giftstoffe unschädlich.',
+    baseCost: 20000,
+    costRatio: 1.25,
+    unlockCost: 300000,
+    eff: { baseCost: 400, ratio: 2.2, mult: 1.2, label: 'Fettsäure-Synthase-Komplexe' },
+    milestones: MILESTONES.ser,
+    sink: 'synthese',
+    atp: 3,
+    stages: [3],
+    gene: 'fas',
+    lipid: 300,
+  },
 ];
+
+/**
+ * Stufe 3 (Eukaryot): Texte wie Stufe 2, dazu der Spezial-Pfad mit eukaryotischen Inhalten (Gen Genomduplikation,
+ * Feedback 147). Gleiche Wirkungsart und Zahlen wie früher in Stufe 1, nur andere Biologie.
+ */
+export const STAGE3_SPECIAL: Partial<Record<StructureId, { label: string; info: string }>> = {
+  zytoplasma: { label: 'Proteasom-Recycling', info: 'Das Proteasom zerlegt alte und markierte Proteine zu kurzen Stücken; die Aminosäuren gehen zurück in den Vorrat.' },
+  membran: { label: 'Makropinozytose', info: 'Die Membran stülpt große Falten aus und schließt Flüssigkeit mit gelösten Nährstoffen ein: mehr Zucker in Reichweite.' },
+  ribosom: { label: 'Polysomen', info: 'Viele Ribosomen lesen gleichzeitig dieselbe mRNA ab; jede Abschrift liefert mehrere Proteine.' },
+  geissel: { label: 'Zilien-Strudel', info: 'Schlagende Zilien erzeugen einen Wasserstrom, der Beute zum Zellmund treibt, wie bei Wimpertierchen.' },
+};
 
 /**
  * Umbau der Strukturen in Stufe 2 (Proto-Eukaryot): gleiche Mechanik, eukaryotische Gegenstücke.
@@ -359,7 +425,7 @@ export const PROD = {
 };
 
 // ---------- Stoffwechsel-Upgrades (Feedback 53) ----------
-export type MetaId = 'glykogen' | 'denovo' | 'aaTransport' | 'qualitaet' | 'lipidtropfen';
+export type MetaId = 'glykogen' | 'denovo' | 'aaTransport' | 'qualitaet' | 'lipidtropfen' | 'cristae' | 'betaox';
 export interface MetaDef {
   id: MetaId;
   name: string;
@@ -370,7 +436,9 @@ export interface MetaDef {
   /** Höchststufe */
   max: number;
   gate?: Gate;
-  stage?: Stage;
+  stages?: Stage[];
+  /** Bezahlt mit Enzymen auch außerhalb der Enzym-Ära (Mitochondrium) */
+  group?: 'mito';
 }
 export const METAS: MetaDef[] = [
   {
@@ -396,7 +464,18 @@ export const METAS: MetaDef[] = [
   {
     id: 'lipidtropfen', name: 'Lipidtröpfchen', short: 'Mehr Lipide pro Sekunde',
     info: 'Fettsäuren werden als Neutralfette in Tröpfchen eingelagert, umhüllt von einer einzelnen Lipidschicht. So nimmt die Zelle mehr auf, ohne dass freie Fettsäuren die Membranen stören. Jede Stufe: Lipide ×1,1.',
-    baseCost: 300, ratio: 1.9, max: 20, stage: 2, gate: { type: 'structure', id: 'fettsaeure', level: 1 },
+    baseCost: 300, ratio: 1.9, max: 20, stages: [2, 3], gate: { type: 'structure', id: 'fettsaeure', level: 1 },
+  },
+  // ---------- Mitochondrium (Stufe 3): ein einzelnes, dauerhaftes Organell, Ausbau nur über Upgrades und Gene ----------
+  {
+    id: 'cristae', name: 'Cristae', short: 'Mehr Atmungskette: Kapazität der Zellatmung', group: 'mito',
+    info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen: Das Mitochondrium kann mehr Glukose veratmen. Jede Stufe: Kapazität ×1,35.',
+    baseCost: 400, ratio: 1.8, max: 40, stages: [3],
+  },
+  {
+    id: 'betaox', name: 'β-Oxidation', short: 'Lipide im Mitochondrium zu ATP abbauen', group: 'mito',
+    info: 'Fettsäuren werden im Mitochondrium Stück für Stück in Acetyl-CoA zerlegt, das in den Citratzyklus geht. Fett liefert pro Gramm mehr als doppelt so viel Energie wie Zucker, braucht aber ebenfalls Sauerstoff. Jede Stufe: 8 % der gebildeten Lipide werden verbrannt (höchstens 80 %).',
+    baseCost: 1500, ratio: 2.1, max: 10, stages: [3], gate: { type: 'gene', id: 'carnitin' },
   },
 ];
 export const META = Object.fromEntries(METAS.map((m) => [m.id, m])) as Record<MetaId, MetaDef>;
@@ -410,7 +489,51 @@ export const META_VAL = {
   qualPerLevel: 0.02, // Enzyme pro gefaltetem Protein ×1,02 je Stufe
   nucAtpShare: 0.01, // ATP-Kosten je Stufe: +1 % des ATP-Bedarfs fürs Wachstum (de novo ist teuer)
   lipidDrop: 1.1, // Lipide/s ×1,1 je Stufe Lipidtröpfchen (Feedback 124: kein Speicher-Limit mehr)
+  cristae: 1.35, // Kapazität der Zellatmung je Stufe Cristae
+  betaShare: 0.08, // Anteil der gebildeten Lipide, der je Stufe β-Oxidation verbrannt wird
 };
+
+/**
+ * Stufe 3 (Eukaryot): Zellatmung braucht Sauerstoff (Planung Tobi, 9.12.).
+ * - Sauerstoff kommt über die Plasmamembran (Diffusion, `memO2` je Stück) und über Globine (`globinO2` je Stück).
+ * - Zellatmung: `o2PerGlc` Sauerstoff je veratmeter Glukose (C₆H₁₂O₆ + 6 O₂). Was nicht veratmet werden kann
+ *   (zu wenig Sauerstoff oder Kapazität des Mitochondriums), wird vergoren (2 ATP).
+ * - Kapazität des Mitochondriums: `mitoCap` Glukose/s × Cristae × Gen Mitochondriale Teilung × Genom-Bonus.
+ * - β-Oxidation: verbrannte Lipide × `lipidAtp` ATP (× Genom-Bonus, wie die Glukose), braucht `o2PerLipid` Sauerstoff.
+ * - Sauerstoffkatastrophe: ab Welle `eventWave` der Stufe (einmal, dauerhaft) Sauerstoff der Umgebung ×`eventMult`.
+ */
+export const OXY = {
+  memO2: 1000,
+  globinO2: 40,
+  o2PerGlc: 6,
+  mitoCap: 400,
+  lipidAtp: 1.5,
+  o2PerLipid: 6,
+  eventWave: 15,
+  eventMult: 2.5,
+};
+
+/**
+ * Entgiftung (Stufe 3, Gen Cytochrom P450): Mit P450 erschließt die Zelle nährstoffreiche, aber giftige Lebensräume
+ * (erreichbarer Zucker ×`envBonus`). Die Giftlast steigt mit der höchsten Welle stufenweise (Konkurrenten wehren sich),
+ * das glatte ER entgiftet. Deckung unter 100 %: Produktion ×(`floor` + (1 − `floor`) × Deckung).
+ */
+export const TOX = {
+  envBonus: 2,
+  perSer: 1,
+  floor: 0.4,
+  steps: [
+    { wave: 0, load: 4, name: 'Ethanol und Säuren der Nachbarn' },
+    { wave: 12, load: 15, name: 'Antibiotika aus Pilzen' },
+    { wave: 24, load: 60, name: 'Schwermetalle' },
+    { wave: 34, load: 250, name: 'Mykotoxine' },
+  ],
+};
+
+/** Lysosomen (Stufe 3): verbrauchen Proteine, bilden Hydrolasen; verdauen Beutereste schneller */
+export const LYSO = { protein: 0.5, hydroPerProtein: 0.5, digestPer: 0.04 };
+/** Glattes ER (Stufe 3): Lipide/s je Stück */
+export const SER = { lipid: 0.4 };
 
 /** Lipide (Stufe 2): Baumaterial, unbegrenzt wie alle Ressourcen (Feedback 124) */
 export const LIPID = {
@@ -577,7 +700,11 @@ export interface WaveDef {
   loot: number; // Beutereste
   /** Fremdgene (Feedback 136): DNA-Bruchstücke, nur für Kampf-Upgrades */
   genes: number;
+  /** Stufe 3: Gegnertyp (Profil) und Größe (1 klein, 2 mittel, 3 groß; Phagozytose) */
+  kind?: EnemyKind;
+  size?: number;
 }
+export type EnemyKind = 'virus' | 'bakterium' | 'myko' | 'protist';
 
 /**
  * Fremdgene (Feedback 136): Besiegte Gegner setzen DNA frei, die Zelle nimmt Bruchstücke auf (natürliche
@@ -638,6 +765,74 @@ export const ALPHA = {
  * Zwischenprodukte des Citratzyklus als Bausteine. Sauerstoff braucht der Proto-Eukaryot noch nicht.
  */
 export const MITO = { atp: 30, biomass: 1.5 };
+/**
+ * Stufe 3 (Eukaryot): Gegner mit klarem Profil (Planung Tobi, 9.12.). Stärke (Wurzel aus LP × Schaden) bleibt
+ * gleich, die Verteilung ändert sich: Viren haben wenig LP und viel Schaden (Verteidigung lohnt), Mykobakterien
+ * eine Wachshülle mit sehr vielen LP und wenig Schaden (Angriff lohnt).
+ */
+export const ENEMY3: { name: string; kind: EnemyKind; hp: number; dps: number; size: number }[] = [
+  { name: 'Viren-Schwarm', kind: 'virus', hp: 0.35, dps: 2.8, size: 1 },
+  { name: 'Pseudomonaden', kind: 'bakterium', hp: 0.8, dps: 1.3, size: 1 },
+  { name: 'Mykobakterien', kind: 'myko', hp: 3.2, dps: 0.3, size: 2 },
+  { name: 'Legionellen', kind: 'bakterium', hp: 1, dps: 1, size: 2 },
+];
+const BOSSES3: Record<number, { name: string; kind: EnemyKind }> = {
+  5: { name: 'Marseillevirus', kind: 'virus' },
+  10: { name: 'Mykobakterien-Kolonie', kind: 'myko' },
+  15: { name: 'Legionellen-Biofilm', kind: 'bakterium' },
+  25: { name: 'Pandoravirus', kind: 'virus' },
+  30: { name: 'Naegleria (Räuber-Amöbe)', kind: 'protist' },
+  35: { name: 'Mycobacterium-Kapsel', kind: 'myko' },
+};
+/** Profil der Bosse je Gegnertyp (gemildert gegenüber den normalen Wellen) */
+const BOSS_PROFILE: Record<EnemyKind, { hp: number; dps: number }> = {
+  virus: { hp: 0.5, dps: 2 },
+  bakterium: { hp: 1, dps: 1 },
+  myko: { hp: 2.5, dps: 0.4 },
+  protist: { hp: 1.3, dps: 0.8 },
+};
+/** Boss in der Mitte der Stufe Eukaryot: ein Wimpertierchen, selbst ein Fresszellen-Jäger */
+export const WIMPER = {
+  wave: 20,
+  name: 'Wimpertierchen',
+  strength: 8,
+  info: 'Ein großer Einzeller (Ciliat) wie Paramecium oder Tetrahymena: Tausende Wimpern treiben Beute in seinen Zellmund, wo es sie per Phagozytose verschlingt. Ein Duell auf Augenhöhe.',
+};
+/** Finale der Stufe Eukaryot: das Mimivirus, ein Riesenvirus, das Amöben befällt */
+export const MIMI = {
+  wave: 40,
+  name: 'Mimivirus',
+  strength: 70,
+  info: 'Ein Riesenvirus, größer als manche Bakterien und mit über 1.000 Genen. Es täuscht seine Wirte: Amöben halten es für Beute, verschlingen es per Phagozytose und holen es sich so selbst in die Zelle.',
+};
+/** Stufe 3: Gegner so stark wie Welle n + offset der Stufe 1, Einstieg wie in Stufe 2 */
+export const STAGE3_WAVE = { offset: 28, introWaves: 6 };
+/**
+ * Phagozytose (Gen Arp2/3, Kampf-Upgrade): Kleine Gegner (Größe ≤ erlaubte Größe) werden sofort verschlungen, wenn
+ * der Schwarm mindestens `need` × 0,9^(Stufe − 1) so stark ist wie sie. Gegen große Gegner (Bosse) wirkt sie nicht.
+ * Kosten wie die Kampf-Enzyme (Enzyme bzw. Proteine plus Fremdgene).
+ */
+export const PHAGO = { baseCost: 600, ratio: 2, max: 25, need: 0.6, step: 0.9, fremd: { base: 90, ratio: 1.3 } };
+/** Hydrolasen-Upgrades (Kampf, Stufe 3), bezahlt mit Hydrolasen */
+export type HydroUpId = 'gross' | 'wachs' | 'virus';
+export const HYDRO_UP: { id: HydroUpId; name: string; info: string; baseCost: number; ratio: number; max: number; mult: number; gate?: Gate }[] = [
+  {
+    id: 'gross', name: 'Große Nahrungsvakuole',
+    info: 'Mehr Hydrolasen in den Lysosomen: Auch mittelgroße Gegner (Legionellen, Mykobakterien) lassen sich verschlingen und verdauen. Braucht Phagozytose.',
+    baseCost: 2000, ratio: 1, max: 1, mult: 1, gate: { type: 'gene', id: 'arp23' },
+  },
+  {
+    id: 'wachs', name: 'Lipasen gegen Wachs',
+    info: 'Lipasen und Esterasen spalten die Mykolsäure-Wachshülle der Mykobakterien. Deren Lebenspunkte ×0,8 pro Stufe.',
+    baseCost: 400, ratio: 1.8, max: 15, mult: 0.8,
+  },
+  {
+    id: 'virus', name: 'Nukleasen im Endosom',
+    info: 'Lysosomale Nukleasen zerlegen das Erbgut eingedrungener Viren, bevor es sich vermehrt. Schaden durch Viren ×0,85 pro Stufe.',
+    baseCost: 600, ratio: 1.9, max: 15, mult: 0.85,
+  },
+];
+export const HYDRO = Object.fromEntries(HYDRO_UP.map((h) => [h.id, h])) as Record<HydroUpId, (typeof HYDRO_UP)[number]>;
 const ENEMY2 = ['Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien'];
 const BOSSES2: Record<number, string> = {
   5: 'Streptokokken-Biofilm',
@@ -683,6 +878,29 @@ function waveCore(m: number, boss: boolean, rampWaves: number, am: number) {
 }
 
 export function wave(n: number, stage: Stage = 1): WaveDef {
+  if (stage === 3) {
+    const boss = n % 5 === 0;
+    const mimi = n === MIMI.wave;
+    const wim = n === WIMPER.wave;
+    const m = n + STAGE3_WAVE.offset * Math.min(1, (n - 1) / STAGE3_WAVE.introWaves);
+    const am = (mimi ? MIMI.strength : wim ? WIMPER.strength : 1) * introOf(n);
+    const e = ENEMY3[(n - 1) % ENEMY3.length];
+    const b = mimi ? { name: MIMI.name, kind: 'virus' as const } : wim ? { name: WIMPER.name, kind: 'protist' as const } : BOSSES3[n] ?? (boss ? { name: `Rivalen-Amöben ${n}`, kind: 'protist' as const } : null);
+    const kind = b ? b.kind : e.kind;
+    const prof = b ? BOSS_PROFILE[b.kind] : e;
+    const core = waveCore(m, boss, n - (MIMI.wave - 5), am);
+    return {
+      n,
+      name: b ? b.name : e.name,
+      boss,
+      hp: core.hp * prof.hp,
+      dps: core.dps * prof.dps,
+      loot: 3 * Math.pow(m, 1.5) * (boss ? 3 : 1) * (mimi ? 20 : 1),
+      genes: waveGenes(n, boss, mimi),
+      kind,
+      size: boss ? 3 : e.size,
+    };
+  }
   if (stage === 2) {
     const boss = n % 5 === 0;
     const alpha = n === ALPHA.wave;
@@ -717,7 +935,10 @@ export type GeneId =
   | 'ptsG' | 'rrn' | 'amyE' | 'bacteriocin' | 'mur' | 'spo0A' | 'relA' | 'paralog'
   | 'trpL' | 'rpoS' | 'groEL' | 'dnaK' | 'rpoH' | 'phaC' | 'isel' | 'crp' | 'ilv' | 'exo' | 'quorum' | 'dnaE' | 'tra' | 'gyrA' | 'kernhuelle' | 'operon'
   // Stufe 2 (Proto-Eukaryot), Wurzel Kernhülle
-  | 'sec61' | 'fatp' | 'aktin' | 'histon' | 'copii' | 'seipin' | 'tubulin' | 'topo2' | 'srp' | 'dynein' | 'spliceo' | 'mito' | 'eukaryot';
+  | 'sec61' | 'fatp' | 'aktin' | 'histon' | 'copii' | 'seipin' | 'tubulin' | 'topo2' | 'srp' | 'dynein' | 'spliceo' | 'mito' | 'eukaryot'
+  // Stufe 3 (Eukaryot), Wurzel Aktomyosin
+  | 'globine' | 'cox' | 'myosin' | 'telomer' | 'vatpase' | 'spektrin' | 'nup' | 'm6p' | 'carnitin' | 'arp23' | 'kohesin'
+  | 'rnai' | 'genomdup' | 'fas' | 'mitoteil' | 'p450' | 'zellverbund';
 /** Äste des Stammbaums (Feedback 56) */
 export type BranchId = 'wachstum' | 'stoffwechsel' | 'kampf' | 'erbgut';
 export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
@@ -726,6 +947,8 @@ export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
   { id: 'kampf', name: 'Kampf', res: 'beutereste' },
   { id: 'erbgut', name: 'Erbgut', res: 'dna' },
 ];
+/** Preiseinheit des Stammbaums 3 (DNA), per Simulation eingestellt */
+export const G3 = 2e10;
 export interface GeneDef {
   id: GeneId;
   name: string;
@@ -797,7 +1020,33 @@ export const GENES: GeneDef[] = [
   { id: 'dynein', stage: 2, name: 'Dynein', title: 'Geißelmotor', info: 'Dynein-Motoren lassen die Mikrotubuli der Geißel aneinander vorbeigleiten. Wirkung der Geißeln ×1,2 pro Stufe.', baseCost: 4e8, ratio: 3, max: 5, mult: 1.2, branch: 'kampf', tier: 3, col: 2, parents: ['tubulin'] },
   { id: 'spliceo', stage: 2, name: 'Spleiß\u00ADosom', title: 'Introns herausschneiden', info: 'Schneidet Introns aus der mRNA; aus einem Gen können so mehrere Proteinvarianten entstehen. Genom-Bonus ×1,1 pro Stufe.', baseCost: 6e8, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['topo2'] },
   { id: 'mito', stage: 2, name: 'Mitochondrium', title: 'Endosymbiose', info: 'Das besiegte Alphaproteobakterium wird aufgenommen, aber nicht verdaut: Es lebt in der Zelle weiter und wird zum Mitochondrium. Braucht einen Sieg über das Alphaproteobakterium und viel DNA. Wirkt sofort und dauerhaft: Zellatmung liefert rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5.', baseCost: 3e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1.5, parents: ['srp', 'dynein', 'spliceo'], gate: { type: 'alpha' } },
-  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Nächste Stufe', info: 'Mit dem Mitochondrium beginnt die Stufe Eukaryot: Zellatmung, Phagozytose und mehr. Kommt später.', baseCost: 1e12, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'], soon: true },
+  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 2e12, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] },
+
+  // ---------- Stammbaum Stufe 3 (Eukaryot), Wurzel „Aktomyosin“ (Planung Tobi, 9.12.) ----------
+  // Ebene 1
+  { id: 'globine', stage: 3, name: 'Globine', title: 'Sauerstoffbindende Proteine', info: 'Schaltet die Struktur Globine frei, den zweiten Weg für Sauerstoff neben der Membran. Jede weitere Stufe: Sauerstoff der Globine ×1,3.', baseCost: 4 * G3, ratio: 3, max: 8, mult: 1.3, branch: 'wachstum', tier: 1, col: 0, parents: [] },
+  { id: 'cox', stage: 3, name: 'Cytochrom-c-Oxidase', title: 'Komplex IV der Atmungskette', info: 'Das letzte Enzym der Atmungskette überträgt die Elektronen auf Sauerstoff. Eine dichtere Atmungskette nutzt ihn besser aus: Sauerstoff je veratmeter Glukose ×0,85 pro Stufe.', baseCost: 5 * G3, ratio: 3, max: 4, mult: 0.85, branch: 'stoffwechsel', tier: 1, col: 1, parents: [] },
+  { id: 'myosin', stage: 3, name: 'Myosin II', title: 'Kontraktion', info: 'Myosin zieht an Aktinfäden: Die Jägerzellen packen kräftiger zu. Schaden ×1,25 pro Stufe.', baseCost: 3 * G3, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 1, col: 2, parents: [] },
+  { id: 'telomer', stage: 3, name: 'Telomerase', title: 'Chromosomen-Enden', info: 'Lineare Chromosomen werden bei jeder Kopie an den Enden kürzer; die Telomerase verlängert sie wieder. DNA beim Generationswechsel ×1,3 pro Stufe.', baseCost: 4 * G3, ratio: 2.5, max: 6, mult: 1.3, branch: 'erbgut', tier: 1, col: 3, parents: [] },
+  // Ebene 2
+  { id: 'vatpase', stage: 3, name: 'V-ATPase', title: 'Protonenpumpe der Lysosomen', info: 'Pumpt Protonen in Bläschen und säuert sie an: Daraus werden Lysosomen. Schaltet die Struktur Lysosomen und die Ressource Hydrolasen frei. Jede weitere Stufe: Lysosomen ×1,2. Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 12 * G3, ratio: 3, max: 6, mult: 1.2, branch: 'stoffwechsel', tier: 2, col: 0.5, parents: ['globine', 'cox'] },
+  { id: 'spektrin', stage: 3, name: 'Spektrin', title: 'Membranskelett', info: 'Ein Netz aus Spektrin stützt die Membran von innen. Lebenspunkte der Jägerzellen ×1,25 pro Stufe.', baseCost: 8 * G3, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 2, col: 2, parents: ['myosin'] },
+  { id: 'nup', stage: 3, name: 'Kernporen', title: 'Nukleoporine', info: 'Große Proteinkomplexe in der Kernhülle regeln den Verkehr zwischen Kern und Zytoplasma. DNA-Bonus des Zellkerns ×1,15 pro Stufe.', baseCost: 10 * G3, ratio: 3, max: 5, mult: 1.15, branch: 'erbgut', tier: 2, col: 3, parents: ['telomer'] },
+  // Ebene 3
+  { id: 'm6p', stage: 3, name: 'M6P-Rezeptor', title: 'Adresse Lysosom', info: 'Im Golgi bekommen Hydrolasen eine Mannose-6-phosphat-Markierung; der Rezeptor schickt sie gezielt in die Lysosomen. Hydrolasen ×1,3 pro Stufe.', baseCost: 50 * G3, ratio: 3, max: 8, mult: 1.3, branch: 'wachstum', tier: 3, col: 0, parents: ['vatpase'] },
+  { id: 'carnitin', stage: 3, name: 'Carnitin-Shuttle', title: 'Fettsäuren ins Mitochondrium', info: 'Lange Fettsäuren gelangen nur über Carnitin in die Mitochondrien. Schaltet das Upgrade β-Oxidation frei: Lipide werden zu ATP. Jede weitere Stufe: ATP aus β-Oxidation ×1,2.', baseCost: 60 * G3, ratio: 3, max: 6, mult: 1.2, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['vatpase'] },
+  { id: 'arp23', stage: 3, name: 'Arp2/3-Komplex', title: 'Phagozytose', info: 'Arp2/3 verzweigt Aktinfäden zu einem dichten Netz, das die Membran nach vorn schiebt: Die Zelle umfließt Beute und verschlingt sie. Schaltet das Kampf-Upgrade Phagozytose frei. Kreuzung aus Stoffwechsel und Kampf.', baseCost: 80 * G3, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 3, col: 2, parents: ['vatpase', 'spektrin'] },
+  { id: 'kohesin', stage: 3, name: 'Kohesin', title: 'Schwesterchromatiden', info: 'Ringförmige Proteinkomplexe halten die kopierten Chromosomen zusammen, bis sie sauber getrennt werden. Genom-Bonus ×1,1 pro Stufe.', baseCost: 60 * G3, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['nup'] },
+  // Ebene 4
+  { id: 'rnai', stage: 3, name: 'RNA-Interferenz', title: 'Virenabwehr', info: 'Doppelsträngige RNA von Viren wird zerschnitten (Dicer), die Stücke führen einen Komplex zu passender Virus-RNA (RISC). Schaden durch Viren ×0,85 pro Stufe.', baseCost: 800 * G3, ratio: 3, max: 6, mult: 0.85, branch: 'kampf', tier: 4, col: 2, parents: ['arp23'] },
+  { id: 'genomdup', stage: 3, name: 'Genomduplikation', title: 'Ganzes Genom verdoppelt', info: 'Manchmal verdoppelt sich das ganze Genom; die Kopien entwickeln neue Aufgaben. Schaltet den Pfad „Spezial“ aller Strukturen frei (eukaryotische Inhalte). Kreuzung aus Stoffwechsel und Erbgut.', baseCost: 1500 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 4, col: 3, parents: ['kohesin', 'carnitin'] },
+  // Ebene 5
+  { id: 'fas', stage: 3, name: 'Fettsäure-Synthase', title: 'Glattes ER', info: 'Ein großer Enzymkomplex baut Fettsäuren aus Acetyl-CoA. Schaltet die Struktur Glattes ER frei: eigene Lipid-Synthese. Jede weitere Stufe: Lipide des glatten ER ×1,25. Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 300 * G3, ratio: 3, max: 8, mult: 1.25, branch: 'wachstum', tier: 5, col: 0.5, parents: ['m6p', 'carnitin'] },
+  { id: 'mitoteil', stage: 3, name: 'Mitochondriale Teilung', title: 'Dynamin-Ringe', info: 'Mitochondrien teilen sich wie Bakterien, mit einem Ring aus Dynamin-Proteinen. Ein wachsendes Netz aus Mitochondrien veratmet mehr: Kapazität der Zellatmung ×1,5 pro Stufe.', baseCost: 300 * G3, ratio: 3, max: 6, mult: 1.5, branch: 'stoffwechsel', tier: 5, col: 1.5, parents: ['carnitin', 'rnai'] },
+  // Ebene 6
+  { id: 'p450', stage: 3, name: 'Cytochrom P450', title: 'Entgiftung', info: 'Häm-Enzyme im glatten ER oxidieren Giftstoffe, damit die Zelle sie loswird. Die Zelle wagt sich in nährstoffreiche, aber giftige Lebensräume: erreichbarer Zucker ×2, dafür beginnt die Giftlast. Jede weitere Stufe: Entgiftung ×1,3.', baseCost: 600 * G3, ratio: 3, max: 8, mult: 1.3, branch: 'stoffwechsel', tier: 6, col: 1, parents: ['fas', 'mitoteil'] },
+  // Spitze
+  { id: 'zellverbund', stage: 3, name: 'Zellverbund', title: 'Nächste Stufe', info: 'Einzelne Zellen tun sich zusammen, teilen sich die Arbeit und senden Signalstoffe, wie die sozialen Amöben. Braucht einen Sieg über das Mimivirus. Kommt später.', baseCost: 1e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' }, soon: true },
 ];
 export const GENE = Object.fromEntries(GENES.map((g) => [g.id, g])) as Record<GeneId, GeneDef>;
 /** Gene eines Stammbaums */
@@ -846,6 +1095,17 @@ export const STAGE2 = {
   scale: { bio: 70, prot: 70, enz: 70 },
   /** DNA beim Generationswechsel: Eukaryoten haben ein viel größeres Genom (sichtbarer Faktor in der Aufschlüsselung) */
   dna: 700,
+};
+/** Stufe 3 (Eukaryot): eigener Preis-Maßstab und DNA-Faktor (per Simulation eingestellt) */
+export const STAGE3 = {
+  scale: { bio: 3000, prot: 3000, enz: 3000 },
+  dna: 3e4,
+  /**
+   * ATP-Bedarf aller Verbraucher: Eine eukaryotische Zelle ist viel größer und hält viel mehr Proteine und Membranen
+   * in Betrieb (Energie je Gen weit über der eines Bakteriums). Darum reicht Gärung allein nicht mehr: Ohne genug
+   * Sauerstoff für das Mitochondrium fehlt ATP.
+   */
+  atp: 6,
 };
 
 /** Sichtbarkeit von Tabs/Systemen nach maximaler Biomasse im Run (Kampf: nach Amylase) */

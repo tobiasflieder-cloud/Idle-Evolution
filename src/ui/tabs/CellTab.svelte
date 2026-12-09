@@ -52,7 +52,7 @@
 
   /** Welche Ressource in der Leiste aufleuchtet, wenn ein Meilenstein diesen Wert verstärkt */
   const BOOST_RES: Record<BoostKind, string> = {
-    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'atp', env: 'atp', ribo: 'protein', protOut: 'protein', plasmid: 'biomasse', nukDna: 'dna', loot: 'beutereste', fold: 'enzym', lipid: 'lipid', golgi: 'enzym',
+    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'atp', env: 'atp', ribo: 'protein', protOut: 'protein', plasmid: 'biomasse', nukDna: 'dna', loot: 'beutereste', fold: 'enzym', lipid: 'lipid', golgi: 'enzym', o2: 'sauerstoff', hydro: 'hydrolase', detox: 'lipid',
   };
 
   function unlock(d: StructureDef) {
@@ -131,6 +131,9 @@
       case 'chaperon': return ['faltet ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' → ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · Kapazität ${fmt(L.foldMax)}/s`];
       case 'fettsaeure': return [{ res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }];
       case 'golgi': { const g = golgiBonus(s); return [`Enzyme ${fmtFactor(g.enz)} · Schaden ${fmtFactor(g.dmg)}`]; }
+      case 'globin': return [{ res: 'sauerstoff', value: `${fmt(L.o2Globin)}/s` }];
+      case 'lysosom': return [{ res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }];
+      case 'ser': return [{ res: 'lipid', value: `${fmt(L.lipidSer)}/s` }];
     }
   }
 
@@ -211,12 +214,31 @@
         const g = golgiBonus(s);
         return { segs: [`Enzyme ${fmtFactor(g.enz)} · Schaden der Jägerzellen ${fmtFactor(g.dmg)}`, ` · je Stapel +${fmt(GOLGI.enzPer * golgiWork(s) * 100, 1)} % / +${fmt(GOLGI.dmgPer * golgiWork(s) * 100, 1)} %`] };
       }
+      case 'globin': {
+        const short = L.o2Want > L.o2Supply * 1.02;
+        return {
+          segs: ['Binden ', { res: 'sauerstoff', value: `${fmt(L.o2Globin)}/s` }, ' Sauerstoff · Membran dazu ', { res: 'sauerstoff', value: `${fmt(L.o2Mem)}/s` }],
+          hint: short ? { text: `Die Mitochondrien könnten ${fmt(L.o2Want)} O₂/s veratmen. Mehr Globine bringen mehr ATP.`, label: 'Ausbau möglich', value: '↗', tip: true } : undefined,
+        };
+      }
+      case 'lysosom':
+        return {
+          segs: ['Bilden ', { res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }, ' aus ', { res: 'protein', value: `${fmt(L.lysoProtein)}/s` }, ' Proteinen'],
+          hint: L.sinkEff.synthese < 0.99 ? 'Es fehlt ATP: Die Protonenpumpen arbeiten langsamer.' : undefined,
+        };
+      case 'ser': {
+        const cov = L.toxCover;
+        return {
+          segs: ['Bildet ', { res: 'lipid', value: `${fmt(L.lipidSer)}/s` }, (s.prestige.genes.p450 ?? 0) > 0 ? ` · Entgiftung ${fmt(Math.min(cov, 9.99) * 100, 0)} %` : ''],
+          hint: L.toxLoad > 0 && cov < 0.99 ? `Giftstoffe bremsen die Zelle auf ${fmt(L.toxEff * 100, 0)} %. Mehr glattes ER entgiftet mehr.` : undefined,
+        };
+      }
     }
   }
 </script>
 
 <div class="cellpin" class:compact bind:clientHeight={pinH}>
-  {#if stage === 2}<CellView2 />{:else}<CellView />{/if}
+  {#if stage >= 2}<CellView2 />{:else}<CellView />{/if}
 </div>
 
 {#if starting}
@@ -224,7 +246,7 @@
     <h3>Tippe auf die Zelle</h3>
     <p class="small muted">
       Jeder Tipp nimmt Nahrung auf, die sofort zu Biomasse wird. Mit dem ersten <b>Zytoplasma</b>
-      läuft der Stoffwechsel von selbst.{#if stage === 2}{' '}Die Zelle ist jetzt viel größer: Alles kostet mehr, aber alle Gene wirken weiter.{/if}
+      läuft der Stoffwechsel von selbst.{#if stage === 2}{' '}Die Zelle ist jetzt viel größer: Alles kostet mehr, aber alle Gene wirken weiter.{:else if stage >= 3}{' '}Als Eukaryot ist die Zelle noch einmal viel größer: Alles kostet mehr, aber alle Gene wirken weiter.{/if}
     </p>
     <Bar value={s.run.biomass.toNumber() / firstCost} color="var(--ochre)" height={10} />
     <div class="small muted num prog"><Amt res="biomasse" value={fmtMass(s.run.biomass)} /> von {fmtMass(firstCost)} für das erste Zytoplasma</div>

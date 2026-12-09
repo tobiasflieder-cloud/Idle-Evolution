@@ -41,6 +41,34 @@ export function hunter2(l: HunterLook): string {
   return out;
 }
 
+/**
+ * Jägerzelle des Eukaryoten (Stufe 3): amöboide Zelle mit Scheinfüßchen (Aktin), Zellkern, einem Mitochondrium
+ * und Lysosomen (rosa Bläschen). Die Scheinfüßchen tragen die Klasse „prot“ und strecken sich sanft.
+ */
+export function hunter3(l: HunterLook): string {
+  const c = 'var(--r-biomasse)';
+  const cortex = 1.3 + Math.min(2, l.zellwand * 0.08);
+  let out = '';
+  if (l.kapsel > 0) {
+    const pad = 3 + Math.min(5, l.kapsel * 0.25);
+    out += `<ellipse cx="0" cy="0" rx="${17 + pad}" ry="${12 + pad}" fill="var(--violet)" fill-opacity=".1" stroke="var(--violet)" stroke-width="1" stroke-dasharray="1.5 2.5" opacity=".8"/>`;
+  }
+  // Scheinfüßchen nach vorn (zum Gegner), Länge wächst mit der Beweglichkeit
+  const len = 1 + Math.min(0.8, l.geissel * 0.03);
+  out += `<g class="prot">${fillShape(`<path d="M10 -6c${6 * len} -4 ${12 * len} -2 ${12 * len} 2s-${6 * len} 4 -${12 * len} 2z"/>`, c, 0.22)}${glow(`<path d="M10 -6c${6 * len} -4 ${12 * len} -2 ${12 * len} 2s-${6 * len} 4 -${12 * len} 2"/>`, c, 1.1)}</g>`;
+  out += `<g class="prot" style="animation-delay:-2s">${glow(`<path d="M8 6c${5 * len} 2 ${9 * len} 6 ${8 * len} 9"/>`, c, 1.1)}</g>`;
+  const body = '<path d="M-16 1c-2-8 5-13 13-12 5-4 14-1 15 6 2 6-1 12-8 13-6 4-15 3-18-2-3-1-3-3-2-5z"/>';
+  out += fillShape(body, c, 0.22) + glow(body, c, cortex);
+  out += fillShape('<circle cx="-5" cy="-1" r="4.6"/>', 'var(--cell-dna)', 0.35) + glow('<circle cx="-5" cy="-1" r="4.6"/>', 'var(--cell-dna)', 0.9);
+  out += glow('<rect x="0" y="3" width="8" height="4" rx="2"/>', 'var(--r-glukose)', 0.8);
+  for (const [x, y] of [[3, -6], [-10, 6], [6, -1]]) out += `<circle cx="${x}" cy="${y}" r="1.4" fill="var(--r-hydrolase)"/>`;
+  const t = Math.min(5, Math.ceil(l.toxin / 3));
+  for (let i = 0; i < t; i++) out += `<circle cx="${-12 + i * 3}" cy="${i % 2 ? -6 : -8}" r="1.1" fill="var(--rose)"/>`;
+  if (l.lysozym > 0) out += `<path d="M-6 -14.5a3 3 0 1 0 0 5l-1.6-2.5z" fill="var(--r-enzym)"/>`;
+  if (l.katalase > 0) out += `<path d="M5 -16l3 1v2.5c0 1.6-1.3 2.6-3 3.2-1.7-.6-3-1.6-3-3.2V-15z" fill="var(--r-enzym)" fill-opacity=".7"/>`;
+  return out;
+}
+
 /** Eigene Jägerzelle (Stäbchen), Mittelpunkt 0,0, Länge ca. 34. Merkmale wachsen mit den Stufen. */
 export function hunter(l: HunterLook): string {
   const c = 'var(--r-biomasse)';
@@ -112,6 +140,32 @@ export function foe(name: string, color: string): string {
     return [[-7, -6, 20], [2, -4, 10], [-4, 2, 15], [5, 4, 5], [-2, 9, 18]].map(([x, y, a]) =>
       `<g transform="translate(${x} ${y}) rotate(${a})">${glow('<rect x="-5" y="-1.6" width="10" height="3.2" rx="1.6"/>', color, 1.1)}</g>`).join('');
   }
+  // ---------- Stufe 3 ----------
+  if (name.startsWith('Viren')) {
+    // viele kleine Ikosaeder-Kapside
+    let o = '';
+    for (const [x, y] of [[-8, -6], [2, -8], [9, -1], [-3, 2], [5, 7], [-10, 6]]) {
+      const h = `<path d="M${x} ${y - 3.4}l3 1.7v3.4l-3 1.7-3-1.7v-3.4z"/>`;
+      o += fillShape(h, color, 0.3) + glow(h, color, 0.9);
+    }
+    return o;
+  }
+  if (name.startsWith('Pseudomonaden')) {
+    // Stäbchen mit einer polaren Geißel
+    return [[-4, -6, -10], [4, 5, 8]].map(([x, y, a]) =>
+      `<g transform="translate(${x} ${y}) rotate(${a})">${fillShape('<rect x="-7" y="-3" width="14" height="6" rx="3"/>', color, 0.3)}${glow('<rect x="-7" y="-3" width="14" height="6" rx="3"/>', color, 1.2)}${glow('<path class="flag" d="M7 0c3-3 5 3 8 0"/>', color, 0.9)}</g>`).join('');
+  }
+  if (name.startsWith('Mykobakterien')) {
+    // dicke Wachshülle (doppelte Linie), in Strängen zusammengelagert
+    return [[-5, -5, 12], [4, 1, 6], [-3, 7, 16]].map(([x, y, a]) =>
+      `<g transform="translate(${x} ${y}) rotate(${a})">${fillShape('<rect x="-8" y="-3" width="16" height="6" rx="3"/>', color, 0.3)}${glow('<rect x="-9.5" y="-4.5" width="19" height="9" rx="4.5"/>', color, 1.8)}${glow('<rect x="-8" y="-3" width="16" height="6" rx="3"/>', color, 0.8)}</g>`).join('');
+  }
+  if (name.startsWith('Legionellen')) {
+    // schlanke Stäbchen, teils in einer Vakuole
+    const vac = '<ellipse cx="0" cy="0" rx="13" ry="9"/>';
+    return glow(vac, color, 0.8) + [[-4, -2, 20], [4, 3, -10]].map(([x, y, a]) =>
+      `<g transform="translate(${x} ${y}) rotate(${a})">${fillShape('<rect x="-6" y="-2" width="12" height="4" rx="2"/>', color, 0.3)}${glow('<rect x="-6" y="-2" width="12" height="4" rx="2"/>', color, 1.1)}</g>`).join('');
+  }
   if (name.startsWith('Vibrionen')) {
     const v = '<path d="M-8 4c-2-6 2-11 8-11 3 0 5 1 6 3-3-1-6 0-7 3s0 6 3 7c-4 2-8 1-10-2z"/>';
     return fillShape(v, color, 0.3) + glow(v, color, 1.4) + glow('<path d="M6 -4c3-2 5 2 8 0"/>', color, 1);
@@ -165,6 +219,16 @@ export function boss(name: string, color: string): string {
     return o;
   }
   if (name.startsWith('Asgard')) return asgard();
+  if (name.startsWith('Wimpertierchen')) return wimper();
+  if (name.startsWith('Mimivirus')) return mimi();
+  if (name.startsWith('Marseillevirus') || name.startsWith('Pandoravirus')) {
+    const pandora = name.startsWith('Pandora');
+    const shape = pandora ? '<ellipse cx="0" cy="0" rx="26" ry="16"/>' : '<path d="M0 -24l21 12v24l-21 12-21-12v-24z"/>';
+    return fillShape(shape, color, 0.22) + glow(shape, color, 1.8) + (pandora ? glow('<path d="M24 -4v8"/>', color, 2.4) : glow('<path d="M0 -24v48M-21 -12l42 24M21 -12l-42 24"/>', color, 0.6));
+  }
+  if (name.startsWith('Mykobakterien-Kolonie') || name.startsWith('Mycobacterium')) return `<g transform="scale(2.2)">${foe('Mykobakterien', color)}</g>`;
+  if (name.startsWith('Legionellen')) return `<g transform="scale(2.2)">${foe('Legionellen', color)}</g>`;
+  if (name.startsWith('Naegleria') || name.startsWith('Rivalen-Amöben')) return `<g transform="scale(2)">${hunter3({ geissel: 10, zellwand: 0, toxin: 0, kapsel: 0, lysozym: 0, katalase: 0 }).replace(/var\(--r-biomasse\)/g, color)}</g>`;
   if (name.startsWith('Alphaproteobakterium')) return alpha();
   if (name.startsWith('Streptokokken')) {
     let o = '';
@@ -194,11 +258,12 @@ export function boss(name: string, color: string): string {
 }
 
 /** Alle Gegnerformen für die Übersichtsseite */
-export const FOE_NAMES = ['Kokken-Kolonie', 'Stäbchen-Schwarm', 'Spirillen', 'Vibrionen', 'Rivalen-Kolonie', 'Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien'];
+export const FOE_NAMES = ['Kokken-Kolonie', 'Stäbchen-Schwarm', 'Spirillen', 'Vibrionen', 'Rivalen-Kolonie', 'Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien', 'Viren-Schwarm', 'Pseudomonaden', 'Mykobakterien', 'Legionellen'];
 export const BOSS_NAMES = [
   'Bdellovibrio (Räuberbakterium)', 'Myxobakterien-Schwarm', 'Streptomyces (Antibiotika)',
   'Bakteriophagen T4', 'Biofilm-Konsortium', 'Cyanobakterien-Matte', 'Rivalen-Kolonie 35', 'Asgard-Archaeon',
   'Streptokokken-Biofilm', 'Spirochäten-Knäuel', 'Myxobakterien-Fruchtkörper', 'Staphylokokken-Kolonie', 'Bdellovibrio-Rudel', 'Alphaproteobakterium',
+  'Marseillevirus', 'Mykobakterien-Kolonie', 'Legionellen-Biofilm', 'Wimpertierchen', 'Pandoravirus', 'Naegleria (Räuber-Amöbe)', 'Mycobacterium-Kapsel', 'Mimivirus',
 ];
 
 /**
@@ -224,6 +289,41 @@ export function asgard(): string {
     fillShape('<circle cx="0" cy="0" r="20"/>', mag, 0.18) + glow('<circle cx="0" cy="0" r="20"/>', mag, 2) +
     `<g opacity=".35">${glow(lattice, mag, 0.6)}</g>` +
     glow(fil, 'var(--r-aminosaeure)', 1.1);
+}
+
+/**
+ * Zwischenboss der Stufe 3: Wimpertierchen (Ciliat, passend zum Porträt): großer, länglicher Einzeller mit
+ * dichtem Wimpernkleid, Zellmund und Großkern. Die Wimpern schlagen (Klasse „prot“).
+ */
+export function wimper(): string {
+  const c = 'var(--r-aminosaeure)';
+  const body = '<path d="M-32 2c-2-12 14-20 32-19s34 8 32 19-16 17-32 16-34-5-32-16z"/>';
+  let cil = '';
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    const x = Math.cos(a) * 32, y = Math.sin(a) * 17;
+    cil += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(a) * 5).toFixed(1)} ${(Math.sin(a) * 5).toFixed(1)}"/>`;
+  }
+  return `<g class="prot">${glow(cil, c, 0.8)}</g>` + fillShape(body, c, 0.16) + glow(body, c, 1.8) +
+    fillShape('<ellipse cx="-4" cy="0" rx="9" ry="5"/>', 'var(--cell-dna)', 0.35) + glow('<ellipse cx="-4" cy="0" rx="9" ry="5"/>', 'var(--cell-dna)', 1) +
+    glow('<path d="M14 4c4-2 8 0 10 4"/>', c, 1.2) + glow('<circle cx="-20" cy="-4" r="3"/><circle cx="18" cy="-6" r="2.4"/>', c, 0.8);
+}
+
+/**
+ * Finale der Stufe 3: Mimivirus (passend zum Porträt): großes Ikosaeder-Kapsid mit dichtem Fasermantel
+ * und dem „Stargate“, einer sternförmigen Öffnung an einer Ecke, durch die das Erbgut austritt.
+ */
+export function mimi(): string {
+  const c = 'var(--r-dna)';
+  const cap = '<path d="M0 -26l23 13v26l-23 13-23-13v-26z"/>';
+  let fib = '';
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    const r0 = 24, r1 = 33;
+    fib += `<path d="M${(Math.cos(a) * r0).toFixed(1)} ${(Math.sin(a) * r0).toFixed(1)}L${(Math.cos(a) * r1).toFixed(1)} ${(Math.sin(a) * r1).toFixed(1)}"/>`;
+  }
+  return `<g class="prot" opacity=".7">${glow(fib, c, 0.7)}</g>` + fillShape(cap, c, 0.18) + glow(cap, c, 2) +
+    glow('<path d="M0 -26v52M-23 -13l46 26M23 -13l-46 26"/>', c, 0.5) + glow('<path d="M0 -30l2 4 4 0-3 3 1 4-4-2-4 2 1-4-3-3 4 0z"/>', 'var(--r-atp)', 1);
 }
 
 /**
