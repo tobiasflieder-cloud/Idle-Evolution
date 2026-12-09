@@ -7,7 +7,7 @@ import { simulateOffline } from './offline';
 import { D, fmt, fmtMass } from './num';
 import { STRUCT, ENZ } from './data';
 import { pathUnlocked, buyPath, specialize, impactOf } from './actions';
-import { atpPerUnit, structMult, traitMult } from './tick';
+import { atpPerUnit, structMult, traitMult, energyPath } from './tick';
 
 describe('Energieverteilung', () => {
   it('bei Mangel laufen alle Prozesse gleichmäßig langsamer', () => {
@@ -96,11 +96,11 @@ describe('Strukturen freischalten', () => {
     s.run.structures.zytoplasma.eff = 5;
     expect(buyPath(s, 'zytoplasma', 'eco')).toBe(true);
     expect(atpPerUnit(s, 'zytoplasma')).toBeCloseTo(0.85);
+    // Feedback 147: Spezialpfad gibt es als Bakterium und Proto-Eukaryot nicht mehr
     s.prestige.genes.paralog = 1;
-    expect(pathUnlocked(s, 'zytoplasma', 'special')).toBe(false); // erst ab Sparsamkeit-Stufe 2
     expect(buyPath(s, 'zytoplasma', 'eco')).toBe(true);
-    expect(buyPath(s, 'zytoplasma', 'special')).toBe(true);
-    expect(structMult(s, 'zytoplasma', 'amino')).toBeCloseTo(1.1);
+    expect(pathUnlocked(s, 'zytoplasma', 'special')).toBe(false);
+    expect(buyPath(s, 'zytoplasma', 'special')).toBe(false);
   });
   it('Meilensteine und Spezialisierung', () => {
     const s = newGame(0);
@@ -570,5 +570,38 @@ describe('v0.24.0: Einstieg in den Kampf (Feedback 141, 142)', () => {
       for (let i = 0; i < 3000 && !evs.length; i++) for (const e of tick(s, 0.1)) if (e.type === 'win' || e.type === 'loss') evs.push(e.type);
       if (Math.abs(f.hold / f.kill - 1) > 0.05) expect(evs[0]).toBe(f.win ? 'win' : 'loss');
     }
+  });
+});
+
+describe('v0.25.0', () => {
+  it('alter Spielstand: Spezialpfad-Stufen werden entfernt und erstattet, Paraloge Gene bleiben', () => {
+    const s = newGame(0);
+    s.run.proteins = D(100);
+    s.prestige.genes.paralog = 1;
+    const raw = JSON.parse(serialize(s));
+    raw.version = 2;
+    raw.run.structures.zytoplasma.eff2 = 2;
+    const back = fromJSON(JSON.stringify(raw));
+    expect(back.run.structures.zytoplasma.eff2).toBe(0);
+    expect(back.run.proteins.toNumber()).toBeGreaterThan(100);
+    expect(back.prestige.genes.paralog).toBe(1);
+  });
+  it('rpoS liegt hinter relA', () => {
+    const s = ng(0);
+    s.prestige.dna = D(1e9);
+    expect(geneMissingParents(s, 'rpoS')).toEqual(['relA', 'trpL']);
+  });
+  it('Mitochondrium: Zellatmung wirkt sofort (30 statt 2 ATP je Glukose), ohne Gärungsfolgen', () => {
+    const s = newGame(0);
+    s.run.structures.zytoplasma.count = 10;
+    s.run.structures.membran.count = 5;
+    s.run.ferment = 'ethanol';
+    tick(s, 1);
+    expect(s.live.atpPerGlucose).toBe(2);
+    s.prestige.genes.mito = 1;
+    tick(s, 1);
+    expect(s.live.atpPerGlucose).toBe(30);
+    expect(energyPath(s).damage).toBe(1);
+    expect(energyPath(s).growth).toBeCloseTo(1.5);
   });
 });

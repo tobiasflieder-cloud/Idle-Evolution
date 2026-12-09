@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.25.0': [
+    'Kampf-Tab: Fremdgene, Proteine und Beutereste bleiben oben stehen, auch beim Scrollen. Rot heißt: Für das nächste Upgrade fehlt etwas.',
+    'Der Spezial-Pfad kommt erst mit der Stufe Eukaryot. Schon gekaufte Stufen bekommst du zurückerstattet.',
+    'Paraloge Gene: Doppelte Gene für Translationsfaktoren, Proteinausbeute ×3 pro Stufe. Das Gen rpoS (Spezialisierungen) liegt jetzt hinter relA.',
+    'Mitochondrium: Die Zellatmung wirkt sofort und in jeder weiteren Generation, rund 30 statt 2 ATP pro Glukose und mehr Biomasse.',
+  ],
   '0.24.0': [
     'Die erste Jägerzelle gewinnt Welle 1 jetzt sicher, auch beim Start als Proto-Eukaryot. Der erste Sieg über eine Welle gibt viel mehr Fremdgene.',
     'Fremdgene sind teurer und werden mit jeder Generation teurer. Beutereste und Fremdgene stehen groß oben im Kampf-Tab.',

@@ -30,7 +30,7 @@
         preview: 'Zellkern und raues ER, eine viel größere Zelle ohne Wand, Lipide als neues Baumaterial, der Golgi-Apparat, ein neuer Stammbaum und neue Gegner. DNA und alle Gene bleiben.' }
     : p.genes.mito > 0 ? null
     : { id: 'mito' as const, title: 'Endosymbiose: Mitochondrium', won: p.alpha, boss: `${ALPHA.name} (Welle ${ALPHA.wave})`, gate: { type: 'alpha' as const }, btn: 'Endosymbiose: Mitochondrium',
-        preview: 'Das besiegte Alphaproteobakterium bleibt in der Zelle und wird zum Mitochondrium. Damit endet der Proto-Eukaryot; die Stufe Eukaryot (Zellatmung, Phagozytose) kommt später.' });
+        preview: 'Das besiegte Alphaproteobakterium wandert in die Zelle und wird zum Mitochondrium. Wirkt sofort und dauerhaft: Zellatmung mit rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5. Die Stufe Eukaryot kommt später.' });
   const goalCost = $derived(goal ? geneCost(s, goal.id) : null);
   function goEvolve() {
     // Ziel vorher merken: Nach dem Kauf zeigt `goal` schon auf den nächsten Schritt

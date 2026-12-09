@@ -64,7 +64,7 @@
       case 'spo0A': return { label: 'Offline-Fortschritt', now: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * lvl} h`, next: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * (lvl + 1)} h` };
       case 'amyE': return { label: 'Amylase ab Start', now: lvl > 0 ? 'ja' : 'nein', next: 'ja' };
       case 'relA': return { label: 'Pfad „Sparsamkeit“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
-      case 'paralog': return { label: 'Pfad „Spezial“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
+      case 'paralog': return { label: 'Proteinausbeute', now: x(lvl), next: x(lvl + 1) };
       case 'phaC': {
         // Feedback 121: wirkt nur als Prokaryot; eine neue Stufe startet immer bei 0
         const m = (n: number) => (n > 0 ? fmtMass(2e4 * Math.pow(4, n - 1)) : '–');
@@ -93,7 +93,7 @@
       case 'srp': return { label: 'Enzyme', now: x(lvl), next: x(lvl + 1) };
       case 'dynein': return { label: 'Wirkung der Geißeln', now: x(lvl), next: x(lvl + 1) };
       case 'spliceo': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
-      case 'mito': return { label: 'Mitochondrium', now: lvl > 0 ? 'aufgenommen' : 'noch nicht', next: 'aufgenommen' };
+      case 'mito': return { label: 'Zellatmung (ATP je Glukose)', now: lvl > 0 ? '×30' : '×2', next: '×30, wirkt sofort' };
       case 'eukaryot': return { label: 'Nächste Stufe', now: 'noch nicht', next: 'kommt später' };
       case 'operon': return { label: 'Auto-Kauf der Strukturen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'rpoS': return { label: 'Spezialisierungen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };

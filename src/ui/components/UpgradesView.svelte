@@ -4,7 +4,7 @@
   // je Struktur alle Pfade, die Spezialisierung, Meilensteine und die Biologie; ein Filter zeigt nur diese Art
   // für alle Strukturen untereinander. Antippen einer Strukturkarte springt hierher zur Struktur (data-focus).
   import { store, cellFx } from '../game.svelte';
-  import { structuresOf, structureVisible, structureUnlocked, pathUnlocked, quotePath, pathGate, canSpecialize, type PathId } from '../../core/actions';
+  import { structuresOf, structureVisible, structureUnlocked, pathUnlocked, quotePath, pathGate, canSpecialize, specialPathsActive, type PathId } from '../../core/actions';
   import { stageOf } from '../../core/tick';
   import { structIcon } from '../resources';
   import { sfx } from '../sound';
@@ -18,11 +18,11 @@
   let { onjump }: { onjump?: () => void } = $props();
   const s = $derived(store.s);
   const stage = $derived(stageOf(s));
-  const PATHS: PathId[] = ['eff', 'eco', 'special'];
+  const PATHS: PathId[] = $derived(specialPathsActive(s) ? ['eff', 'eco', 'special'] : ['eff', 'eco']);
   const f = $derived(store.upFilter);
   const all = $derived(structuresOf(s).filter((d) => structureVisible(s, d.id) && structureUnlocked(s, d.id) && (PATHS.some((p) => d[p]) || d.spec)));
   /** Strukturen, die im gewählten Filter etwas zeigen */
-  const list = $derived(f === 'alle' ? all : all.filter((d) => d[f] || (f === 'special' && d.spec)));
+  const list = $derived(f === 'alle' ? all : all.filter((d) => (f === 'special' ? (PATHS.includes('special') && d.special) || d.spec : d[f])));
   function afford(id: StructureId): boolean {
     const d = all.find((x) => x.id === id)!;
     const paths = f === 'alle' ? PATHS : [f];
@@ -34,7 +34,7 @@
   let open = $state<Record<string, boolean>>({});
 </script>
 
-<BulkBar kinds={f === 'alle' ? ['eff', 'eco', 'special'] : [f]} />
+<BulkBar kinds={f === 'alle' ? PATHS : f === 'special' && !PATHS.includes('special') ? [] : [f]} />
 {#each list as d (d.id)}
   {@const st = s.run.structures[d.id]}
   <section class="grp" class:afford={afford(d.id)} data-focus="up-{d.id}">

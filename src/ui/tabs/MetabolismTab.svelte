@@ -1,12 +1,12 @@
 <script lang="ts">
   // Stoffwechsel nach Funktion gegliedert (Feedback 60): Energie · Verdauung · Aufbau (Aufnahme, Synthese und Speicher).
   import { store, toast, jumpTo } from '../game.svelte';
-  import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
+  import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, MITO, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
   import {
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
     quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes, enzymeCost, structDef, pathLock,
   } from '../../core/actions';
-  import { enzymeLevel, enzymePower, stageOf, ECO_MAX } from '../../core/tick';
+  import { enzymeLevel, enzymePower, stageOf, ECO_MAX, hasMito } from '../../core/tick';
   import type { StructureId } from '../../core/data';
   import { fmt, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -22,6 +22,8 @@
 
   const s = $derived(store.s);
   const L = $derived(s.live);
+  /** Feedback 148: Zellatmung ersetzt die Gärung */
+  const mito = $derived(hasMito(s));
   const ratio = $derived(L.atpDemand > 0 ? L.atpSupply / L.atpDemand : 1);
   const membraneLimited = $derived(L.transportCap < L.envSupply);
 
@@ -60,7 +62,7 @@
   });
   /** Neutrale Alternative: anderer Gärungsweg mit Vor- und Nachteil, wenn er spürbar mehr ATP brächte */
   const alt = $derived.by((): string | null => {
-    if (!fermentAvailable(s)) return null;
+    if (!fermentAvailable(s) || mito) return null;
     const bestF = previews.reduce((a, b) => (b.p.atp > a.p.atp + 1e-9 ? b : a));
     if (bestF.f.id === (s.run.ferment ?? 'keine') || bestF.p.atp <= base.atp * 1.05) return null;
     const cur = FERMENTS.find((x) => x.id === (s.run.ferment ?? 'keine'))!;
@@ -201,7 +203,7 @@
       <span class="arr">→</span>
       <div class="link">
         <span class="lk">Umwandlung</span><b class="num">×{fmt(L.atpPerGlucose)}</b>
-        <span class="tiny faint">ATP je Glukose · Gärung</span>
+        <span class="tiny faint">ATP je Glukose · {mito ? 'Zellatmung' : 'Gärung'}</span>
       </div>
       <span class="arr">→</span>
       <div class="link out" class:bad={short}>
@@ -237,11 +239,14 @@
     {/each}
   </Membrane>
 
-  <h3 class="h sec"><Icon id="stoffwechsel" size={22} />Gärungsweg</h3>
-  <p class="small muted lead">Eine Wahl, kein Upgrade: wie die Zelle das Pyruvat aus der Glykolyse weiterverarbeitet. Wechsel jederzeit kostenlos.</p>
+  <h3 class="h sec"><Icon id="stoffwechsel" size={22} />{mito ? 'Zellatmung' : 'Gärungsweg'}</h3>
+  <p class="small muted lead">{mito ? 'Das Mitochondrium verarbeitet das Pyruvat aus der Glykolyse vollständig.' : 'Eine Wahl, kein Upgrade: wie die Zelle das Pyruvat aus der Glykolyse weiterverarbeitet. Wechsel jederzeit kostenlos.'}</p>
   <div data-focus="ferment">
-  <Membrane tint="ochre">
-    {#if !fermentAvailable(s)}
+  <Membrane tint={mito ? 'sage' : 'ochre'}>
+    {#if mito}
+      <p class="small"><b>Zellatmung im Mitochondrium:</b> Pyruvat wird im Citratzyklus vollständig zu CO₂ abgebaut, die Atmungskette baut einen Protonengradienten auf, und die ATP-Synthase gewinnt daraus ATP. Rund <b class="num">{fmt(MITO.atp)}</b> statt 2 ATP pro Glukose, Biomasse <b class="num">{fmtFactor(MITO.biomass)}</b>.</p>
+      <p class="tiny muted">Eine Gärung ist nicht mehr nötig; ihre Vor- und Nachteile entfallen. Der Proto-Eukaryot braucht dafür noch keinen eigenen Sauerstoff-Haushalt.</p>
+    {:else if !fermentAvailable(s)}
       <p class="small"><span class="need-text">Braucht Amylase</span> (Verdauung) · danach wählst du den Gärungsweg.</p>
     {:else}
       <div class="ferm">

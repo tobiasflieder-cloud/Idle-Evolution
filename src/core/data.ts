@@ -38,7 +38,7 @@ export interface StructureDef {
   eff?: { baseCost: number; ratio: number; mult: number; label: string; gates?: GateAt[] };
   /** Pfad „Sparsamkeit“: weniger ATP-Bedarf (Freischaltung per Gen relA) */
   eco?: { baseCost: number; ratio: number; mult: number; label: string; info: string };
-  /** Pfad „Spezial“: eigener Effekt (Freischaltung per Gen „Genduplikation“) */
+  /** Pfad „Spezial“: eigener Effekt (Feedback 147: erst als Eukaryot, Gen Genomduplikation) */
   special?: { baseCost: number; ratio: number; mult: number; label: string; info: string; kind: BoostKind };
   /** Benannte Meilensteine bei Anzahl-Schwellen (inkl. großem Boost bei 100) */
   milestones?: Milestone[];
@@ -631,6 +631,13 @@ export const ALPHA = {
   strength: 10,
   info: 'Ein frei lebendes Alphaproteobakterium, der Vorfahr der Mitochondrien. Es hat zwei Membranen, bei manchen Arten mit Einstülpungen der inneren Membran (Vorläufer der Cristae), und eine Geißel. Nach dem Sieg wird es nicht verdaut, sondern bleibt als Gast in der Zelle.',
 };
+/**
+ * Feedback 148: Mit dem Gen Mitochondrium atmet die Zelle sofort und dauerhaft (jede weitere Generation).
+ * Glukose wird vollständig zu CO₂ oxidiert: rund 30 ATP statt 2 aus der Gärung (Lehrbuch: 30–32).
+ * Ohne Gärungsprodukte fallen auch deren Vor- und Nachteile weg. Biomasse ×1,5: Mehr Energie und
+ * Zwischenprodukte des Citratzyklus als Bausteine. Sauerstoff braucht der Proto-Eukaryot noch nicht.
+ */
+export const MITO = { atp: 30, biomass: 1.5 };
 const ENEMY2 = ['Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien'];
 const BOSSES2: Record<number, string> = {
   5: 'Streptokokken-Biofilm',
@@ -748,17 +755,17 @@ export const GENES: GeneDef[] = [
   { id: 'rrn', name: 'rrn-Operons', title: 'Ribosomale RNA', info: '×1,4 Proteinsynthese pro Stufe. E. coli hat 7 rrn-Operons.', baseCost: 10, ratio: 2.5, max: 7, mult: 1.4, branch: 'wachstum', tier: 1, col: 0, parents: [] },
   { id: 'ptsG', name: 'ptsG', title: 'Glukose-Transporter', info: '×1,4 Zuckeraufnahme der Membran pro Stufe (höchstens 6 Stufen).', baseCost: 8, ratio: 2.5, max: 6, mult: 1.4, branch: 'stoffwechsel', tier: 1, col: 1, parents: [] },
   // Zwischen Ebene 1 und 2: Kreuzung aus Wachstum und Stoffwechsel, frühestens für Generation 2 erreichbar (Feedback 87)
-  { id: 'rpoS', name: 'rpoS', title: 'Sigmafaktor σS', info: 'Der Stationärphase-Sigmafaktor schaltet ganze Genprogramme um, mit denen Zellen sich dauerhaft umbauen. Schaltet die Spezialisierungen aller Strukturen frei (Dichtes Zytoplasma, Doppelmembran, Bindungsbooster, Peritriche Begeißelung). Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 40, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 1.5, col: 1.5, parents: ['rrn', 'ptsG'] },
   { id: 'bacteriocin', name: 'Bakteriozin-Cluster', title: 'Toxin-Gene', info: '×1,25 Schaden der Jägerzellen pro Stufe.', baseCost: 10, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 1, col: 2, parents: [] },
   { id: 'dnaE', name: 'dnaE', title: 'DNA-Polymerase III', info: 'Das Hauptenzym der Replikation in Bakterien. ×1,3 DNA beim Generationswechsel pro Stufe.', baseCost: 12, ratio: 3, max: 6, mult: 1.3, branch: 'erbgut', tier: 1, col: 3, parents: [] },
   // Ebene 2
   { id: 'phaC', name: 'phaC', title: 'PHB-Speicher', info: 'Polyhydroxybutyrat-Granula: ein Kohlenstoffvorrat, den die Tochterzelle mitbekommt. Jede Generation startet mit etwas Biomasse (nur als Prokaryot; in einer neuen Evolutionsstufe beginnt man bei 0). In den ersten 10 Minuten einer Generation gekauft, wirkt es noch für den laufenden Start.', baseCost: 15, ratio: 3, max: 4, mult: 1, branch: 'wachstum', tier: 3, col: 0, parents: ['trpL'] },
   { id: 'mur', name: 'mur-Gene', title: 'Peptidoglykan-Synthese', info: '×1,25 Lebenspunkte der Jägerzellen pro Stufe.', baseCost: 10, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 2, col: 2, parents: ['bacteriocin'] },
-  { id: 'paralog', name: 'Paraloge Gene', title: 'Genduplikation', info: 'Schaltet den Pfad „Spezial“ aller Strukturen frei. Verdoppelte Gene können neue Aufgaben übernehmen. Kreuzung aus Wachstum und Erbgut.', baseCost: 150, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 2, col: 3, parents: ['dnaE', 'rrn'] },
+  { id: 'paralog', name: 'Paraloge Gene', title: 'Genduplikation', info: 'Verdoppelte Gene sind Rohstoff der Evolution: Eine Kopie behält ihre Aufgabe, die andere darf sich verändern. E. coli hat zum Beispiel zwei Gene für den Elongationsfaktor EF-Tu (tufA und tufB). Mehr und genauere Translationsfaktoren: Proteinausbeute der Ribosomen ×3 pro Stufe. Kreuzung aus Wachstum und Erbgut.', baseCost: 150, ratio: 2.5, max: 5, mult: 3, branch: 'erbgut', tier: 2, col: 3, parents: ['dnaE', 'rrn'] },
+  { id: 'rpoS', name: 'rpoS', title: 'Sigmafaktor σS', info: 'Der Stationärphase-Sigmafaktor schaltet ganze Genprogramme um, mit denen Zellen sich dauerhaft umbauen. Schaltet die Spezialisierungen aller Strukturen frei (Dichtes Zytoplasma, Doppelmembran, Bindungsbooster, Peritriche Begeißelung). Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 120, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 2.5, col: 0.5, parents: ['relA', 'trpL'] },
   // Ebene 3
   { id: 'spo0A', name: 'spo0A', title: 'Sporulation', info: 'Als Endospore übersteht die Zelle lange Pausen: +4 h Offline-Fortschritt pro Stufe.', baseCost: 8, ratio: 3, max: 4, mult: 1, branch: 'wachstum', tier: 4, col: 0, parents: ['phaC'] },
   { id: 'relA', name: 'relA', title: 'Stringente Antwort', info: 'Schaltet den Pfad „Sparsamkeit“ frei: Strukturen brauchen weniger ATP. RelA steuert, wie die Zelle bei Mangel Ressourcen spart.', baseCost: 50, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 2, col: 1, parents: ['ptsG'] },
-  { id: 'groEL', name: 'groEL/groES', title: 'Chaperonin', info: 'Das Fass-Chaperon GroEL mit Deckel GroES faltet Proteine; weniger Proteine gehen fehlgefaltet verloren (Proteine ×1,6). Schaltet die Struktur Chaperone und die Ressource Enzyme frei (in den ersten 10 Minuten einer Generation sofort, sonst ab der nächsten): Sparsamkeit, Spezial-Pfade, Enzym-Stufen und Stoffwechsel-Upgrades kosten dann Enzyme statt Proteine.', baseCost: 80, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['relA'] },
+  { id: 'groEL', name: 'groEL/groES', title: 'Chaperonin', info: 'Das Fass-Chaperon GroEL mit Deckel GroES faltet Proteine; weniger Proteine gehen fehlgefaltet verloren (Proteine ×1,6). Schaltet die Struktur Chaperone und die Ressource Enzyme frei (in den ersten 10 Minuten einer Generation sofort, sonst ab der nächsten): Sparsamkeit, Enzym-Stufen und Stoffwechsel-Upgrades kosten dann Enzyme statt Proteine.', baseCost: 80, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 3, col: 1, parents: ['relA'] },
   { id: 'dnaK', name: 'dnaK/dnaJ', title: 'Hsp70-Chaperone', info: 'Die zweite große Chaperon-Familie: DnaK und DnaJ halten frisch gebildete Ketten in Form und reichen sie an GroEL weiter. Faltung der Chaperone ×1,2 pro Stufe.', baseCost: 200, ratio: 3, max: 5, mult: 1.2, branch: 'stoffwechsel', tier: 5, col: 2.5, parents: ['groEL'] },
   { id: 'rpoH', name: 'rpoH', title: 'Hitzeschock-Sigmafaktor σ32', info: 'Schaltet bei Stress (Hitze, Kampf) alle Chaperone gleichzeitig an: Faltung ×1,1 und Lebenspunkte der Jägerzellen ×1,1 pro Stufe. Kreuzung aus Stoffwechsel und Kampf.', baseCost: 800, ratio: 3, max: 5, mult: 1.1, branch: 'kampf', tier: 6, col: 2.5, parents: ['dnaK', 'quorum'] },
   { id: 'trpL', name: 'trpL', title: 'Attenuation', info: 'Leader-Peptide wie beim trp-Operon messen, ob die Ribosomen auf Aminosäuren warten. Stocken sie, wird die Aminosäure-Synthese hochgefahren: Die Lücke zum Bedarf der Ribosomen schließt sich größtenteils, höchstens ×(1 + 2 je Stufe).', baseCost: 25, ratio: 2.5, max: 6, mult: 1, branch: 'wachstum', tier: 2, col: 0, parents: ['rrn'] },
@@ -789,7 +796,7 @@ export const GENES: GeneDef[] = [
   { id: 'srp', stage: 2, name: 'SRP', title: 'Signalerkennungspartikel', info: 'Erkennt die Signalsequenz neuer Proteine und lenkt das Ribosom zum ER. Mehr Proteine kommen richtig gefaltet an: Enzyme ×1,15 pro Stufe. Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 5e8, ratio: 3, max: 5, mult: 1.15, branch: 'wachstum', tier: 3, col: 0.5, parents: ['copii', 'seipin'] },
   { id: 'dynein', stage: 2, name: 'Dynein', title: 'Geißelmotor', info: 'Dynein-Motoren lassen die Mikrotubuli der Geißel aneinander vorbeigleiten. Wirkung der Geißeln ×1,2 pro Stufe.', baseCost: 4e8, ratio: 3, max: 5, mult: 1.2, branch: 'kampf', tier: 3, col: 2, parents: ['tubulin'] },
   { id: 'spliceo', stage: 2, name: 'Spleiß\u00ADosom', title: 'Introns herausschneiden', info: 'Schneidet Introns aus der mRNA; aus einem Gen können so mehrere Proteinvarianten entstehen. Genom-Bonus ×1,1 pro Stufe.', baseCost: 6e8, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['topo2'] },
-  { id: 'mito', stage: 2, name: 'Mitochondrium', title: 'Endosymbiose', info: 'Das besiegte Alphaproteobakterium wird aufgenommen, aber nicht verdaut: Es lebt in der Zelle weiter und wird zum Mitochondrium. Braucht einen Sieg über das Alphaproteobakterium und viel DNA. Die Zellatmung und damit viel mehr Energie kommen mit der nächsten Stufe (Eukaryot).', baseCost: 3e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1.5, parents: ['srp', 'dynein', 'spliceo'], gate: { type: 'alpha' } },
+  { id: 'mito', stage: 2, name: 'Mitochondrium', title: 'Endosymbiose', info: 'Das besiegte Alphaproteobakterium wird aufgenommen, aber nicht verdaut: Es lebt in der Zelle weiter und wird zum Mitochondrium. Braucht einen Sieg über das Alphaproteobakterium und viel DNA. Wirkt sofort und dauerhaft: Zellatmung liefert rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5.', baseCost: 3e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1.5, parents: ['srp', 'dynein', 'spliceo'], gate: { type: 'alpha' } },
   { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Nächste Stufe', info: 'Mit dem Mitochondrium beginnt die Stufe Eukaryot: Zellatmung, Phagozytose und mehr. Kommt später.', baseCost: 1e12, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'], soon: true },
 ];
 export const GENE = Object.fromEntries(GENES.map((g) => [g.id, g])) as Record<GeneId, GeneDef>;

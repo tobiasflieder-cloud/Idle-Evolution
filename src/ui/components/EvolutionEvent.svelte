@@ -47,7 +47,7 @@
       {:else}
         <h2>Endosymbiose</h2>
         <p class="small">Das Alphaproteobakterium wird aufgenommen, aber nicht verdaut. Es lebt in der Zelle weiter und wird zum <b>Mitochondrium</b>.</p>
-        <p class="small muted">Die Zellatmung und damit viel mehr Energie kommen mit der nächsten Stufe (Eukaryot).</p>
+        <p class="small muted">Ab sofort und in jeder weiteren Generation: <b>Zellatmung</b> statt Gärung, rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5.</p>
       {/if}
       <button class="btn violet" onclick={close}>Weiter</button>
     </div>

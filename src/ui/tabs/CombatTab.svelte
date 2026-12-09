@@ -5,7 +5,7 @@
   import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat } from '../../core/actions';
   import { creatureStats, creatureStatsFor, squadStrength, waveStrength, waveLoot, waveGenes, waveOf, stageOf, battleForecast, type CreatureStats } from '../../core/tick';
   import { RES } from '../resources';
-  import { fmt, fmtMass, fmtFactor } from '../../core/num';
+  import { D, fmt, fmtMass, fmtFactor, type Num } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Bar from '../components/Bar.svelte';
@@ -133,6 +133,23 @@
     if (SIDE[id] === 'atk') return fc.kill - f.kill > 0.05 ? `Welle ${target} ${fmt(fc.kill - f.kill, 1)} s schneller` : '';
     return f.hold - fc.hold > 0.05 ? `hält ${fmt(f.hold - fc.hold, 1)} s länger` : '';
   }
+  // ---------- Vorräte in der Kopfzeile (Feedback 146) ----------
+  /** Kleinster Bedarf einer Ressource über alle nächsten Kampf-Upgrades; fehlt er, ist die Zahl rot */
+  const stocks = $derived.by(() => {
+    const tq = TRAITS.map((x) => quoteTrait(s, x.id));
+    const cq = r.enzymeEra ? COMBAT_ENZ.map((x) => quoteCombatEnz(s, x.id)) : [];
+    const minOf = (a: { toNumber(): number }[]) => (a.length ? Math.min(...a.map((x) => x.toNumber())) : 0);
+    const needFg = minOf([...tq, ...cq].map((q) => q.genes ?? D(0)));
+    const needProt = minOf(tq.map((q) => q.cost));
+    const needEnz = minOf(cq.map((q) => q.cost));
+    const out: { res: 'fremdgen' | 'protein' | 'enzym' | 'beutereste'; v: Num; short: boolean }[] = [
+      { res: 'fremdgen', v: fg, short: r.creatures > 0 && fg.toNumber() < needFg },
+      { res: 'protein', v: r.proteins, short: r.creatures > 0 && r.proteins.toNumber() < needProt },
+    ];
+    if (r.enzymeEra) out.push({ res: 'enzym', v: r.enzStock ?? D(0), short: r.creatures > 0 && (r.enzStock ?? D(0)).toNumber() < needEnz });
+    out.push({ res: 'beutereste', v: r.loot, short: false });
+    return out;
+  });
   const secs = (x: number) => (Number.isFinite(x) ? `${fmt(x, x < 10 ? 1 : 0)} s` : '–');
 </script>
 
@@ -224,8 +241,12 @@
 
 <div class="row-head sticky">
   <div class="kk">
-    <h2>{CREATURE.name}n</h2>
-    {#if power > 0}<div class="small num kpow">Kampfkraft <b>{fmt(power)}</b>{#if gain}{#key gain.id}<span class="kgain">{gain.text}</span>{/key}{/if}</div>{/if}
+    <div class="kline"><h2>{CREATURE.name}n</h2>
+    {#if power > 0}<span class="small num kpow">Kampfkraft <b>{fmt(power)}</b>{#if gain}{#key gain.id}<span class="kgain">{gain.text}</span>{/key}{/if}</span>{/if}</div>
+    <!-- Vorräte fest sichtbar (Feedback 146): rot, wenn für kein nächstes Upgrade genug da ist -->
+    <div class="stocks tiny num">
+      {#each stocks as st (st.res)}<span class="sk" class:short={st.short} title={RES[st.res].name}><Icon id={RES[st.res].icon} size={14} />{fmt(st.v)}</span>{/each}
+    </div>
   </div>
   <BuyAmount />
 </div>
@@ -336,7 +357,12 @@
 <style>
   .needtxt { color: var(--r-atp-low); font-weight: 700; }
   .bosslater { width: 100%; margin: 0 0 8px; }
-  .kk { display: grid; gap: 0; }
+  .kk { display: grid; gap: 1px; min-width: 0; }
+  .kline { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .kline h2 { margin: 0; }
+  .stocks { display: flex; gap: 10px; flex-wrap: wrap; color: var(--ink-2); }
+  .sk { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+  .sk.short { color: var(--bad); font-weight: 700; }
   .kpow { color: var(--ink-2); }
   .kpow b { color: var(--ink); }
   .kgain { margin-left: 6px; color: var(--good); font-weight: 700; animation: kgain 2.2s ease-out forwards; }

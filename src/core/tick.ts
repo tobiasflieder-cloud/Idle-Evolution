@@ -1,6 +1,6 @@
 import { D } from './num';
 import {
-  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, ALPHA, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, GOLGI, STAGE2, FREMD, wave,
+  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, ALPHA, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, MITO, GOLGI, STAGE2, FREMD, wave,
   type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId, type Stage, type WaveDef,
 } from './data';
 import type { GameState } from './state';
@@ -30,6 +30,17 @@ export function waveOf(s: GameState, n: number): WaveDef {
 // ---------- Multiplikatoren ----------
 
 /** Bonus aus der Genomgröße. Wächst bewusst langsamer als linear, damit Generationen nicht explodieren. */
+/** Hat die Zelle ein Mitochondrium? (Feedback 148: wirkt sofort und dauerhaft) */
+export function hasMito(s: GameState): boolean {
+  return (s.prestige.genes.mito ?? 0) > 0;
+}
+/** Zellatmung als Energieweg: ersetzt die Gärung, sobald das Mitochondrium da ist */
+export const RESPIRATION = { id: 'atmung', name: 'Zellatmung', info: '', atp: MITO.atp, uptake: 1, damage: 1, growth: MITO.biomass, hp: 1 } as const;
+/** Aktiver Energieweg: Zellatmung mit Mitochondrium, sonst der gewählte Gärungsweg */
+export function energyPath(s: GameState): { atp: number; uptake: number; damage: number; growth: number; hp: number } {
+  return hasMito(s) ? RESPIRATION : FERMENT[s.run.ferment ?? 'keine'];
+}
+
 export function genomeMultFor(genomeKbp: number): number {
   return 1 + PRESTIGE.genomeFactor * Math.pow(Math.max(0, genomeKbp), PRESTIGE.genomeExp);
 }
@@ -100,7 +111,7 @@ const effMult = (s: GameState, id: keyof GameState['run']['structures']) => {
 };
 
 export function transportCap(s: GameState): number {
-  return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * geneMult(s, 'ptsG') * structMult(s, 'membran', 'uptake') * FERMENT[s.run.ferment ?? 'keine'].uptake * globalMult(s);
+  return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * geneMult(s, 'ptsG') * structMult(s, 'membran', 'uptake') * energyPath(s).uptake * globalMult(s);
 }
 
 /** Erreichbarer Zucker. Bei ATP-Mangel schlagen die Geißeln schwächer, aber höchstens auf 60 % (sonst Abwärtsspirale). */
@@ -139,8 +150,8 @@ export interface CreatureStats {
 /** Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche). */
 export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>): CreatureStats {
   const m = (t: TraitId) => traitMult(t, traits[t]);
-  const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur') * geneMult(s, 'rpoH') * geneMult(s, 'tubulin') * FERMENT[s.run.ferment ?? 'keine'].hp;
-  let dpsOut = CREATURE.dps * m('geissel') * m('toxin') * geneMult(s, 'bacteriocin') * geneMult(s, 'aktin') * golgiBonus(s).dmg * FERMENT[s.run.ferment ?? 'keine'].damage;
+  const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur') * geneMult(s, 'rpoH') * geneMult(s, 'tubulin') * energyPath(s).hp;
+  let dpsOut = CREATURE.dps * m('geissel') * m('toxin') * geneMult(s, 'bacteriocin') * geneMult(s, 'aktin') * golgiBonus(s).dmg * energyPath(s).damage;
   // Kampf-Enzyme: Stufenwirkung mit dem Meilenstein-System der Merkmale (alle 10 Stufen ×2)
   const ce = s.run.cEnz ?? { lysozym: 0, katalase: 0 };
   const lys = Math.pow(CENZ.lysozym.mult, ce.lysozym) * Math.pow(TRAIT_BLOCK.mult, Math.floor(ce.lysozym / TRAIT_BLOCK.size));
@@ -227,7 +238,7 @@ export function energyBudget(s: GameState, dt: number) {
   const cap = transportCap(s);
   const env = envSupply(s, live.sinkEff.bewegung);
   const uptake = Math.min(cap, env);
-  const apg = FERMENT[r.ferment ?? 'keine'].atp;
+  const apg = energyPath(s).atp;
 
   // Bedarf: wächst mit der Arbeit pro Stück (Feedback 51)
   const W = PROD.atpWorkExp;
@@ -306,14 +317,14 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const eff = allocate(supply, demand);
 
   // Produktion
-  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * FERMENT[r.ferment ?? 'keine'].growth);
+  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth);
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
   const nucDeNovo = nucPot * eff.synthese;
   let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;
   const aminoUse = Math.min(riboMax * riboLoad * eff.protein, amino / dt);
   amino -= aminoUse * dt;
-  const proteinRate = (aminoUse / PROD.aminoPerProtein) * structMult(s, 'ribosom', 'protOut') * (1 + plasmidBonus(s)) * (r.enzymeEra ? PROD.groelProtein : 1);
+  const proteinRate = (aminoUse / PROD.aminoPerProtein) * structMult(s, 'ribosom', 'protOut') * geneMult(s, 'paralog') * (1 + plasmidBonus(s)) * (r.enzymeEra ? PROD.groelProtein : 1);
 
   // Beutereste verdauen: nur noch Nukleotide (Nukleasen, Feedback 135)
   let lootDigest = 0;

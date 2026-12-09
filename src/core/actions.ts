@@ -5,7 +5,7 @@ import {
 } from './data';
 import { MILESTONES2 } from './milestones';
 import { newRun, phaStart, type GameState } from './state';
-import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget } from './tick';
+import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget, energyPath, hasMito, RESPIRATION } from './tick';
 
 // ---------- Spielprotokoll (Feedback 118): jede Spieleraktion als Ereignis ----------
 /** Ereignis einer Spieleraktion: a = Art, id, neue Stufe, Anzahl, Kosten (als Text) und Währung */
@@ -259,6 +259,10 @@ export function pathLevel(s: GameState, id: StructureId, p: PathId): number {
 export function pathUnlocked(s: GameState, id: StructureId, p: PathId): boolean {
   return !!STRUCT[id][p] && pathLock(s, id, p) === null;
 }
+/** Gibt es den Spezialpfad in dieser Stufe? (Feedback 147: erst als Eukaryot) */
+export function specialPathsActive(s: GameState): boolean {
+  return stageOf(s) >= 3;
+}
 /** Warum ein Pfad noch gesperrt ist (null = frei) */
 export function pathLock(s: GameState, id: StructureId, p: PathId): string | null {
   const d = STRUCT[id];
@@ -269,7 +273,8 @@ export function pathLock(s: GameState, id: StructureId, p: PathId): string | nul
     if (st.eff < PATH_STAGGER.ecoFromEff) return `ab Ertrag-Stufe ${PATH_STAGGER.ecoFromEff}`;
   }
   if (p === 'special') {
-    if (!(s.prestige.genes.paralog > 0)) return 'Gen Paraloge Gene nötig';
+    // Feedback 147: der Spezialpfad gehört erst zur Stufe Eukaryot (Gen Genomduplikation)
+    if (!specialPathsActive(s)) return 'erst als Eukaryot (Gen Genomduplikation)';
     if (d.eco ? (st.eco ?? 0) < PATH_STAGGER.specialFromEco : st.eff < PATH_STAGGER.specialFromEff) {
       return d.eco ? `ab Sparsamkeit-Stufe ${PATH_STAGGER.specialFromEco}` : `ab Ertrag-Stufe ${PATH_STAGGER.specialFromEff}`;
     }
@@ -467,8 +472,8 @@ export function buyMeta(s: GameState, id: MetaId): boolean {
 /** Vorschau eines Gärungswegs mit den aktuellen Zahlen (Feedback 58) */
 export interface FermentPreview { atp: number; uptake: number; damage: number; growth: number; hp: number; limitedByFood: boolean }
 export function fermentPreview(s: GameState, id: FermentId): FermentPreview {
-  const cur = FERMENT[s.run.ferment ?? 'keine'];
-  const f = FERMENT[id];
+  const cur = energyPath(s);
+  const f = hasMito(s) ? RESPIRATION : FERMENT[id];
   const cap = (transportCap(s) / cur.uptake) * f.uptake;
   const env = s.live.envSupply;
   const uptake = Math.min(cap, env);

@@ -5,7 +5,7 @@ import { simulateOffline, type OfflineReport } from '../core/offline';
 import { load, save, serialize, fromJSON, clearSave } from '../core/save';
 import { sfx, unlockAudio, pauseAudio } from './sound';
 import { ASGARD, ALPHA } from '../core/data';
-import { setActionHook, autoBuy, structDef } from '../core/actions';
+import { setActionHook, autoBuy, structDef, specialPathsActive } from '../core/actions';
 import type { StructureId } from '../core/data';
 import { log, flush as flushLog, snapshot, startLog, SNAP_EVERY_MS } from './log';
 
@@ -69,7 +69,8 @@ export function keepFilterFor(id: StructureId) {
   const f = store.upFilter;
   if (f === 'alle') return;
   const d = structDef(store.s, id);
-  if (!(d[f] || (f === 'special' && d.spec))) store.upFilter = 'alle';
+  const has = f === 'special' ? !!d.spec || (!!d.special && specialPathsActive(store.s)) : !!d[f];
+  if (!has) store.upFilter = 'alle';
 }
 
 let fxN = 0;

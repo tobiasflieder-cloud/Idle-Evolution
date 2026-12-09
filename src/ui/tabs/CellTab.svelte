@@ -19,17 +19,19 @@
   import type { ResId } from '../resources';
   import UpgradesView from '../components/UpgradesView.svelte';
   import ImpactLine from '../components/ImpactLine.svelte';
-  import { autoUnlocked, AUTO } from '../../core/actions';
+  import { autoUnlocked, AUTO, specialPathsActive } from '../../core/actions';
   import { log } from '../log';
 
-  const PATHS: { id: PathId; name: string; gene?: 'relA' | 'paralog' }[] = [
+  const ALL_PATHS: { id: PathId; name: string }[] = [
     { id: 'eff', name: 'Ertrag' },
-    { id: 'eco', name: 'Sparsamkeit', gene: 'relA' },
-    { id: 'special', name: 'Spezial', gene: 'paralog' },
+    { id: 'eco', name: 'Sparsamkeit' },
+    { id: 'special', name: 'Spezial' },
   ];
 
   const s = $derived(store.s);
   const stage = $derived(stageOf(s));
+  /** Feedback 147: Spezialpfad erst als Eukaryot */
+  const PATHS = $derived(ALL_PATHS.filter((p) => p.id !== 'special' || specialPathsActive(s)));
   const visible = $derived(structuresOf(s).filter((d) => structureVisible(s, d.id)));
   const starting = $derived(s.run.structures.zytoplasma.count === 0);
   const firstCost = $derived(quoteStructure(s, 'zytoplasma').cost.toNumber());
@@ -78,7 +80,7 @@
   const FILTERS = $derived([
     { id: 'eff', label: 'Ertrag', lock: null },
     { id: 'eco', label: 'Sparsamkeit', lock: (s.prestige.genes.relA ?? 0) > 0 ? null : 'Gen relA nötig' },
-    { id: 'special', label: 'Spezial', lock: (s.prestige.genes.paralog ?? 0) > 0 || (s.prestige.genes.rpoS ?? 0) > 0 ? null : 'Gen Paraloge Gene oder rpoS nötig' },
+    { id: 'special', label: 'Spezial', lock: (s.prestige.genes.rpoS ?? 0) > 0 || specialPathsActive(s) ? null : 'Gen rpoS nötig' },
     { id: 'alle', label: 'Alle', lock: null },
   ] as const);
   function setFilter(id: (typeof FILTERS)[number]['id']) { if (store.upFilter !== id) log('tab', { id: 'up-' + id }); store.upFilter = id; }

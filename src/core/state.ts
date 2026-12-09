@@ -5,7 +5,7 @@ import {
 } from './data';
 
 /** 2: Proteasen entfallen, Fremdgene neu (v0.23.0) */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface StructureState {
   count: number;

@@ -1,8 +1,8 @@
 import { D, isNum, costSeries } from './num';
 import { newGame, emptyLive, SAVE_VERSION, type GameState } from './state';
-import { PROD } from './data';
+import { PROD, STRUCT, STRUCTURES } from './data';
 import { steep } from './actions';
-import { scaleOf } from './tick';
+import { scaleOf, stageOf } from './tick';
 
 const KEY = 'idle-evolution-save';
 
@@ -59,10 +59,33 @@ function dropProtease(s: GameState) {
   if (r.enzLvl) delete r.enzLvl.protease;
 }
 
+/**
+ * Version 2 → 3 (Feedback 147): Der Spezialpfad gibt es erst als Eukaryot. Gekaufte Stufen (Feld eff2) werden
+ * entfernt und erstattet, in der Währung, in der sie bezahlt wurden (Enzyme in der Enzym-Ära, sonst Proteine).
+ * Paraloge Gene bleiben gekauft und wirken jetzt als Genom-Bonus (umgedeutet, nichts geht verloren).
+ */
+function dropSpecialPaths(s: GameState) {
+  const r = s.run;
+  if (stageOf(s) >= 3) return;
+  for (const d of STRUCTURES) {
+    const st = r.structures[d.id];
+    const lvl = Math.max(0, Number(st?.eff2 ?? 0) || 0);
+    const e = STRUCT[d.id].special;
+    if (!st || lvl <= 0) continue;
+    st.eff2 = 0;
+    if (!e) continue;
+    const era = r.enzymeEra;
+    const base = era ? e.baseCost * PROD.enzymeCostFactor * scaleOf(s, 'enz') : e.baseCost * scaleOf(s, 'prot');
+    const back = costSeries(base, steep(s, e.ratio), 0, lvl);
+    if (era) r.enzStock = r.enzStock.add(back);
+    else r.proteins = r.proteins.add(back);
+  }
+}
+
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1 (roh, vor dem Auffüllen),
 // LATE[n] läuft danach auf dem vollständigen Spielstand.
 const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = {};
-const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease };
+const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths };
 
 export function fromJSON(json: string): GameState {
   const raw = JSON.parse(json, revive) as Record<string, unknown>;

@@ -19,7 +19,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.21.0 | `ed50d16` |
 | v0.22.0 | `89ec5cc` |
 | v0.23.0 | `5588d29` |
-| v0.24.0 | Commit „v0.24.0: …“ |
+| v0.24.0 | `63a934c` |
+| v0.25.0 | Commit „v0.25.0: …“ |
+
+## v0.25.0 – Vorräte in der Kampf-Kopfzeile, Spezial-Pfad erst als Eukaryot, Mitochondrium wirkt sofort (Feedback 146–148)
+- **Kampf-Kopfzeile (146):** In der festen Kopfzeile des Kampf-Reiters stehen Fremdgene, Proteine, Beutereste und (ab Kampf-Enzymen) Enzyme mit Symbol und Zahl. Fehlt etwas für das günstigste nächste Merkmal bzw. Kampf-Enzym, ist die Zahl rot. Die großen Kacheln bleiben.
+- **Spezial-Pfad (147):** Aminosäure-Synthese, Bindeproteine, Genauere Translation und Beute-Chemotaxis gibt es als Bakterium und Proto-Eukaryot nicht mehr; sie kommen mit der Stufe Eukaryot zurück (Gen *Genomduplikation*). Der Filter „Spezial“ zeigt in Stufe 1/2 nur die Spezialisierungen und öffnet mit *rpoS*. *rpoS* liegt jetzt hinter *relA* und *trpL* (120 DNA). *Paraloge Gene* gibt jetzt Proteinausbeute ×3 je Stufe (bis 5) und gleicht damit die Genauere Translation aus. Spielstand-Version 3: gekaufte Spezial-Pfad-Stufen werden erstattet.
+- **Mitochondrium (148):** Wirkt sofort und dauerhaft: Zellatmung mit 30 statt 2 ATP je Glukose, Biomasse ×1,5, ohne Sauerstoff. Energie-Reiter zeigt „Zellatmung ×30“, Gen- und Ereignistexte angepasst.
+- **Simulation:** Asgard in Generation 13, Kernhülle nach 16, Mitochondrium nach 28. Danach ATP-Deckung über 4 000 %, DNA ×2–2,5 je Generation.
 
 ## v0.24.0 – Erste Welle gewinnbar, Fremdgene teurer, Kampf-Hinweis, genaue Kauf-Vorschau (Feedback 139–145)
 - **Upgrades-Filter (139):** Reihenfolge Ertrag · Sparsamkeit · Spezial · Alle, Standard „Ertrag“. Ein gesperrter Filter fällt auf „Ertrag“ zurück. Antippen einer Strukturkarte (und Sprünge aus anderen Reitern) behalten den Filter; nur wenn die Struktur darin gar nicht vorkommt, wird „Alle“ gezeigt.
