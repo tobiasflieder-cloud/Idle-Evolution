@@ -5,6 +5,9 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.29.0': [
+    'Restriktionsenzyme: Fremde DNA, die deine Zelle nicht braucht, wird abgebaut. Du behältst immer genug für je eine weitere Stufe aller Kampf-Upgrades, was darüber liegt, zerfällt mit einer Halbwertszeit von 1 Minute.',
+  ],
   '0.28.0': [
     'Kampf: Deine Kampfkraft steht groß in einer Plakette oben, darunter die Stärke der nächsten Welle (grün: reicht, gelb: knapp, rot: zu schwach). Die Vorräte daneben haben jetzt ihre Ressourcenfarben.',
     'Fremdgene sind knapper: Nur der erste Sieg über Welle 1 gibt den großen Bonus, nicht mehr jede neue Welle. Dafür gibt jede Welle etwas mehr.',

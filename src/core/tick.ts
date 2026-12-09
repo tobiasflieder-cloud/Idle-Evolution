@@ -300,6 +300,46 @@ export function battleForecast(s: GameState, n: number, energy?: number, cs: Cre
   return { kill, hold, win: creatures > 0 && hold > kill };
 }
 
+/** Fremdgen-Preis einer Stufe (Feedback 136, 142): base × g × ratio^Stufe, g wächst je Generation bis genMax */
+export function fremdPrice(s: GameState, c: { base: number; ratio: number }, level: number): number {
+  const g = Math.min(FREMD.genMax, 1 + FREMD.genStep * Math.max(0, s.prestige.generation - 1));
+  return Math.ceil(c.base * g * Math.pow(c.ratio, level));
+}
+
+/** Fremdgen-Preise aller nächsten Kampf-Upgrades (Merkmale, Kampf-Enzyme, Phagozytose) */
+export function fremdNextPrices(s: GameState): number[] {
+  const r = s.run;
+  if (r.creatures <= 0) return [];
+  const out = Object.values(r.traits).map((lvl) => fremdPrice(s, FREMD.trait, lvl));
+  if (r.enzymeEra) for (const lvl of Object.values(r.cEnz ?? {})) out.push(fremdPrice(s, FREMD.cenz, lvl));
+  const ph = r.phago ?? 0;
+  if (stageOf(s) === 3 && (s.prestige.genes.arp23 ?? 0) > 0 && ph < PHAGO.max) out.push(fremdPrice(s, PHAGO.fremd, ph));
+  return out;
+}
+
+/**
+ * Schwelle der Restriktionsenzyme (Feedback 153): je eine weitere Stufe aller Kampf-Upgrades, mindestens
+ * capMin × billigster Preis. Ohne Jägerzellen 0 (kein Abbau, es kommen ohnehin keine Fremdgene herein).
+ */
+export function fremdCap(s: GameState): number {
+  const p = fremdNextPrices(s);
+  if (!p.length) return 0;
+  return Math.max(FREMD.capMin * Math.min(...p), p.reduce((a, b) => a + b, 0));
+}
+
+/** Restriktionsenzyme bauen fremde DNA über der Schwelle ab (Halbwertszeit FREMD.halfLife) */
+function restriction(s: GameState, dt: number) {
+  const r = s.run;
+  const cap = fremdCap(s);
+  s.live.fremdCap = cap;
+  s.live.fremdDecay = 0;
+  if (cap <= 0 || !r.fremdgene || r.fremdgene.lte(cap)) return;
+  const excess = r.fremdgene.sub(cap);
+  const keep = excess.mul(Math.pow(0.5, dt / FREMD.halfLife));
+  s.live.fremdDecay = dt > 0 ? excess.sub(keep).toNumber() / dt : 0;
+  r.fremdgene = D(cap).add(keep);
+}
+
 /** Stärke einer Welle mit den Wirkungen der Stufe 3 (Wachs, Viren) */
 export function waveStrengthFor(s: GameState, n: number): number {
   const w = effectiveWave(s, n);
@@ -494,6 +534,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
 
   // Kampf
   combat(s, dt, eff.kampf, ev);
+  restriction(s, dt);
 
   if (r.biomass.gt(r.maxBiomass)) r.maxBiomass = r.biomass;
   r.time += dt;

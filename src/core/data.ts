@@ -722,7 +722,13 @@ export const FREMD = {
   genMax: 4,
   trait: { base: 14, ratio: 1.3 },
   cenz: { base: 70, ratio: 1.3 },
-  info: 'Wer einen Gegner auflöst, setzt dessen DNA frei. Viele Bakterien nehmen solche Bruchstücke auf und bauen nützliche Gene ins eigene Erbgut ein (natürliche Transformation, horizontaler Gentransfer). Vibrio cholerae tötet Nachbarzellen sogar gezielt mit seinem Typ-VI-Sekretionssystem, einer molekularen Speerschleuder, und nimmt danach deren DNA auf. Im Spiel: Fremdgene gibt es nur im Kampf, sie bezahlen zusammen mit Proteinen bzw. Enzymen die Merkmale und Kampf-Enzyme und verfallen beim Generationswechsel.',
+  /**
+   * Restriktionsenzyme (Feedback 153): Was über der Schwelle liegt, zerfällt mit dieser Halbwertszeit (Sekunden).
+   * Schwelle: je eine weitere Stufe aller Kampf-Upgrades (so bleibt „Alle +1“ bezahlbar), mindestens capMin × billigster Preis.
+   */
+  halfLife: 60,
+  capMin: 3,
+  info: 'Wer einen Gegner auflöst, setzt dessen DNA frei. Viele Bakterien nehmen solche Bruchstücke auf und bauen nützliche Gene ins eigene Erbgut ein (natürliche Transformation, horizontaler Gentransfer). Vibrio cholerae tötet Nachbarzellen sogar gezielt mit seinem Typ-VI-Sekretionssystem, einer molekularen Speerschleuder, und nimmt danach deren DNA auf. Im Spiel: Fremdgene gibt es nur im Kampf, sie bezahlen zusammen mit Proteinen bzw. Enzymen die Merkmale und Kampf-Enzyme und verfallen beim Generationswechsel. Fremde DNA, die die Zelle nicht braucht, bauen Restriktionsenzyme ab: Bakterien schützen ihr eigenes Erbgut durch Methylierung und zerschneiden unmethylierte fremde DNA. Im Spiel: Was über dem Vorrat für je eine weitere Stufe aller Kampf-Upgrades liegt, zerfällt langsam (Halbwertszeit 1 Minute).',
 };
 /** Fremdgene einer Welle (Stufe 2: Wellenzählung der Stufe, die Merkmale beginnen dort wieder bei 0) */
 function waveGenes(m: number, boss: boolean, final: boolean): number {

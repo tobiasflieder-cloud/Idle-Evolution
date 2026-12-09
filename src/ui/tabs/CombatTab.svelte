@@ -187,7 +187,9 @@
   <div class="tile" style:--c={RES.fremdgen.color} style:--cs={RES.fremdgen.soft} data-focus="fremdgene">
     <Icon id="fremdgen" size={30} />
     <div><b class="tv num">{fmt(fg)}</b><div class="tiny tl">Fremdgene <button class="qm" aria-label="Was sind Fremdgene?" aria-expanded={fgInfo} onclick={() => (fgInfo = !fgInfo)}>?</button></div>
-      <div class="tiny faint sub">für Merkmale, Kampf-Enzyme</div></div>
+      <div class="tiny faint sub">für Merkmale, Kampf-Enzyme</div>
+      <!-- Restriktionsenzyme (Feedback 153): Abbau über der Schwelle -->
+      {#if s.live.fremdDecay > 0}<div class="tiny num decay" title="Restriktionsenzyme bauen ab, was über {fmt(s.live.fremdCap)} liegt (je eine weitere Stufe aller Kampf-Upgrades)">Abbau −{fmt(s.live.fremdDecay)}/s</div>{/if}</div>
   </div>
   {#if fgInfo}<p class="small muted fgtext">{FREMD.info}</p>{/if}
 </div>
@@ -279,7 +281,7 @@
     <div class="ktop"><h2>{CREATURE.name}n</h2><BuyAmount compact /></div>
     <!-- Vorräte als Kapseln in den Ressourcenfarben (Feedback 146, 151): roter Rand, wenn für kein nächstes Upgrade genug da ist -->
     <div class="stocks tiny num">
-      {#each stocks as st (st.res)}<span class="sk" class:short={st.short} style:--c={RES[st.res].color} style:--cs={RES[st.res].soft} title={RES[st.res].name + (st.short ? ': reicht für kein nächstes Upgrade' : '')}><Icon id={RES[st.res].icon} size={13} />{fmt(st.v)}</span>{/each}
+      {#each stocks as st (st.res)}<span class="sk" class:short={st.short} style:--c={RES[st.res].color} style:--cs={RES[st.res].soft} title={RES[st.res].name + (st.short ? ': reicht für kein nächstes Upgrade' : '') + (st.res === 'fremdgen' && s.live.fremdDecay > 0 ? `: Restriktionsenzyme bauen ab, was über ${fmt(s.live.fremdCap)} liegt` : '')}><Icon id={RES[st.res].icon} size={13} />{fmt(st.v)}</span>{/each}
     </div>
   </div>
 </div>
@@ -457,6 +459,7 @@
   .plaque { display: grid; justify-items: start; align-content: center; padding: 3px 9px 4px; border: 1.5px solid var(--sage); background: var(--sage-soft); border-radius: 12px 15px 11px 14px / 14px 11px 15px 12px; line-height: 1.1; flex: none; }
   .pl-label { color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.62rem; font-weight: 600; }
   .pl-val { font-family: var(--serif); font-size: 1.3rem; color: var(--ink); white-space: nowrap; }
+  .decay { color: var(--warn); font-weight: 600; white-space: nowrap; }
   .pl-cmp { font-weight: 600; white-space: nowrap; font-size: 0.7rem; }
   .pl-cmp.up { color: var(--good); }
   .pl-cmp.close { color: var(--warn); }

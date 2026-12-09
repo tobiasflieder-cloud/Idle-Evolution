@@ -207,6 +207,9 @@ export interface LiveStats {
   toxDetox: number;
   toxCover: number;
   toxEff: number;
+  /** Fremdgene: Schwelle der Restriktionsenzyme und Abbau je Sekunde (Feedback 153) */
+  fremdCap: number;
+  fremdDecay: number;
 }
 
 export function emptyLive(): LiveStats {
@@ -219,6 +222,7 @@ export function emptyLive(): LiveStats {
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
     lipidSer: 0, o2Mem: 0, o2Globin: 0, o2Supply: 0, o2Used: 0, o2Want: 0, respired: 0, mitoCap: 0, o2PerGlc: 0,
     hydroRate: 0, lysoProtein: 0, toxLoad: 0, toxDetox: 0, toxCover: 1, toxEff: 1,
+    fremdCap: 0, fremdDecay: 0,
   };
 }
 

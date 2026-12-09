@@ -771,9 +771,45 @@ describe('v0.28.0: Fremdgene knapper (Feedback 152)', () => {
     const { FREMD } = await import('./data');
     const { waveGenes } = await import('./tick');
     const s = newGame(0);
-    expect(winOnce(1, 0)).toBeCloseTo(waveGenes(s, 1) * FREMD.first);
+    expect(winOnce(1, 0)).toBeCloseTo(waveGenes(s, 1) * FREMD.first, 0); // über der Schwelle beginnt der Abbau (v0.29.0)
     expect(winOnce(1, 1)).toBeCloseTo(waveGenes(s, 1));
     // Neue Höchstwelle 3: nur der normale Ertrag
     expect(winOnce(3, 2)).toBeCloseTo(waveGenes(s, 3));
+  });
+});
+
+describe('v0.29.0: Restriktionsenzyme (Feedback 153)', () => {
+  it('Vorrat über der Schwelle zerfällt mit Halbwertszeit 1 min, darunter bleibt er', async () => {
+    const { fremdCap } = await import('./tick');
+    const s = newGame(0);
+    s.run.creatures = 1;
+    s.settings.fighting = false;
+    const cap = fremdCap(s);
+    // Schwelle: je eine Stufe aller vier Merkmale (4 × 14), mindestens 3 × billigster Preis
+    expect(cap).toBe(4 * 14);
+    s.run.fremdgene = D(cap + 1000);
+    tick(s, 60);
+    expect(s.run.fremdgene.toNumber()).toBeCloseTo(cap + 500, 0);
+    expect(s.live.fremdDecay).toBeGreaterThan(0);
+    s.run.fremdgene = D(cap - 10);
+    tick(s, 600);
+    expect(s.run.fremdgene.toNumber()).toBeCloseTo(cap - 10, 6);
+  });
+  it('„Alle +1“ bei den Merkmalen bleibt bezahlbar: Schwelle deckt alle nächsten Preise', async () => {
+    const { fremdCap } = await import('./tick');
+    const { bulkPlan } = await import('./actions');
+    const s = newGame(0);
+    s.prestige.generation = 5;
+    s.run.creatures = 3;
+    s.run.traits = { geissel: 12, zellwand: 9, toxin: 15, kapsel: 10 } as typeof s.run.traits;
+    s.run.fremdgene = D(fremdCap(s));
+    s.run.proteins = D(1e30);
+    expect(bulkPlan(s, 'trait').ok).toBe(true);
+  });
+  it('ohne Jägerzellen kein Abbau', () => {
+    const s = newGame(0);
+    s.run.fremdgene = D(1e6);
+    tick(s, 3600);
+    expect(s.run.fremdgene.toNumber()).toBe(1e6);
   });
 });

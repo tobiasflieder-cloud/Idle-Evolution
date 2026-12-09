@@ -23,7 +23,12 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.25.0 | `3c20a49` |
 | v0.26.0 | `349c77d` |
 | v0.27.0 | `f112e27` |
-| v0.28.0 | Commit „v0.28.0: …“ |
+| v0.28.0 | `581cc9f` |
+| v0.29.0 | Commit „v0.29.0: …“ |
+
+## v0.29.0 – Restriktionsenzyme bauen überzählige Fremdgene ab (Punkt 153)
+- **Fremdgene:** Die Zelle behält so viel fremde DNA, wie für je eine weitere Stufe aller Kampf-Upgrades nötig ist (mindestens 3 Preise des billigsten). Was darüber liegt, bauen Restriktionsenzyme mit einer Halbwertszeit von 1 Minute ab, auch offline. Anzeige des Abbaus auf der Fremdgen-Kachel.
+- **Balancing:** Vorrat vor dem Mimivirus im Median rund 40 statt 500 Upgrade-Preise; Proto-Eukaryot und Eukaryot im Bot etwas kürzer.
 
 ## v0.28.0 – Kampf-Kopfzeile mit Kampfkraft-Plakette, Fremdgene knapper (Punkt 151, 152)
 - **Kampf-Kopfzeile:** Kampfkraft als Plakette mit Wellenvergleich („Welle 5: ~30“, grün/gelb/rot nach derselben Rechnung wie der Kampf-Hinweis). Daneben „Jägerzellen“ mit schmalem ×1/×10/Max-Knopf und die Vorräte als Kapseln in den Ressourcenfarben; fehlt etwas für das nächste Upgrade, ist die Kapsel rot gestrichelt.

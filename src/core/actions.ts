@@ -5,7 +5,7 @@ import {
 } from './data';
 import { MILESTONES2 } from './milestones';
 import { newRun, phaStart, type GameState } from './state';
-import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget, energyPath, hasMito, RESPIRATION } from './tick';
+import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget, energyPath, hasMito, RESPIRATION, fremdPrice } from './tick';
 
 // ---------- Spielprotokoll (Feedback 118): jede Spieleraktion als Ereignis ----------
 /** Ereignis einer Spieleraktion: a = Art, id, neue Stufe, Anzahl, Kosten (als Text) und Währung */
@@ -531,9 +531,7 @@ export function buyCreature(s: GameState): boolean {
 /** Fremdgene für die nächste Stufe eines Kampf-Upgrades (Feedback 136, ohne Maßstab der Stufe) */
 /** Fremdgen-Kosten einer Stufe (Feedback 136, 142) */
 export function genesFor(s: GameState, kind: 'trait' | 'cenz', level: number): Num {
-  const c = FREMD[kind];
-  const g = Math.min(FREMD.genMax, 1 + FREMD.genStep * Math.max(0, s.prestige.generation - 1));
-  return D(Math.ceil(c.base * g * Math.pow(c.ratio, level)));
+  return D(fremdPrice(s, FREMD[kind], level));
 }
 
 export function quoteTrait(s: GameState, id: TraitId): Quote {
@@ -571,8 +569,7 @@ export function phagoOpen(s: GameState): boolean {
 export function quotePhago(s: GameState): Quote {
   const lvl = s.run.phago ?? 0;
   const q = quote(s.run.enzStock ?? D(0), PHAGO.baseCost * scaleOf(s, 'enz'), steep(s, PHAGO.ratio), lvl, 1, PHAGO.max);
-  const g = Math.min(FREMD.genMax, 1 + FREMD.genStep * Math.max(0, s.prestige.generation - 1));
-  const genes = D(Math.ceil(PHAGO.fremd.base * g * Math.pow(PHAGO.fremd.ratio, lvl)));
+  const genes = D(fremdPrice(s, PHAGO.fremd, lvl));
   return { ...q, genes, ok: q.ok && (s.run.fremdgene ?? D(0)).gte(genes) };
 }
 export function buyPhago(s: GameState): boolean {
