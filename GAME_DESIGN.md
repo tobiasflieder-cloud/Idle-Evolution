@@ -418,6 +418,15 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - Fehlt für das nächste Upgrade etwas, die Zahl in der festen Zeile in der Mangelfarbe (wie die Knöpfe).
     - Kopfzeile bleibt einzeilig bzw. so niedrig wie möglich (Handy, Hochformat).
 
+147. **Upgrade-Wege stärker verteilen (Tobi, 09.12.):** Neue Elemente sollen sich mehr über das Spiel verteilen, das Gesamttempo ist gut und bleibt. Unter dem Filter „Spezial“ stecken heute zwei Dinge (Spezial-Pfad über Gen *Paraloge Gene*, Spezialisierungen über Gen *rpoS*), der Filter geht schon mit einem der beiden Gene auf.
+    - **Entschieden (Tobi):** Der **Spezial-Pfad** (Aminosäure-Synthese, Bindeproteine, Genauere Translation, Beute-Chemotaxis) **entfällt in Stufe 1** und kommt erst mit der nächsten Evolutionsstufe (**Stufe 2, Proto-Eukaryot**), dort mit eukaryotischen Inhalten (Ausarbeitung zusammen mit Punkt 130; Ideen z. B. Endomembran/ER, Zytoskelett, Kernporen). Stufe 1 hat damit nur Ertrag und Sparsamkeit als Stufen-Pfade.
+    - **Entschieden (Tobi):** Die **Spezialisierungen** (Dichtes Zytoplasma, Doppelmembran, Bindungsbooster, Peritriche Begeißelung) bleiben in Stufe 1, weil sie typisch bakteriell sind, kommen aber **später**: Gen *rpoS* weiter hinten in den Stammbaum (höhere Ebene, z. B. nach *relA*, höhere DNA-Kosten), sodass es typischerweise erst nach Sparsamkeit (etwa Generation 3–4) erreichbar ist. Schwellen (Anzahl der Struktur, Tore) bleiben.
+    - **Ablauf Stufe 1 danach:** Generation 1 nur Ertrag → Sparsamkeit (*relA*) → Spezialisierungen (*rpoS*) → Spezial-Pfad erst ab Proto-Eukaryot.
+    - **Gen *Paraloge Gene* (Genduplikation):** Verliert in Stufe 1 seine Freischalt-Wirkung. Entweder neue Wirkung geben (z. B. Genom-Bonus) oder in Stufe 2 verschieben; es ist Elternknoten von *tra* und *IS-Elemente*, der Stammbaum muss erreichbar bleiben. Vorschlag beim Bau machen.
+    - Filter „Spezial“ im Upgrades-Reiter: in Stufe 1 nur Spezialisierungen, gesperrt bis *rpoS*.
+    - **Migration:** Gekaufte Spezial-Pfad-Stufen in Stufe 1 entfernen und die Kosten erstatten; bereits gekauftes *Paraloge Gene* erstatten bzw. umdeuten. Nichts darf beim Laden verloren gehen.
+    - Mit `npm run sim` prüfen: Gesamttempo (Generationswechsel, Asgard in etwa Generation 11–13) bleibt etwa gleich; fehlender Spezial-Pfad ggf. leicht ausgleichen.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
