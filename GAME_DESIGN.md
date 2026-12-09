@@ -396,6 +396,12 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - **Ablauf Mitochondrium → Eukaryot:** Das Alphaproteobakterium (Welle 30) bleibt der letzte Boss des Proto-Eukaryoten, kein weiterer Boss. Mit Alpha-Sieg + Gen *Mitochondrium* wirkt die **Zellatmung sofort, schon im Proto-Eukaryoten** (heute erst „mit der nächsten Stufe“). Danach noch einige Proto-Generationen mit viel Energie, bis das vorhandene Gen *Eukaryot* (1 Bio. DNA) gekauft wird und die Evolution auslöst. Vorschlag Claude: das Gen biologisch als **Aktomyosin/Zytoskelett** darstellen (formbare Zelle, Voraussetzung für Phagozytose).
 - **Gegner mit Profil:** Jeder Gegnertyp verlangt erkennbar etwas anderes, z. B. Viren (wenig LP, hoher Schaden → Verteidigung), Mykobakterien (Wachshülle, sehr viel LP, kaum Schaden → Angriff), Spirochäten (schnell, häufige Treffer → Mischung). Bosse wie geplant: Wimpertierchen in der Mitte, Mimivirus als Finale.
 - **Sterole und Ähnliches erst in späteren Evolutionsstufen** (nicht im Eukaryoten).
+- **Sauerstoff erst ab Eukaryot:** Im Proto-Eukaryoten liefert die Zellatmung nach dem Mitochondrium einfach viel Energie (Energiephase ohne neuen Engpass). Ab der Stufe Eukaryot braucht die Zellatmung Sauerstoff.
+- **Kern der Stufe Eukaryot (Tobi: erstmal gut):**
+  - **Phagozytose** als reine Kampffähigkeit: kleine Gegner werden sofort verschlungen, gegen große wirkt sie nicht.
+  - **Lysosomen** verdauen Beutereste schneller zu Nukleotiden (mehr DNA).
+  - **Wirtschaft:** zwei Energiequellen, die man ausbalanciert: Zellatmung (Glukose + Sauerstoff) und β-Oxidation (Lipide + Sauerstoff, im Mitochondrium); glattes ER für eigene Lipid-Synthese.
+  - Spezial-Pfad mit eukaryotischen Inhalten (Punkt 147) prüfen, ob er hierher besser passt als in den Proto-Eukaryoten.
 
 **Festgelegt für den Bau des Proto-Eukaryoten (Tobi, 2.12.)**
 - **Übergang:** Bedingungen Asgard-Boss besiegt + Gen Kernhülle. Großes Evolutions-Event mit Animation (Kernhülle schließt sich um das Nukleoid). Bleibt: DNA, Genomgröße, alle bisherigen Gene samt Wirkung, Einstellungen. Fällt auf 0: alle Anzahlen und Vorräte. Ab dann startet jede Generation als Proto-Eukaryot.
