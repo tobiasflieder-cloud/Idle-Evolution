@@ -441,6 +441,14 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Migration:** Gekaufte Spezial-Pfad-Stufen in Stufe 1 entfernen und die Kosten erstatten; bereits gekauftes *Paraloge Gene* erstatten bzw. umdeuten. Nichts darf beim Laden verloren gehen.
     - Mit `npm run sim` prüfen: Gesamttempo (Generationswechsel, Asgard in etwa Generation 11–13) bleibt etwa gleich; fehlender Spezial-Pfad ggf. leicht ausgleichen.
 
+148. **Mitochondrium wirkt sofort und dauerhaft (Planung Eukaryot, 09.12.):** Heute schaltet das Gen *Mitochondrium* (nach Alpha-Sieg) nur die spätere Stufe vor, die Zellatmung kommt „mit der nächsten Stufe“. Neu:
+    - Mit Alpha-Sieg + Gen *Mitochondrium* wirkt die **Zellatmung sofort im Proto-Eukaryoten** (eine Glukose liefert etwa 30 statt 2 ATP; genaue Zahl per Simulation), dazu der geplante Biomasse-Bonus.
+    - **Dauerhaft:** einmal freigeschaltet, ist das Mitochondrium in jeder folgenden Generation von Anfang an da (wie Stufe und Alpha-Sieg). Kein erneutes Freischalten.
+    - Im Proto-Eukaryoten **ohne Sauerstoff-Bedarf** (Sauerstoff erst ab Eukaryot). Energiephase: ATP ist danach eine Weile kein Engpass.
+    - Inszenierung wie geplant (Bakterium wandert in die Zelle), Info-Text und Energie-Reiter (Umwandlung „Zellatmung ×~30“) anpassen. Gen-Text ändern („wirkt sofort“).
+    - Das Gen *Eukaryot* bleibt „bald“, bis die Stufe gebaut ist.
+    - Simulation: Proto-Generationen nach dem Mitochondrium nicht zu schnell; Gen *Eukaryot* (1 Bio. DNA) später erreichbar.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
