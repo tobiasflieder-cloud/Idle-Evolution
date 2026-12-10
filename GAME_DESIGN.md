@@ -493,6 +493,18 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Gestrichen (Tobi, 10.12.):** Eine Pause des Abbaus während der Abwesenheit war überlegt, wird aber nicht gebaut. Nur der Schalter.
     - Simulation unverändert mit Abbau an rechnen.
 
+155. **Gen *phaC* (PHB-Speicher) streichen (Tobi, 10.12.):** Tobi hatte das Streichen schon früher gewollt; in GAME_DESIGN.md war es nicht festgehalten. Jetzt entschieden: *phaC* entfällt.
+    - Aus dem Stammbaum 1 entfernen; *spo0A* hängt dann an *trpL* (Ebene anpassen, damit der Baum ordentlich aussieht).
+    - **Migration:** gekaufte Stufen erstatten (DNA zurück), Startbiomasse-Wirkung entfällt.
+    - Texte (Info, „Was ist neu“, Erklärungen zum Generationsstart) anpassen; Tests und Simulation, die *phaC* nutzen, umstellen.
+
+156. **Nach Generation 1 zu viel kaufbar (v0.29.0, Screenshot + Protokoll 10.12.):** Tobi spielte Generation 1 rund **15,7 h** (bis Welle 19) und bekam beim Wechsel **306 DNA**. Damit kaufte er sofort *rrn*, *ptsG*, Bakteriozin-Cluster, *dnaE*, *relA* (50), *trpL* (25), *mur*, *rpoS* (120) und Exoenzyme. Sparsamkeit (*relA*) und Spezialisierungen (*rpoS*) sollten laut Punkt 147 erst um Generation 3–4 kommen. Die Simulation rechnet für Generation 1 mit 2 h 30 und 36–141 DNA (4–11 h); Tobi bleibt aber gern länger in einer Generation, und lange Läufe geben viel mehr DNA.
+    - **(offen, Optionen Claude):**
+      - **A, Generations-Tore:** große Freischaltungen brauchen zusätzlich eine Mindest-Generation (z. B. *relA* ab Generation 3, *rpoS* ab 4, *Paraloge Gene*/*groEL* ab 5). Wirkt unabhängig davon, wie lange man spielt. Anzeige im Baum: „ab Generation X“.
+      - **B, DNA flacher bei langen Läufen:** DNA-Ausbeute wächst bei langen Läufen langsamer (stärker abnehmender Zuwachs nach etwa 4–6 h), sodass 15 h nicht das Doppelte von 8 h bringt.
+      - **C, Preise höher:** Stammbaum-Preise anheben. Trifft aber auch Spieler mit kurzen Läufen.
+    - Vorschlag Claude: A, eventuell mit etwas B.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
