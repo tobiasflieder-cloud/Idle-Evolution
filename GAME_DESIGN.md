@@ -525,6 +525,11 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - **Anzeige:** auf der Fremdgene-Kachel z. B. „Abbau −12/s → +36 Nukleotide/s“; Info-Text erklärt es in einem Satz. Nukleotid-Zuwachs aus dem Abbau in der Übersicht der Nukleotid-Quellen aufführen (falls es eine gibt).
     - Bei Schalter „aus“ entsteht nichts (kein Abbau).
 
+161. **Aminosäure-Vorschau verständlicher, trpL sichtbar (Tobi, 10.12., Probelauf):** In der Vorschauzeile der Ribosomen steht z. B. „2,07k / 2,09k/s“ ohne Beschriftung (`ImpactLine.svelte`; Erklärung nur als Tooltip, auf dem Handy unsichtbar). Tobi wunderte sich außerdem, dass die zweite Zahl mit jedem gekauften Ribosom steigt: Das ist das Gen *trpL* (Attenuation), das die Aminosäure-Bildung dem Bedarf nachzieht (Verhältnis hoch 0,85, höchstens ×(1 + 2 je Stufe) der Grundbildung, `att` in `tick.ts`).
+    - **Neu:** Zeile beschriften, z. B. „Aminosäuren: Bedarf 2,07k · Bildung 2,09k/s“ (kurz genug für eine Zeile; ggf. Puffer statt zweier Zahlen: „reicht (+20/s)“ bzw. „Mangel (−x/s)“, Entscheidung beim Bau nach Platz).
+    - Ist *trpL* aktiv: kleiner Hinweis, dass die Bildung mitzieht, z. B. „Bildung zieht mit (trpL), bis ×3“. Ist der Deckel erreicht: „trpL am Limit“ (gelb), damit klar ist, warum jetzt ein Mangel droht.
+    - **Probelauf:** Tobi entscheidet nach dem Spielen, ob es hilft; wenn es eher verwirrt, wird es wieder gestrichen.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
