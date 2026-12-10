@@ -1,0 +1,260 @@
+# Änderungsprotokoll
+
+Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgezählt. Die Texte für „Was ist neu“ im Spiel stehen in `src/ui/version.ts`.
+
+**Zu einer älteren Version zurück:** Jede Version ist ein Git-Tag (`v0.11.0`, `v0.12.0`, …). Falls ein Tag auf GitHub fehlt, steht hier der Commit:
+
+| Version | Commit |
+|---|---|
+| v0.11.0 | `1eb5dad` |
+| v0.12.0 | `19b7f88` |
+| v0.13.0 | `ca467a5` |
+| v0.14.0 | `c21e405` |
+| v0.15.0 | `3b688bf` |
+| v0.16.0 | `98dbd31` |
+| v0.17.0 | `f45a41e` |
+| v0.18.0 | `1df3da9` |
+| v0.19.0 | `ffbec3d` |
+| v0.20.0 | `4861d96` |
+| v0.21.0 | `ed50d16` |
+| v0.22.0 | `89ec5cc` |
+| v0.23.0 | `5588d29` |
+| v0.24.0 | `63a934c` |
+| v0.25.0 | `3c20a49` |
+| v0.26.0 | `349c77d` |
+| v0.27.0 | `f112e27` |
+| v0.28.0 | `581cc9f` |
+| v0.29.0 | `6de59d1` |
+| v0.30.0 | `96c3d89` |
+| v0.31.0 | `5cc6a48` |
+| v0.32.0 | Commit „v0.32.0: …“ |
+
+## v0.32.0 – Neuer Zweig Biosynthese
+- **Gen Cofaktor-Synthese** (Stammbaum 2, nach *Seipin*, ab der 2. Proto-Eukaryot-Generation, 50 Mio. DNA) öffnet den neuen Reiter **Synthese** (sechster Reiter, Punkt am Symbol bei freiem Platz).
+- **Aufträge:** 1 bis 4 Syntheseplätze, Dauer 3–30 min, laufen auch offline. Einsatz = 10–40 s der laufenden Produktion (Nukleotide, Biomasse, Lipide); Aminosäuren werden während der Laufzeit aus dem Zustrom abgezweigt. Cofaktoren: NAD⁺, FAD, Coenzym A, Häm, später Biotin, Pyridoxalphosphat (B6), Folat, als Eukaryot Cobalamin (B12).
+- **Synthese-Baum:** Ausbau (Plätze, Tempo, Ertrag, Rückkopplung = Auto-Wiederholung, neue Synthesewege) und Wirkung (Biomasse, Enzyme, Lipide, Lebenspunkte der Jäger, Aminosäuren, Nukleotide, als Eukaryot DNA). Alles gilt nur für die laufende Generation.
+- **Balancing:** Proto-Eukaryot rund 20–30 % mehr DNA je Generation, Eukaryot eine Generation früher; Asgard unverändert in Generation 13. Details im Balancing-Stand v0.32.0.
+
+## v0.31.0 – Abbau-Schalter auf der Kachel, ruhige Karten, leuchtende Zelle mit Zoom (Feedback 157–159)
+- **Restriktionsenzyme (157):** Schalter „Abbau an/aus“ direkt auf der Fremdgen-Kachel im Kampf-Reiter.
+- **Karten (158):** Strukturkarten mit fester Höhe; nur der Name mit „›“ öffnet die Upgrades, nicht direkt nach einem Kauf. Kaufknöpfe mit fester Breite auch im Upgrades- und Kampf-Reiter.
+- **Zellansicht (159):** Fluoreszenz-Farben, Lupe mit Vollbild, Pinch-Zoom und Namen der Strukturen; Meilensteine und Kampf-Merkmale bringen eigene Elemente (Polysomen, Enzymkomplexe, Kapsel, Mikrotubuli, …); Aufleuchten bei Kauf und Meilenstein.
+
+## v0.30.0 – Restriktionsenzyme abschaltbar, phaC gestrichen, Generations-Tore (Feedback 154–156)
+- **Restriktionsenzyme an/aus (154):** Schalter in der Fremdgen-Info im Kampf-Reiter und in den Optionen, Standard an, bleibt über Generationen und Stufen. Ausgeschaltet gibt es keinen Abbau. Die Kachel zeigt „Abbau aus“.
+- **phaC gestrichen (155):** Das Gen entfällt, *spo0A* hängt an *trpL*. Gekaufte Stufen werden beim Laden als DNA erstattet (Spielstand-Version 6), keine Startbiomasse mehr.
+- **Generations-Tore (156):** *relA* ab Generation 3, *rpoS* ab 4, *groEL* und Paraloge Gene ab 5; im Stammbaum 3, gezählt ab dem Übergang: V-ATPase ab der 5., Arp2/3 ab der 8., Fettsäure-Synthase ab der 10., P450 und Genomduplikation ab der 15. Eukaryot-Generation. Gesperrte Knoten zeigen „ab Gen. X“. Gekaufte Gene bleiben.
+- **Preise:** kleine Gene ×1,5 (*rrn* 15, *ptsG* 12, Bakteriozin-Cluster 15, *mur* 15, *spo0A* 12). Ablauf im Bot unverändert (Asgard in Generation 13), Details im Balancing-Stand v0.30.0.
+
+## v0.29.0 – Restriktionsenzyme bauen überzählige Fremdgene ab (Punkt 153)
+- **Fremdgene:** Die Zelle behält so viel fremde DNA, wie für je eine weitere Stufe aller Kampf-Upgrades nötig ist (mindestens 3 Preise des billigsten). Was darüber liegt, bauen Restriktionsenzyme mit einer Halbwertszeit von 1 Minute ab, auch offline. Anzeige des Abbaus auf der Fremdgen-Kachel.
+- **Balancing:** Vorrat vor dem Mimivirus im Median rund 40 statt 500 Upgrade-Preise; Proto-Eukaryot und Eukaryot im Bot etwas kürzer.
+
+## v0.28.0 – Kampf-Kopfzeile mit Kampfkraft-Plakette, Fremdgene knapper (Punkt 151, 152)
+- **Kampf-Kopfzeile:** Kampfkraft als Plakette mit Wellenvergleich („Welle 5: ~30“, grün/gelb/rot nach derselben Rechnung wie der Kampf-Hinweis). Daneben „Jägerzellen“ mit schmalem ×1/×10/Max-Knopf und die Vorräte als Kapseln in den Ressourcenfarben; fehlt etwas für das nächste Upgrade, ist die Kapsel rot gestrichelt.
+- **Fremdgene:** Der Erstsieg-Bonus (×20) gilt nur noch für Welle 1, nicht mehr für jede neue Höchstwelle. Dafür Grundertrag 4 statt 3 je Welle. Solange der Kampf vorankommt, reicht der Vorrat meist nur für ein Upgrade; Asgard fällt weiter in Generation 12. In Wartephasen vor Bossen stapelt er sich weiter (offener Punkt 153).
+- **Simulation:** neue Kennzahl „Fremdgen-Vorrat in Upgrade-Preisen“ (Median, Maximum, bei 1 / 2 / 4 h).
+
+## v0.27.0 – Ohne β-Oxidation, TOM/TIM-Komplex, Organellen in der Zelle (Punkt 149, 150)
+- **β-Oxidation gestrichen:** Lipide sind reines Baumaterial. Gekaufte Stufen des Upgrades werden beim Laden erstattet (Spielstand-Version 5).
+- **TOM/TIM-Komplex** ersetzt das Gen Carnitin-Shuttle (gleiche Stelle im Stammbaum 3): Proteinimport ins Mitochondrium, Kapazität der Zellatmung ×1,2 je Stufe. Gekaufte Stufen bleiben.
+- **Zellansicht:** Mitochondrium mit Cristae, glattes ER, Lysosomen und Globine sind zu sehen; ab Stufe Eukaryot hat die Zelle einen amöboiden Umriss.
+- **Balancing:** Mimivirus Stärke ×80 statt ×70 (fällt nach P450).
+
+## v0.26.0 – Stufe Eukaryot (Punkt 130)
+- **Übergang:** Das Gen *Eukaryot* (nach dem Mitochondrium, 2 Bio. DNA) führt mit großem Ereignis in die dauerhafte Stufe 3. DNA, Genom, alle Gene, Mitochondrium und Einstellungen bleiben, Anzahlen und Vorräte fallen auf 0. Preise ×3.000, DNA ×30.000, ATP-Bedarf ×6.
+- **Sauerstoff:** Neue Ressource über Membran (Diffusion) und die Struktur **Globine**. Zellatmung braucht 6 O₂ je Glukose; was nicht veratmet werden kann, wird vergoren. Sauerstoffkatastrophe ab Welle 15 (×2,5). Engpass-Anzeige in Energie-Reiter und Leiste. Mitochondrium als einzelnes Organell mit Cristae (Upgrade) und Genen.
+- **Neue Strukturen:** **Lysosomen** (Hydrolasen aus Proteinen, schnellere Verdauung), **Glattes ER** (eigene Lipid-Synthese, mit P450 Entgiftung). **β-Oxidation** (Carnitin-Shuttle) verbrennt Lipide mit übrigem Sauerstoff. **Entgiftung:** P450 erschließt reichere, giftige Lebensräume; Giftlast in angekündigten Stufen.
+- **Spezial-Pfad** mit eukaryotischen Inhalten (Gen *Genomduplikation*).
+- **Stammbaum 3** (Wurzel Aktomyosin, 17 Gene bis „Zellverbund: bald“), Umschalter 1 · 2 · 3.
+- **Kampf:** neue Gegner mit Profil (Viren → Verteidigung, Mykobakterien → Angriff, Pseudomonaden, Legionellen), Bosse Wimpertierchen (Welle 20) und Mimivirus (Welle 40) mit Porträt, neue amöboide Jägerzelle, **Phagozytose** und **Hydrolasen-Upgrades**.
+- **Simulation:** Stufe Eukaryot 24 Generationen (Proto 20), Wimpertierchen in der 11., Mimivirus in der 24. Eukaryot-Generation, P450 kurz davor. Erste Eukaryot-Generation: Kauf alle 23 s, Wechsel nach 3 h.
+
+## v0.25.0 – Vorräte in der Kampf-Kopfzeile, Spezial-Pfad erst als Eukaryot, Mitochondrium wirkt sofort (Feedback 146–148)
+- **Kampf-Kopfzeile (146):** In der festen Kopfzeile des Kampf-Reiters stehen Fremdgene, Proteine, Beutereste und (ab Kampf-Enzymen) Enzyme mit Symbol und Zahl. Fehlt etwas für das günstigste nächste Merkmal bzw. Kampf-Enzym, ist die Zahl rot. Die großen Kacheln bleiben.
+- **Spezial-Pfad (147):** Aminosäure-Synthese, Bindeproteine, Genauere Translation und Beute-Chemotaxis gibt es als Bakterium und Proto-Eukaryot nicht mehr; sie kommen mit der Stufe Eukaryot zurück (Gen *Genomduplikation*). Der Filter „Spezial“ zeigt in Stufe 1/2 nur die Spezialisierungen und öffnet mit *rpoS*. *rpoS* liegt jetzt hinter *relA* und *trpL* (120 DNA). *Paraloge Gene* gibt jetzt Proteinausbeute ×3 je Stufe (bis 5) und gleicht damit die Genauere Translation aus. Spielstand-Version 3: gekaufte Spezial-Pfad-Stufen werden erstattet.
+- **Mitochondrium (148):** Wirkt sofort und dauerhaft: Zellatmung mit 30 statt 2 ATP je Glukose, Biomasse ×1,5, ohne Sauerstoff. Energie-Reiter zeigt „Zellatmung ×30“, Gen- und Ereignistexte angepasst.
+- **Simulation:** Asgard in Generation 13, Kernhülle nach 16, Mitochondrium nach 28. Danach ATP-Deckung über 4 000 %, DNA ×2–2,5 je Generation.
+
+## v0.24.0 – Erste Welle gewinnbar, Fremdgene teurer, Kampf-Hinweis, genaue Kauf-Vorschau (Feedback 139–145)
+- **Upgrades-Filter (139):** Reihenfolge Ertrag · Sparsamkeit · Spezial · Alle, Standard „Ertrag“. Ein gesperrter Filter fällt auf „Ertrag“ zurück. Antippen einer Strukturkarte (und Sprünge aus anderen Reitern) behalten den Filter; nur wenn die Struktur darin gar nicht vorkommt, wird „Alle“ gezeigt.
+- **Kauf-Vorschau (140):** Die Bedarfsrechnung des Ticks ist als `energyBudget` herausgelöst; `impactOf` rechnet den Zustand nach dem Kauf damit aus, statt linear hochzurechnen. Meilenstein-Sprünge (z. B. Ribosom Nr. 25), ×10/Max, Pfad-Stufen und Spezial-Pfade stimmen jetzt; erreicht der Kauf einen Meilenstein, steht „★ Meilenstein“ in der Zeile. Tests: Vorschau = Bedarf nach dem Kauf.
+- **Erste Welle (141):** Welle 1–3 jeder Stufe mit LP und Schaden ×0,5 / ×0,7 / ×0,85. Stufe 2 steigt über 5 Wellen auf die volle Stärke an, statt bei Stufe-1-Welle 19 zu beginnen. Eine Jägerzelle ohne Merkmale gewinnt Welle 1 in beiden Stufen, auch mit halbem ATP (Tests).
+- **Fremdgene (142):** Erster Sieg über eine Welle pro Generation ×20 (Welle 1 bezahlt das erste Merkmal). Merkmale 14, Kampf-Enzyme 70 Fremdgene × 1,3^Stufe, Grundpreis ×1 / ×2 / ×3 / ×4 ab Generation 1 / 2 / 3 / 4. Beutereste und Fremdgene stehen groß oben im Kampf-Tab.
+- **Energiekette (143):** Rot ist immer das tatsächlich begrenzende Glied (Umgebung oder Aufnahme) mit Sprungknöpfen. Ein besserer Gärungsweg erscheint nur noch als neutrale Alternative mit Vor- und Nachteilen. „Umgebung“ sagt jetzt, ob mehr oder weniger Zucker erreichbar ist, als die Membran aufnimmt.
+- **Spielprotokoll (144):** `open` mit Spielversion (`v`), neuer Eintrag `update` (von → nach). Schnappschuss alle 5 Minuten aus der Spielschleife, zusätzlich nach dem Nachrechnen einer Pause. `npm run analyze` zeigt Versionen, Updates und die Zahl der Schnappschüsse.
+- **Kampf-Hinweis (145):** Für die aktuelle bzw. die wartende Boss-Welle: „Gegner aufgelöst nach X s“ und „Deine Zellen halten Y s“ mit derselben Rechnung wie der Kampf (`battleForecast`, Test gegen echte Kämpfe). Satz „Angriff bringt mehr“ / „Verteidigung bringt mehr“ / „ausgeglichen“, passende Merkmale und Kampf-Enzyme mit Rahmen und „empfohlen“, an jedem Merkmal „Welle X 0,5 s schneller“ bzw. „hält 2 s länger“.
+- **Simulation:** Welle 1 fällt in jeder Generation mit der ersten Jägerzelle. Fremdgene und Proteine bremsen in Generation 1 und 4–9 etwa gleich oft (vorher Proteine 4- bis 8-mal so oft), in Generation 2–3 und 10–12 weiter überwiegend Proteine. Asgard weiter in Generation 12.
+
+## v0.23.0 – Fremdgene, Beute nur Nukleotide, Upgrades-Filter, Energie-Kette (Feedback 131–138)
+- **Fremdgene (136):** Neue Kampf-Ressource (horizontaler Gentransfer, *Vibrio cholerae* mit Typ-VI-Sekretionssystem). Jede besiegte Welle gibt 3 × 1,3^(Welle−1) Fremdgene, Bosse ×5, Finale (Asgard, Alphaproteobakterium) ×10; in Stufe 2 zählt die Welle der Stufe. Merkmale kosten zusätzlich 8 × 1,3^Stufe, Kampf-Enzyme 40 × 1,3^Stufe Fremdgene; Jägerzellen bleiben bei Biomasse. Nur im Kampf-Tab sichtbar (mit „was ist das?“), verfallen beim Generationswechsel. Neues Symbol (DNA-Stück). Protokoll: Aktionen mit `fg`, Schnappschuss mit Fremdgenen und Beuteresten, Auswertung zeigt ausgegebene Fremdgene.
+- **Beute (135):** Wellen und Bosse geben keine Biomasse mehr. Beutereste werden nur noch von Nukleasen zu Nukleotiden verdaut. Die Protease ist ganz entfernt (Daten, Tore, Texte, Tests, Simulation). Ersatz-Tore: Ribosomen-Ertrag ab Stufe 10 und Ribosomen-Spezialisierung brauchen Nukleasen. Alte Spielstände bekommen Kauf- und Stufenkosten der Protease erstattet (Spielstand-Version 2). Ausgleich: DNA-Faktor je besiegter Welle +9 % statt +5 %.
+- **Spezialisierungen (137):** In der Reihenfolge Membran → Ribosomen → Geißel → Zytoplasma kostet jede das Dreifache an Proteinen der vorigen (6 k / 18 k / 54 k / 162 k) und mehr Biomasse (2 / 5 / 12 / 30 µg).
+- **Upgrades (131):** Kein „Upgrades“-Knopf mehr auf den Strukturkarten. Antippen der Karte springt in den Upgrades-Reiter zur Struktur und lässt sie kurz aufleuchten. Filter Alle · Ertrag · Sparsamkeit · Spezial, fest mit ×1/×10/Max; noch nicht freigeschaltete Arten grau. +1 bleibt auf der Karte.
+- **Farben (132, 134):** Echter Mangel rot, auch die ATP-Zeile der Leiste bei Auslastung über 100 %. „Nächster Kauf löst Mangel aus“ gelb statt orange.
+- **Kauf-Wirkung (133):** Kurz mit Symbolen: `[ATP] +12G/s → 87 %` und `[AS] 4,1G / 5,0G/s`, „Mangel“ nur bei Bedarf über Bildung.
+- **Energie-Tab (138):** Kette Umgebung → Aufnahme (Membran) → Umwandlung (Gärung) → ATP mit Werten. Das begrenzende Glied ist markiert, mit einem Satz und Sprungknopf. Beim Verbrauch: größter Anteil markiert und Hinweis, wo Sparsamkeit noch geht.
+- **Simulation:** Generation 1 Wechsel nach 2 h 30 wie bisher, DNA nach 4 h / 11 h 36 / 141 (vorher 43 / 132). Asgard fällt weiter in Generation 12. Fremdgene bremsen Kampf-Upgrades spürbar, Proteine bleiben aber der häufigere Engpass. Nach 15 min oder 1 h Pause höchstens eine neue Spezialisierung (Ausnahme Generation 10 mit 2), nach 4 h Pause im späten Spiel mehrere.
+
+## v0.22.0 – Balancing nach Simulation, Upgrades-Reiter, Auto-Knopf (Feedback 102, 104–106, 108, 110–115, 117, 119, 120, 122, 124–129)
+- **Simulation erweitert:** DNA, Kampfkraft und Welle bei 1 / 2 / 4 / 11 h Laufzeit; Generation von Asgard-Sieg, Kernhülle, Alpha-Sieg, Mitochondrium; Anteil der Biomasse aus dem Kampf; Kampfdauer; Kaufhandlungen und Wartezeit nach 15 min / 1 h / 4 h Pause; erreichbarer Zucker zu Aufnahme; Kampfkraft pro Ressource (Jägerzelle gegen Merkmal). Vorher/Nachher im Balancing-Stand von GAME_DESIGN.md.
+- **Kampf (106, 108, 113, 119):** Wellen ×1,62 je Welle, ab Welle 35 steiler. Asgard ×20 einer normalen Welle 40 (vorher ×6·10¹⁰), Sieg in der Simulation in Generation 12, Kernhülle nach Generation 15. Kämpfe halb so schnell, Bosse langsamer. Beute nur noch 3–10 s der eigenen Produktion (Boss ×3), Biomasse aus Kampf 22–49 % statt 64–98 %. Jägerzellen und Merkmale gleich lohnend.
+- **DNA und Stammbaum (106, 110, 126):** *dnaE* schwächer, neues Gen *gyrA* weiter oben im Baum als DNA-Faktor, höhere Preise. Stufe 2: Preise ×70, DNA ×700; Mitochondrium nach 7 Generationen Proto-Eukaryot.
+- **Upgrades (102, 104, 105, 111, 114, 115, 122, 125):** Enzym-Kosten höher, Kostenkurven je Art verschieden, Sparsamkeit und Spezial erst nach einigen Ertrag-Stufen. Spezialisierungen gestaffelt (20/25/30/50 Stück), fester Preis pro Generation, Aufwertung in Stufen (je ×30). ×10/Max ab Generation 3. Neuer Reiter „Upgrades“ in der Zellübersicht.
+- **Auto-Knopf (117):** Gen *lac-Operon* (1.500 DNA). Schalter „Auto“ je Struktur, alle 5 s eine Stufe, „Ohne Limit“ oder „Limit 50 %“. Ersetzt „Alle +1“ bei den Strukturen.
+- **Anzeigen (120, 128):** ATP-Leiste mit Bildung und Auslastung; Kauf-Wirkung auf ATP und Aminosäuren; Kampfkraft fest oben im Kampf-Tab mit „+x %“.
+- **Stoffwechsel (124, 127, 129):** Lipide ohne Speichergrenze, Lipidtröpfchen und Seipin erhöhen die Lipid-Bildung. Milchsäuregärung gedämpft. Membran und Geißel wechseln sich als Zucker-Engpass ab.
+- **Offen:** Rückkehr nach Pause im Bot weiter 10–28 Kaufhandlungen (Ziel 5–10); bitte im echten Spiel mit Auto und ×10/Max prüfen.
+
+## v0.21.0 – Spielprotokoll und Fehlerbehebungen (Feedback 98–101, 103, 107, 109, 112, 116, 118, 121, 123)
+- **Spielprotokoll (118):** Jede Spieleraktion mit Zeitstempel (Käufe aller Art mit ID, neuer Stufe, Kosten, Währung und Kaufmenge; „Alle +1“ samt der dadurch gekauften Stufen; Gene, Generationswechsel, Gärung, Kampf-Schalter, Wellenwahl, Boss-Start/„Später“; Reiter und Fenster; App geöffnet/geschlossen mit Abwesenheit). Dazu jede Minute ein Schnappschuss (Ressourcen und Raten, DNA, ATP-Angebot und -Bedarf, Generation, Stufe, Welle, Kampfkraft, Zahl der Tipps auf die Zelle). Nur lokal, als Tagesblöcke über 7 Tage. Optionen: „Protokoll exportieren“ (Teilen bzw. Herunterladen als JSON) und „Protokoll löschen“. Auswertung: `npm run analyze -- datei.json` (Klicks und Käufe pro aktiver Minute, Käufe pro Rückkehr, Zeit bis zum nächsten Kauf, Käufe nach Art, Fenster pro Kauf, Verlauf je Generation).
+- **Boss-Pause (107):** Vor einer Boss-Welle, die in dieser Generation noch nicht besiegt ist, hält der Kampf an, auch bei „Automatisch weiter“. Der Schwarm spielt bis dahin die Welle davor und sammelt Beute. Anzeige mit Stärkevergleich, Einschätzung („etwa 1,5-mal so stark wie dein Schwarm“) und nach einer Niederlage dem Rest-Leben des Bosses; „Kampf beginnen“ oder „Später“. Ausnahme: Ist der Schwarm mindestens 3-mal so stark, geht es ohne Pause weiter. „Zum Kampf“ im Boss-Fenster springt in den Kampf-Tab.
+- **phaC (109, 121):** Direkt nach dem Wechsel gekauft (erste 10 Minuten), wird der neue Startvorrat nachgereicht. Wirkt nur als Prokaryot; in Stufe 2 startet jede Generation bei 0 Biomasse (im Stammbaum vermerkt).
+- **Anzeigen:** Vorrat und Rate auf den Karten „DNA-Polymerase“ und „Replikation vorbereiten“, DNA und Nukleotide fest oben im Generations-Tab (98). Kaufknopf bleibt einzeilig, das Spezialisierungs-Abzeichen steht in der Pfad-Zeile (100). Ausbau-Möglichkeiten (Chaperone) als grüner Tipp mit Einheit, Infos neutral, rot nur bei echten Problemen (101). Meilenstein-Balken für Lysozym und Katalase (103). Zahlen bis T (Tera), e-Schreibweise ab 1e15 (116). Stoffwechsel-Reiter: Verdauung · Aufbau · Energie (123). ×1/×10/Max klebt beim Scrollen unter der Zellansicht bzw. oben im Kampf-Tab (112, zweiter Teil).
+- **Durchblinken beim Öffnen der Upgrades (99):** Einblend-Animation und Fensterhintergrund laufen nicht mehr auf demselben Element; solange ein Fenster offen ist, ruhen die Animationen der Zellansicht und die Zelle wechselt nicht zwischen groß und klein. Auf dem Desktop nicht nachstellbar, bitte auf dem Handy prüfen.
+
+## v0.20.0 – Feste Seite, flüssiges Scrollen, stärkere Gene (Feedback 95–97)
+- **Seite bleibt stehen (96):** `html` und `body` scrollen nicht mehr, der App-Rahmen ist fest auf den sichtbaren Bereich gelegt (`position: fixed; inset: 0`), nur der Inhalt scrollt. Leiste und Navigation bleiben an ihrem Platz, auch wenn die Browserleiste am Handy ein- und ausfährt.
+- **Flüssiges Scrollen im Zelle-Tab (95):** Die Zellansicht ändert ihre Höhe nicht mehr bei jedem Scrollschritt, sondern wechselt nur zwischen groß und klein (ab 160 px klein, unter 60 px wieder groß). Scroll-Ereignisse werden höchstens einmal pro Bild ausgewertet.
+- **Gene stärker (97):** *ptsG* ×1,4 pro Stufe (vorher ×1,15, jetzt max. 6), *rrn*-Operons ×1,4 (vorher ×1,2), *Sec61* ×1,4 (max. 7). Genom-Bonus am Anfang steiler, später flacher: 1 + 0,25 × kbp^0,3 (vorher 1 + 0,1 × kbp^0,37; bei 41 kbp ×1,76 statt ×1,39).
+  - Simulation, Generation 2 gegenüber Generation 1: 1. Zytoplasma 58 s statt 1 min 40 s, Ribosomen 2 min 5 s statt 3 min 45 s, Amylase 14 min statt 24 min, 1. Jägerzelle 40 min statt 1 h 16 min (1,7–1,9× schneller), Wechsel möglich nach 1 h statt 2 h 30 min.
+  - DNA bei 1 h / 2 h / 3 h / 4 h Laufzeit: Generation 1: – / – / 41 / 68, Generation 2: 20 / 77 / 239 / 301, Generation 3: 79 / 298 / 756 / 1.346. Länger spielen lohnt sich, mit abnehmendem Zuwachs.
+  - Endbosse nachgestellt: Asgard-Archaeon ×6·10¹⁰ (Sieg in Generation 12), Alphaproteobakterium ×10.000 (Sieg und Mitochondrium in Generation 18, also 6 Generationen als Proto-Eukaryot).
+- Simulation spielt am Ende jeder Generation eine Kopie bis 4 h weiter, um die DNA bei längerer Laufzeit zu messen.
+
+## v0.19.0 – Evolution zum Proto-Eukaryoten
+- **Übergang:** Asgard-Sieg + Gen *Kernhülle* (jetzt 200 Mio. DNA, bindet die Rest-DNA der Bakterienzeit) → großes Evolutions-Ereignis mit Animation (die Kernhülle schließt sich um das Nukleoid, das raue ER wächst). DNA, Genomgröße und alle Gene bleiben, alle Anzahlen und Vorräte fallen auf 0; jede weitere Generation startet als Proto-Eukaryot. Im Generations-Tab steht der nächste große Schritt prominent mit beiden Bedingungen.
+- **Umbau der Strukturen:** Nukleoid → Zellkern, Ribosomen → Raues ER, Zellmembran → Plasmamembran, Geißel → Geißel (9+2), Chaperone (jetzt TRiC), Zytoplasma bleibt, Plasmide fallen weg. Eukaryotische Meilensteine und Spezialisierungen (Endozytose, Elongationsfaktoren, Zwei Geißeln). Neu: **Fettsäure-Transporter** und **Golgi-Apparat** (Enzyme und Schaden der Jägerzellen). Eigene Zellansicht mit Zellkern, Kernporen, ER, Golgi-Stapeln und Lipidtröpfchen; neue Icons.
+- **Lipide:** neue Ressource (kleiner Teil aus dem Zytoplasma, Großteil über Fettsäure-Transporter), begrenzter Speicher (Stoffwechsel-Upgrade Lipidtröpfchen, Gen Seipin). Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide, ab dem 50. dreimal so viel.
+- **Leiste in Stufe 2:** Biomasse · Proteine · Enzyme · Lipide; Aminosäuren nur als Warnung unter Proteine („AS −…/s“).
+- **Neuer Stammbaum** (Wurzel Kernhülle) mit Umschalter Stufe 1/2: Sec61, FATP, Aktin, Histone, COPII, Seipin, Tubulin, Topoisomerase II, SRP, Dynein, Spleißosom, an der Spitze Mitochondrium (braucht den Alpha-Sieg), darüber „Eukaryot: bald“.
+- **Kampf:** Wellen neu ab 1 mit Streptokokken, Staphylokokken, Spirochäten, Myxobakterien und neuen Bossen; Finale **Alphaproteobakterium** in Welle 30 mit Porträt, Intro und Leuchtfigur. Merkmale heißen eukaryotisch (Zellkortex, Porenbildner, Glykokalyx), eigene Jägerzellen-Figur.
+- **Balancing (Simulation über 22 Generationen):** Alle Preise und die Wechsel-Schwelle in Stufe 2 ×300 (die Gene der Bakterienzeit wirken weiter), DNA-Faktor „Eukaryotisches Genom“ ×10.000. Evolution nach Generation 11; erste Proto-Eukaryot-Generation: Wechsel möglich nach 1 h 43 min, Kauf alle 19 s, 26-mal etwas Neues (vgl. Generation 1: 2 h 30 min). Alphaproteobakterium besiegt in Generation 19, also nach 8 Generationen als Proto-Eukaryot.
+- Alte Spielstände laden als Stufe 1.
+
+## v0.18.0 – Alle +1, neue Leiste, Stammbaum-Balancing (Feedback 88–94)
+- **Alle +1 (88):** Je Art von Upgrade ein Knopf: Strukturen, Ertrag, Sparsamkeit, Spezial (Zelle), Enzym-Stufen und Stoffwechsel (Stoffwechsel), Merkmale und Kampf-Enzyme (Kampf). Am Knopf stehen die Gesamtkosten in einer Währung; er geht nur, wenn das ganze +1 bezahlbar ist, sonst steht darunter, was fehlt. Gesperrtes (Gen fehlt, Tor offen, Höchststufe) zählt nicht mit. Gene haben keinen solchen Knopf.
+  - Simulation, Rückkehr nach einer Pause in Generation 1: 15 min → 4 Tipps statt 9 Kaufhandlungen, 1 h → 9 statt 13, 4 h → 16 statt 20 (spätere Generationen 4–26 statt 13–27).
+- **Stammbaum nach Generation 1 (89):** DNA-Basis 10 → 2; *dnaE* ×1,5 je Stufe (vorher ×1,1, max. 6, 12 DNA), DNA-Polymerase und Replikation ×1,1 je Stufe (vorher ×1,06). Teurer: *rrn* 10, *ptsG* 8, Bakteriozin 10, *mur* 10, *rpoS* 40, *relA* 50, *groEL* 80, Paraloge Gene 300.
+  - Simulation: nach Generation 1 41 DNA, 4 Käufe (*dnaE*, *rrn*, *ptsG*, Bakteriozin-Cluster). DNA beim Wechsel 41 / 129 / 341 / 583 / 3.931 / 115.000 / 2,8 Mio. *relA* + *groEL* (130 DNA) sind nach Generation 2 erreichbar; der Bot kauft sie nach Generation 3.
+  - Endboss neu eingestellt (Stärke ×6·10⁹): in der Simulation besiegt in Generation 11.
+- **Neue Leiste (92, löst 90 und 91):** Oben vier feste Spalten (Biomasse · Aminosäuren · Proteine · Enzyme, noch nicht freie bleiben leer), darunter ATP als Energiebalken über die ganze Breite mit Zahl, bei Mangel orange mit Deckung. Engpass: „leer“ und „−1,16/s“ in Rot; alle Raten mit „/s“.
+- **Chaperone (93):** Karte zeigt die Kapazität („faltet … → … · Kapazität …“). Hinweis „Zu wenig Chaperone“ mit der möglichen Menge; beim Höchstwert (die Hälfte der neuen Proteine) neutral „Mehr Enzyme gibt es nur mit mehr Ribosomen“. Die Enzym-Kosten bleiben: In der Simulation stapeln sich Enzyme ab Generation 4 eher (Überschuss), es gibt keinen Mangel.
+- **Flüssig (94):** Alle Daueranimationen (Geißeln, Pulsieren, Leuchten, Kampf, Vesikel) wieder weich statt in Stufen. Sie ändern nur `transform`/`opacity`; der Energiesparmodus schaltet sie weiterhin ganz ab.
+
+## v0.17.0 – Endboss Asgard-Archaeon (Feedback 84)
+- Neuer Endboss der Bakterienzeit in **Welle 40**: das Asgard-Archaeon, vermutlich nah am Vorfahren aller Eukaryoten. Stärke ×2,2·10⁸ gegenüber einer normalen Welle 40, Beute ×20.
+- **Ein Sieg reicht** und bleibt für alle Generationen gespeichert.
+- **Kernhülle** im Stammbaum zeigt beide Bedingungen (Sieg ✓/✗, DNA-Kosten) und einen Tor-Knopf zum Kampf; der Knoten bleibt „bald“ (Stufe 2).
+- **Intro** beim ersten Erreichen von Welle 40: Porträt mit weichem runden Rand, Name, ein Satz Biologie.
+- **Im Kampf:** Porträt groß mit radialer Maske, darüber die Fluoreszenz-Figur mit schwingenden Ausstülpungen, S-Layer-Gitter und Aktin-ähnlichen Fäden (auch auf `kampffiguren.html`).
+- Balancing per Simulation über 15 Generationen (`SIM_GENS=15 npm run sim`): Sieg in Generation 13 (Ziel 10–15).
+- Korrektur: Chaperone falten höchstens die Hälfte der neu gebildeten Proteine. Vorher falteten sie in späten Generationen (mit *dnaK*/*rpoH*) alle Proteine weg, und der Lauf blieb stehen.
+
+## v0.16.0 – Akku, Engpass-Anzeige, Faktoren, Spezialisierungs-Gen (Feedback 81–83, 85–87)
+- Performance (83): Spielschleife 5-mal pro Sekunde statt in jedem Bildschirmbild (Logik weiter in 0,1-s-Schritten, Pause im Hintergrund), Leuchten ohne Weichzeichner und ohne Aquarell-Filter, Pulsieren der Zelle als eigene Ebene, dezente Daueranimationen in Stufen, Energiesparmodus (Anzeige 2-mal pro Sekunde, keine Zier-Animationen).
+  - Gemessen (Chromium, 360 px, fortgeschrittener Spielstand, Anteil Hauptprozess über 10 s): Zelle 13,7 % → 7,1 %, Kampf 15,2 % → 12,4 %, Generation 8,2 % → 3,4 %; mit Energiesparmodus 1–2 %. Skriptzeit halbiert.
+- Engpass (86): Aminosäuren zeigen bei Fehlmenge „leer“ (rot) und „fehlen X/s“, Vorräte unter 1 s Bedarf zählen als leer.
+- Hinweise (81): Zahlen in eigener Zeile rechtsbündig, Satz darunter fest (Leisten-Details, Strukturkarten, Energie und Engpass im Stoffwechsel).
+- Leiste (82): mehr Innenabstand, ATP-Balken endet innerhalb der Rundung.
+- Faktoren (85): Boni und Abzüge überall als Faktor (zentrale Formatierung `fmtFactor`, höchstens 2 Nachkommastellen). Transporter- und Qualitätskontroll-Stufen dafür auf ×1,02 bzw. ATP ×1,01 je Stufe gerundet.
+- Spezialisierungen (87): brauchen das neue Gen *rpoS* (σS, 25 DNA, Kreuzung *rrn* + *ptsG*); Tor-Hinweis mit Sprung zum Stammbaum. Proteinkosten jetzt nach der tatsächlich möglichen Proteinbildung.
+
+## v0.15.0 – Kampfbildschirm (Feedback 73, 79)
+- Kampffiguren als SVG im Fluoreszenz-Stil (`src/ui/combatArt.ts`): Jägerzelle mit wachsenden Merkmalen (Geißeln, Zellwand, Kapsel, Toxin-Bläschen, Lysozym, Katalase), Gegner (Kokken-Kolonie, Stäbchen-Schwarm, Spirillen, Vibrionen, Rivalen-Kolonie), Bosse (Bdellovibrio, Myxobakterien, Streptomyces mit Antibiotika-Wolke, Phage T4, Biofilm, Cyanobakterien-Matte). Gegnerfarbe wandert mit der Welle von Rosa nach Violett, Größe wächst leicht; Bosse groß.
+- Animationen: Schwimmen, Vorstoß, Treffer-Aufblitzen, Toxin-Partikel, aufsteigende Schadenszahlen, Lyse mit Bruchstücken, Siegesleuchten; aus bei „Animationen reduzieren“.
+- Übersichtsseite `kampffiguren.html` (dunkel und hell).
+
+## v0.14.0 – Ruhigeres Tempo, Nachteile der Gärung, Kampf-Enzyme (Feedback 71, 72, 74, 75, 76, 78, 80)
+- Tempo (80): Ab Generation 2 wächst der Anstieg aller Kosten pro Stufe leicht (×(1 + 0,03 je Generation), höchstens ×1,12). Simulation misst jetzt Käufe nach einer Pause (15 min / 1 h / 4 h) und die Zeit bis zum nächsten bezahlbaren Kauf. Abwärtsspirale (ATP-Mangel → schwächere Geißeln → weniger Zucker) begrenzt.
+- Spezialisierungen (72): Proteinkosten = Proteinbildung der Ribosomen in 20 min bei voller Auslastung, mindestens der bisherige Grundwert.
+- Gärung (76): Milchsäure −10 % Biomasse-Wachstum, Ethanol −15 % Lebenspunkte der Jägerzellen; Wertezeile zeigt beides.
+- Chaperone (75): Upgrade „Proteinqualitätskontrolle“ (+1,5 % Enzyme je Stufe), Gene *dnaK/dnaJ* (Faltung ×1,2) und *rpoH* (Faltung und Lebenspunkte ×1,1, Kreuzung mit Kampf), Anzeige „faltet X Proteine/s → Y Enzyme/s“.
+- Kampf-Enzyme (78): Lysozym (Schaden ×1,12, gegen Bosse zusätzlich ×1,05) und Katalase & SOD (erlittener Schaden ×0,92), mit Enzymen bezahlt, Meilenstein alle 10 Stufen.
+- Fehler (71): Meilenstein-Ton der Merkmale kam eine Stufe zu früh.
+- Leiste (74): feste Spalten, Schrift in voller Größe, Zahlen ohne Leerzeichen vor der Einheit; mit fünf Werten zeigt ATP nur Icon und Balken.
+- Optionen: „Neues Spiel starten“ ganz oben, mit Sicherheitsabfrage.
+
+## v0.13.0 – Neue Ebene Enzyme (Feedback 70)
+- Neue Ressource **Enzyme** und neue Struktur **Chaperone** (GroEL/GroES): falten einen Teil der neu gebildeten Proteine zu Enzymen (2 Proteine → 1 Enzym), kosten ATP (neuer Verbraucher „Faltung“). Der Proteinvorrat wird nie angetastet.
+- Freischaltung über das Gen **groEL/groES** im Stoffwechsel-Ast (nach *relA*, vor *amyE*). Gekauft in den ersten 10 Minuten einer Generation: gilt sofort, sonst ab der nächsten. So wechselt die Währung nie mitten im Lauf.
+- In der Enzym-Ära kosten Sparsamkeit, Spezial-Pfade, Enzym-Stufen und Stoffwechsel-Upgrades Enzyme (gleiche Zahlen wie vorher in Proteinen). Ertrag-Pfade, Merkmale und das erste Bilden der Verdauungsenzyme bleiben bei Proteinen. Generation 1 unverändert.
+- Leiste mit fünf Werten (kompakter), Protein-Bilanz zeigt den Rest nach der Faltung; Chaperone-Fässer in der Zellansicht; Meilensteine der Chaperone; Icon im Fluoreszenz-Stil.
+
+## v0.12.0 – Fluoreszenz-Icons, teurere Sparsamkeit (Feedback 68, 69)
+- Alle 27 Icons neu als SVG im Fluoreszenz-Stil (32er-Raster, einheitliche Strichstärke, Leuchten als zweite, breite, transparente Linie). Biologisch vereinfacht: Ribosom mit Untereinheiten und mRNA, Lipid-Doppelschicht mit Transporter, Geißel mit Motor, Plasmid mit Genen, ATP mit drei Phosphaten, Nukleotid, Enzym mit Substrat u. a.
+- Übersichtsseite `icons.html` (dunkel und hell, drei Größen); Erzeugung per `python3 tools/make-icons.py src/assets/icons`.
+- Neue Farbe für die kommende Ressource Enzyme (`--r-enzym`).
+- Sparsamkeit: Startkosten 150/200/250 Proteine (vorher 20/25/30), Anstieg ×1,8 (vorher ×2).
+
+## v0.11.0 – Klarere Anzeigen, Aminosäure-Balance, Musik und Sound (Feedback 57–67)
+- Leiste: Aminosäure-Bilanz aus Bildung und Bedarf (grün/rot).
+- Gärungswege mit Pfeil-Vorschau aus den aktuellen Zahlen, ehrlicher Hinweis, wenn eine Option nichts bringt; „★ meiste Energie“.
+- Stoffwechsel nach Funktion: Unterreiter Energie · Verdauung · Aufbau (Aufnahme, Synthese und Speicher).
+- „Erreichbarer Zucker“ statt „Nahrung ×N“, überall einheitlich; Erklärung in der Geißel-Ansicht.
+- Kennzahl-Karten für DNA und Nukleotide; Stammbaum mit fester DNA-Anzeige, Kosten an jedem Knoten, Sprung dorthin nach dem Generationswechsel.
+- Tor-Hinweise als Satz mit Ort und Sprung („Braucht 3 Nukleoide (Zelle-Tab, du hast 2)“).
+- Merkmale erst ab der ersten Jägerzelle und teurer; *amyE* teurer und hinter *relA*.
+- Stoffwechsel-Upgrades prozentual; neues Gen *trpL* (Attenuation); *rrn* ×1,2; Genom-Bonus für Bildung und Verarbeitung gleich; Zytoplasma-Spezial flacher; Genom-Bonus kbp^0,37. Generation 1 unverändert.
+- Musik und Soundeffekte per Web Audio, getrennt schaltbar mit Lautstärke.
+
+## v0.10.0 – Energie als Engpass, Stoffwechsel-Upgrades, Tore, Gen-Stammbaum (Feedback 51, 53, 54, 56)
+- ATP-Bedarf wächst mit der Arbeit pro Stück; globale Boni wirken auf Angebot und Bedarf. Flachere Membran-/Geißel-Meilensteine, *ptsG* gedeckelt, Sparsamkeit max. 6 Stufen. Nahrungsangebot schwankt ±25 %. Deckung in der Simulation meist 80–150 %.
+- Enzym-Stufen (Amylase, Proteasen, Nukleasen), Glykogenspeicher, Aminosäure-Transporter, De-novo-Nukleotidsynthese, neuer ATP-Verbraucher „Synthese & Transport“.
+- Gärungswege als Wahl: einfach, Milchsäure, gemischte Säuren, Ethanol.
+- Unterschiedliche Kostenkurven und Tore zwischen Zelle, Stoffwechsel und Kampf, auf den Knöpfen angezeigt.
+- Gene als Stammbaum mit vier Ästen, Kreuzungen und neuen Genen (*phaC*, IS-Elemente, *crp*, *ilv*, Exoenzyme, *luxI/luxR*, *dnaE*, *tra*, *gyrA*); Kernhülle als Ziel (noch gesperrt).
+- Balancing: Genom-Bonus kbp^0,4, DNA-Polymerase/Replikation ×1,06 je Stufe; Simulation über 5 Generationen.
+
+## v0.9.0 – Schlanke Leiste, wachsende Zelle, Wirkung auf Knöpfen (Feedback 45–50, 52, 55)
+- Ressourcenleiste nur noch mit Biomasse, Aminosäuren, Proteinen und ATP, ohne Wischen. Beutereste im Kampf- und Stoffwechsel-Reiter, Nukleotide im Generations-Reiter.
+- Kurzhinweise (z. B. Meilensteine) unten über der Navigation; die betroffene Ressource leuchtet in der Leiste auf.
+- Upgrade-Knöpfe (Pfade, Merkmale, Gene) zeigen die Wirkung („×1,25 Biomasse + Aminosäuren“, „−15 % ATP-Bedarf“) und die Stufe klein.
+- Meilenstein-Balken zeigt den Weg vom letzten zum nächsten Meilenstein.
+- Generationswechsel nur, wenn die Schwelle (3 µg) aktuell vorhanden ist; die DNA hängt weiter am Höchststand.
+- Effekt in der Zelle nach Spezialisierung (beim Schließen der Upgrades-Ansicht) und bei Meilensteinen 100/500/1000.
+- Zellansicht: jeder Kauf sichtbar (Zytoplasma-Partikel, bis 10 Geißeln, 24 Ribosomen, 12 Transporter …), danach Verstärkungs-Runden und Rang-Farben.
+- Layout: Kauf-Knopf bleibt in der Karte, Leiste ohne Rest-Strich; geprüft bei 360 px.
+
+## v0.8.0 – Membran-Leiste, feste Zellansicht, klare Sperren (Feedback 38–44)
+- Ressourcenleiste als einzeilige „Membran“: Biomasse links (groß, mit Rate), Aminosäuren/Proteine/Beutereste/Nukleotide in der Mitte (wischbar), ATP rechts mit dünnem Deckungsbalken (orange + „!“ bei Mangel). DNA nur noch im Generations-Reiter. Neue Leuchtfarben.
+- Zellansicht im Zelle-Reiter oben fixiert, schrumpft beim Scrollen; Käufe erscheinen mit kleiner Animation.
+- Strukturen als kompakte Zweizeiler (Name, Anzahl, Haupteffekt, Kaufknopf; Pfade mit Stufe + Knopf „Upgrades“ mit Markierungspunkt), Meilenstein als dünner Balken, Hinweise nur bei Bedarf.
+- Upgrades-Ansicht kurz: Pfade, Spezialisierung, nächste Meilensteine, kurze Erklärung.
+- Knöpfe mit fehlender Bedingung gestrichelt gesperrt, Bedingung zuerst („Noch 15 Zytoplasma · dann …“).
+- Kampfstatus nach Niederlage mit Farm-Welle und Siegen bis zum neuen Versuch.
+
+## v0.7.0 – Dunkelfeld, Upgrades auf der Karte, Meilensteine bis 1000 (Feedback 33–37)
+- Neues Standard-Design: Dunkelfeld/Fluoreszenz (dunkles Petrol, leuchtende Farben, leuchtende Zelle). Helles Papier-Design als Option.
+- Upgrade-Pfade (Ertrag, Sparsamkeit, Spezial) als kompakte Knöpfe direkt auf der Strukturkarte; Detailansicht nur noch mit Erklärung, Spezialisierung und Meilensteinen (nächste 3, Rest auf Antippen).
+- Meilenstein-Ketten bis 1000 Stück mit biologischen Namen; Plasmide und Nukleoid mit eigener, kürzerer Kette.
+- Generations-Reiter: DNA-Faktoren, Polymerase/Replikation und Gene farbcodiert mit Vorher/Nachher.
+- Versionsanzeige (Optionen und klein am Rand) und einmaliges „Was ist neu“ nach Updates.
+
+## v0.6.0 – Meilensteine, Spezialisierung, Upgrade-Pfade (Feedback 23–32)
+- Kampf-Merkmale mit Meilenstein alle 10 Stufen (×2), kein Pop-up nach Siegen.
+- Benannte Struktur-Meilensteine, Spezialisierung pro Generation (Dichtes Zytoplasma, Doppelmembran, Bindungsbooster, Peritriche Begeißelung).
+- Pfade Ertrag/Sparsamkeit/Spezial, freigeschaltet über die Gene *relA* und Genduplikation.
+- Zahlenformat k/M/G/e, Freischalten gibt direkt 1 Stück, teurere Proteasen/Nukleasen.
+- Generationswechsel ab 3 µg; Wellen-Belohnungen an die eigene Produktion gekoppelt.
+
+## v0.5.0 – Klare Anzeigen (Feedback 17–22)
+- Zytoplasma zeigt Biomasse und Aminosäuren, Aminosäure-Synthese als eigener Hebel.
+- Energie: Erzeugt/Benötigt und Status in Worten; ATP-Kästchen zeigt die Deckung.
+- Ein Kästchen = eine Menge; Ribosomen/Membran in ganzen Sätzen; Ressourcen-Details mit Bedarf und Bilanz.
+
+## v0.4.0 – Ressourcenleiste, Tutorial, DNA-Investitionen (Feedback 11–16)
+- Farbcodierte Ressourcenleiste im festen Raster.
+- Mini-Tutorial mit Hinweisen beim ersten Mal.
+- DNA-Polymerase und „Replikation vorbereiten“, Aufschlüsselung der DNA-Ausbeute.
+- Merkmale ohne Slots, Balancing über mehrere Generationen.
+
+## v0.3.0 – Freischalten, Tempo, Auto-ATP (Feedback 2–10)
+- Strukturen per Klick freischalten, langsamerer Start, ATP wird automatisch verteilt, keine Kampftaktik.
+- Vorher/Nachher bei Enzymen und Merkmalen, Kampfstärke Schwarm gegen Welle.
+
+## v0.2.0 – Tippen zum Start
+- Die Zelle startet ohne Zytoplasma: Tippen nimmt Nahrung auf. Kampf erst nach der Amylase.
+
+## v0.1.0 – Meilenstein 1
+- Spielbarer Loop als Prokaryot: Strukturen, Energie-Budget, Enzyme, Kampf mit Wellen, Generationswechsel mit DNA und Genen, Offline-Fortschritt, PWA.

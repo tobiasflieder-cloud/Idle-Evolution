@@ -1,0 +1,65 @@
+<script lang="ts">
+  // Ein Upgrade-Pfad (Ertrag, Sparsamkeit, Spezial) einer Struktur: Stufe, Wirkung, Kosten, Kaufknopf.
+  // Wird im Upgrade-Fenster und im Reiter „Upgrades“ der Zellübersicht benutzt (Feedback 115).
+  import { store } from '../game.svelte';
+  import { BOOST_LABEL, type StructureId } from '../../core/data';
+  import { quotePath, buyPath, pathLevel, pathLock, pathGateObj, pathRes, structDef, type PathId } from '../../core/actions';
+  import { atpPerUnit, ecoFactor } from '../../core/tick';
+  import { fmt, fmtFactor } from '../../core/num';
+  import GateButton from './GateButton.svelte';
+  import Amt from './Amt.svelte';
+  import ImpactLine from './ImpactLine.svelte';
+  import { sfx } from '../sound';
+
+  let { id, p, onjump }: { id: StructureId; p: PathId; onjump?: () => void } = $props();
+  const s = $derived(store.s);
+  const d = $derived(structDef(s, id));
+  const NAME: Record<PathId, string> = { eff: 'Ertrag', eco: 'Sparsamkeit', special: 'Spezial' };
+  const MAIN_LABEL: Record<StructureId, string> = {
+    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Erreichbarer Zucker', chaperon: 'Faltung', plasmid: 'Bonus', nukleoid: 'Bonus', fettsaeure: 'Lipid-Aufnahme', golgi: 'Golgi-Wirkung', globin: 'Sauerstoff-Aufnahme', lysosom: 'Hydrolasen', ser: 'Lipid-Synthese',
+  };
+  const e = $derived(d[p]!);
+  const lvl = $derived(pathLevel(s, id, p));
+  const lock = $derived(pathLock(s, id, p));
+  const q = $derived(quotePath(s, id, p));
+  const gate = $derived(pathGateObj(s, id, p));
+  /** Wirkung des Kaufs (bei ×10/Max die Wirkung aller gekauften Stufen) */
+  function fx(n: number): string {
+    if (p === 'eco') return `ATP-Bedarf ${fmtFactor(ecoFactor(lvl + n) / ecoFactor(lvl))}`;
+    if (p === 'special') return `${fmtFactor(Math.pow(e.mult, n))} ${BOOST_LABEL[d.special!.kind]}`;
+    return `${fmtFactor(Math.pow(e.mult, n))} ${MAIN_LABEL[id]}`;
+  }
+</script>
+
+<div class="prow">
+  <div class="pinfo">
+    <b>{NAME[p]}</b> <span class="small muted">· {e.label} · Stufe {lvl}</span>
+    {#if p === 'eco'}<div class="small faint">jetzt {fmt(atpPerUnit(s, id))} ATP/s pro Stück</div>{/if}
+  </div>
+  {#if lock}
+    <button class="btn blocked" disabled><span class="need">{lock}</span>{#if q}&nbsp;· dann <Amt res={pathRes(s, p)} value={fmt(q.cost)} />{/if}</button>
+  {:else if !q || q.n === 0}
+    <span class="small ok">✓ voll ausgebaut</span>
+  {:else if gate}
+    <GateButton {gate} {onjump}><Amt res={pathRes(s, p)} value={fmt(q.cost)} /></GateButton>
+  {:else}
+    <button class="btn rose" class:afford={q.ok} disabled={!q.ok} onclick={() => buyPath(s, id, p) && sfx('buy')}>
+      <b class="fx">{fx(q.n)}</b> · <Amt res={pathRes(s, p)} value={fmt(q.cost)} />
+      <span class="lvl">Stufe {lvl} → {lvl + q.n}</span>
+    </button>
+    <div class="imp1"><ImpactLine {id} what={p} n={q.n} /></div>
+  {/if}
+</div>
+
+<style>
+  .prow { display: grid; gap: 4px; padding: 6px 0; border-top: 1px dashed var(--line-soft); }
+  .prow:first-of-type { border-top: none; }
+  .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-self: start; min-width: 12em; font-variant-numeric: tabular-nums; }
+  /* Vorschau einzeilig, damit Knöpfe darunter beim schnellen Kaufen nicht wandern (Feedback 158) */
+  .imp1 { min-height: 1.45em; overflow: hidden; }
+  .imp1 :global(.imp) { flex-wrap: nowrap; overflow: hidden; }
+  .btn.afford { box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 45%, transparent); }
+  .fx { color: var(--good); }
+  .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
+  .ok { color: var(--good); font-weight: 600; }
+</style>

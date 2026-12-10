@@ -1,0 +1,236 @@
+:root {
+  /* Standard: Dunkelfeld / Fluoreszenz */
+  --paper: #0b1c24;
+  --paper-2: #10303a;
+  --paper-3: #18424e;
+  --ink: #e8f5f2;
+  --ink-2: #a8c8c7;
+  --ink-3: #6d9298;
+  --sage: #5ef08f;
+  --sage-soft: #174a35;
+  --ochre: #ffd23f;
+  --ochre-soft: #4d3d10;
+  --rose: #ff6b8b;
+  --rose-soft: #51202e;
+  --blue: #3fe0ff;
+  --blue-soft: #133e57;
+  --violet: #b48cff;
+  --violet-soft: #34275c;
+  --bad: #ff6b6b;
+  --good: #7ff09a;
+  --accent: #c9a7ff;
+  --line: #5fa3a8;
+  --line-soft: rgba(140, 220, 230, 0.28);
+  --shadow-rgb: 0 0 0;
+  --glow: 0 0 10px;
+  --bg-image:
+    radial-gradient(ellipse at 50% 30%, rgba(40, 120, 130, 0.25), transparent 60%),
+    radial-gradient(circle at 80% 90%, rgba(120, 80, 200, 0.12), transparent 50%);
+  /* Ressourcen */
+  --r-biomasse: #5ef08f; --r-biomasse-soft: #123a26;
+  --r-atp: #ffd23f; --r-atp-soft: #3f3410;
+  --r-glukose: #ffa14a; --r-glukose-soft: #46290f;
+  --r-aminosaeure: #3fe0ff; --r-aminosaeure-soft: #0d3a4a;
+  --r-protein: #b48cff; --r-protein-soft: #2e2356;
+  --r-beutereste: #ff6b8b; --r-beutereste-soft: #4a1a28;
+  --r-nukleotid: #5dffc8; --r-nukleotid-soft: #0f4535;
+  --r-dna: #ff5fd2; --r-dna-soft: #4a1840;
+  --r-enzym: #6f9bff; --r-enzym-soft: #1b2a5c;
+  --r-lipid: #c9f25a; --r-lipid-soft: #2c3a10;
+  --r-fremdgen: #ff8f70; --r-fremdgen-soft: #48221a;
+  --r-sauerstoff: #8fd8ff; --r-sauerstoff-soft: #133246;
+  --r-hydrolase: #ffb0e0; --r-hydrolase-soft: #45203a;
+  --r-cofaktor: #9ce8ff; --r-cofaktor-soft: #123a48;
+  /* Warnung „würde knapp“ (gelb, Feedback 134); tatsächlicher Mangel ist --bad (rot, Feedback 132) */
+  --warn: #fff06a;
+  /* Zellansicht */
+  /* Fluoreszenz-Look (Feedback 159): dunkles Zellinneres, leuchtende Strukturen wie die Boss-Porträts */
+  --cell-wall: #0d3540;
+  --cell-outer: #0a2a33;
+  --cell-plasma-1: #154a42; --cell-plasma-2: #0e3530; --cell-plasma-3: #082520;
+  --cell-dense-1: #1d6450; --cell-dense-2: #134a3b; --cell-dense-3: #0b3227;
+  --cell-line: #7ffcf0;
+  --cell-dna: #e889ff;
+  --cell-ribo: #ff8a4c;
+  --cell-ribo-glow: #ffd27a;
+  --cell-crowd: #6dffa8;
+  --cell-transporter: #ffd83d;
+  --cell-capsule: #8fd8ff;
+  --cell-glow: .4;
+  --cell-toxin: #ff5c8a;
+  --cell-glycogen: #fff2b3;
+  --cell-mrna: #c6a8ff;
+  --r-atp-low: #ff8a3d;
+  --bar-bg: #0f2a30;
+  --bar-line: #2f6b5e;
+  /* Rang-Farben der Zellbestandteile (weiß → gelb → blau → orange → lila → grün) */
+  --rank-0: #f4f8ff; --rank-1: #ffe14a; --rank-2: #4fb0ff; --rank-3: #ff9a3d; --rank-4: #c27bff; --rank-5: #5ef08f;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  /* Helles Papier-Design (Lehrbuch) */
+  --paper: #f3ecdc;
+  --paper-2: #ece2cc;
+  --paper-3: #e3d6ba;
+  --ink: #3a3127;
+  --ink-2: #6b5f50;
+  --ink-3: #9a8d7b;
+  --sage: #8fa67e;
+  --sage-soft: #c9d5bb;
+  --ochre: #c99a4b;
+  --ochre-soft: #ecd6a8;
+  --rose: #c4826f;
+  --rose-soft: #ebcbbf;
+  --blue: #7f9caf;
+  --blue-soft: #cbd8df;
+  --violet: #9887b0;
+  --violet-soft: #dcd3e6;
+  --bad: #b5584a;
+  --good: #4d6a3f;
+  --accent: #6a4f8a;
+  --line: #3a3127;
+  --line-soft: rgba(58, 49, 39, 0.35);
+  --shadow-rgb: 58 49 39;
+  --glow: 0 0 0;
+  --bg-image:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.35), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(201, 154, 75, 0.08), transparent 45%);
+  --r-biomasse: #5f8a4c; --r-biomasse-soft: #d6e5c8;
+  --r-atp: #c4962c; --r-atp-soft: #f3e1ad;
+  --r-glukose: #c0703a; --r-glukose-soft: #f2d6c0;
+  --r-aminosaeure: #4f7fa8; --r-aminosaeure-soft: #cfe0ee;
+  --r-protein: #7d63a6; --r-protein-soft: #e1d7ef;
+  --r-beutereste: #a8574c; --r-beutereste-soft: #efcfc8;
+  --r-nukleotid: #3f8f88; --r-nukleotid-soft: #c9e6e2;
+  --r-dna: #9a4f82; --r-dna-soft: #efd2e5;
+  --r-enzym: #4a6fbf; --r-enzym-soft: #d3ddf3;
+  --r-lipid: #6f8a1e; --r-lipid-soft: #e2ecc0;
+  --r-fremdgen: #b35a42; --r-fremdgen-soft: #f2d3c8;
+  --r-sauerstoff: #3a7fae; --r-sauerstoff-soft: #cfe5f3;
+  --r-hydrolase: #a3528a; --r-hydrolase-soft: #f1d4e7;
+  --r-cofaktor: #2f7f99; --r-cofaktor-soft: #d4eef5;
+  --warn: #9a7a00;
+  --icon-glow: .08;
+  --cell-wall: #e8dcc0;
+  --cell-outer: #efe4c8;
+  --cell-plasma-1: #dfe6cf; --cell-plasma-2: #c3d1b1; --cell-plasma-3: #a9bc95;
+  --cell-dense-1: #c9d6b4; --cell-dense-2: #a7bb8f; --cell-dense-3: #8ba476;
+  --cell-line: #3a3127;
+  --cell-dna: #6f5d8a;
+  --cell-ribo: #a5604f;
+  --cell-ribo-glow: #e3b08a;
+  --cell-crowd: #5f7a4d;
+  --cell-transporter: #c99a4b;
+  --cell-capsule: #5b8fb0;
+  --cell-glow: .12;
+  --cell-toxin: #b8325e;
+  --cell-glycogen: #b89a3a;
+  --cell-mrna: #7a5fb0;
+  --r-atp-low: #d9692a;
+  --bar-bg: #ece2cc;
+  --bar-line: #8fa67e;
+  --rank-0: #8a8478; --rank-1: #c9a227; --rank-2: #3f78b5; --rank-3: #d0702a; --rank-4: #8a55c0; --rank-5: #3f8f4a;
+  color-scheme: light;
+}
+
+:root {
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --blob: 26px 32px 28px 34px / 30px 26px 34px 28px;
+  --nav-h: 64px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+/* Die Seite selbst scrollt nie (Feedback 96): nur der Inhaltsbereich <main> der App scrollt.
+   So bleiben Leiste oben und Navigation unten fest, auch wenn die Browserleiste am Handy ein- und ausfährt. */
+html, body { height: 100%; overflow: hidden; }
+body {
+  background-image: var(--bg-image);
+  background-attachment: fixed;
+}
+
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; letter-spacing: 0.01em; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.05rem; }
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-2); }
+.faint { color: var(--ink-3); }
+.small { font-size: 0.85rem; }
+
+/* Organischer Knopf */
+.btn {
+  border: 1.5px solid var(--line);
+  background: var(--ochre-soft);
+  border-radius: 18px 22px 19px 23px / 21px 18px 22px 19px;
+  padding: 8px 14px;
+  min-height: 44px;
+  font-weight: 600;
+  transition: transform 0.12s ease, background 0.2s;
+  box-shadow: 0 2px 0 rgb(var(--shadow-rgb) / 0.25);
+}
+.btn:active:not(:disabled) { transform: scale(0.96); }
+.btn:disabled {
+  background: transparent;
+  border-color: var(--ink-3);
+  color: var(--ink-3);
+  box-shadow: none;
+  cursor: default;
+}
+.btn.green { background: var(--sage-soft); }
+.btn.rose { background: var(--rose-soft); }
+.btn.violet { background: var(--violet-soft); }
+.btn.blue { background: var(--blue-soft); }
+.btn.ghost { background: transparent; box-shadow: none; }
+/* Knopf, dem außer Ressourcen noch eine Bedingung fehlt: klar gesperrt, Bedingung zuerst */
+.btn.blocked, .btn.blocked:disabled {
+  background: transparent;
+  border: 1.5px dashed var(--ink-3);
+  color: var(--ink-2);
+  box-shadow: none;
+  opacity: 0.85;
+  flex-wrap: wrap;
+}
+.btn.blocked .need { color: var(--r-atp-low); font-weight: 700; }
+
+@keyframes breathe {
+  0%, 100% { border-radius: 26px 32px 28px 34px / 30px 26px 34px 28px; }
+  50% { border-radius: 32px 26px 34px 28px / 26px 32px 28px 34px; }
+}
+
+/* Mini-Tutorial: Ziel-Element pulsiert kurz */
+.tip-pulse { animation: tippulse 1.4s ease-in-out 3 !important; }
+@keyframes tippulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(201, 154, 75, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(201, 154, 75, 0.55); }
+}
+
+/* Fenster offen (Feedback 99): animierte Zellansicht dahinter anhalten */
+:root.modal-open svg.cell, :root.modal-open svg.cell * { animation-play-state: paused !important; }
+
+/* Energiesparmodus (Feedback 83): Zier-Animationen aus */
+:root.calm *, :root.calm *::before, :root.calm *::after { animation: none !important; transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

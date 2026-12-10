@@ -1,0 +1,225 @@
+<script lang="ts">
+  import { store, startLoop, setLoopRate, type Tab } from './game.svelte';
+  import { log } from './log';
+  import { UNLOCK } from '../core/data';
+  import { combatUnlocked } from '../core/actions';
+  import { fmt, fmtMass, fmtTime } from '../core/num';
+  import Icon from './components/Icon.svelte';
+  import Toasts from './components/Toasts.svelte';
+  import Tips from './components/Tips.svelte';
+  import BossIntro from './components/BossIntro.svelte';
+  import EvolutionEvent from './components/EvolutionEvent.svelte';
+  import { VERSION, WHATS_NEW } from './version';
+  import { setSoundSettings } from './sound';
+  import ResourceBar from './components/ResourceBar.svelte';
+  import Vesicle from './components/Vesicle.svelte';
+  import CellTab from './tabs/CellTab.svelte';
+  import MetabolismTab from './tabs/MetabolismTab.svelte';
+  import CombatTab from './tabs/CombatTab.svelte';
+  import GenerationTab from './tabs/GenerationTab.svelte';
+  import OptionsTab from './tabs/OptionsTab.svelte';
+  import SynthTab from './tabs/SynthTab.svelte';
+  import { synthOpen, freeSlots } from '../core/synth';
+
+  startLoop();
+
+  // „Was ist neu“: einmal nach einem Update. Ein frischer Spielstand bekommt die Übersicht nicht.
+  let whatsNew = $state<string[] | null>(null);
+  {
+    const st = store.s;
+    const fresh = st.prestige.generation === 1 && st.run.structures.zytoplasma.count === 0 && st.run.time < 60;
+    if (st.settings.lastSeenVersion !== VERSION) {
+      if (!fresh && WHATS_NEW[VERSION]) whatsNew = WHATS_NEW[VERSION];
+      st.settings.lastSeenVersion = VERSION;
+    }
+  }
+
+  // Musik/Sound-Einstellungen an die Audio-Engine geben
+  $effect(() => {
+    const st = store.s.settings;
+    setSoundSettings({ music: st.music ?? true, sound: st.sound ?? true, musicVol: st.musicVol ?? 0.5, soundVol: st.soundVol ?? 0.6 });
+  });
+
+  // Energiesparmodus: Takt und Animationen
+  $effect(() => {
+    const on = !!store.s.settings.energySaver;
+    document.documentElement.classList.toggle('calm', on);
+    setLoopRate(on);
+  });
+
+  // Hell/Dunkel anwenden
+  $effect(() => {
+    const t = store.s.settings.theme ?? 'dark';
+    document.documentElement.dataset.theme = t;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f3ecdc' : '#0a1c24');
+  });
+
+  const s = $derived(store.s);
+  const veteran = $derived(s.prestige.generation > 1);
+  const tabs = $derived(
+    (
+      [
+        { id: 'zelle', label: 'Zelle', icon: 'zelle', show: true },
+        { id: 'stoffwechsel', label: 'Stoff\u00ADwechsel', icon: 'stoffwechsel', show: true },
+        { id: 'kampf', label: 'Kampf', icon: 'kampf', show: combatUnlocked(s) },
+        { id: 'synthese', label: 'Synthese', icon: 'synthese', show: synthOpen(s) },
+        { id: 'generation', label: 'Generation', icon: 'generation', show: veteran || s.run.maxBiomass.gte(UNLOCK.generation) },
+        { id: 'optionen', label: 'Optionen', icon: 'optionen', show: true },
+      ] as { id: Tab; label: string; icon: string; show: boolean }[]
+    ).filter((t) => t.show),
+  );
+  let main: HTMLElement;
+
+  // Sprung zu einem Element (Tor-Hinweise): nach dem Rendern hinscrollen und kurz aufleuchten
+  $effect(() => {
+    const f = store.focus;
+    if (!f) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector(`[data-focus="${f}"]`) as HTMLElement | null;
+      if (el && main) {
+        // Nur den Inhaltsbereich scrollen, nicht die ganze Seite
+        const r = el.getBoundingClientRect();
+        const m = main.getBoundingClientRect();
+        // Hohe Elemente (z. B. eine Struktur im Upgrades-Reiter) mit dem Kopf unter der festen Kopfzeile, sonst mittig
+        const top = r.height > m.height * 0.4 ? r.top - m.top - m.height * 0.36 : r.top - m.top - m.height / 2 + r.height / 2;
+        main.scrollBy({ top, behavior: 'smooth' });
+        el.classList.add('tip-pulse');
+        setTimeout(() => el.classList.remove('tip-pulse'), 4300);
+      }
+      store.focus = null;
+    }, 120);
+    return () => clearTimeout(t);
+  });
+
+  function go(t: Tab) {
+    if (store.tab !== t) log('tab', { id: t });
+    store.tab = t;
+    main?.scrollTo({ top: 0 });
+  }
+</script>
+
+<div class="app">
+  <header>
+    <ResourceBar />
+  </header>
+
+  <main bind:this={main}>
+    {#if store.tab === 'zelle'}<CellTab />
+    {:else if store.tab === 'stoffwechsel'}<MetabolismTab />
+    {:else if store.tab === 'kampf'}<CombatTab />
+    {:else if store.tab === 'synthese'}<SynthTab />
+    {:else if store.tab === 'generation'}<GenerationTab />
+    {:else}<OptionsTab />{/if}
+  </main>
+
+  <nav class:six={tabs.length >= 6}>
+    {#each tabs as t (t.id)}
+      <button class:on={store.tab === t.id} data-tab={t.id} onclick={() => go(t.id)}>
+        <span class="ic"><Icon id={t.icon} size={tabs.length >= 6 ? 24 : 26} />{#if t.id === 'synthese' && store.tab !== 'synthese' && freeSlots(s) > 0}<span class="badge" aria-label="Syntheseplatz frei"></span>{/if}</span>
+        <span>{t.label}</span>
+      </button>
+    {/each}
+  </nav>
+</div>
+
+<Toasts />
+<div class="version num" aria-hidden="true">v{VERSION}</div>
+{#if whatsNew}
+  <Vesicle onclose={() => (whatsNew = null)}>
+    <h2>Was ist neu in v{VERSION}</h2>
+    <ul>{#each whatsNew as w}<li>{w}</li>{/each}</ul>
+    <button class="btn green" onclick={() => (whatsNew = null)}>Weiter</button>
+  </Vesicle>
+{/if}
+<Tips />
+<BossIntro />
+<EvolutionEvent />
+
+{#if store.offline}
+  {@const o = store.offline}
+  <Vesicle onclose={() => (store.offline = null)}>
+    <h2>Willkommen zurück</h2>
+    <p class="muted">Du warst {fmtTime(o.away)} weg{o.away > o.seconds ? ` (angerechnet: ${fmtTime(o.seconds)})` : ''}. In der Zeit:</p>
+    <ul>
+      <li>+<b class="num">{fmtMass(o.biomass)}</b> Biomasse</li>
+      <li>+<b class="num">{fmt(o.proteins)}</b> Proteine</li>
+      {#if o.wins + o.losses > 0}<li>{o.wins} Siege, {o.losses} Niederlagen</li>{/if}
+      {#if o.newHighest}<li>Neue Bestmarke: Welle {o.newHighest}</li>{/if}
+    </ul>
+    <button class="btn green" onclick={() => (store.offline = null)}>Weiter</button>
+  </Vesicle>
+{/if}
+
+<style>
+  .app {
+    /* fest auf den sichtbaren Bereich (Feedback 96) */
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  header {
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1.5px solid var(--line);
+    box-shadow: 0 3px 0 -1.5px var(--paper), 0 4px 0 -1.5px rgb(var(--shadow-rgb) / 0.35);
+    background: var(--paper);
+    flex-wrap: wrap;
+  }
+  main {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 16px 24px;
+    -webkit-overflow-scrolling: touch;
+  }
+  nav {
+    display: flex;
+    border-top: 1.5px solid var(--line);
+    background: var(--paper-2);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  nav button {
+    flex: 1;
+    background: none;
+    border: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 2px;
+    min-height: var(--nav-h);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    min-width: 0;
+  }
+  /* Sechs Reiter (ab der Biosynthese): kleinere Schrift, lange Wörter dürfen trennen */
+  nav.six button { font-size: 0.64rem; padding: 8px 1px; }
+  nav.six button span:last-child { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; text-align: center; line-height: 1.1; }
+  .ic { position: relative; display: inline-flex; }
+  .badge { position: absolute; top: -2px; right: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--r-cofaktor); box-shadow: 0 0 6px var(--r-cofaktor); }
+  nav button.on {
+    color: var(--ink);
+    background: var(--paper);
+    border-radius: 0 0 24px 24px / 0 0 18px 18px;
+    box-shadow: inset 0 2px 0 var(--ochre);
+  }
+  ul { line-height: 1.6; padding-left: 20px; }
+  .version {
+    position: fixed;
+    right: 8px;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 4px);
+    font-size: 0.65rem;
+    color: var(--ink-3);
+    opacity: 0.7;
+    pointer-events: none;
+    z-index: 5;
+  }
+</style>

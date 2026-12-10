@@ -1,0 +1,212 @@
+// Verbindung zwischen Spielkern und Oberfläche: Spielschleife, Speichern, Meldungen.
+import { newGame, type GameState } from '../core/state';
+import { tick, type GameEvent } from '../core/tick';
+import { simulateOffline, type OfflineReport } from '../core/offline';
+import { load, save, serialize, fromJSON, clearSave } from '../core/save';
+import { sfx, unlockAudio, pauseAudio } from './sound';
+import { ASGARD, ALPHA, WIMPER, MIMI } from '../core/data';
+import { setActionHook, autoBuy, structDef, specialPathsActive } from '../core/actions';
+import type { StructureId } from '../core/data';
+import { log, flush as flushLog, snapshot, startLog, SNAP_EVERY_MS } from './log';
+
+export type Tab = 'zelle' | 'stoffwechsel' | 'kampf' | 'synthese' | 'generation' | 'optionen';
+
+function boot(): { s: GameState; report: OfflineReport | null } {
+  startLog();
+  const s = load() ?? newGame();
+  const away = (Date.now() - s.lastSaved) / 1000;
+  log('open', { away: Math.round(away), gen: s.prestige.generation, stage: s.prestige.stage ?? 1 });
+  const report = simulateOffline(s, away);
+  if (!report) tick(s, 0.01); // Live-Werte füllen
+  return { s, report };
+}
+
+const start = boot();
+
+export const store = $state({
+  s: start.s,
+  tab: 'zelle' as Tab,
+  offline: start.report as OfflineReport | null,
+  toasts: [] as { id: number; text: string; kind: 'good' | 'bad' | 'info' }[],
+  /** Ressourcen, die in der Leiste gerade aufleuchten */
+  flash: [] as string[],
+  /** Kurzer Effekt in der Zellansicht (Spezialisierung, großer Meilenstein) */
+  cellFx: null as { id: string; kind: 'spec' | 'milestone'; n: number } | null,
+  /** Element, zu dem nach einem Tab-Wechsel gesprungen wird (Tor-Hinweise, Feedback 65) */
+  focus: null as string | null,
+  /** Zellreiter: Strukturen oder alle Upgrades (Feedback 115) und Filter der Upgrades (Feedback 131) */
+  cellView: 'struct' as 'struct' | 'up',
+  upFilter: 'eff' as 'alle' | 'eff' | 'eco' | 'special',
+  /** Unter-Reiter im Stoffwechsel */
+  metaTab: 'energie' as 'energie' | 'verdauung' | 'aufbau',
+  /** Nach dem Generationswechsel zum Stammbaum springen (Feedback 63) */
+  showTree: false,
+  /** Endboss-Welle erreicht (auch wenn der Schwarm sofort wieder zurückfällt) */
+  asgardReached: false,
+  /** Finale der Stufe 2 erreicht */
+  alphaReached: false,
+  /** Stufe 3: Zwischenboss und Finale erreicht */
+  wimperReached: false,
+  mimiReached: false,
+  /** Großes Ereignis: Evolution zum Proto-Eukaryoten läuft gerade */
+  evolving: false,
+  /** Ereignis: Endosymbiose (Gen Mitochondrium gekauft) */
+  endosymbiosis: false,
+});
+
+/** Zu einem Reiter wechseln und dort ein Element hervorheben */
+export function jumpTo(tab: Tab, focus: string) {
+  if (tab === 'stoffwechsel') store.metaTab = focus.startsWith('enz-') ? 'verdauung' : focus.startsWith('meta-') ? 'aufbau' : store.metaTab;
+  if (focus.startsWith('struct-')) store.cellView = 'struct';
+  if (focus.startsWith('up-')) { store.cellView = 'up'; keepFilterFor(focus.slice(3) as StructureId); }
+  if (focus === 'energy') store.metaTab = 'energie';
+  store.tab = tab;
+  store.focus = focus;
+}
+
+/**
+ * Sprung zu einer Struktur im Upgrades-Reiter: der gewählte Filter bleibt (Feedback 139). Nur wenn die Struktur
+ * darin gar nicht vorkommt (z. B. keine Sparsamkeit), wird auf „Alle“ gestellt, damit sie sichtbar ist.
+ */
+export function keepFilterFor(id: StructureId) {
+  const f = store.upFilter;
+  if (f === 'alle') return;
+  const d = structDef(store.s, id);
+  const has = f === 'special' ? !!d.spec || (!!d.special && specialPathsActive(store.s)) : !!d[f];
+  if (!has) store.upFilter = 'alle';
+}
+
+let fxN = 0;
+export function cellFx(id: string, kind: 'spec' | 'milestone') {
+  store.cellFx = { id, kind, n: ++fxN };
+}
+
+/** Ressource in der Leiste kurz aufleuchten lassen (Feedback 45) */
+export function flashRes(...ids: string[]) {
+  store.flash = [...new Set([...store.flash, ...ids])];
+  setTimeout(() => (store.flash = store.flash.filter((x) => !ids.includes(x))), 2500);
+}
+
+let toastId = 0;
+export function toast(text: string, kind: 'good' | 'bad' | 'info' = 'info') {
+  const id = ++toastId;
+  store.toasts.push({ id, text, kind });
+  if (store.toasts.length > 3) store.toasts.shift();
+  setTimeout(() => {
+    const i = store.toasts.findIndex((t) => t.id === id);
+    if (i >= 0) store.toasts.splice(i, 1);
+  }, 3200);
+}
+
+function handle(events: GameEvent[]) {
+  for (const e of events) {
+    if (e.type === 'bossWait') { log('bossWait', { wave: e.wave }); if (store.tab !== 'kampf') toast('Ein Boss wartet im Kampf-Tab: Du entscheidest, wann es losgeht.', 'info'); }
+    if (e.type === 'loss' || (e.type === 'win' && e.firstTime)) log(e.type, { wave: e.wave });
+    if ((e.type === 'loss' || e.type === 'win') && e.wave === ASGARD.wave && (store.s.prestige.stage ?? 1) === 1) store.asgardReached = true;
+    if ((e.type === 'loss' || e.type === 'win') && e.wave === ALPHA.wave && store.s.prestige.stage === 2) store.alphaReached = true;
+    if ((e.type === 'loss' || e.type === 'win') && e.wave === WIMPER.wave && store.s.prestige.stage === 3) store.wimperReached = true;
+    if ((e.type === 'loss' || e.type === 'win') && e.wave === MIMI.wave && store.s.prestige.stage === 3) store.mimiReached = true;
+    if (e.type === 'o2Event') { toast('Sauerstoffkatastrophe: Cyanobakterien reichern die Umgebung mit O₂ an. Mehr Sauerstoff für die Zellatmung!', 'good'); sfx('milestone'); }
+    if (e.type === 'synth' && store.tab !== 'synthese') toast('Synthese: Ein Auftrag ist fertig, ein Platz ist frei.', 'good');
+    if (e.type === 'unlock') toast(e.text, 'info');
+    else if (e.type === 'loss' && store.tab === 'kampf') { toast(`Niederlage gegen Welle ${e.wave}`, 'bad'); sfx('loss'); }
+    else if (e.type === 'win' && store.tab === 'kampf') sfx('win');
+  }
+}
+
+const STEP = 0.1;
+let last = Date.now();
+let acc = 0;
+let running = false;
+let lastSnap = Date.now();
+
+/** Längere Pause (Hintergrund): auf einer Kopie nachrechnen, dann übernehmen. */
+function catchUp(sec: number) {
+  log('open', { away: Math.round(sec), gen: store.s.prestige.generation, stage: store.s.prestige.stage ?? 1 });
+  const raw = fromJSON(serialize(store.s));
+  raw.lastSaved = Date.now() - sec * 1000;
+  const report = simulateOffline(raw, sec);
+  store.s = raw;
+  if (report && sec > 60) store.offline = report;
+  snapshot(store.s);
+  lastSnap = Date.now();
+}
+
+/**
+ * Spielschleife (Feedback 83): statt jedes Bildschirmbild (60–120 Hz) nur 5-mal pro Sekunde
+ * (im Energiesparmodus 2-mal). Die Logik rechnet weiter in festen 0,1-s-Schritten, die Anzeige
+ * aktualisiert sich nur bei diesen Takten. Animationen laufen unabhängig davon per CSS.
+ */
+function frame() {
+  if (!running) return;
+  // Im Hintergrund nichts tun; beim Zurückkommen wird die Pause nachgerechnet
+  if (document.visibilityState === 'hidden') return;
+  const now = Date.now();
+  const dt = (now - last) / 1000;
+  last = now;
+  if (dt > 10) {
+    catchUp(dt);
+    acc = 0;
+  } else {
+    acc += dt;
+    let n = 0;
+    while (acc >= STEP && n < 100) {
+      handle(tick(store.s, STEP));
+      autoBuy(store.s, STEP);
+      acc -= STEP;
+      n++;
+    }
+  }
+  // Schnappschuss alle 5 Minuten aus der Spielschleife (Feedback 144): läuft nur, solange das Spiel sichtbar ist
+  if (now - lastSnap >= SNAP_EVERY_MS) { snapshot(store.s); lastSnap = now; }
+}
+
+let loopTimer: ReturnType<typeof setInterval> | undefined;
+/** Takt der Anzeige neu setzen (z. B. wenn der Energiesparmodus umgeschaltet wird) */
+export function setLoopRate(saver: boolean) {
+  if (!running) return;
+  clearInterval(loopTimer);
+  loopTimer = setInterval(frame, saver ? 500 : 200);
+}
+
+export function startLoop() {
+  if (running) return;
+  running = true;
+  last = Date.now();
+  loopTimer = setInterval(frame, store.s.settings.energySaver ? 500 : 200);
+  setInterval(() => save(store.s), 10_000);
+  // Protokoll: alle Spieleraktionen aus dem Kern, Schnappschüsse aus der Spielschleife (alle 5 min), alle 30 s sichern
+  setActionHook((e) => log('act', { ...e }));
+  snapshot(store.s);
+  lastSnap = Date.now();
+  setInterval(flushLog, 30_000);
+  const persist = () => { save(store.s); flushLog(); };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { snapshot(store.s); log('close'); persist(); }
+    pauseAudio(document.visibilityState === 'hidden');
+  });
+  // Ton erst nach der ersten Berührung (Vorgabe der Handy-Browser)
+  const unlock = () => unlockAudio();
+  window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('keydown', unlock);
+  window.addEventListener('pagehide', persist);
+  navigator.storage?.persist?.().catch(() => {});
+}
+
+export function saveNow() {
+  save(store.s);
+}
+
+export function replaceState(s: GameState) {
+  store.s = s;
+  tick(store.s, 0.01);
+  save(store.s);
+}
+
+export function hardReset() {
+  clearSave();
+  store.s = newGame();
+  tick(store.s, 0.01);
+  save(store.s);
+  store.tab = 'zelle';
+}
