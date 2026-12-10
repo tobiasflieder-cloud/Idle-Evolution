@@ -490,7 +490,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 154. **Restriktionsenzyme abschaltbar (v0.29.0, Tobi 09.12.):** Der Abbau überzähliger Fremdgene (Punkt 153) läuft auch während der Abwesenheit. Kommt man nach einer Pause zurück, hat man nur Fremdgene für je eine weitere Stufe und ist beim Aufrüsten limitiert. Das fühlt sich gestreckt an.
     - **Entschieden (Tobi):** Der Abbau ist **abschaltbar**. Schalter im Kampf-Reiter direkt bei den Fremdgenen (bzw. in deren Info), z. B. „Restriktionsenzyme: an/aus“, zusätzlich in den Optionen. Standard: an. Einstellung wird gespeichert und bleibt über Generationen erhalten.
     - Ist der Abbau aus, wächst der Vorrat wie vor v0.29.0. In der Info kurz erklären, was der Schalter bewirkt.
-    - **Entschieden (Tobi):** Abbau **pausiert während der Abwesenheit** (Offline-Nachrechnung beim Öffnen und Hintergrund-Zeit), läuft nur bei offenem Spiel. Dann ist man nach einer Pause nicht limitiert, auch wenn der Schalter an ist. „Willkommen zurück“ zeigt die gesammelten Fremdgene wie gewohnt.
+    - **Gestrichen (Tobi, 10.12.):** Eine Pause des Abbaus während der Abwesenheit war überlegt, wird aber nicht gebaut. Nur der Schalter.
     - Simulation unverändert mit Abbau an rechnen.
 
 ## Offene Punkte
