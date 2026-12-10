@@ -519,6 +519,12 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
 
+160. **Abgebaute Fremdgene werden zu Nukleotiden (Tobi, 10.12.):** Bisher löschen die Restriktionsenzyme den Überschuss einfach (`restriction` in `src/core/tick.ts`), im Spiel steht nur „Abbau −x/s“; was daraus wird, ist unklar.
+    - **Entschieden:** Abgebaute Fremdgene werden **zu Nukleotiden** (biologisch: Restriktionsenzyme schneiden fremde DNA, Exonukleasen bauen die Stücke zu Nukleotiden ab, die die Zelle wiederverwertet).
+    - Umrechnung in festem Verhältnis (Faktor per Simulation): kleiner Bonus, kein Weg, DNA zu farmen. Auch bei der Offline-Nachrechnung.
+    - **Anzeige:** auf der Fremdgene-Kachel z. B. „Abbau −12/s → +36 Nukleotide/s“; Info-Text erklärt es in einem Satz. Nukleotid-Zuwachs aus dem Abbau in der Übersicht der Nukleotid-Quellen aufführen (falls es eine gibt).
+    - Bei Schalter „aus“ entsteht nichts (kein Abbau).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
