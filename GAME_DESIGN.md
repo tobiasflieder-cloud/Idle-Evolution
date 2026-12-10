@@ -503,7 +503,12 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
       - **A, Generations-Tore:** große Freischaltungen brauchen zusätzlich eine Mindest-Generation (z. B. *relA* ab Generation 3, *rpoS* ab 4, *Paraloge Gene*/*groEL* ab 5). Wirkt unabhängig davon, wie lange man spielt. Anzeige im Baum: „ab Generation X“.
       - **B, DNA flacher bei langen Läufen:** DNA-Ausbeute wächst bei langen Läufen langsamer (stärker abnehmender Zuwachs nach etwa 4–6 h), sodass 15 h nicht das Doppelte von 8 h bringt.
       - **C, Preise höher:** Stammbaum-Preise anheben. Trifft aber auch Spieler mit kurzen Läufen.
-    - Vorschlag Claude: A, eventuell mit etwas B.
+    - **Entschieden (Tobi, 10.12.): A plus etwas C, kein B.**
+      - **Generations-Tore:** große Freischaltungen brauchen zusätzlich eine Mindest-Generation: *relA* (Sparsamkeit) ab Generation 3, *rpoS* (Spezialisierungen) ab Generation 4, *groEL* (Enzym-Ebene) und *Paraloge Gene* ab Generation 5 (genaue Werte per Simulation an den bisherigen Bot-Kaufzeitpunkten ausrichten; gilt sinngemäß auch für Stammbaum 2 und 3, wo große Neuerungen sonst zu früh kämen). Im Baum gesperrt mit Hinweis „ab Generation X“ (aktuelle Generation dazu), wie die anderen Sperr-Hinweise.
+      - **Etwas höhere Preise:** Stammbaum-1-Preise moderat anheben (etwa ×1,5, Feinwert per Simulation), vor allem bei den kleinen Ausbau-Genen, damit ein langer erster Lauf (Beispiel: 15,7 h, 306 DNA) nicht fast den ganzen unteren Baum auf einmal kauft. Kurze Läufe (Simulation: Wechsel nach etwa 2,5 h) sollen sich weiterhin lohnen.
+      - **Keine** Abflachung der DNA-Ausbeute bei langen Läufen: langes Sammeln soll sich weiter lohnen.
+      - **Migration:** Bereits gekaufte Gene bleiben, auch wenn das Tor noch nicht erreicht ist (keine Erstattung, kein Entzug).
+      - Simulation: Asgard etwa Generation 11–13 und Proto-/Eukaryot-Tempo bleiben; prüfen, dass kein Tor die Bot-Strategie blockiert.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
