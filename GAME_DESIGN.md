@@ -490,12 +490,12 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 
 ## Neuer Zweig: Biosynthese (Planung, Tobi 10.12.)
 
-Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit **zeitbasierten Aufträgen**, wie in vielen Idle-Spielen: Man setzt Ressourcen ein, nach einigen Minuten ist der Auftrag fertig und liefert **andere Ressourcen**, mit denen man in einem **zweiten Techtree** Upgrades kauft. Getrennt von den Expeditionen (erst Stufe Schwarm), schon ab Stufe 1.
+Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit **zeitbasierten Aufträgen**, wie in vielen Idle-Spielen: Man setzt Ressourcen ein, nach einigen Minuten ist der Auftrag fertig und liefert **andere Ressourcen**, mit denen man in einem **zweiten Techtree** Upgrades kauft. Getrennt von den Expeditionen (erst Stufe Schwarm), erst ab Proto-Eukaryot bzw. Eukaryot (siehe unten).
 - **Thema (Vorschlag Claude, Tobi einverstanden mit der Grundidee):** Biosynthese von **Cofaktoren und Vitaminen**. Biologisch: lange, mehrstufige Synthesewege; Enzyme brauchen Cofaktoren, um zu arbeiten.
 - **Ablauf:** Aufträge in **Syntheseplätzen** (anfangs einer, später mehr). Einsatz z. B. Nukleotide, Aminosäuren, Glukose/Biomasse, Proteine; Dauer etwa 2–30 min; Ergebnis Cofaktoren. Läuft auch, wenn man weg ist (Idle).
-- **Kandidaten Stufe 1:** NAD⁺ und FAD (aus Nukleotiden, enthalten Adenin: zweite Verwendung für Nukleotide), Coenzym A, Häm (aus Glycin und Succinyl-CoA: Aminosäuren), Biotin, Thiamin (B1), Pyridoxalphosphat (B6), Folat; Cobalamin (B12) als sehr langer, später Auftrag.
+- **Kandidaten:** NAD⁺ und FAD (aus Nukleotiden, enthalten Adenin: zweite Verwendung für Nukleotide), Coenzym A, Häm (aus Glycin und Succinyl-CoA: Aminosäuren), Biotin, Thiamin (B1), Pyridoxalphosphat (B6), Folat; Cobalamin (B12) als sehr langer, später Auftrag.
 - **Zweiter Techtree („Synthese-Baum“):** wird mit Cofaktoren bezahlt; Upgrades für Wirtschaft und Kampf (z. B. Enzyme effizienter, Ribosomen schneller, Kampf-Boni), dazu Ausbau der Synthese selbst (mehr Plätze, kürzere Dauer, Auto-Wiederholung).
-- **Offen:** Bleiben die Synthese-Upgrades über den Generationswechsel erhalten oder gelten sie nur für die laufende Generation? Ab wann freigeschaltet (Generation, Gen)? Eigener Reiter in der unteren Leiste?
+- **Entschieden (Tobi):** Synthese-Upgrades und Cofaktoren werden beim **Generationswechsel zurückgesetzt** (wie Strukturen). Der Zweig kommt **nicht in Stufe 1**, sondern erst ab **Proto-Eukaryot oder Eukaryot** (genaue Stufe offen). Eigener **neuer Reiter in der unteren Leiste** (dann sechs Reiter; Beschriftung/Icons so gestalten, dass sie auf dem Handy passen).
 - **Später, nicht jetzt:** **Zellteilung/Arbeitsteilung** (Tochterzellen übernehmen einzelne Produktionen, z. B. eine Energiezelle) passt zu Zellverbund/Vielzeller. **Mutationslabor** (alle paar Minuten aus drei Mutationen wählen) als spätere Idee.
 
 ## Feedback-Liste (offen)
