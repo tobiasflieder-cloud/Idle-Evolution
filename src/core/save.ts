@@ -113,9 +113,27 @@ function dropBetaOx(s: GameState) {
   else r.proteins = r.proteins.add(back);
 }
 
+/** Werte des entfallenen Gens phaC (PHB-Speicher, bis v0.29.0), nur für die Erstattung beim Laden */
+export const OLD_PHAC = { baseCost: 15, ratio: 3 };
+
+/**
+ * Version 5 → 6 (Punkt 155, roh): Das Gen phaC entfällt. Gekaufte Stufen werden mit DNA erstattet
+ * (Summe der damaligen Preise), die Startbiomasse-Wirkung entfällt ab der nächsten Generation.
+ */
+function dropPhaC(raw: Record<string, unknown>) {
+  const p = raw.prestige as { genes?: Record<string, number>; dna?: unknown } | undefined;
+  const genes = p?.genes;
+  if (!p || !genes || genes.phaC === undefined) return;
+  const lvl = Math.max(0, Number(genes.phaC) || 0);
+  delete genes.phaC;
+  if (lvl <= 0) return;
+  const back = costSeries(OLD_PHAC.baseCost, OLD_PHAC.ratio, 0, lvl);
+  p.dna = (isNum(p.dna) ? p.dna : D(Number(p.dna) || 0)).add(back);
+}
+
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1 (roh, vor dem Auffüllen),
 // LATE[n] läuft danach auf dem vollständigen Spielstand.
-const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = { 4: carnitinToTomTim };
+const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = { 4: carnitinToTomTim, 5: dropPhaC };
 const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx };
 
 export function fromJSON(json: string): GameState {

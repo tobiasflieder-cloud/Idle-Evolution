@@ -189,9 +189,16 @@
     <div><b class="tv num">{fmt(fg)}</b><div class="tiny tl">Fremdgene <button class="qm" aria-label="Was sind Fremdgene?" aria-expanded={fgInfo} onclick={() => (fgInfo = !fgInfo)}>?</button></div>
       <div class="tiny faint sub">für Merkmale, Kampf-Enzyme</div>
       <!-- Restriktionsenzyme (Feedback 153): Abbau über der Schwelle -->
-      {#if s.live.fremdDecay > 0}<div class="tiny num decay" title="Restriktionsenzyme bauen ab, was über {fmt(s.live.fremdCap)} liegt (je eine weitere Stufe aller Kampf-Upgrades)">Abbau −{fmt(s.live.fremdDecay)}/s</div>{/if}</div>
+      {#if !s.settings.restriction}<div class="tiny faint">Abbau aus</div>{:else if s.live.fremdDecay > 0}<div class="tiny num decay" title="Restriktionsenzyme bauen ab, was über {fmt(s.live.fremdCap)} liegt (je eine weitere Stufe aller Kampf-Upgrades)">Abbau −{fmt(s.live.fremdDecay)}/s</div>{/if}</div>
   </div>
-  {#if fgInfo}<p class="small muted fgtext">{FREMD.info}</p>{/if}
+  {#if fgInfo}
+    <div class="fgtext">
+      <p class="small muted">{FREMD.info}</p>
+      <!-- Schalter Restriktionsenzyme (Feedback 154), auch in den Optionen -->
+      <label class="toggle small"><input type="checkbox" bind:checked={store.s.settings.restriction} /> Restriktionsenzyme an</label>
+      <p class="tiny faint">{store.s.settings.restriction ? 'An: Überzählige Fremdgene werden abgebaut (Halbwertszeit 1 Minute, auch während du weg bist).' : 'Aus: Kein Abbau, der Vorrat wächst unbegrenzt.'}</p>
+    </div>
+  {/if}
 </div>
 
 <div data-focus="wave"></div>
@@ -459,6 +466,8 @@
   .plaque { display: grid; justify-items: start; align-content: center; padding: 3px 9px 4px; border: 1.5px solid var(--sage); background: var(--sage-soft); border-radius: 12px 15px 11px 14px / 14px 11px 15px 12px; line-height: 1.1; flex: none; }
   .pl-label { color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.62rem; font-weight: 600; }
   .pl-val { font-family: var(--serif); font-size: 1.3rem; color: var(--ink); white-space: nowrap; }
+  .toggle { display: flex; align-items: center; gap: 6px; min-height: 40px; }
+  .toggle input { width: 20px; height: 20px; accent-color: var(--sage); }
   .decay { color: var(--warn); font-weight: 600; white-space: nowrap; }
   .pl-cmp { font-weight: 600; white-space: nowrap; font-size: 0.7rem; }
   .pl-cmp.up { color: var(--good); }

@@ -24,7 +24,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.26.0 | `349c77d` |
 | v0.27.0 | `f112e27` |
 | v0.28.0 | `581cc9f` |
-| v0.29.0 | Commit „v0.29.0: …“ |
+| v0.29.0 | `6de59d1` |
+| v0.30.0 | Commit „v0.30.0: …“ |
+
+## v0.30.0 – Restriktionsenzyme abschaltbar, phaC gestrichen, Generations-Tore (Feedback 154–156)
+- **Restriktionsenzyme an/aus (154):** Schalter in der Fremdgen-Info im Kampf-Reiter und in den Optionen, Standard an, bleibt über Generationen und Stufen. Ausgeschaltet gibt es keinen Abbau. Die Kachel zeigt „Abbau aus“.
+- **phaC gestrichen (155):** Das Gen entfällt, *spo0A* hängt an *trpL*. Gekaufte Stufen werden beim Laden als DNA erstattet (Spielstand-Version 6), keine Startbiomasse mehr.
+- **Generations-Tore (156):** *relA* ab Generation 3, *rpoS* ab 4, *groEL* und Paraloge Gene ab 5; im Stammbaum 3, gezählt ab dem Übergang: V-ATPase ab der 5., Arp2/3 ab der 8., Fettsäure-Synthase ab der 10., P450 und Genomduplikation ab der 15. Eukaryot-Generation. Gesperrte Knoten zeigen „ab Gen. X“. Gekaufte Gene bleiben.
+- **Preise:** kleine Gene ×1,5 (*rrn* 15, *ptsG* 12, Bakteriozin-Cluster 15, *mur* 15, *spo0A* 12). Ablauf im Bot unverändert (Asgard in Generation 13), Details im Balancing-Stand v0.30.0.
 
 ## v0.29.0 – Restriktionsenzyme bauen überzählige Fremdgene ab (Punkt 153)
 - **Fremdgene:** Die Zelle behält so viel fremde DNA, wie für je eine weitere Stufe aller Kampf-Upgrades nötig ist (mindestens 3 Preise des billigsten). Was darüber liegt, bauen Restriktionsenzyme mit einer Halbwertszeit von 1 Minute ab, auch offline. Anzeige des Abbaus auf der Fremdgen-Kachel.

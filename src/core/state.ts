@@ -5,7 +5,7 @@ import {
 } from './data';
 
 /** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export interface StructureState {
   count: number;
@@ -101,6 +101,8 @@ export interface PrestigeState {
   wimper: boolean;
   mimi: boolean;
   o2Event: boolean;
+  /** Generation, mit der die aktuelle Stufe begann (Generations-Tore, Feedback 156); alte Spielstände: 1 */
+  stageStart: number;
 }
 
 export interface Settings {
@@ -132,6 +134,8 @@ export interface Settings {
   auto: Record<string, boolean>;
   /** Ausgabegrenze des Auto-Kaufs: ohne Limit oder höchstens die Hälfte des Vorrats */
   autoLimit: 'none' | 'half';
+  /** Restriktionsenzyme bauen überzählige Fremdgene ab (Feedback 153, abschaltbar seit Feedback 154) */
+  restriction: boolean;
 }
 
 export interface GameState {
@@ -230,21 +234,15 @@ function rec<K extends string, V>(keys: readonly { id: K }[], v: () => V): Recor
   return Object.fromEntries(keys.map((k) => [k.id, v()])) as Record<K, V>;
 }
 
-/** Startbiomasse durch phaC (Stufe 1) */
-export function phaStart(level: number): number {
-  return level > 0 ? 2e4 * Math.pow(4, level - 1) : 0;
-}
 
 export function newRun(prestige?: PrestigeState): RunState {
   const structures = rec(STRUCTURES, () => ({ count: 0, eff: 0, eff2: 0, eco: 0, spec: false, specLvl: 0 }));
   structures.membran.count = 1;
   const enzymes = rec(ENZYMES, () => false);
-  if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
-  // phaC: PHB-Vorrat für die Tochterzelle, nur als Prokaryot (Feedback 121: eine neue Stufe startet immer bei 0)
   const stage2 = (prestige?.stage ?? 1) >= 2;
-  const startBio = stage2 ? 0 : phaStart(prestige?.genes.phaC ?? 0);
+  if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
   return {
-    biomass: D(startBio),
+    biomass: D(0),
     amino: D(0),
     proteins: D(0),
     loot: D(0),
@@ -270,13 +268,13 @@ export function newRun(prestige?: PrestigeState): RunState {
     dnaBoost: { polymerase: 0, replikation: 0 },
     highestWave: 0,
     battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } },
-    maxBiomass: D(startBio),
+    maxBiomass: D(0),
     time: 0,
   };
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1 };
   return {
     version: SAVE_VERSION,
     lastSaved: now,
@@ -301,6 +299,7 @@ export function newGame(now = Date.now()): GameState {
       seenMimi: false,
       auto: {},
       autoLimit: 'half',
+      restriction: true,
     },
     live: emptyLive(),
   };

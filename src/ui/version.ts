@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.30.0': [
+    'Restriktionsenzyme lassen sich abschalten: im Kampf bei den Fremdgenen (Info) und in den Optionen. Ausgeschaltet wird nichts abgebaut.',
+    'Das Gen phaC ist gestrichen, spo0A hängt jetzt an trpL. Gekaufte Stufen bekommst du als DNA zurück.',
+    'Große Gene brauchen jetzt eine Mindest-Generation: relA ab Generation 3, rpoS ab 4, groEL und Paraloge Gene ab 5 (als Eukaryot auch einige Gene von Stammbaum 3). Was du schon hast, bleibt. Die kleinen Gene sind etwas teurer.',
+  ],
   '0.29.0': [
     'Restriktionsenzyme: Fremde DNA, die deine Zelle nicht braucht, wird abgebaut. Du behältst immer genug für je eine weitere Stufe aller Kampf-Upgrades, was darüber liegt, zerfällt mit einer Halbwertszeit von 1 Minute.',
   ],

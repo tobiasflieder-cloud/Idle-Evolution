@@ -4,7 +4,7 @@
   // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“), Stufe 3 ebenso (Wurzel „Aktomyosin“); die alten bleiben über den Umschalter einsehbar.
   import { store } from '../game.svelte';
   import { GENE, BRANCHES, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
-  import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen } from '../../core/actions';
+  import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration } from '../../core/actions';
   import { stageOf } from '../../core/tick';
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Vesicle from './Vesicle.svelte';
@@ -39,7 +39,13 @@
     if (g.soon) return 'soon';
     if (owned(id)) return 'owned';
     if ((g.stage ?? 1) > stageOf(s)) return 'locked';
+    if (genWait(id)) return 'locked';
     return geneMissingParents(s, id).length === 0 ? 'avail' : 'locked';
+  }
+  /** Offenes Generations-Tor (Feedback 156): „ab Gen. 3“ statt Preis */
+  function genWait(id: GeneId): number {
+    const g = GENE[id].gate;
+    return g?.type === 'generation' && gateMissing(s, g) ? g.level : 0;
   }
 
   /** Linien: jedes Gen zu seinen Eltern (oder zur Wurzel) */
@@ -67,11 +73,6 @@
       case 'amyE': return { label: 'Amylase ab Start', now: lvl > 0 ? 'ja' : 'nein', next: 'ja' };
       case 'relA': return { label: 'Pfad „Sparsamkeit“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'paralog': return { label: 'Proteinausbeute', now: x(lvl), next: x(lvl + 1) };
-      case 'phaC': {
-        // Feedback 121: wirkt nur als Prokaryot; eine neue Stufe startet immer bei 0
-        const m = (n: number) => (n > 0 ? fmtMass(2e4 * Math.pow(4, n - 1)) : '–');
-        return { label: stageOf(s) === 2 ? 'Biomasse zum Start (gilt nur als Prokaryot)' : 'Biomasse zum Start', now: m(lvl), next: m(lvl + 1) };
-      }
       case 'isel': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'crp': return { label: 'Wirkung aller Enzyme', now: x(lvl), next: x(lvl + 1) };
       case 'ilv': return { label: 'Aminosäure-Bildung', now: x(lvl), next: x(lvl + 1) };
@@ -190,7 +191,8 @@
     <button class="node {st}" class:top={g.id === 'kernhuelle' || g.id === 'mito' || g.id === 'eukaryot' || g.id === 'zellverbund'} class:afford class:flash={flash && afford} style:--c={COLOR[g.branch]} style:left="{xOf(g.col)}%" style:top="{yOf(g.tier)}px" onclick={() => (sel = g.id)}>
       <span class="nm">{#if (g.stage ?? 1) >= 2 || g.id === 'kernhuelle'}{g.name}{:else}<i>{g.name}</i>{/if}</span>
       <span class="lv num">{st === 'soon' ? 'bald' : g.max > 1 ? `${lvl}/${g.max}` : lvl > 0 ? '✓' : ''}</span>
-      {#if st !== 'soon' && lvl < g.max}<span class="cost num" class:ok={p.dna.gte(geneCost(s, g.id))}><Icon id="dna" size={11} />{fmt(geneCost(s, g.id))}</span>{/if}
+      {#if genWait(g.id) && lvl === 0}<span class="cost num wait">ab Gen. {genWait(g.id)}</span>
+      {:else if st !== 'soon' && lvl < g.max}<span class="cost num" class:ok={p.dna.gte(geneCost(s, g.id))}><Icon id="dna" size={11} />{fmt(geneCost(s, g.id))}</span>{/if}
       {#if afford}<span class="dot" aria-label="erwerbbar"></span>{/if}
     </button>
   {/each}
@@ -244,6 +246,10 @@
         {#if g.id === 'kernhuelle'}<div class="small faint">Dauerhaft: DNA, Genomgröße und alle Gene bleiben; alle Anzahlen und Vorräte fallen auf 0. Danach startet jede Generation als Proto-Eukaryot.</div>{/if}
       {:else if lvl >= g.max}
         <span class="small ok">✓ Voll ausgebaut</span>
+      {:else if g.gate?.type === 'generation' && gateMissing(s, g.gate)}
+        <!-- Generations-Tor (Feedback 156) -->
+        <button class="btn blocked" disabled><span class="need">Erst {gateMissing(s, g.gate)} (jetzt {g.gate.stage === 1 ? 'Generation ' : 'die '}{stageGeneration(s)}{g.gate.stage === 1 ? '' : '.'})</span>&nbsp;· dann <Amt res="dna" value={fmt(c)} /></button>
+        {#if miss.length}<div class="small faint">Außerdem noch {miss.map((x) => GENE[x].name).join(' und ')} erwerben.</div>{/if}
       {:else if miss.length}
         <button class="btn blocked" disabled><span class="need">Noch {miss.map((x) => GENE[x].name).join(' und ')} erwerben</span>&nbsp;· dann <Amt res="dna" value={fmt(c)} /></button>
       {:else}
@@ -272,6 +278,7 @@
   .dnabar .hint { color: var(--good); font-weight: 600; }
   .cost { font-size: 0.68rem; color: var(--r-dna); opacity: 0.7; display: inline-flex; align-items: center; gap: 2px; }
   .cost.ok { opacity: 1; font-weight: 700; }
+  .cost.wait { color: var(--ink-2); opacity: 0.9; }
   .node.flash { animation: nodeflash 1s ease-in-out 5; }
   @keyframes nodeflash { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--r-dna) 60%, transparent), 0 0 18px var(--r-dna); } }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 2px 8px; align-items: center; }

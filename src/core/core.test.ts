@@ -226,6 +226,7 @@ describe('Tore und Stammbaum', () => {
   it('Gene brauchen ihre Eltern; Kreuzungen beide', () => {
     const s = ng(0);
     s.prestige.dna = D(1e9);
+    s.prestige.generation = 5; // Generations-Tore (Feedback 156)
     expect(buyGene(s, 'amyE')).toBe(false);
     expect(buyGene(s, 'ptsG')).toBe(true);
     expect(buyGene(s, 'amyE')).toBe(false); // braucht relA
@@ -273,6 +274,7 @@ describe('Enzym-Ebene', () => {
     const s = ng(0);
     s.run.time = 3600;
     s.prestige.dna = D(1e6);
+    s.prestige.generation = 5; // Generations-Tor groEL (Feedback 156)
     s.prestige.genes.ptsG = 1; s.prestige.genes.relA = 1;
     expect(buyGene(s, 'groEL')).toBe(true);
     expect(upgradeRes(s)).toBe('protein'); // mitten im Lauf: unverändert
@@ -417,21 +419,6 @@ describe('Teil 1 v0.21.0', () => {
     expect(startBoss(s)).toBe(true);
     expect(s.run.battle.wave).toBe(5);
     expect(s.run.battle.bossWait).toBe(0);
-  });
-
-  it('phaC wirkt nur als Prokaryot und nachträglich am Anfang einer Generation', async () => {
-    const { buyGene, evolve } = await import('./actions');
-    const s = newGame(0);
-    s.prestige.dna = D(1e6);
-    s.prestige.genes.trpL = 1;
-    s.prestige.genes.rrn = 1;
-    s.run.time = 30;
-    expect(buyGene(s, 'phaC')).toBe(true);
-    expect(s.run.biomass.toNumber()).toBe(2e4);
-    expect(buyGene(s, 'phaC')).toBe(true);
-    expect(s.run.biomass.toNumber()).toBe(8e4);
-    evolve(s);
-    expect(s.run.biomass.toNumber()).toBe(0);
   });
 });
 
@@ -811,5 +798,93 @@ describe('v0.29.0: Restriktionsenzyme (Feedback 153)', () => {
     s.run.fremdgene = D(1e6);
     tick(s, 3600);
     expect(s.run.fremdgene.toNumber()).toBe(1e6);
+  });
+});
+
+describe('v0.30.0: Schalter, phaC, Generations-Tore (Feedback 154–156)', () => {
+  it('Restriktionsenzyme aus: kein Abbau', () => {
+    const s = newGame(0);
+    s.run.creatures = 1;
+    s.settings.fighting = false;
+    s.settings.restriction = false;
+    s.run.fremdgene = D(1e6);
+    tick(s, 600);
+    expect(s.run.fremdgene.toNumber()).toBe(1e6);
+    s.settings.restriction = true;
+    tick(s, 600);
+    expect(s.run.fremdgene.toNumber()).toBeLessThan(1e6);
+  });
+  it('alter Spielstand: Schalter steht auf an', () => {
+    const raw = JSON.parse(serialize(newGame(0)));
+    raw.version = 5;
+    delete raw.settings.restriction;
+    expect(fromJSON(JSON.stringify(raw)).settings.restriction).toBe(true);
+  });
+  it('alter Spielstand (Version 5): phaC wird mit DNA erstattet und entfernt', () => {
+    const s = newGame(0);
+    s.prestige.dna = D(100);
+    const raw = JSON.parse(serialize(s));
+    raw.version = 5;
+    raw.prestige.genes.phaC = 2;
+    const back = fromJSON(JSON.stringify(raw));
+    expect((back.prestige.genes as Record<string, number>).phaC).toBeUndefined();
+    expect(back.prestige.dna.toNumber()).toBe(100 + 15 + 45);
+  });
+  it('spo0A hängt an trpL', async () => {
+    const { geneMissingParents } = await import('./actions');
+    expect(geneMissingParents(newGame(0), 'spo0A')).toEqual(['trpL']);
+  });
+  it('Generations-Tore: relA erst ab Generation 3, rpoS ab 4, groEL und Paraloge Gene ab 5', async () => {
+    const { geneOpen, gateMissing } = await import('./actions');
+    const { GENE } = await import('./data');
+    const s = newGame(0);
+    s.prestige.dna = D(1e6);
+    s.prestige.genes.ptsG = 1;
+    s.prestige.genes.rrn = 1;
+    s.prestige.genes.dnaE = 1;
+    s.prestige.generation = 2;
+    expect(geneOpen(s, 'relA')).toBe(false);
+    expect(gateMissing(s, GENE.relA.gate)).toBe('ab Generation 3');
+    expect(buyGene(s, 'relA')).toBe(false);
+    s.prestige.generation = 3;
+    expect(buyGene(s, 'relA')).toBe(true);
+    s.prestige.genes.trpL = 1;
+    expect(geneOpen(s, 'rpoS')).toBe(false);
+    s.prestige.generation = 4;
+    expect(geneOpen(s, 'rpoS')).toBe(true);
+    expect(geneOpen(s, 'groEL')).toBe(false);
+    expect(geneOpen(s, 'paralog')).toBe(false);
+    s.prestige.generation = 5;
+    expect(geneOpen(s, 'groEL')).toBe(true);
+    expect(geneOpen(s, 'paralog')).toBe(true);
+  });
+  it('Stufe 3: Tore zählen ab dem Übergang; Gene früherer Stufen sind nie gesperrt', async () => {
+    const { geneOpen, evolve, evolve3, stageGeneration } = await import('./actions');
+    const s = newGame(0);
+    s.prestige.generation = 30;
+    evolve(s);
+    s.prestige.generation = 40;
+    evolve3(s);
+    expect(stageGeneration(s)).toBe(1);
+    s.prestige.genes.ptsG = 1;
+    expect(geneOpen(s, 'relA')).toBe(true);
+    s.prestige.genes.globine = 1;
+    s.prestige.genes.cox = 1;
+    expect(geneOpen(s, 'vatpase')).toBe(false);
+    s.prestige.generation = 44;
+    expect(stageGeneration(s)).toBe(5);
+    expect(geneOpen(s, 'vatpase')).toBe(true);
+  });
+  it('alter Spielstand in Stufe 3 ohne Stufenbeginn: Tore sind offen, gekaufte Gene bleiben', () => {
+    const s = newGame(0);
+    s.prestige.stage = 3;
+    s.prestige.generation = 40;
+    s.prestige.genes.relA = 1;
+    const raw = JSON.parse(serialize(s));
+    raw.version = 5;
+    delete raw.prestige.stageStart;
+    const back = fromJSON(JSON.stringify(raw));
+    expect(back.prestige.stageStart).toBe(1);
+    expect(back.prestige.genes.relA).toBe(1);
   });
 });

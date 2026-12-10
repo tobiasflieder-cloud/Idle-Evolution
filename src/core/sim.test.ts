@@ -333,6 +333,8 @@ interface GenResult {
  * (in der ersten halben Stunde tippt er dazu 1× pro Sekunde). Danach schaut er nur alle 30 Minuten rein.
  * Er wechselt die Generation, wenn die DNA pro Stunde nicht mehr steigt.
  */
+/** Mindestdauer einer Generation in Sekunden (SIM_G1_HOURS: lange erste Generation wie bei Tobi, Feedback 156) */
+let minTime = 0;
 function playGeneration(s: GameState, label: string): GenResult {
   const tr: Tracker = { buys: [], news: [], cover: [], amino: [], o2: [] };
   const marks = new Map<string, number>();
@@ -342,7 +344,7 @@ function playGeneration(s: GameState, label: string): GenResult {
   let checkT = 0;
   let checkGain = 0;
   let lastWave = 0;
-  const maxSec = 12 * 3600;
+  const maxSec = Math.max(12 * 3600, minTime + 3600);
   let returnLog = '';
   while (s.run.time < maxSec) {
     if (!returnLog && s.run.time >= 3600) {
@@ -377,7 +379,7 @@ function playGeneration(s: GameState, label: string): GenResult {
     // Wechsel, wenn die DNA-Ausbeute in 30 Minuten um weniger als 40 % gestiegen ist
     if (r.time - checkT >= 1800) {
       const g = dnaGain(s);
-      if (g > 0 && checkGain > 0 && g < checkGain * 1.4) {
+      if (g > 0 && checkGain > 0 && g < checkGain * 1.4 && r.time >= minTime) {
         // Lohnt sich ein längerer Lauf? Eine Kopie bis 4 h weiterspielen (Bot schaut alle 30 min rein)
         // und bis 11 h (Nachtlauf, Tobis Messwerte), Bot schaut alle 30 min rein
         if (!snaps.has(11) && s.run.time < 11 * 3600) {
@@ -469,6 +471,7 @@ it('Balancing: fünf Generationen', async () => {
   let total = 0;
   const GENS = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_GENS ?? 5);
   for (let g = g0; g < g0 + GENS; g++) {
+    minTime = g === 1 ? Number(ENV.SIM_G1_HOURS ?? 0) * 3600 : 0;
     const res = playGeneration(s, `Generation ${g}`);
     total += res.seconds;
     // Spielstand am Ende jeder Generation (vor dem Wechsel) für Bildschirm-Prüfungen

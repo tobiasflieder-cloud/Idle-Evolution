@@ -4,7 +4,7 @@ import {
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId, type StructureDef, type Stage,
 } from './data';
 import { MILESTONES2 } from './milestones';
-import { newRun, phaStart, type GameState } from './state';
+import { newRun, type GameState } from './state';
 import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget, energyPath, hasMito, RESPIRATION, fremdPrice } from './tick';
 
 // ---------- Spielprotokoll (Feedback 118): jede Spieleraktion als Ereignis ----------
@@ -59,7 +59,21 @@ export function gateMissing(s: GameState, g: Gate | undefined): string | null {
     case 'boss': return s.prestige.asgard ? null : `Sieg über das ${ASGARD.name}`;
     case 'alpha': return s.prestige.alpha ? null : `Sieg über das ${ALPHA.name}`;
     case 'mimi': return s.prestige.mimi ? null : `Sieg über das ${MIMI.name}`;
+    case 'generation': return genGateOk(s, g) ? null : genGateText(g);
   }
+}
+
+/** Generation innerhalb der aktuellen Stufe (Stufe 1: die Generationsnummer; danach ab dem Wechsel der Stufe gezählt) */
+export function stageGeneration(s: GameState): number {
+  return s.prestige.generation - (s.prestige.stageStart ?? 1) + 1;
+}
+const STAGE_WORD: Record<number, string> = { 2: 'Proto-Eukaryot', 3: 'Eukaryot' };
+function genGateOk(s: GameState, g: { level: number; stage: Stage }): boolean {
+  return stageOf(s) > g.stage || stageGeneration(s) >= g.level;
+}
+/** „ab Generation 3“ bzw. „ab der 5. Generation als Eukaryot“ (Feedback 156) */
+export function genGateText(g: { level: number; stage: Stage }): string {
+  return g.stage === 1 ? `ab Generation ${g.level}` : `ab der ${g.level}. Generation als ${STAGE_WORD[g.stage]}`;
 }
 
 /** Plural/Singular der Strukturen für Sätze wie „Braucht 3 Nukleoide“ */
@@ -108,6 +122,10 @@ export function gateInfo(s: GameState, g: Gate): GateInfo {
     case 'boss': return { need: `Braucht einen Sieg über das ${ASGARD.name}`, where: `Kampf-Tab, Welle ${ASGARD.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'mimi': return { need: `Braucht einen Sieg über das ${MIMI.name}`, where: `Kampf-Tab, Welle ${MIMI.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'gene': return { need: `Braucht Gen ${GENE[g.id].name} im Stammbaum`, where: 'Generation-Tab, mit DNA nach dem Generationswechsel', tab: 'generation', focus: 'tree' };
+    case 'generation': {
+      const n = stageGeneration(s);
+      return { need: `Erst ${genGateText(g)}`, where: g.stage === 1 ? `jetzt Generation ${n}` : `jetzt die ${n}.`, tab: 'generation', focus: 'tree' };
+    }
   }
 }
 
@@ -713,8 +731,6 @@ export function geneCost(s: GameState, id: GeneId): Num {
 export function groelNow(s: GameState): boolean {
   return s.run.time < 600;
 }
-/** Start-Gene (phaC) wirken nachträglich, solange die Generation noch jung ist (gleiches Fenster wie groEL) */
-export const startBonusNow = groelNow;
 
 /** Stammbaum: fehlende Eltern-Gene (leer = erwerbbar) */
 export function geneMissingParents(s: GameState, id: GeneId): GeneId[] {
@@ -735,6 +751,7 @@ export function geneOpen(s: GameState, id: GeneId): boolean {
  */
 export function evolve(s: GameState): void {
   s.prestige.stage = 2;
+  s.prestige.stageStart = s.prestige.generation;
   s.run = newRun(s.prestige);
 }
 /**
@@ -743,6 +760,7 @@ export function evolve(s: GameState): void {
  */
 export function evolve3(s: GameState): void {
   s.prestige.stage = 3;
+  s.prestige.stageStart = s.prestige.generation;
   s.run = newRun(s.prestige);
 }
 
@@ -757,12 +775,6 @@ export function buyGene(s: GameState, id: GeneId): boolean {
   emit({ a: 'gene', id, lvl: lvl + 1, cost: c.toString(), res: 'dna' });
   if (id === 'kernhuelle' && stageOf(s) === 1) { evolve(s); return true; }
   if (id === 'eukaryot' && stageOf(s) === 2) { evolve3(s); return true; }
-  // Start-Gen direkt nach dem Wechsel gekauft (Feedback 109): Differenz zum neuen Startvorrat nachreichen
-  if (id === 'phaC' && stageOf(s) === 1 && startBonusNow(s)) {
-    const add = phaStart(lvl + 1) - phaStart(lvl);
-    s.run.biomass = s.run.biomass.add(add);
-    if (s.run.biomass.gt(s.run.maxBiomass)) s.run.maxBiomass = s.run.biomass;
-  }
   if (id === 'amyE') s.run.enzymes.amylase = true;
   // groEL direkt nach dem Generationswechsel gekauft: gilt sofort, sonst ab der nächsten Generation
   if (id === 'groEL' && groelNow(s)) s.run.enzymeEra = true;

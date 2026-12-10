@@ -87,6 +87,12 @@
 </Membrane>
 
 <Membrane>
+  <h3>Restriktionsenzyme</h3>
+  <p class="small muted">Bauen Fremdgene ab, die über dem Vorrat für je eine weitere Stufe aller Kampf-Upgrades liegen (Halbwertszeit 1 Minute, auch während du weg bist). Ausgeschaltet wächst der Vorrat unbegrenzt.</p>
+  <label class="toggle"><input type="checkbox" bind:checked={store.s.settings.restriction} /> Restriktionsenzyme an</label>
+</Membrane>
+
+<Membrane>
   <h3>Musik und Sound</h3>
   <p class="small muted">Ruhige Hintergrundmusik und leise Effekte, im Spiel erzeugt. Der Ton startet nach der ersten Berührung.</p>
   <div class="snd">

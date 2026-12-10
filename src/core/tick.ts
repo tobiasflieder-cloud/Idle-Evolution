@@ -333,6 +333,8 @@ function restriction(s: GameState, dt: number) {
   const cap = fremdCap(s);
   s.live.fremdCap = cap;
   s.live.fremdDecay = 0;
+  // Schalter in Kampf-Reiter und Optionen (Feedback 154): aus = kein Abbau
+  if (s.settings.restriction === false) return;
   if (cap <= 0 || !r.fremdgene || r.fremdgene.lte(cap)) return;
   const excess = r.fremdgene.sub(cap);
   const keep = excess.mul(Math.pow(0.5, dt / FREMD.halfLife));
