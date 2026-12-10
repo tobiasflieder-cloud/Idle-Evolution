@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.32.0': [
+    'Neu ab dem Proto-Eukaryoten: das Gen Cofaktor-Synthese öffnet den Reiter Synthese. Dort stellen Aufträge in einigen Minuten Cofaktoren wie NAD⁺, FAD oder Häm her, auch während du weg bist.',
+    'Mit den Cofaktoren kaufst du Upgrades im Synthese-Baum: mehr Plätze, schnellere Aufträge, Auto-Wiederholung und Boni für deine Zelle. Alles gilt nur für die laufende Generation.',
+  ],
   '0.31.0': [
     'Der Schalter für den Fremdgen-Abbau sitzt jetzt direkt auf der Fremdgen-Kachel im Kampf.',
     'Ruhigere Karten: Die Knöpfe wandern beim schnellen Kaufen nicht mehr. In die Upgrades springst du nur noch über den Namen mit „›“.',

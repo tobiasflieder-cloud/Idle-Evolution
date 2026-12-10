@@ -26,7 +26,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.28.0 | `581cc9f` |
 | v0.29.0 | `6de59d1` |
 | v0.30.0 | `96c3d89` |
-| v0.31.0 | Commit „v0.31.0: …“ |
+| v0.31.0 | `5cc6a48` |
+| v0.32.0 | Commit „v0.32.0: …“ |
+
+## v0.32.0 – Neuer Zweig Biosynthese
+- **Gen Cofaktor-Synthese** (Stammbaum 2, nach *Seipin*, ab der 2. Proto-Eukaryot-Generation, 50 Mio. DNA) öffnet den neuen Reiter **Synthese** (sechster Reiter, Punkt am Symbol bei freiem Platz).
+- **Aufträge:** 1 bis 4 Syntheseplätze, Dauer 3–30 min, laufen auch offline. Einsatz = 10–40 s der laufenden Produktion (Nukleotide, Biomasse, Lipide); Aminosäuren werden während der Laufzeit aus dem Zustrom abgezweigt. Cofaktoren: NAD⁺, FAD, Coenzym A, Häm, später Biotin, Pyridoxalphosphat (B6), Folat, als Eukaryot Cobalamin (B12).
+- **Synthese-Baum:** Ausbau (Plätze, Tempo, Ertrag, Rückkopplung = Auto-Wiederholung, neue Synthesewege) und Wirkung (Biomasse, Enzyme, Lipide, Lebenspunkte der Jäger, Aminosäuren, Nukleotide, als Eukaryot DNA). Alles gilt nur für die laufende Generation.
+- **Balancing:** Proto-Eukaryot rund 20–30 % mehr DNA je Generation, Eukaryot eine Generation früher; Asgard unverändert in Generation 13. Details im Balancing-Stand v0.32.0.
 
 ## v0.31.0 – Abbau-Schalter auf der Kachel, ruhige Karten, leuchtende Zelle mit Zoom (Feedback 157–159)
 - **Restriktionsenzyme (157):** Schalter „Abbau an/aus“ direkt auf der Fremdgen-Kachel im Kampf-Reiter.

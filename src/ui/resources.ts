@@ -2,7 +2,7 @@
 // Farben als CSS-Variablen (app.css), damit sie im hellen und im dunklen Design passen; das Icon steht immer mit dabei,
 // damit man die Ressource nicht nur an der Farbe erkennen muss.
 
-export type ResId = 'biomasse' | 'atp' | 'glukose' | 'aminosaeure' | 'protein' | 'enzym' | 'beutereste' | 'nukleotid' | 'dna' | 'lipid' | 'fremdgen' | 'sauerstoff' | 'hydrolase';
+export type ResId = 'biomasse' | 'atp' | 'glukose' | 'aminosaeure' | 'protein' | 'enzym' | 'beutereste' | 'nukleotid' | 'dna' | 'lipid' | 'fremdgen' | 'sauerstoff' | 'hydrolase' | 'cofaktor';
 
 export interface ResDef {
   name: string;
@@ -29,6 +29,8 @@ export const RES: Record<ResId, ResDef> = {
   // Stufe 3 (Eukaryot)
   sauerstoff: { name: 'Sauerstoff', icon: 'sauerstoff', color: 'var(--r-sauerstoff)', soft: 'var(--r-sauerstoff-soft)' },
   hydrolase: { name: 'Hydrolasen', icon: 'hydrolase', color: 'var(--r-hydrolase)', soft: 'var(--r-hydrolase-soft)' },
+  // Biosynthese (v0.32.0)
+  cofaktor: { name: 'Cofaktoren', icon: 'synthese', color: 'var(--r-cofaktor)', soft: 'var(--r-cofaktor-soft)' },
 };
 
 /** Icons der Strukturen je Stufe (ab Stufe 2: eukaryotische Gegenstücke) */

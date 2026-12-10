@@ -1,4 +1,5 @@
 import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
+import { synthMult } from './synth';
 import {
   STRUCT, STRUCTURES, STAGE2_STRUCT, STAGE2, STAGE3, STAGE3_SPECIAL, PHAGO, HYDRO, type HydroUpId, MIMI, WIMPER, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId, type StructureDef, type Stage,
@@ -673,6 +674,7 @@ export function dnaBreakdown(s: GameState): { total: number; raw: number; factor
   if (stageOf(s) === 3) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE3.dna, detail: 'lineare Chromosomen, viel mehr DNA' });
   if ((s.prestige.genes.telomer ?? 0) > 0) factors.push({ id: 'telomer', label: 'Gen Telomerase', value: geneMult(s, 'telomer'), detail: `Stufe ${s.prestige.genes.telomer}` });
   if ((s.prestige.genes.histon ?? 0) > 0) factors.push({ id: 'histon', label: 'Gen Histone', value: geneMult(s, 'histon'), detail: `Stufe ${s.prestige.genes.histon}` });
+  if ((s.run.synth?.up?.methyl ?? 0) > 0) factors.push({ id: 'methyl', label: 'Methionin-Synthase (B12)', value: synthMult(s, 'methyl'), detail: `Stufe ${s.run.synth.up.methyl}` });
   const raw = factors.reduce((a, f) => a * f.value, 1);
   return { total: Math.floor(raw), raw, factors };
 }

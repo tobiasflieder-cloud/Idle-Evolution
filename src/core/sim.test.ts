@@ -21,6 +21,7 @@ import { waveStrengthFor, toxinState, toxinStep } from './tick';
 import { stageOf } from './tick';
 import { fmtMass, fmtTime, fmt as fmtNum } from './num';
 import { serialize, fromJSON } from './save';
+import { synthOpen, SYNTH_UPS, RECIPES, canBuyUp, buySynthUp, upLock, slotCount, startOrder, recipeOpen, SYNTH_UP, type CofactorId, type SynthUpId } from './synth';
 
 /** Summe aller gekauften Einheiten (zum Zählen von Käufen) */
 function units(s: GameState): number {
@@ -122,7 +123,32 @@ interface Tracker {
 }
 
 /** Ein Bot-Zug. Gibt zurück, wie viele Käufe er gemacht hat. */
+/** Biosynthese (v0.32.0): Ausbau zuerst, dann Wirkung; freie Plätze mit dem Cofaktor füllen, der gerade fehlt */
+const SYNTH_PRIO: SynthUpId[] = ['plaetze', 'auto', 'glykolyse', 'acetyl', 'wegB6', 'tempo', 'ertrag', 'wegBiotin', 'wegFolat', 'ero1', 'cytochrom', 'transaminase', 'carboxylase', 'purin', 'methyl'];
+function synthBot(s: GameState) {
+  const sy = s.run.synth;
+  for (let k = 0; k < 40; k++) {
+    const u = SYNTH_PRIO.find((id) => canBuyUp(s, id));
+    if (!u || !buySynthUp(s, u)) break;
+  }
+  // gesuchter Cofaktor: der des ersten noch nicht bezahlbaren Upgrades in der Reihenfolge
+  const want = SYNTH_PRIO.find((id) => !upLock(s, id) && (sy.up[id] ?? 0) < SYNTH_UP[id].max);
+  const order = RECIPES.filter((r) => recipeOpen(s, r.id)).map((r) => r.id).sort((a, b) => sy.cof[a] - sy.cof[b]);
+  const pref: CofactorId[] = want ? [SYNTH_UP[want].cof, ...order.filter((x) => x !== SYNTH_UP[want].cof)] : order;
+  // Auto-Wiederholung: was als Nächstes läuft, nach dem aktuellen Bedarf umstellen (wie ein Spieler)
+  for (let i = 0; i < slotCount(s); i++) sy.slots[i].last = pref[i % pref.length] ?? sy.slots[i].last;
+  for (let i = 0; i < slotCount(s); i++) {
+    if (sy.slots[i].order) continue;
+    // nicht alle Plätze mit demselben Cofaktor belegen
+    const busy = new Set(sy.slots.map((x) => x.order));
+    const c = pref.find((id) => !busy.has(id) && startOrder(s, i, id)) ?? pref.find((id) => startOrder(s, i, id));
+    if (!c) break;
+  }
+}
+const NO_SYNTH = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_NO_SYNTH;
+
 function bot(s: GameState, tr: Tracker): void {
+  if (synthOpen(s) && !NO_SYNTH) synthBot(s);
   const r = s.run;
   const L = s.live;
   const t = r.time;
@@ -481,6 +507,7 @@ it('Balancing: fünf Generationen', async () => {
     let wait = 0;
     while (!canPrestige(s) && wait < 3 * 3600) { tick(s, 2); wait += 2; }
     if (wait > 0) log.push(`  Gewartet auf Wechsel-Schwelle: ${fmtTime(wait)}`);
+    if (synthOpen(s)) log.push(`  Synthese: Stufen ${JSON.stringify(Object.fromEntries(Object.entries(s.run.synth.up).filter(([, v]) => v > 0)))} · Vorrat ${JSON.stringify(s.run.synth.cof)} · Aufträge fertig ${s.run.synth.done}`);
     const gain = prestige(s);
     if (gain <= 0) { log.push(`  !!! Kein Generationswechsel möglich (max ${fmtMass(s.run.maxBiomass)}, jetzt ${fmtMass(s.run.biomass)})`); break; }
     // Gene kaufen: billigstes zuerst

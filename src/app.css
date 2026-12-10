@@ -40,6 +40,7 @@
   --r-fremdgen: #ff8f70; --r-fremdgen-soft: #48221a;
   --r-sauerstoff: #8fd8ff; --r-sauerstoff-soft: #133246;
   --r-hydrolase: #ffb0e0; --r-hydrolase-soft: #45203a;
+  --r-cofaktor: #9ce8ff; --r-cofaktor-soft: #123a48;
   /* Warnung „würde knapp“ (gelb, Feedback 134); tatsächlicher Mangel ist --bad (rot, Feedback 132) */
   --warn: #fff06a;
   /* Zellansicht */
@@ -108,6 +109,7 @@
   --r-fremdgen: #b35a42; --r-fremdgen-soft: #f2d3c8;
   --r-sauerstoff: #3a7fae; --r-sauerstoff-soft: #cfe5f3;
   --r-hydrolase: #a3528a; --r-hydrolase-soft: #f1d4e7;
+  --r-cofaktor: #2f7f99; --r-cofaktor-soft: #d4eef5;
   --warn: #9a7a00;
   --icon-glow: .08;
   --cell-wall: #e8dcc0;

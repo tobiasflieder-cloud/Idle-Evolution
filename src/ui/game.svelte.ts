@@ -9,7 +9,7 @@ import { setActionHook, autoBuy, structDef, specialPathsActive } from '../core/a
 import type { StructureId } from '../core/data';
 import { log, flush as flushLog, snapshot, startLog, SNAP_EVERY_MS } from './log';
 
-export type Tab = 'zelle' | 'stoffwechsel' | 'kampf' | 'generation' | 'optionen';
+export type Tab = 'zelle' | 'stoffwechsel' | 'kampf' | 'synthese' | 'generation' | 'optionen';
 
 function boot(): { s: GameState; report: OfflineReport | null } {
   startLog();
@@ -107,6 +107,7 @@ function handle(events: GameEvent[]) {
     if ((e.type === 'loss' || e.type === 'win') && e.wave === WIMPER.wave && store.s.prestige.stage === 3) store.wimperReached = true;
     if ((e.type === 'loss' || e.type === 'win') && e.wave === MIMI.wave && store.s.prestige.stage === 3) store.mimiReached = true;
     if (e.type === 'o2Event') { toast('Sauerstoffkatastrophe: Cyanobakterien reichern die Umgebung mit O₂ an. Mehr Sauerstoff für die Zellatmung!', 'good'); sfx('milestone'); }
+    if (e.type === 'synth' && store.tab !== 'synthese') toast('Synthese: Ein Auftrag ist fertig, ein Platz ist frei.', 'good');
     if (e.type === 'unlock') toast(e.text, 'info');
     else if (e.type === 'loss' && store.tab === 'kampf') { toast(`Niederlage gegen Welle ${e.wave}`, 'bad'); sfx('loss'); }
     else if (e.type === 'win' && store.tab === 'kampf') sfx('win');

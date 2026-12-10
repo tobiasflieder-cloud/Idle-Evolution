@@ -1,4 +1,5 @@
 import { D, type Num } from './num';
+import { newSynth, type SynthState } from './synth';
 import {
   STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, HYDRO_UP, type Stage, type HydroUpId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId,
@@ -84,6 +85,8 @@ export interface RunState {
   autoT?: number;
   maxBiomass: Num;
   time: number; // s im Run
+  /** Biosynthese (v0.32.0): Cofaktoren, Aufträge, Synthese-Baum; fällt beim Generationswechsel zurück */
+  synth: SynthState;
 }
 
 export interface PrestigeState {
@@ -270,6 +273,7 @@ export function newRun(prestige?: PrestigeState): RunState {
     battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } },
     maxBiomass: D(0),
     time: 0,
+    synth: newSynth(),
   };
 }
 

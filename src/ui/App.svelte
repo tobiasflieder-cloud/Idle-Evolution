@@ -18,6 +18,8 @@
   import CombatTab from './tabs/CombatTab.svelte';
   import GenerationTab from './tabs/GenerationTab.svelte';
   import OptionsTab from './tabs/OptionsTab.svelte';
+  import SynthTab from './tabs/SynthTab.svelte';
+  import { synthOpen, freeSlots } from '../core/synth';
 
   startLoop();
 
@@ -58,8 +60,9 @@
     (
       [
         { id: 'zelle', label: 'Zelle', icon: 'zelle', show: true },
-        { id: 'stoffwechsel', label: 'Stoffwechsel', icon: 'stoffwechsel', show: true },
+        { id: 'stoffwechsel', label: 'Stoff\u00ADwechsel', icon: 'stoffwechsel', show: true },
         { id: 'kampf', label: 'Kampf', icon: 'kampf', show: combatUnlocked(s) },
+        { id: 'synthese', label: 'Synthese', icon: 'synthese', show: synthOpen(s) },
         { id: 'generation', label: 'Generation', icon: 'generation', show: veteran || s.run.maxBiomass.gte(UNLOCK.generation) },
         { id: 'optionen', label: 'Optionen', icon: 'optionen', show: true },
       ] as { id: Tab; label: string; icon: string; show: boolean }[]
@@ -104,14 +107,15 @@
     {#if store.tab === 'zelle'}<CellTab />
     {:else if store.tab === 'stoffwechsel'}<MetabolismTab />
     {:else if store.tab === 'kampf'}<CombatTab />
+    {:else if store.tab === 'synthese'}<SynthTab />
     {:else if store.tab === 'generation'}<GenerationTab />
     {:else}<OptionsTab />{/if}
   </main>
 
-  <nav>
+  <nav class:six={tabs.length >= 6}>
     {#each tabs as t (t.id)}
       <button class:on={store.tab === t.id} data-tab={t.id} onclick={() => go(t.id)}>
-        <Icon id={t.icon} size={26} />
+        <span class="ic"><Icon id={t.icon} size={tabs.length >= 6 ? 24 : 26} />{#if t.id === 'synthese' && store.tab !== 'synthese' && freeSlots(s) > 0}<span class="badge" aria-label="Syntheseplatz frei"></span>{/if}</span>
         <span>{t.label}</span>
       </button>
     {/each}
@@ -196,6 +200,11 @@
     color: var(--ink-2);
     min-width: 0;
   }
+  /* Sechs Reiter (ab der Biosynthese): kleinere Schrift, lange Wörter dürfen trennen */
+  nav.six button { font-size: 0.64rem; padding: 8px 1px; }
+  nav.six button span:last-child { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; text-align: center; line-height: 1.1; }
+  .ic { position: relative; display: inline-flex; }
+  .badge { position: absolute; top: -2px; right: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--r-cofaktor); box-shadow: 0 0 6px var(--r-cofaktor); }
   nav button.on {
     color: var(--ink);
     background: var(--paper);

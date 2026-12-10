@@ -1,4 +1,5 @@
 import { D } from './num';
+import { synthMult, synthTick, freeSlots, synthAminoDraw } from './synth';
 import {
   PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, ALPHA, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, MITO, GOLGI, STAGE2, STAGE3, FREMD, OXY, TOX, LYSO, SER, HYDRO, PHAGO, WIMPER, MIMI, wave,
   type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId, type Stage, type WaveDef,
@@ -10,7 +11,8 @@ export type GameEvent =
   | { type: 'win'; wave: number; name: string; firstTime: boolean; dur: number; engulfed?: boolean }
   | { type: 'o2Event' }
   | { type: 'loss'; wave: number; name: string; dur: number }
-  | { type: 'unlock'; text: string };
+  | { type: 'unlock'; text: string }
+  | { type: 'synth' };
 
 // ---------- Stufe ----------
 
@@ -199,7 +201,7 @@ export function golgiBonus(s: GameState): { enz: number; dmg: number } {
 
 /** Lipid-Bildung (Stufe 2, Feedback 124): Faktor aus Lipidtröpfchen und Gen Seipin; kein Speicher-Limit */
 export function lipidBoost(s: GameState): number {
-  return Math.pow(META_VAL.lipidDrop, s.run.meta.lipidtropfen ?? 0) * geneMult(s, 'seipin');
+  return Math.pow(META_VAL.lipidDrop, s.run.meta.lipidtropfen ?? 0) * geneMult(s, 'seipin') * synthMult(s, 'acetyl') * synthMult(s, 'carboxylase');
 }
 
 // ---------- Kampfwerte ----------
@@ -214,7 +216,7 @@ export interface CreatureStats {
 /** Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche). */
 export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>): CreatureStats {
   const m = (t: TraitId) => traitMult(t, traits[t]);
-  const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur') * geneMult(s, 'rpoH') * geneMult(s, 'tubulin') * geneMult(s, 'spektrin') * energyPath(s).hp;
+  const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur') * geneMult(s, 'rpoH') * geneMult(s, 'tubulin') * geneMult(s, 'spektrin') * energyPath(s).hp * synthMult(s, 'cytochrom');
   let dpsOut = CREATURE.dps * m('geissel') * m('toxin') * geneMult(s, 'bacteriocin') * geneMult(s, 'aktin') * geneMult(s, 'myosin') * golgiBonus(s).dmg * energyPath(s).damage;
   // Kampf-Enzyme: Stufenwirkung mit dem Meilenstein-System der Merkmale (alle 10 Stufen ×2)
   const ce = s.run.cEnz ?? { lysozym: 0, katalase: 0 };
@@ -393,6 +395,7 @@ export function energyBudget(s: GameState, dt: number) {
     o2Used = respired * o2Glc;
     o2Want = Math.min(uptake, mitoCap) * o2Glc;
   }
+  // Biosynthese: NAD⁺ für die Glykolyse (v0.32.0)
 
   // Bedarf: wächst mit der Arbeit pro Stück (Feedback 51)
   const W = PROD.atpWorkExp;
@@ -409,7 +412,7 @@ export function energyBudget(s: GameState, dt: number) {
   // Schließt den Großteil der Lücke (Verhältnis hoch 0,85), höchstens ×(1 + 2·Stufe).
   const attLvl = Math.min(s.prestige.genes.trpL ?? 0, GENE.trpL.max);
   const att = attLvl > 0 && aminoBase > 0 ? Math.min(1 + 2 * attLvl, Math.max(1, Math.pow(riboMax / aminoBase, 0.85))) : 1;
-  const aminoPot = aminoBase * att;
+  const aminoPot = aminoBase * att * synthMult(s, 'transaminase');
   const meta = r.meta;
   const aaLvl = meta.aaTransport ?? 0;
   // Transporter: +x % der Aminosäure-Bildung je Stufe (wächst mit, Feedback 67)
@@ -476,11 +479,14 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const eff = allocate(supply, demand);
 
   // Produktion
-  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff);
+  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse'));
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
   const nucDeNovo = nucPot * eff.synthese;
   let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;
+  // Biosynthese-Aufträge zweigen ihre Aminosäuren vor den Ribosomen ab
+  const synthAa = Math.min(synthAminoDraw(s), amino / dt);
+  amino -= synthAa * dt;
   const aminoUse = Math.min(riboMax * riboLoad * eff.protein, amino / dt);
   amino -= aminoUse * dt;
   const proteinRate = (aminoUse / PROD.aminoPerProtein) * structMult(s, 'ribosom', 'protOut') * geneMult(s, 'paralog') * (1 + plasmidBonus(s)) * (r.enzymeEra ? PROD.groelProtein : 1) * tox.eff;
@@ -496,13 +502,14 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     const d = l * (1 - Math.exp(-rate * dt));
     lootDigest = d / dt;
     r.loot = D(Math.max(0, l - d));
-    const nn = PROD.nukleaseNuc * (r.enzymes.nuklease ? enzymePower(s, 'nuklease') : 1);
+    const nn = PROD.nukleaseNuc * (r.enzymes.nuklease ? enzymePower(s, 'nuklease') : 1) * synthMult(s, 'purin');
     r.nucleotides = r.nucleotides.add(d * nn);
     nucRate = lootDigest * nn;
   }
   if (nucDeNovo > 0) {
-    r.nucleotides = r.nucleotides.add(nucDeNovo * dt);
-    nucRate += nucDeNovo;
+    const nd = nucDeNovo * synthMult(s, 'purin');
+    r.nucleotides = r.nucleotides.add(nd * dt);
+    nucRate += nd;
   }
 
   r.biomass = r.biomass.add(bioRate.mul(dt));
@@ -511,7 +518,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Höchstens die Hälfte der neuen Proteine wird gefaltet, sonst blieben keine für Ertrag und Merkmale
   // (entspricht „ausgeglichen“ aus Feedback 77; ein Schalter folgt erst bei Bedarf)
   const foldUse = Math.min(foldMax * eff.faltung, proteinRate * PROD.foldShareMax);
-  const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * (meta.qualitaet ?? 0)) * golgiBonus(s).enz * geneMult(s, 'srp');
+  const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * (meta.qualitaet ?? 0)) * golgiBonus(s).enz * geneMult(s, 'srp') * synthMult(s, 'ero1');
   // Lysosomen (Stufe 3): bilden Hydrolasen aus einem Teil der neuen Proteine
   let lysoProt = 0, hydroRate = 0;
   if (lysoN > 0) {
@@ -537,6 +544,8 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Kampf
   combat(s, dt, eff.kampf, ev);
   restriction(s, dt);
+  // Biosynthese: Aufträge laufen weiter (auch offline)
+  if (synthTick(s, dt) > 0 && freeSlots(s) > 0) ev.push({ type: 'synth' });
 
   if (r.biomass.gt(r.maxBiomass)) r.maxBiomass = r.biomass;
   r.time += dt;
