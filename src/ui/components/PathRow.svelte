@@ -47,14 +47,17 @@
       <b class="fx">{fx(q.n)}</b> · <Amt res={pathRes(s, p)} value={fmt(q.cost)} />
       <span class="lvl">Stufe {lvl} → {lvl + q.n}</span>
     </button>
-    <ImpactLine {id} what={p} n={q.n} />
+    <div class="imp1"><ImpactLine {id} what={p} n={q.n} /></div>
   {/if}
 </div>
 
 <style>
   .prow { display: grid; gap: 4px; padding: 6px 0; border-top: 1px dashed var(--line-soft); }
   .prow:first-of-type { border-top: none; }
-  .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-self: start; }
+  .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-self: start; min-width: 12em; font-variant-numeric: tabular-nums; }
+  /* Vorschau einzeilig, damit Knöpfe darunter beim schnellen Kaufen nicht wandern (Feedback 158) */
+  .imp1 { min-height: 1.45em; overflow: hidden; }
+  .imp1 :global(.imp) { flex-wrap: nowrap; overflow: hidden; }
   .btn.afford { box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 45%, transparent); }
   .fx { color: var(--good); }
   .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }

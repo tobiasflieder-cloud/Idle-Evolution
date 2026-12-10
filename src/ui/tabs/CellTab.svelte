@@ -13,6 +13,7 @@
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import CellView from '../components/CellView.svelte';
+  import CellZoom from '../components/CellZoom.svelte';
   import BuyAmount from '../components/BuyAmount.svelte';
   import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
@@ -36,7 +37,11 @@
   const starting = $derived(s.run.structures.zytoplasma.count === 0);
   const firstCost = $derived(quoteStructure(s, 'zytoplasma').cost.toNumber());
 
+  /** Zeitpunkt des letzten Kaufs: kurz danach öffnet ein Tipp auf den Namen keine Upgrades (Feedback 158) */
+  let lastBuy = 0;
+  let zoomOpen = $state(false);
   function buy(id: StructureId) {
+    lastBuy = performance.now();
     const first = id === 'zytoplasma' && starting;
     const before = s.run.structures[id].count;
     if (!buyStructure(s, id)) return;
@@ -45,7 +50,7 @@
     for (const m of milestonesBetween(id, before, s.run.structures[id].count, stage)) {
       toast(`★ ${m.name}: ${Object.entries(m.boosts).map(([k, v]) => `${BOOST_LABEL[k as BoostKind]} ${fmtFactor(v!)}`).join(', ')}`, 'good');
       flashRes(...Object.keys(m.boosts).map((k) => BOOST_RES[k as BoostKind]));
-      if (m.at === 100 || m.at === 500 || m.at === 1000) cellFx(id, 'milestone');
+      cellFx(id, 'milestone'); // jedes Erreichen leuchtet kurz auf (Feedback 159)
       sfx('milestone');
     }
   }
@@ -72,10 +77,13 @@
     setView('up');
     store.focus = 'up-' + id;
   }
-  function cardClick(e: MouseEvent, id: StructureId) {
-    if ((e.target as Element).closest('button, input, label, a')) return;
+  /** Sprung in die Upgrades nur über den Namen mit „›“, nicht direkt nach einem Kauf (Fehltipp, Feedback 158) */
+  function nameClick(id: StructureId) {
+    if (performance.now() - lastBuy < 500) return;
     openUp(id);
   }
+  /** Aufgeklappte Hinweise (einzeilig gekürzt, Antippen zeigt alles) */
+  let openHint = $state<Record<string, boolean>>({});
   /** Filter der Upgrades (Feedback 131, 139: Ertrag zuerst und Standard, „Alle“ rechts): noch nicht freigeschaltete Arten ausgegraut */
   const FILTERS = $derived([
     { id: 'eff', label: 'Ertrag', lock: null },
@@ -239,7 +247,12 @@
 
 <div class="cellpin" class:compact bind:clientHeight={pinH}>
   {#if stage >= 2}<CellView2 />{:else}<CellView />{/if}
+  <!-- Lupe: Zelle im Vollbild betrachten (Feedback 159); Antippen der Zelle selbst nimmt weiter Nahrung auf -->
+  <button class="zoombtn" onclick={() => { zoomOpen = true; log('win', { name: 'zellzoom' }); }} aria-label="Zelle vergrößert ansehen">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M15 15l6 6M10 7v6M7 10h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+  </button>
 </div>
+{#if zoomOpen}<CellZoom {stage} onclose={() => (zoomOpen = false)} />{/if}
 
 {#if starting}
   <Membrane tint="ochre" pulse>
@@ -300,11 +313,12 @@
   {:else}
     {@const ef = effectOf(d)}
     {@const nm = nextMilestone(d.id, st.count, stage)}
-    <!-- Antippen der Karte springt in den Reiter „Upgrades“ zu dieser Struktur (Feedback 131) -->
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="row tap" data-focus="struct-{d.id}" onclick={(e) => cardClick(e, d.id)}>
+    {@const h = ef.hint}
+    {@const htext = !h ? '' : typeof h === 'string' ? h : `${h.label ? `${h.label}: ${h.value}. ` : ''}${h.text}`}
+    <!-- Der Name mit „›“ springt in den Reiter „Upgrades“ (Feedback 131, 158: nicht mehr die ganze Karte) -->
+    <div class="row" data-focus="struct-{d.id}">
       <div class="r1">
-        <button class="name" onclick={() => openUp(d.id)} aria-label="{d.name}: Upgrades">
+        <button class="name" onclick={() => nameClick(d.id)} aria-label="{d.name}: Upgrades">
           <Icon id={structIcon(d.id, stage)} size={28} />
           <span class="nm"><b>{d.name}</b> <span class="count num">{st.count}</span>{#if hasUpgrade(d)}<span class="dot" aria-label="Upgrade bezahlbar"></span>{/if}<span class="go faint">›</span></span>
         </button>
@@ -327,15 +341,13 @@
           </div>
         {/if}
       </div>
-      {#if st.count > 0}<div class="imp"><ImpactLine id={d.id} what="struct" n={q.n || 1} /></div>{/if}
+      <!-- Feste Höhe (Feedback 158): Vorschau-, Meilenstein- und Hinweiszeile sind immer da, einzeilig -->
+      <div class="imp">{#if st.count > 0}<ImpactLine id={d.id} what="struct" n={q.n || 1} />{/if}</div>
       {#if nm}
         {@const prev = [...(d.milestones ?? [])].reverse().find((m) => m.at <= st.count)?.at ?? 0}
         <div class="msbar" title="Nächster Meilenstein: {nm.name} bei {nm.at}"><span style:width="{((st.count - prev) / (nm.at - prev)) * 100}%"></span></div>
-      {/if}
-      {#if ef.hint}
-        {#if typeof ef.hint === 'string'}<div class="hint small">{ef.hint}</div>
-        {:else}<div class="hint small" class:neutral={ef.hint.neutral} class:tip={ef.hint.tip}>{#if ef.hint.label}<div class="hline"><span>{ef.hint.label}</span><b class="num">{ef.hint.value}</b></div>{/if}{ef.hint.text}</div>{/if}
-      {/if}
+      {:else}<div class="msbar none"></div>{/if}
+      <button class="hint small" class:empty={!h} class:open={openHint[d.id]} class:neutral={h && typeof h !== 'string' && h.neutral} class:tip={h && typeof h !== 'string' && h.tip} disabled={!h} title={htext} onclick={() => (openHint[d.id] = !openHint[d.id])}>{htext}</button>
     </div>
   {/if}
 {/each}
@@ -359,6 +371,11 @@
   .cellpin :global(svg.cell) { height: 24dvh; width: 100%; max-height: 220px; }
   .cellpin.compact :global(svg.cell) { height: 15.6dvh; max-height: 143px; }
   .prog { margin-top: 4px; text-align: right; }
+  .zoombtn {
+    position: absolute; right: 10px; top: 10px; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center;
+    border-radius: 50%; border: 1.3px solid var(--line); background: color-mix(in srgb, var(--paper) 70%, transparent); color: var(--cell-line);
+  }
+  .cellpin.compact .zoombtn { width: 36px; height: 36px; top: 6px; }
   .row-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin: 8px 2px 8px; }
   .seg2 { display: inline-flex; border: 1.4px solid var(--line); border-radius: 999px; overflow: hidden; }
   .seg2 button { border: none; background: transparent; padding: 6px 12px; min-height: 36px; font-weight: 700; font-family: var(--serif); font-size: 1rem; position: relative; }
@@ -370,7 +387,8 @@
   .acts { display: flex; align-items: center; gap: 8px; }
   .autot { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
   .autot input { width: 18px; height: 18px; accent-color: var(--sage); }
-  .imp { padding-left: 34px; }
+  .imp { padding-left: 34px; min-height: 1.45em; overflow: hidden; }
+  .imp :global(.imp) { flex-wrap: nowrap; overflow: hidden; }
   .row-head.sticky { position: sticky; z-index: 2; margin: 0 -16px 8px; padding: 6px 18px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
   /* Schlanke Zwei-Zeilen-Einträge */
   .row {
@@ -386,12 +404,14 @@
   .r2 { padding-left: 34px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
   .grow { flex: 1; min-width: 0; }
   .name { display: flex; gap: 6px; align-items: center; background: none; border: none; padding: 0; text-align: left; min-width: 0; flex: 1 1 auto; overflow: hidden; }
-  .nm { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
-  .main { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; white-space: nowrap; margin-bottom: 1px; }
+  .nm { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; min-width: 0; }
+  .main { display: flex; flex-wrap: nowrap; overflow: hidden; gap: 4px; align-items: center; white-space: nowrap; margin-bottom: 1px; }
+  .pl { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .r1 .buy { margin-bottom: -2px; }
-  .buy { flex: 0 1 auto; max-width: 58%; min-height: 38px; padding: 4px 8px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .buy { flex: 0 0 auto; min-width: 9.6em; max-width: 58%; min-height: 38px; padding: 4px 8px; font-size: 0.82rem; display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   /* Kaufknopf immer einzeilig und gleich hoch (Feedback 100); lieber bricht der Name um */
-  .nm b { overflow-wrap: anywhere; }
+  .nm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .nm .count { font-variant-numeric: tabular-nums; flex: none; }
   .buy :global(.amt) { padding-left: 4px; padding-right: 6px; }
   .lockicon { filter: grayscale(1); opacity: 0.6; }
   .count {
@@ -401,7 +421,6 @@
     padding: 0 7px;
   }
   .pl .off { opacity: 0.55; }
-  .row.tap { cursor: pointer; }
   .go { font-size: 1.1rem; line-height: 1; margin-left: 2px; }
   .filt { flex-basis: 100%; display: flex; gap: 4px; margin-top: 6px; }
   .filt button { flex: 1; min-height: 32px; padding: 2px 4px; border: 1.3px solid var(--line-soft); background: var(--paper-2); border-radius: 999px; font-size: 0.8rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
@@ -419,11 +438,13 @@
   }
   @keyframes blink { 50% { opacity: 0.45; } }
   .msbar { height: 3px; border-radius: 99px; background: color-mix(in srgb, var(--sage) 20%, transparent); margin-top: 4px; overflow: hidden; }
+  .msbar.none { background: transparent; }
   .msbar span { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
-  .hint { color: var(--bad); margin-top: 3px; }
+  .hint { display: block; width: 100%; color: var(--bad); margin-top: 3px; padding: 0; min-height: 1.4em; background: none; border: 0; text-align: left; font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hint.open { white-space: normal; }
+  .hint.empty { visibility: hidden; }
   .hint.neutral { color: var(--ink-2); }
   .hint.tip { color: color-mix(in srgb, var(--good) 75%, var(--ink-2)); }
-  .hline { display: flex; justify-content: space-between; gap: 8px; }
   .specbadge { font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 6px; font-size: 0.72rem; }
   p { line-height: 1.45; }
 </style>

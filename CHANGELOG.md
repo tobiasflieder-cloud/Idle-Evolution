@@ -25,7 +25,13 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.27.0 | `f112e27` |
 | v0.28.0 | `581cc9f` |
 | v0.29.0 | `6de59d1` |
-| v0.30.0 | Commit „v0.30.0: …“ |
+| v0.30.0 | `96c3d89` |
+| v0.31.0 | Commit „v0.31.0: …“ |
+
+## v0.31.0 – Abbau-Schalter auf der Kachel, ruhige Karten, leuchtende Zelle mit Zoom (Feedback 157–159)
+- **Restriktionsenzyme (157):** Schalter „Abbau an/aus“ direkt auf der Fremdgen-Kachel im Kampf-Reiter.
+- **Karten (158):** Strukturkarten mit fester Höhe; nur der Name mit „›“ öffnet die Upgrades, nicht direkt nach einem Kauf. Kaufknöpfe mit fester Breite auch im Upgrades- und Kampf-Reiter.
+- **Zellansicht (159):** Fluoreszenz-Farben, Lupe mit Vollbild, Pinch-Zoom und Namen der Strukturen; Meilensteine und Kampf-Merkmale bringen eigene Elemente (Polysomen, Enzymkomplexe, Kapsel, Mikrotubuli, …); Aufleuchten bei Kauf und Meilenstein.
 
 ## v0.30.0 – Restriktionsenzyme abschaltbar, phaC gestrichen, Generations-Tore (Feedback 154–156)
 - **Restriktionsenzyme an/aus (154):** Schalter in der Fremdgen-Info im Kampf-Reiter und in den Optionen, Standard an, bleibt über Generationen und Stufen. Ausgeschaltet gibt es keinen Abbau. Die Kachel zeigt „Abbau aus“.

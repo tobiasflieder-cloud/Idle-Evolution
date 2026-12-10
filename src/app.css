@@ -43,16 +43,22 @@
   /* Warnung „würde knapp“ (gelb, Feedback 134); tatsächlicher Mangel ist --bad (rot, Feedback 132) */
   --warn: #fff06a;
   /* Zellansicht */
-  --cell-wall: #173f48;
-  --cell-outer: #0f3038;
-  --cell-plasma-1: #1f5b4c; --cell-plasma-2: #164638; --cell-plasma-3: #0f3329;
-  --cell-dense-1: #2a7a5e; --cell-dense-2: #1f604a; --cell-dense-3: #154635;
-  --cell-line: #9ff3e0;
-  --cell-dna: #d59bff;
-  --cell-ribo: #ff9b6b;
-  --cell-ribo-glow: #ffcf8a;
-  --cell-crowd: #7ff0b0;
-  --cell-transporter: #ffc845;
+  /* Fluoreszenz-Look (Feedback 159): dunkles Zellinneres, leuchtende Strukturen wie die Boss-Porträts */
+  --cell-wall: #0d3540;
+  --cell-outer: #0a2a33;
+  --cell-plasma-1: #154a42; --cell-plasma-2: #0e3530; --cell-plasma-3: #082520;
+  --cell-dense-1: #1d6450; --cell-dense-2: #134a3b; --cell-dense-3: #0b3227;
+  --cell-line: #7ffcf0;
+  --cell-dna: #e889ff;
+  --cell-ribo: #ff8a4c;
+  --cell-ribo-glow: #ffd27a;
+  --cell-crowd: #6dffa8;
+  --cell-transporter: #ffd83d;
+  --cell-capsule: #8fd8ff;
+  --cell-glow: .4;
+  --cell-toxin: #ff5c8a;
+  --cell-glycogen: #fff2b3;
+  --cell-mrna: #c6a8ff;
   --r-atp-low: #ff8a3d;
   --bar-bg: #0f2a30;
   --bar-line: #2f6b5e;
@@ -114,6 +120,11 @@
   --cell-ribo-glow: #e3b08a;
   --cell-crowd: #5f7a4d;
   --cell-transporter: #c99a4b;
+  --cell-capsule: #5b8fb0;
+  --cell-glow: .12;
+  --cell-toxin: #b8325e;
+  --cell-glycogen: #b89a3a;
+  --cell-mrna: #7a5fb0;
   --r-atp-low: #d9692a;
   --bar-bg: #ece2cc;
   --bar-line: #8fa67e;

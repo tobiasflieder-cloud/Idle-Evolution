@@ -377,6 +377,11 @@ export function nextMilestone(id: StructureId, count: number, stage: Stage = 1):
   return msList(id, stage).find((m) => count < m.at) ?? null;
 }
 
+/** Anzahl erreichter Meilensteine einer Struktur (Zellbild, Feedback 159) */
+export function milestonesReached(id: StructureId, count: number, stage: Stage = 1): number {
+  return msList(id, stage).filter((m) => count >= m.at).length;
+}
+
 /** Meilensteine, die zwischen zwei Anzahlen erreicht wurden (für Hinweise nach dem Kauf) */
 export function milestonesBetween(id: StructureId, before: number, after: number, stage: Stage = 1): Milestone[] {
   return msList(id, stage).filter((m) => before < m.at && after >= m.at);

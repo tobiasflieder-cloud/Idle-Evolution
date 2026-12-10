@@ -188,15 +188,18 @@
     <Icon id="fremdgen" size={30} />
     <div><b class="tv num">{fmt(fg)}</b><div class="tiny tl">Fremdgene <button class="qm" aria-label="Was sind Fremdgene?" aria-expanded={fgInfo} onclick={() => (fgInfo = !fgInfo)}>?</button></div>
       <div class="tiny faint sub">für Merkmale, Kampf-Enzyme</div>
-      <!-- Restriktionsenzyme (Feedback 153): Abbau über der Schwelle -->
-      {#if !s.settings.restriction}<div class="tiny faint">Abbau aus</div>{:else if s.live.fremdDecay > 0}<div class="tiny num decay" title="Restriktionsenzyme bauen ab, was über {fmt(s.live.fremdCap)} liegt (je eine weitere Stufe aller Kampf-Upgrades)">Abbau −{fmt(s.live.fremdDecay)}/s</div>{/if}</div>
+      <!-- Restriktionsenzyme (Feedback 153/157): Schalter immer sichtbar, daneben der Abbau -->
+      <div class="abbau">
+        <button class="sw" class:on={s.settings.restriction} role="switch" aria-checked={s.settings.restriction} aria-label="Restriktionsenzyme: Abbau überzähliger Fremdgene" onclick={() => (store.s.settings.restriction = !store.s.settings.restriction)}>
+          <span class="track" aria-hidden="true"><span class="knob"></span></span><span class="tiny">Abbau {s.settings.restriction ? 'an' : 'aus'}</span>
+        </button>
+        {#if s.settings.restriction && s.live.fremdDecay > 0}<span class="tiny num decay" title="Restriktionsenzyme bauen ab, was über {fmt(s.live.fremdCap)} liegt (je eine weitere Stufe aller Kampf-Upgrades)">−{fmt(s.live.fremdDecay)}/s</span>{/if}
+      </div></div>
   </div>
   {#if fgInfo}
     <div class="fgtext">
       <p class="small muted">{FREMD.info}</p>
-      <!-- Schalter Restriktionsenzyme (Feedback 154), auch in den Optionen -->
-      <label class="toggle small"><input type="checkbox" bind:checked={store.s.settings.restriction} /> Restriktionsenzyme an</label>
-      <p class="tiny faint">{store.s.settings.restriction ? 'An: Überzählige Fremdgene werden abgebaut (Halbwertszeit 1 Minute, auch während du weg bist).' : 'Aus: Kein Abbau, der Vorrat wächst unbegrenzt.'}</p>
+      <p class="tiny faint">Schalter „Abbau“ auf der Kachel (auch in den Optionen): An bauen Restriktionsenzyme überzählige Fremdgene ab (Halbwertszeit 1 Minute, auch während du weg bist). Aus wächst der Vorrat unbegrenzt.</p>
     </div>
   {/if}
 </div>
@@ -466,8 +469,14 @@
   .plaque { display: grid; justify-items: start; align-content: center; padding: 3px 9px 4px; border: 1.5px solid var(--sage); background: var(--sage-soft); border-radius: 12px 15px 11px 14px / 14px 11px 15px 12px; line-height: 1.1; flex: none; }
   .pl-label { color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.62rem; font-weight: 600; }
   .pl-val { font-family: var(--serif); font-size: 1.3rem; color: var(--ink); white-space: nowrap; }
-  .toggle { display: flex; align-items: center; gap: 6px; min-height: 40px; }
-  .toggle input { width: 20px; height: 20px; accent-color: var(--sage); }
+  .abbau { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .sw { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; min-width: 44px; margin: -4px 0 -6px -4px; padding: 4px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; }
+  .sw .track { position: relative; width: 34px; height: 20px; border-radius: 10px; background: var(--paper-3); box-shadow: inset 0 0 0 1px var(--ink-3); transition: background 0.15s; flex: none; }
+  .sw .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); transition: transform 0.15s; }
+  .sw.on .track { background: var(--sage); box-shadow: none; }
+  .sw.on .knob { background: var(--paper); }
+  .sw.on .knob { transform: translateX(14px); }
+  .sw .tiny { font-weight: 600; white-space: nowrap; }
   .decay { color: var(--warn); font-weight: 600; white-space: nowrap; }
   .pl-cmp { font-weight: 600; white-space: nowrap; font-size: 0.7rem; }
   .pl-cmp.up { color: var(--good); }
@@ -493,7 +502,7 @@
   .recchip { position: absolute; top: -9px; right: 16px; z-index: 1; color: var(--good); border: 1px solid var(--good); border-radius: 999px; padding: 0 7px; background: var(--paper); font-weight: 600; }
   /* fehlende Fremdgene am Knopf hervorheben */
   .short :global(.amt) { border-style: dashed; }
-  .actions .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .actions .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 15em; font-variant-numeric: tabular-nums; }
   .fx { color: var(--good); }
   .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
   .wavehead { display: flex; align-items: center; gap: 8px; }
@@ -513,6 +522,8 @@
   .vs .right { text-align: right; }
   .big { font-family: var(--serif); font-size: 1.4rem; }
   .delta { margin: 0 0 10px; display: grid; gap: 2px; }
+  /* Feste Höhe beim schnellen Kaufen (Feedback 158): Vorschau einzeilig, Knopf mit fester Mindestbreite */
+  .delta > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gain { color: var(--good); }
   .row-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 10px; }
   /* ×1/×10/Max bleibt beim Scrollen sichtbar (Feedback 112) */

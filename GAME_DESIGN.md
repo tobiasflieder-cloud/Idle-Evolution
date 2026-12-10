@@ -503,24 +503,6 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
 
-157. **Schalter Restriktionsenzyme sichtbar im Kampf-Reiter (v0.30.0, Tobi 10.12.):** Der Schalter aus Punkt 154 steckt im Kampf-Reiter nur im aufklappbaren Info-Text der Fremdgene („?“), Tobi hat ihn dort nicht gefunden (sieht nur die Optionen).
-    - **Neu:** Schalter **immer sichtbar direkt auf der Fremdgene-Kachel** oben im Kampf-Reiter (`src/ui/tabs/CombatTab.svelte`, Kachel `data-focus="fremdgene"`), z. B. als kleiner Umschalter unter „für Merkmale, Kampf-Enzyme“ bzw. an Stelle der Zeile „Abbau −x/s“ / „Abbau aus“: „Abbau ●an / ○aus“. Touch-Ziel groß genug (Handy).
-    - Info-Text („?“) erklärt weiter, was der Abbau macht; der doppelte Schalter dort kann entfallen. Der Schalter in den Optionen bleibt.
-
-158. **Strukturkarten springen in der Größe → Fehltipp öffnet die Upgrades (v0.30.0, Tobi 10.12.):** Die Karten im Reiter Zelle → Strukturen ändern beim Spielen manchmal ihre Höhe. Tippt man schnell mehrmals auf „+1“, landet ein Tipp neben dem Knopf auf der Karte, und `cardClick` (`src/ui/tabs/CellTab.svelte`) springt in den Upgrades-Reiter (Filter Ertrag) statt nachzukaufen.
-    - **Diagnose Claude (wechselnde Teile der Karte):** Hinweiszeile `ef.hint` erscheint/verschwindet je nach Lage (z. B. Mangel), die Vorschau `ImpactLine` wechselt die Länge und bricht um, die Hauptwirkung (`mainEffect`) und der Kaufknopf (`+n` mit Preis, ggf. Lipide) ändern die Breite; ändert sich eine Karte darüber, rutschen alle Knöpfe darunter.
-    - **Neu, ruhiges Layout:** Karten haben eine **stabile Höhe**: Platz für Hinweis- und Vorschauzeile immer reservieren (leer statt weg) bzw. Hinweis einzeilig mit Kürzung; Vorschau einzeilig (bei Platzmangel kürzen, nicht umbrechen); Kaufknopf mit fester Mindestbreite und gleichbreiten Ziffern (`tabular-nums`). Ziel: Während man auf einer Seite bleibt, verschiebt sich kein Knopf.
-    - **Neu, kein Sprung durch Fehltipp:** Der Sprung in die Upgrades nur noch über den **Namen mit Pfeil „›“** (Kopfzeile der Karte), nicht mehr über die ganze Kartenfläche. Zusätzlich Schutz: Direkt nach einem Kauf (etwa 0,5 s) löst ein Tipp auf die Karte keinen Sprung aus.
-    - Gleiches Prinzip prüfen für die Karten im Upgrades-Reiter und im Kampf-Reiter (Merkmale), damit Knöpfe beim schnellen Kaufen nicht wandern.
-
-159. **Zellansicht eindrucksvoller (Tobi, 10.12.):** Die Entwicklung der Zelle ist zu unauffällig: Alles ist sehr klein, Änderungen zeigen sich fast nur in Farbe oder Größe.
-    - **Ziel:** Fortschritt soll **sichtbar auffallen**. Ideen (Ausarbeitung beim Bau, Vorschläge erwünscht):
-      - **Leuchtendere Farben** der Strukturen (Fluoreszenz-Look wie die Boss-Porträts), kräftigerer Kontrast zum Hintergrund.
-      - **Zoom:** Zelle groß betrachten (Antippen öffnet Vollbild-Ansicht mit Pinch-Zoom und Verschieben), dort Strukturen mit Namen beim Antippen.
-      - **Sichtbare Neuerungen:** neue Strukturen, Meilensteine und Spezialisierungen bringen eigene, deutlich erkennbare Elemente ins Zellbild (z. B. Polysomen-Ketten, dichteres Zytoplasma, Kapsel-Hülle), nicht nur größer/anders gefärbt.
-      - **Kurze Animation** beim Kauf bzw. Meilenstein (Aufleuchten, neue Elemente „wachsen“ ein).
-    - Gilt für alle Stufen (`CellView`, `CellView2`). Leistung auf dem Handy beachten.
-
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
@@ -975,3 +957,29 @@ Umgesetzte Punkte aus der Feedback-Liste (Details zur Umsetzung oben unter „Um
       - **Migration:** Bereits gekaufte Gene bleiben, auch wenn das Tor noch nicht erreicht ist (keine Erstattung, kein Entzug).
       - Simulation: Asgard etwa Generation 11–13 und Proto-/Eukaryot-Tempo bleiben; prüfen, dass kein Tor die Bot-Strategie blockiert.
     - **Umgesetzt in v0.30.0:** Tore und Preise siehe „Balancing-Stand v0.30.0“. Gesperrte Knoten zeigen „ab Gen. X“ statt des Preises, das Detailfenster „Erst ab Generation X (jetzt Generation Y) · dann [Preis]“, in Stufe 3 „ab der X. Generation als Eukaryot“. Die Stufen-Generation zählt ab `prestige.stageStart` (gesetzt bei Kernhülle und Eukaryot; alte Spielstände: 1, dort sind Stufe-1-Gene ohnehin frei). Gekaufte Gene bleiben.
+
+157. ✅ **Schalter Restriktionsenzyme sichtbar im Kampf-Reiter (v0.30.0, Tobi 10.12.):** Der Schalter aus Punkt 154 steckt im Kampf-Reiter nur im aufklappbaren Info-Text der Fremdgene („?“), Tobi hat ihn dort nicht gefunden (sieht nur die Optionen).
+    - **Neu:** Schalter **immer sichtbar direkt auf der Fremdgene-Kachel** oben im Kampf-Reiter (`src/ui/tabs/CombatTab.svelte`, Kachel `data-focus="fremdgene"`), z. B. als kleiner Umschalter unter „für Merkmale, Kampf-Enzyme“ bzw. an Stelle der Zeile „Abbau −x/s“ / „Abbau aus“: „Abbau ●an / ○aus“. Touch-Ziel groß genug (Handy).
+    - Info-Text („?“) erklärt weiter, was der Abbau macht; der doppelte Schalter dort kann entfallen. Der Schalter in den Optionen bleibt.
+    - **Umgesetzt in v0.31.0:** Umschalter „Abbau an/aus“ (Rolle `switch`, Trefferfläche 44 × 40 px) auf der Kachel, daneben der laufende Abbau „−x/s“. Der Schalter im Info-Text ist weg; der Text verweist auf Kachel und Optionen.
+
+158. ✅ **Strukturkarten springen in der Größe → Fehltipp öffnet die Upgrades (v0.30.0, Tobi 10.12.):** Die Karten im Reiter Zelle → Strukturen ändern beim Spielen manchmal ihre Höhe. Tippt man schnell mehrmals auf „+1“, landet ein Tipp neben dem Knopf auf der Karte, und `cardClick` (`src/ui/tabs/CellTab.svelte`) springt in den Upgrades-Reiter (Filter Ertrag) statt nachzukaufen.
+    - **Diagnose Claude (wechselnde Teile der Karte):** Hinweiszeile `ef.hint` erscheint/verschwindet je nach Lage (z. B. Mangel), die Vorschau `ImpactLine` wechselt die Länge und bricht um, die Hauptwirkung (`mainEffect`) und der Kaufknopf (`+n` mit Preis, ggf. Lipide) ändern die Breite; ändert sich eine Karte darüber, rutschen alle Knöpfe darunter.
+    - **Neu, ruhiges Layout:** Karten haben eine **stabile Höhe**: Platz für Hinweis- und Vorschauzeile immer reservieren (leer statt weg) bzw. Hinweis einzeilig mit Kürzung; Vorschau einzeilig (bei Platzmangel kürzen, nicht umbrechen); Kaufknopf mit fester Mindestbreite und gleichbreiten Ziffern (`tabular-nums`). Ziel: Während man auf einer Seite bleibt, verschiebt sich kein Knopf.
+    - **Neu, kein Sprung durch Fehltipp:** Der Sprung in die Upgrades nur noch über den **Namen mit Pfeil „›“** (Kopfzeile der Karte), nicht mehr über die ganze Kartenfläche. Zusätzlich Schutz: Direkt nach einem Kauf (etwa 0,5 s) löst ein Tipp auf die Karte keinen Sprung aus.
+    - Gleiches Prinzip prüfen für die Karten im Upgrades-Reiter und im Kampf-Reiter (Merkmale), damit Knöpfe beim schnellen Kaufen nicht wandern.
+    - **Umgesetzt in v0.31.0:** Strukturkarten ohne Klick auf der Fläche, nur der Name mit „›“ springt (nicht innerhalb von 0,5 s nach einem Kauf). Vorschauzeile, Meilenstein-Balken und Hinweiszeile sind immer da (leer, wenn nichts zu sagen ist), einzeilig; der Hinweis ist gekürzt, Antippen klappt ihn auf. Name einzeilig mit Kürzung, Kaufknopf mindestens 9,6 em breit mit gleichbreiten Ziffern. Upgrades-Reiter (`PathRow`): Vorschau einzeilig, Kaufknopf mindestens 12 em. Kampf-Reiter: Vorschau „Nächste Stufe …“ einzeilig, Kaufknöpfe mindestens 15 em.
+
+159. ✅ **Zellansicht eindrucksvoller (Tobi, 10.12.):** Die Entwicklung der Zelle ist zu unauffällig: Alles ist sehr klein, Änderungen zeigen sich fast nur in Farbe oder Größe.
+    - **Ziel:** Fortschritt soll **sichtbar auffallen**. Ideen (Ausarbeitung beim Bau, Vorschläge erwünscht):
+      - **Leuchtendere Farben** der Strukturen (Fluoreszenz-Look wie die Boss-Porträts), kräftigerer Kontrast zum Hintergrund.
+      - **Zoom:** Zelle groß betrachten (Antippen öffnet Vollbild-Ansicht mit Pinch-Zoom und Verschieben), dort Strukturen mit Namen beim Antippen.
+      - **Sichtbare Neuerungen:** neue Strukturen, Meilensteine und Spezialisierungen bringen eigene, deutlich erkennbare Elemente ins Zellbild (z. B. Polysomen-Ketten, dichteres Zytoplasma, Kapsel-Hülle), nicht nur größer/anders gefärbt.
+      - **Kurze Animation** beim Kauf bzw. Meilenstein (Aufleuchten, neue Elemente „wachsen“ ein).
+    - Gilt für alle Stufen (`CellView`, `CellView2`). Leistung auf dem Handy beachten.
+    - **Umgesetzt in v0.31.0:**
+      - **Farben:** Fluoreszenz-Look im dunklen Design: dunkleres Zellinneres, kräftige Cyan-/Magenta-/Orange-Töne, stärkeres Leuchten der Hülle (`--cell-glow`), Strukturen deckender. Ohne SVG-Filter (Leistung).
+      - **Zoom:** Lupen-Knopf oben rechts an der Zelle öffnet die Vollbild-Ansicht (`CellZoom.svelte`). **Annahme Claude:** nicht durch Antippen der Zelle, weil Antippen weiter Nahrung aufnimmt (Grundmechanik). Pinch-Zoom bis 8×, Verschieben mit einem Finger, Mausrad am Rechner, Knöpfe −/+/„Ganze Zelle“. Gezoomt wird über den Bildausschnitt (`viewBox`), das Bild bleibt scharf. Antippen einer Struktur zeigt ihren Namen (`data-name`).
+      - **Neue Elemente durch Meilensteine** (Stufe 1): Polysomen (mRNA mit fünf Ribosomen, je Ribosomen-Meilenstein eine), Enzymkomplexe (Metabolon, je Zytoplasma-Meilenstein einer), ab 300 Zytoplasma Glykogen-Körnchen, Transporter-Inseln in der Membran (je Membran-Meilenstein), Geißelmotoren (Basalkörper) ab dem ersten Geißel-Meilenstein. Stufe 2/3: Mikrotubuli vom Zentrosom (Zytoplasma-Meilensteine, laufen am Kern vorbei), freie Polysomen, sekretorische Vesikel am Golgi, Transporter-Inseln.
+      - **Kampf-Merkmale im Bild:** Kapsel als Schleimhülle außen (Stufe 2/3: Glykokalyx), verstärkte Zellwand als Peptidoglykan-Netz (Stufe 2/3: Zellkortex aus Aktin unter der Membran), Toxin als ausgeschleuste Peptide vor der Zelle (Bakteriozine bzw. Porenbildner); dicker bzw. mehr mit der Stufe (1, 2–3, 4–7, …).
+      - **Animation:** neue Elemente wachsen ein, die Hülle leuchtet bei jedem Kauf kurz auf, jeder Meilenstein (nicht nur 100/500/1000) löst den Leucht-Ring aus.

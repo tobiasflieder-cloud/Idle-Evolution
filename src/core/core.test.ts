@@ -888,3 +888,12 @@ describe('v0.30.0: Schalter, phaC, Generations-Tore (Feedback 154–156)', () =>
     expect(back.prestige.genes.relA).toBe(1);
   });
 });
+
+describe('v0.31.0: Zellbild (Feedback 159)', () => {
+  it('zählt erreichte Meilensteine für die Bild-Elemente', async () => {
+    const { milestonesReached } = await import('./actions');
+    expect(milestonesReached('ribosom', 0)).toBe(0);
+    expect(milestonesReached('ribosom', 10)).toBe(1);
+    expect(milestonesReached('zytoplasma', 300)).toBeGreaterThanOrEqual(7);
+  });
+});

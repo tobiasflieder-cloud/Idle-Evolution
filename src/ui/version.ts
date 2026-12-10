@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.31.0': [
+    'Der Schalter für den Fremdgen-Abbau sitzt jetzt direkt auf der Fremdgen-Kachel im Kampf.',
+    'Ruhigere Karten: Die Knöpfe wandern beim schnellen Kaufen nicht mehr. In die Upgrades springst du nur noch über den Namen mit „›“.',
+    'Die Zelle leuchtet: kräftigere Farben, neue Bausteine durch Meilensteine und Kampf-Merkmale (zum Beispiel Polysomen, Kapsel, Mikrotubuli). Mit der Lupe siehst du sie groß, Antippen zeigt den Namen.',
+  ],
   '0.30.0': [
     'Restriktionsenzyme lassen sich abschalten: im Kampf bei den Fremdgenen (Info) und in den Optionen. Ausgeschaltet wird nichts abgebaut.',
     'Das Gen phaC ist gestrichen, spo0A hängt jetzt an trpL. Gekaufte Stufen bekommst du als DNA zurück.',
