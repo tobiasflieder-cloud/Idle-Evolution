@@ -488,6 +488,16 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - **Keine Aminosäuren oder Lipide aus dem Kampf;** Beute bleibt Beutereste (Nukleotide) und Fremdgene.
 - **Generations-Reiter:** Ziel „Schritt zum Eukaryoten“ nach dem Mitochondrium, als Eukaryot „Zellverbund: bald“ mit Bedingung Mimivirus.
 
+## Neuer Zweig: Biosynthese (Planung, Tobi 10.12.)
+
+Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit **zeitbasierten Aufträgen**, wie in vielen Idle-Spielen: Man setzt Ressourcen ein, nach einigen Minuten ist der Auftrag fertig und liefert **andere Ressourcen**, mit denen man in einem **zweiten Techtree** Upgrades kauft. Getrennt von den Expeditionen (erst Stufe Schwarm), schon ab Stufe 1.
+- **Thema (Vorschlag Claude, Tobi einverstanden mit der Grundidee):** Biosynthese von **Cofaktoren und Vitaminen**. Biologisch: lange, mehrstufige Synthesewege; Enzyme brauchen Cofaktoren, um zu arbeiten.
+- **Ablauf:** Aufträge in **Syntheseplätzen** (anfangs einer, später mehr). Einsatz z. B. Nukleotide, Aminosäuren, Glukose/Biomasse, Proteine; Dauer etwa 2–30 min; Ergebnis Cofaktoren. Läuft auch, wenn man weg ist (Idle).
+- **Kandidaten Stufe 1:** NAD⁺ und FAD (aus Nukleotiden, enthalten Adenin: zweite Verwendung für Nukleotide), Coenzym A, Häm (aus Glycin und Succinyl-CoA: Aminosäuren), Biotin, Thiamin (B1), Pyridoxalphosphat (B6), Folat; Cobalamin (B12) als sehr langer, später Auftrag.
+- **Zweiter Techtree („Synthese-Baum“):** wird mit Cofaktoren bezahlt; Upgrades für Wirtschaft und Kampf (z. B. Enzyme effizienter, Ribosomen schneller, Kampf-Boni), dazu Ausbau der Synthese selbst (mehr Plätze, kürzere Dauer, Auto-Wiederholung).
+- **Offen:** Bleiben die Synthese-Upgrades über den Generationswechsel erhalten oder gelten sie nur für die laufende Generation? Ab wann freigeschaltet (Generation, Gen)? Eigener Reiter in der unteren Leiste?
+- **Später, nicht jetzt:** **Zellteilung/Arbeitsteilung** (Tochterzellen übernehmen einzelne Produktionen, z. B. eine Energiezelle) passt zu Zellverbund/Vielzeller. **Mutationslabor** (alle paar Minuten aus drei Mutationen wählen) als spätere Idee.
+
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
@@ -502,6 +512,14 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Neu, ruhiges Layout:** Karten haben eine **stabile Höhe**: Platz für Hinweis- und Vorschauzeile immer reservieren (leer statt weg) bzw. Hinweis einzeilig mit Kürzung; Vorschau einzeilig (bei Platzmangel kürzen, nicht umbrechen); Kaufknopf mit fester Mindestbreite und gleichbreiten Ziffern (`tabular-nums`). Ziel: Während man auf einer Seite bleibt, verschiebt sich kein Knopf.
     - **Neu, kein Sprung durch Fehltipp:** Der Sprung in die Upgrades nur noch über den **Namen mit Pfeil „›“** (Kopfzeile der Karte), nicht mehr über die ganze Kartenfläche. Zusätzlich Schutz: Direkt nach einem Kauf (etwa 0,5 s) löst ein Tipp auf die Karte keinen Sprung aus.
     - Gleiches Prinzip prüfen für die Karten im Upgrades-Reiter und im Kampf-Reiter (Merkmale), damit Knöpfe beim schnellen Kaufen nicht wandern.
+
+159. **Zellansicht eindrucksvoller (Tobi, 10.12.):** Die Entwicklung der Zelle ist zu unauffällig: Alles ist sehr klein, Änderungen zeigen sich fast nur in Farbe oder Größe.
+    - **Ziel:** Fortschritt soll **sichtbar auffallen**. Ideen (Ausarbeitung beim Bau, Vorschläge erwünscht):
+      - **Leuchtendere Farben** der Strukturen (Fluoreszenz-Look wie die Boss-Porträts), kräftigerer Kontrast zum Hintergrund.
+      - **Zoom:** Zelle groß betrachten (Antippen öffnet Vollbild-Ansicht mit Pinch-Zoom und Verschieben), dort Strukturen mit Namen beim Antippen.
+      - **Sichtbare Neuerungen:** neue Strukturen, Meilensteine und Spezialisierungen bringen eigene, deutlich erkennbare Elemente ins Zellbild (z. B. Polysomen-Ketten, dichteres Zytoplasma, Kapsel-Hülle), nicht nur größer/anders gefärbt.
+      - **Kurze Animation** beim Kauf bzw. Meilenstein (Aufleuchten, neue Elemente „wachsen“ ein).
+    - Gilt für alle Stufen (`CellView`, `CellView2`). Leistung auf dem Handy beachten.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
