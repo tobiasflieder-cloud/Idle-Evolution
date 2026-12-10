@@ -493,6 +493,10 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
 
+157. **Schalter Restriktionsenzyme sichtbar im Kampf-Reiter (v0.30.0, Tobi 10.12.):** Der Schalter aus Punkt 154 steckt im Kampf-Reiter nur im aufklappbaren Info-Text der Fremdgene („?“), Tobi hat ihn dort nicht gefunden (sieht nur die Optionen).
+    - **Neu:** Schalter **immer sichtbar direkt auf der Fremdgene-Kachel** oben im Kampf-Reiter (`src/ui/tabs/CombatTab.svelte`, Kachel `data-focus="fremdgene"`), z. B. als kleiner Umschalter unter „für Merkmale, Kampf-Enzyme“ bzw. an Stelle der Zeile „Abbau −x/s“ / „Abbau aus“: „Abbau ●an / ○aus“. Touch-Ziel groß genug (Handy).
+    - Info-Text („?“) erklärt weiter, was der Abbau macht; der doppelte Schalter dort kann entfallen. Der Schalter in den Optionen bleibt.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
