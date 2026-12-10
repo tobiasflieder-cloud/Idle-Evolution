@@ -497,6 +497,12 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
     - **Neu:** Schalter **immer sichtbar direkt auf der Fremdgene-Kachel** oben im Kampf-Reiter (`src/ui/tabs/CombatTab.svelte`, Kachel `data-focus="fremdgene"`), z. B. als kleiner Umschalter unter „für Merkmale, Kampf-Enzyme“ bzw. an Stelle der Zeile „Abbau −x/s“ / „Abbau aus“: „Abbau ●an / ○aus“. Touch-Ziel groß genug (Handy).
     - Info-Text („?“) erklärt weiter, was der Abbau macht; der doppelte Schalter dort kann entfallen. Der Schalter in den Optionen bleibt.
 
+158. **Strukturkarten springen in der Größe → Fehltipp öffnet die Upgrades (v0.30.0, Tobi 10.12.):** Die Karten im Reiter Zelle → Strukturen ändern beim Spielen manchmal ihre Höhe. Tippt man schnell mehrmals auf „+1“, landet ein Tipp neben dem Knopf auf der Karte, und `cardClick` (`src/ui/tabs/CellTab.svelte`) springt in den Upgrades-Reiter (Filter Ertrag) statt nachzukaufen.
+    - **Diagnose Claude (wechselnde Teile der Karte):** Hinweiszeile `ef.hint` erscheint/verschwindet je nach Lage (z. B. Mangel), die Vorschau `ImpactLine` wechselt die Länge und bricht um, die Hauptwirkung (`mainEffect`) und der Kaufknopf (`+n` mit Preis, ggf. Lipide) ändern die Breite; ändert sich eine Karte darüber, rutschen alle Knöpfe darunter.
+    - **Neu, ruhiges Layout:** Karten haben eine **stabile Höhe**: Platz für Hinweis- und Vorschauzeile immer reservieren (leer statt weg) bzw. Hinweis einzeilig mit Kürzung; Vorschau einzeilig (bei Platzmangel kürzen, nicht umbrechen); Kaufknopf mit fester Mindestbreite und gleichbreiten Ziffern (`tabular-nums`). Ziel: Während man auf einer Seite bleibt, verschiebt sich kein Knopf.
+    - **Neu, kein Sprung durch Fehltipp:** Der Sprung in die Upgrades nur noch über den **Namen mit Pfeil „›“** (Kopfzeile der Karte), nicht mehr über die ganze Kartenfläche. Zusätzlich Schutz: Direkt nach einem Kauf (etwa 0,5 s) löst ein Tipp auf die Karte keinen Sprung aus.
+    - Gleiches Prinzip prüfen für die Karten im Upgrades-Reiter und im Kampf-Reiter (Merkmale), damit Knöpfe beim schnellen Kaufen nicht wandern.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
