@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { store } from '../game.svelte';
+  import { store, animMode } from '../game.svelte';
+  import CellLife from './CellLife.svelte';
   import { tap, milestonesReached } from '../../core/actions';
   import { fmtMass } from '../../core/num';
   import { looks, type Look } from '../../core/visual';
@@ -75,6 +76,11 @@
     fxTimer = setTimeout(() => (fx = null), 1800);
   });
   const eff = $derived(store.s.live.sinkEff.wachstum);
+  // Bewegung (Feedback 166): Einstellung, Geißel-Tempo nach Anzahl, Orte für Teilchen
+  const mode = $derived(animMode());
+  const flagDur = $derived(Math.max(0.35, 1.1 - 0.12 * Math.log2(1 + st.geissel.count)) * (mode === 'reduziert' ? 2.5 : 1));
+  const lifePorts = $derived(transLooks.map((_, i) => ({ x: 60 + i * 20, y: i % 2 === 1 ? 38.5 : 151.5, top: i % 2 === 1 })));
+  const lifeRibos = $derived([...riboLooks.slice(0, 4).map((_, i) => riboPos[i]), ...polyPos.slice(0, msRibo).map((p) => ({ x: p[0] + 27, y: p[1] }))].slice(0, 6));
 
   // Kurzer Puls, wenn eine Struktur dazukommt
   let total = 0;
@@ -130,7 +136,7 @@
 </script>
 
 {#if zoom}
-  <svg viewBox={vb} class="cell zoomed" role="img" aria-label="Querschnitt durch die Bakterienzelle, vergrößert">{@render picture()}</svg>
+  <svg viewBox={vb} class="cell zoomed" class:still={mode === 'aus'} class:slow={mode === 'reduziert'} style:--flag-dur="{flagDur}s" role="img" aria-label="Querschnitt durch die Bakterienzelle, vergrößert">{@render picture()}</svg>
 {:else}
 <div
   class="wrap"
@@ -147,7 +153,7 @@
     }
   }}
 >
-<svg viewBox="0 0 370 190" class="cell" class:starved={eff < 0.6} role="img" aria-label="Querschnitt durch die Bakterienzelle">{@render picture()}</svg>
+<svg viewBox="0 0 370 190" class="cell" class:starved={eff < 0.6} class:still={mode === 'aus'} class:slow={mode === 'reduziert'} style:--flag-dur="{flagDur}s" role="img" aria-label="Querschnitt durch die Bakterienzelle">{@render picture()}</svg>
   {#each bubbles as b (b.id)}
     <span class="bubble" style:left="{b.x}px" style:top="{b.y}px" style:--dx="{b.dx}px" style:--dy="{b.dy}px"></span>
   {/each}
@@ -256,7 +262,7 @@
       </g>
     {/each}
     <!-- Nukleoid: Grundschleife + eine je Nukleoid, danach dichter und farbig -->
-    <g fill="none" opacity="0.95" data-name="Nukleoid (Erbgut)">
+    <g class="drift" fill="none" opacity="0.95" data-name="Nukleoid (Erbgut)">
       <circle cx="168" cy="92" r="26" fill="transparent" stroke="none" />
       <path d="M150 95 c -10 -24 30 -30 34 -8 s -30 26 -40 4 s 26 -30 40 -12 s -10 28 -34 16" stroke="var(--cell-dna)" stroke-width="1.4" />
       {#each nukLooks as l, i (i + ':' + l.stage)}
@@ -299,6 +305,10 @@
         {#each Array(5) as _, k}<circle cx={p[0] + 4 + k * 11.5} cy={p[1] + (k % 2 ? 2.4 : -2.4)} r="2.5" fill="var(--cell-ribo)" stroke="var(--cell-ribo-glow)" stroke-width="0.5" />{/each}
       </g>
     {/each}
+    <!-- Bewegung: Bausteine, Glukose-Aufnahme, Aminosäure-Ketten, ATP-Funken (Feedback 166) -->
+    {#if mode !== 'aus'}
+      <CellLife inner={{ cx: 165, cy: 95, rx: 128, ry: 51 }} ports={lifePorts} ribos={lifeRibos} atp={{ cx: 165, cy: 95, rx: 110, ry: 42 }} />
+    {/if}
     <!-- Meilensteine Geißel: Geißelmotor (Basalkörper mit Ringen) in der Membran -->
     {#if msFlag > 0}
       {#each flagLooks as _, i (i)}
@@ -370,7 +380,15 @@
   .cell { animation: pulse 4.5s ease-in-out infinite; transform-origin: 45% 50%; will-change: transform; }
   .cell.starved { animation-duration: 9s; }
   .starved .body { filter: saturate(0.5); }
-  .flag { animation: wiggle 0.9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
+  .flag { animation: wiggle var(--flag-dur, 0.9s) ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
+  /* Nukleoid bewegt sich leicht (Feedback 166) */
+  .drift { transform-box: fill-box; transform-origin: center; animation: drift 9s ease-in-out infinite; }
+  @keyframes drift { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 33% { transform: translate(1.5px, -1px) rotate(2deg); } 66% { transform: translate(-1px, 1px) rotate(-1.5deg); } }
+  /* Animationen reduziert / aus (Optionen, Feedback 166); Kauf- und Meilenstein-Effekte bleiben */
+  .slow { animation-duration: 11s; }
+  .slow .drift { animation-duration: 20s; }
+  .slow .glow, .slow .pulse { animation-duration: 3.5s; }
+  .still, .still .flag, .still .drift, .still .glow, .still .pulse { animation: none; }
   @keyframes pulse {
     0%, 100% { transform: scale(1, 1); }
     50% { transform: scale(1.012, 0.985); }

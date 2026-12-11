@@ -527,21 +527,6 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 *Notiz (Tobi, 11.12.):* Fremdgene sind derzeit meist der Mangel; die Mengen bleiben so. Punkt 160 (Abbau → Nukleotide) kommt dazu.
 
-165. **×1 · ×5 · ×10 · Max wieder in eine Zeile mit „Strukturen | Upgrades“ (v0.33.0, Tobi 11.12.):** Seit ×5 dazukam, passt die Kaufauswahl im Reiter Zelle nicht mehr neben die Umschaltung „Strukturen | Upgrades“ und bricht in eine eigene Zeile um. Die feste Kopfzeile (`row-head sticky` in `src/ui/tabs/CellTab.svelte`) wird dadurch hoch und nimmt viel Platz weg.
-    - **Neu:** Beide wieder **in einer Zeile**, kein Umbruch (`flex-wrap: nowrap`). Dafür die Kaufauswahl kompakt (wie `BuyAmount compact` im Kampf-Reiter: schmalere Knöpfe, kleinere Schrift) und „Strukturen | Upgrades“ etwas kleiner/schmaler (Schrift, Innenabstand). Ziel: passt auch auf schmale Handys (etwa 360 px Breite).
-    - Gilt sinngemäß für alle Stellen mit Kaufauswahl (Kampf-Reiter prüfen).
-
-166. **Zelle lebendiger: Partikel und Bewegung (Tobi, 11.12.):** Die Zellansicht (`CellView`, `CellView2`, auch die Zoom-Ansicht aus Punkt 159) wirkt noch zu ruhig. Wunsch: Partikel, die herumschwirren, und mehr Bewegung.
-    - **Ideen (biologisch stimmig):**
-      - **Brownsche Bewegung:** Glukose, Aminosäuren, Nukleotide (und später Lipide, Sauerstoff) als kleine Punkte in ihren Ressourcenfarben, die zufällig zittern und wandern (Zufallsbewegung, kein gerichteter Fluss).
-      - **Aufnahme:** Glukose-Partikel kommen von außen an die Membran-Transporter und wandern hinein; Menge passend zur Aufnahmerate.
-      - **Ribosomen arbeiten:** kurze Aminosäure-Ketten wachsen an den Ribosomen bzw. an Polysomen-Ketten entlang der mRNA.
-      - **ATP-Funken:** kurzes Aufblitzen dort, wo ATP gebildet wird (Zytoplasma bzw. später Mitochondrium).
-      - **Geißel** dreht bzw. wellt sich durchgehend, Tempo passend zur Geißel-Stufe; Nukleoid/DNA bewegt sich leicht.
-      - Ab Eukaryot zusätzlich **Zytoplasmaströmung** (gibt es bei Bakterien nicht) und Vesikel zwischen ER und Golgi.
-    - **Dichte passend zum Spiel:** mehr Partikel bei höheren Raten, bei Mangel sichtbar weniger (z. B. weniger Glukose bei knapper Aufnahme). So zeigt das Bild auch den Zustand.
-    - **Leistung/Akku:** Anzahl begrenzen, günstige Technik (Canvas oder transformierte SVG-Elemente), Animation pausieren, wenn der Reiter nicht sichtbar ist; Einstellung „Bewegung reduzieren“ des Handys beachten und Schalter in den Optionen („Animationen: an / reduziert / aus“).
-
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
@@ -1052,3 +1037,23 @@ Umgesetzte Punkte aus der Feedback-Liste (Details zur Umsetzung oben unter „Um
     - Strukturen, die in der Stufe Eukaryot neu dazukommen (Lysosomen, glattes ER, Globine), werden beim ersten Mal wie bisher über ihr Gen bzw. ihren Freikauf erreicht, danach in jeder weiteren Generation automatisch frei.
     - Simulation: Eukaryot-Start entsprechend etwas schneller; Ziel „lange Eukaryot-Phase“ bleibt.
     - **Umgesetzt in v0.33.0:** `knownFree` in `actions.ts`: In Stufe 3 gelten alle Strukturen der Stufe als freigeschaltet, die es schon vor dem Eukaryoten gab (Ribosomen, Geißel, Nukleoid, Chaperone, Fettsäure-Transporter, Golgi; Plasmide gibt es dort nicht). Globine, Lysosomen und glattes ER: nach dem ersten Freikauf in `prestige.known` gemerkt, danach jede Generation frei (Anzahl 0). Alte Spielstände bekommen `known` über die Standardwerte.
+
+165. ✅ **×1 · ×5 · ×10 · Max wieder in eine Zeile mit „Strukturen | Upgrades“ (v0.33.0, Tobi 11.12.):** Seit ×5 dazukam, passt die Kaufauswahl im Reiter Zelle nicht mehr neben die Umschaltung „Strukturen | Upgrades“ und bricht in eine eigene Zeile um. Die feste Kopfzeile (`row-head sticky` in `src/ui/tabs/CellTab.svelte`) wird dadurch hoch und nimmt viel Platz weg.
+    - **Neu:** Beide wieder **in einer Zeile**, kein Umbruch (`flex-wrap: nowrap`). Dafür die Kaufauswahl kompakt (wie `BuyAmount compact` im Kampf-Reiter: schmalere Knöpfe, kleinere Schrift) und „Strukturen | Upgrades“ etwas kleiner/schmaler (Schrift, Innenabstand). Ziel: passt auch auf schmale Handys (etwa 360 px Breite).
+    - Gilt sinngemäß für alle Stellen mit Kaufauswahl (Kampf-Reiter prüfen).
+    - **Umgesetzt in v0.34.0:** „Strukturen | Upgrades“ und Kaufmenge in einer eigenen Zeile ohne Umbruch (`.hl`, `flex-wrap: nowrap`); Kaufmenge wie im Kampf `BuyAmount compact`, „Strukturen | Upgrades“ mit kleinerer Schrift und Innenabstand. Bei 360 px Breite geprüft: eine Zeile mit Luft. Kampf-Reiter: dort stand die Auswahl schon kompakt neben „Jägerzellen“, passt auch mit ×5.
+
+166. ✅ **Zelle lebendiger: Partikel und Bewegung (Tobi, 11.12.):** Die Zellansicht (`CellView`, `CellView2`, auch die Zoom-Ansicht aus Punkt 159) wirkt noch zu ruhig. Wunsch: Partikel, die herumschwirren, und mehr Bewegung.
+    - **Ideen (biologisch stimmig):**
+      - **Brownsche Bewegung:** Glukose, Aminosäuren, Nukleotide (und später Lipide, Sauerstoff) als kleine Punkte in ihren Ressourcenfarben, die zufällig zittern und wandern (Zufallsbewegung, kein gerichteter Fluss).
+      - **Aufnahme:** Glukose-Partikel kommen von außen an die Membran-Transporter und wandern hinein; Menge passend zur Aufnahmerate.
+      - **Ribosomen arbeiten:** kurze Aminosäure-Ketten wachsen an den Ribosomen bzw. an Polysomen-Ketten entlang der mRNA.
+      - **ATP-Funken:** kurzes Aufblitzen dort, wo ATP gebildet wird (Zytoplasma bzw. später Mitochondrium).
+      - **Geißel** dreht bzw. wellt sich durchgehend, Tempo passend zur Geißel-Stufe; Nukleoid/DNA bewegt sich leicht.
+      - Ab Eukaryot zusätzlich **Zytoplasmaströmung** (gibt es bei Bakterien nicht) und Vesikel zwischen ER und Golgi.
+    - **Dichte passend zum Spiel:** mehr Partikel bei höheren Raten, bei Mangel sichtbar weniger (z. B. weniger Glukose bei knapper Aufnahme). So zeigt das Bild auch den Zustand.
+    - **Leistung/Akku:** Anzahl begrenzen, günstige Technik (Canvas oder transformierte SVG-Elemente), Animation pausieren, wenn der Reiter nicht sichtbar ist; Einstellung „Bewegung reduzieren“ des Handys beachten und Schalter in den Optionen („Animationen: an / reduziert / aus“).
+    - **Umgesetzt in v0.34.0:** Neue Komponente `CellLife.svelte` im SVG der Zelle (Stufe 1 und 2/3, daher auch in der Zoom-Ansicht). Bausteine in Brownscher Bewegung in ihren Ressourcenfarben: Glukose, Aminosäuren, Nukleotide, ab Proto-Eukaryot Lipide, ab Eukaryot Sauerstoff. Glukose kommt meist von außen an einen Zucker-Transporter und wandert hinein. An bis zu sechs Ribosomen bzw. Polysomen (Stufe 2/3: am rauen ER) wachsen Aminosäure-Ketten Perle für Perle. ATP-Funken im Zytoplasma (Glykolyse), sobald das Mitochondrium da ist, am Mitochondrium. Ab Eukaryot Zytoplasmaströmung (die Teilchen kreisen zusätzlich langsam) und Vesikel vom ER zum Golgi (wenn Golgi da ist). Die Teilchen meiden den Zellkern. Geißel schlägt schneller mit mehr Geißeln, Nukleoid bzw. Chromatin bewegt sich leicht.
+    - **Dichte nach Spielzustand:** Glukose nach ATP-Deckung (bei Energiemangel wenige), Aminosäuren nach Deckung der Ribosomen (bei Mangel wenige, Ketten wachsen langsamer), Nukleotide und Lipide nach Rate (logarithmisch), Sauerstoff nach Sauerstoff-Deckung, ATP-Funken nach ATP-Deckung.
+    - **Leistung:** höchstens rund 70 Teilchen (im Test mit reichem Spielstand 36 Elemente, 60 Bilder/s), Elemente einmal angelegt und nur verschoben, kein Svelte-Zustand je Bild. Pause, wenn die Zelle nicht im Bild ist (IntersectionObserver) oder die App im Hintergrund läuft.
+    - **Einstellung** „Animationen: an / reduziert / aus“ in den Optionen (`settings.anim`, Standard an, alte Spielstände über die Standardwerte). Reduziert: rund ein Drittel der Teilchen, langsamer, Geißel und Pulsieren langsamer. Aus: keine Teilchen, Geißel, Pulsieren und Nukleoid stehen still. Energiesparmodus gilt als „aus“, „Bewegung reduzieren“ des Geräts macht aus „an“ „reduziert“. Kauf- und Meilenstein-Effekte (Punkt 159) bleiben in allen Einstellungen.

@@ -210,3 +210,14 @@ export function hardReset() {
   save(store.s);
   store.tab = 'zelle';
 }
+
+/**
+ * Bewegung in der Zellansicht (Feedback 166): Einstellung „Animationen“, dazu Energiesparmodus (= aus)
+ * und „Bewegung reduzieren“ des Geräts (an → reduziert).
+ */
+export function animMode(): 'an' | 'reduziert' | 'aus' {
+  const st = store.s.settings;
+  if (st.energySaver || st.anim === 'aus') return 'aus';
+  const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return st.anim === 'reduziert' || reduce ? 'reduziert' : 'an';
+}

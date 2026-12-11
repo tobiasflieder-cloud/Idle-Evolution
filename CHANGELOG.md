@@ -28,7 +28,13 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.30.0 | `96c3d89` |
 | v0.31.0 | `5cc6a48` |
 | v0.32.0 | `28b7337` |
-| v0.33.0 | Commit „v0.33.0: …“ |
+| v0.33.0 | `2239e05` |
+| v0.34.0 | Commit „v0.34.0: …“ |
+
+## v0.34.0 – Lebendige Zelle, Kopfzeile in einer Zeile (Feedback 165, 166)
+- **Kopfzeile (165):** „Strukturen | Upgrades“ und ×1 · ×5 · ×10 · Max wieder in einer Zeile, auch auf 360 px breiten Handys.
+- **Lebendige Zelle (166):** Bausteine (Glukose, Aminosäuren, Nukleotide, Lipide, Sauerstoff) in Brownscher Bewegung, Glukose-Aufnahme an den Transportern, wachsende Aminosäure-Ketten an den Ribosomen, ATP-Funken (später am Mitochondrium), als Eukaryot Zytoplasmaströmung und Vesikel vom ER zum Golgi. Dichte nach Spielzustand, bei Mangel weniger. Geißel schlägt schneller mit mehr Geißeln, Nukleoid bewegt sich leicht. Funktioniert auch in der Zoom-Ansicht.
+- **Optionen:** „Animationen: an / reduziert / aus“ (Standard an; Energiesparmodus = aus; „Bewegung reduzieren“ des Handys = reduziert).
 
 ## v0.33.0 – Fremdgen-Abbau gibt Nukleotide, Kaufmenge ×5, Strukturen frei ab Eukaryot (Feedback 160–164)
 - **Fremdgen-Abbau (160):** Abgebaute Fremdgene werden zu Nukleotiden (1 je Fremdgen), auch offline; bei „Abbau aus“ entsteht nichts. Anzeige auf der Kachel „−x/s → +y/s“ mit Nukleotid-Symbol.

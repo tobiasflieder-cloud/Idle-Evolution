@@ -142,6 +142,8 @@ export interface Settings {
   autoLimit: 'none' | 'half';
   /** Restriktionsenzyme bauen überzählige Fremdgene ab (Feedback 153, abschaltbar seit Feedback 154) */
   restriction: boolean;
+  /** Bewegung in der Zellansicht (Feedback 166): an, reduziert (wenige, langsame Partikel) oder aus (ruhiges Bild) */
+  anim: 'an' | 'reduziert' | 'aus';
 }
 
 export interface GameState {
@@ -309,6 +311,7 @@ export function newGame(now = Date.now()): GameState {
       auto: {},
       autoLimit: 'half',
       restriction: true,
+      anim: 'an',
     },
     live: emptyLive(),
   };

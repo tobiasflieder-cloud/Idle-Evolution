@@ -274,12 +274,14 @@
 {/if}
 
 <div class="row-head sticky" style:top="{pinH - 12}px">
-  <!-- Unterreiter (Feedback 115): Strukturen oder alle Upgrades auf einer Seite -->
-  <div class="seg2" role="tablist" aria-label="Ansicht">
+  <!-- Unterreiter (Feedback 115) und Kaufmenge in einer Zeile, ohne Umbruch (Feedback 165) -->
+  <div class="hl">
+  <div class="seg2 head" role="tablist" aria-label="Ansicht">
     <button class:on={view === 'struct'} role="tab" aria-selected={view === 'struct'} onclick={() => setView('struct')}>Strukturen</button>
     <button class:on={view === 'up'} role="tab" aria-selected={view === 'up'} onclick={() => setView('up')}>Upgrades{#if anyUpgrade}<span class="dot2" aria-label="etwas bezahlbar"></span>{/if}</button>
   </div>
-  <BuyAmount />
+  <BuyAmount compact />
+  </div>
   {#if view === 'up'}
     <!-- Filter (Feedback 131): eine Zeile, bleibt mit ×1/×10/Max beim Scrollen sichtbar -->
     <div class="filt" role="tablist" aria-label="Upgrade-Art">
@@ -390,6 +392,9 @@
   .seg2.mini button { font-family: var(--sans); font-size: 0.78rem; font-weight: 600; min-height: 30px; padding: 3px 10px; }
   .seg2 button + button { border-left: 1px solid var(--ink-3); }
   .seg2 .on { background: var(--ochre-soft); }
+  .hl { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+  .seg2.head { flex: none; }
+  .seg2.head button { font-size: 0.9rem; padding: 4px 8px; min-height: 32px; }
   .dot2 { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--r-atp); }
   .auto { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 0 2px 8px; color: var(--ink-2); }
   .acts { display: flex; align-items: center; gap: 8px; }

@@ -87,6 +87,16 @@
 </Membrane>
 
 <Membrane>
+  <h3>Animationen</h3>
+  <p class="small muted">Bewegung in der Zellansicht: Bausteine schwirren herum, Glukose wird aufgenommen, Ribosomen bauen Ketten. „Reduziert“ zeigt wenige, langsame Teilchen, „aus“ ein ruhiges Bild. Ist auf dem Handy „Bewegung reduzieren“ eingestellt, gilt „an“ als „reduziert“.</p>
+  <div class="seg3" role="radiogroup" aria-label="Animationen">
+    {#each [['an', 'An'], ['reduziert', 'Reduziert'], ['aus', 'Aus']] as [v, l] (v)}
+      <button role="radio" aria-checked={(store.s.settings.anim ?? 'an') === v} class:on={(store.s.settings.anim ?? 'an') === v} onclick={() => (store.s.settings.anim = v as 'an' | 'reduziert' | 'aus')}>{l}</button>
+    {/each}
+  </div>
+</Membrane>
+
+<Membrane>
   <h3>Restriktionsenzyme</h3>
   <p class="small muted">Bauen Fremdgene ab, die über dem Vorrat für je eine weitere Stufe aller Kampf-Upgrades liegen (Halbwertszeit 1 Minute, auch während du weg bist). Ausgeschaltet wächst der Vorrat unbegrenzt.</p>
   <label class="toggle"><input type="checkbox" bind:checked={store.s.settings.restriction} /> Restriktionsenzyme an</label>
@@ -151,4 +161,8 @@
   .seg button + button { border-left: 1px solid var(--ink-3); }
   .seg .on { background: var(--ochre-soft); }
   p { line-height: 1.45; }
+  .seg3 { display: inline-flex; border: 1.4px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .seg3 button { border: none; background: transparent; padding: 6px 14px; min-height: 36px; font-weight: 600; font-size: 0.9rem; }
+  .seg3 button + button { border-left: 1px solid var(--ink-3); }
+  .seg3 .on { background: var(--ochre-soft); }
 </style>

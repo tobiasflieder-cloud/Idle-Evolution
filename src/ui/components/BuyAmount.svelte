@@ -30,5 +30,6 @@
   }
   button + button { border-left: 1px solid var(--ink-3); }
   .on { background: var(--ochre-soft); }
-  .compact button { padding: 4px 7px; min-height: 32px; font-size: 0.8rem; }
+  .compact { flex: none; }
+  .compact button { padding: 4px 7px; min-height: 32px; font-size: 0.8rem; white-space: nowrap; }
 </style>

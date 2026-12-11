@@ -4,7 +4,8 @@
   // eukaryotische Geißel. Jeder Kauf bleibt sichtbar (wie in Stufe 1, Feedback 48).
   // Ab dem Mitochondrium: eine Bohne mit Cristae (mehr Falten mit dem Upgrade). Stufe 3 (Eukaryot, Punkt 150):
   // amöboider Umriss mit Scheinfüßchen, glattes ER (Röhren ohne Ribosomen), Lysosomen, Globine unter der Membran.
-  import { store } from '../game.svelte';
+  import { store, animMode } from '../game.svelte';
+  import CellLife from './CellLife.svelte';
   import { tap, milestonesReached } from '../../core/actions';
   import { fmtMass } from '../../core/num';
   import { looks, type Look } from '../../core/visual';
@@ -89,6 +90,17 @@
     fxTimer = setTimeout(() => (fx = null), 1800);
   });
   const eff = $derived(L.sinkEff.wachstum);
+  // Bewegung (Feedback 166): Geißel-Tempo nach Anzahl; Teilchen meiden den Zellkern; ATP-Funken am Mitochondrium,
+  // sonst im Zytoplasma (Glykolyse); ab Eukaryot Zytoplasmaströmung und Vesikel vom ER zum Golgi
+  const mode = $derived(animMode());
+  const flagDur = $derived(Math.max(0.6, 1.8 - 0.18 * Math.log2(1 + st.geissel.count)) * (mode === 'reduziert' ? 2.5 : 1));
+  const lifePorts = $derived(transLooks.map((_, i) => memPos(i, 10, 0)));
+  const lifeRibos = $derived([
+    ...erLooks.slice(0, 1).flatMap(() => [0, 2, 4].map((k) => { const a = Math.PI * (0.62 + k * 0.15); const r = N.r + 11.8; return { x: N.x + Math.cos(a) * r, y: N.y + Math.sin(a) * r }; })),
+    ...polyPos.slice(0, msRibo).map((p) => ({ x: p[0] + 22, y: p[1] })),
+  ].slice(0, 6));
+  const lifeAtp = $derived(mito ? { cx: 206, cy: 43, rx: 15, ry: 6 } : { cx: 230, cy: 100, rx: 70, ry: 50 });
+  const lifeVes = $derived(s3 && (st.golgi?.count ?? 0) > 0 ? { from: { x: N.x - 6, y: N.y - N.r - 12 }, to: { x: 250, y: 60 } } : null);
   // Hülle leuchtet bei jedem Kauf kurz auf (Feedback 159)
   let litN = $state(0);
   let total = 0;
@@ -122,11 +134,11 @@
 </script>
 
 {#if zoom}
-  <svg viewBox={vb} class="cell zoomed" role="img" aria-label={s3 ? 'Querschnitt durch den Eukaryoten, vergrößert' : 'Querschnitt durch den Proto-Eukaryoten, vergrößert'}>{@render picture()}</svg>
+  <svg viewBox={vb} class="cell zoomed" class:still={mode === 'aus'} class:slow={mode === 'reduziert'} style:--flag-dur="{flagDur}s" role="img" aria-label={s3 ? 'Querschnitt durch den Eukaryoten, vergrößert' : 'Querschnitt durch den Proto-Eukaryoten, vergrößert'}>{@render picture()}</svg>
 {:else}
 <div class="wrap" class:popping bind:this={wrap} onpointerdown={onTap} role="button" tabindex="0" aria-label="Auf die Zelle tippen: Nahrung aufnehmen"
   onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doTap(wrap.clientWidth / 2, wrap.clientHeight / 2); } }}>
-<svg viewBox="0 0 370 190" class="cell" class:starved={eff < 0.6} role="img" aria-label={s3 ? 'Querschnitt durch den Eukaryoten' : 'Querschnitt durch den Proto-Eukaryoten'}>{@render picture()}</svg>
+<svg viewBox="0 0 370 190" class="cell" class:starved={eff < 0.6} class:still={mode === 'aus'} class:slow={mode === 'reduziert'} style:--flag-dur="{flagDur}s" role="img" aria-label={s3 ? 'Querschnitt durch den Eukaryoten' : 'Querschnitt durch den Proto-Eukaryoten'}>{@render picture()}</svg>
   {#each floats as f (f.id)}
     <span class="float num" style:left="{f.x}px" style:top="{f.y}px">{f.text}</span>
   {/each}
@@ -222,7 +234,7 @@
       {@const a = (i / 8) * Math.PI * 2 + 0.3}
       <rect data-name="Kernpore" class="pop" class:pulse={l.pulse} x={N.x + Math.cos(a) * (N.r + 1.5) - 1.6 * l.w} y={N.y + Math.sin(a) * (N.r + 1.5) - 1.6 * l.w} width={3.2 * l.w} height={3.2 * l.w} rx="1" fill={col(l, 'var(--paper)')} stroke="var(--cell-dna)" stroke-width="0.8" />
     {/each}
-    <path d="M{N.x - 16} {N.y + 4} c 6 -18 14 4 20 -10 s 12 8 8 18 M{N.x - 12} {N.y + 14} c 8 -6 12 4 20 -2" fill="none" stroke="var(--cell-dna)" stroke-width="1.3" opacity="0.8" />
+    <path class="drift" d="M{N.x - 16} {N.y + 4} c 6 -18 14 4 20 -10 s 12 8 8 18 M{N.x - 12} {N.y + 14} c 8 -6 12 4 20 -2" fill="none" stroke="var(--cell-dna)" stroke-width="1.3" opacity="0.8" />
     <circle cx={N.x + 9} cy={N.y - 9} r="5" fill="var(--cell-dna)" opacity="0.45" />
 
     <!-- Golgi-Apparat: gebogene Stapel mit Vesikeln -->
@@ -294,6 +306,10 @@
         <rect x={p[0] - 3} y={p[1] - 4 * l.len} width="6" height={8 * l.len} rx="1.6" />
       </g>
     {/each}
+    <!-- Bewegung (Feedback 166) -->
+    {#if mode !== 'aus'}
+      <CellLife inner={{ cx: 183, cy: 96, rx: 136, ry: 70 }} avoid={{ x: N.x, y: N.y, r: N.r + 4 }} ports={lifePorts} ribos={lifeRibos} atp={lifeAtp} stream={s3} vesicle={lifeVes} lipids oxygen={s3} />
+    {/if}
   </g>
   {#if litN > 0}{#key litN}<path class="lit" d={outline} fill="none" stroke="var(--cell-line)" stroke-width="9" />{/key}{/if}
   {#if fx}
@@ -317,7 +333,14 @@
   .cell.starved { animation-duration: 10s; }
   .starved .body { filter: saturate(0.5); }
   @keyframes pulse { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.01, 0.988); } }
-  .flag { animation: wave 1.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
+  .flag { animation: wave var(--flag-dur, 1.6s) ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
+  /* Animationen reduziert / aus (Optionen, Feedback 166); Kauf- und Meilenstein-Effekte bleiben */
+  .slow { animation-duration: 12s; }
+  .slow .pulse { animation-duration: 3.5s; }
+  .still, .still .flag, .still .pulse, .still .drift { animation: none; }
+  .drift { transform-box: fill-box; transform-origin: center; animation: drift 11s ease-in-out infinite; }
+  .slow .drift { animation-duration: 24s; }
+  @keyframes drift { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(1px, -1px) rotate(3deg); } }
   @keyframes wave { from { transform: skewY(-5deg) scaleY(0.9); } to { transform: skewY(5deg) scaleY(1.1); } }
   .pop { transform-box: fill-box; transform-origin: center; animation: pop 0.6s ease-out; }
   @keyframes pop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.8); opacity: 1; } 100% { transform: scale(1); } }

@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.34.0': [
+    'Deine Zelle lebt: Glukose, Aminosäuren und Nukleotide schwirren herum, Glukose kommt durch die Transporter herein, an den Ribosomen wachsen Aminosäure-Ketten und ATP blitzt auf. Bei Mangel siehst du weniger Teilchen.',
+    'In den Optionen stellst du die Animationen auf an, reduziert oder aus.',
+    'Strukturen/Upgrades und die Kaufmenge stehen wieder in einer Zeile.',
+  ],
   '0.33.0': [
     'Fremdgene, die die Restriktionsenzyme abbauen, werden jetzt zu Nukleotiden. Die Kachel im Kampf zeigt, wie viele pro Sekunde.',
     'Neue Kaufmenge ×5 zwischen ×1 und ×10. Leuchtende Punkte zeigen jetzt auch an den Upgrade-Filtern und im Stoffwechsel, wo du etwas kaufen kannst.',
