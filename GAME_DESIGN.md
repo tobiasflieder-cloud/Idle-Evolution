@@ -527,6 +527,10 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 *Notiz (Tobi, 11.12.):* Fremdgene sind derzeit meist der Mangel; die Mengen bleiben so. Punkt 160 (Abbau → Nukleotide) kommt dazu.
 
+165. **×1 · ×5 · ×10 · Max wieder in eine Zeile mit „Strukturen | Upgrades“ (v0.33.0, Tobi 11.12.):** Seit ×5 dazukam, passt die Kaufauswahl im Reiter Zelle nicht mehr neben die Umschaltung „Strukturen | Upgrades“ und bricht in eine eigene Zeile um. Die feste Kopfzeile (`row-head sticky` in `src/ui/tabs/CellTab.svelte`) wird dadurch hoch und nimmt viel Platz weg.
+    - **Neu:** Beide wieder **in einer Zeile**, kein Umbruch (`flex-wrap: nowrap`). Dafür die Kaufauswahl kompakt (wie `BuyAmount compact` im Kampf-Reiter: schmalere Knöpfe, kleinere Schrift) und „Strukturen | Upgrades“ etwas kleiner/schmaler (Schrift, Innenabstand). Ziel: passt auch auf schmale Handys (etwa 360 px Breite).
+    - Gilt sinngemäß für alle Stellen mit Kaufauswahl (Kampf-Reiter prüfen).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
