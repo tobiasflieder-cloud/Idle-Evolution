@@ -94,6 +94,13 @@
   function setFilter(id: (typeof FILTERS)[number]['id']) { if (store.upFilter !== id) log('tab', { id: 'up-' + id }); store.upFilter = id; }
   $effect(() => { const fl = FILTERS.find((x) => x.id === store.upFilter); if (fl?.lock) store.upFilter = 'eff'; });
   const anyUpgrade = $derived(visible.some((d) => structureUnlocked(s, d.id) && hasUpgrade(d)));
+  /** Feedback 162: Ist in dieser Upgrade-Art etwas bezahlbar? („Alle“: irgendetwas) */
+  function filterAfford(fid: (typeof FILTERS)[number]['id']): boolean {
+    if (fid === 'alle') return anyUpgrade;
+    return visible.some((d) => structureUnlocked(s, d.id) && (
+      (fid !== 'special' || specialPathsActive(s)) && !!d[fid] && pathUnlocked(s, d.id, fid) && !pathGate(s, d.id, fid) && !!quotePath(s, d.id, fid)?.ok
+      || (fid === 'special' && !!d.spec && canSpecialize(s, d.id).ok)));
+  }
   /** Höhe der festen Zellansicht: darunter klebt die ×1/×10/Max-Auswahl (Feedback 112) */
   let pinH = $state(0);
   $effect(() => {
@@ -277,7 +284,7 @@
     <!-- Filter (Feedback 131): eine Zeile, bleibt mit ×1/×10/Max beim Scrollen sichtbar -->
     <div class="filt" role="tablist" aria-label="Upgrade-Art">
       {#each FILTERS as fl (fl.id)}
-        <button class:on={store.upFilter === fl.id} role="tab" aria-selected={store.upFilter === fl.id} disabled={!!fl.lock} title={fl.lock ?? ''} onclick={() => setFilter(fl.id)}>{fl.label}</button>
+        <button class:on={store.upFilter === fl.id} role="tab" aria-selected={store.upFilter === fl.id} disabled={!!fl.lock} title={fl.lock ?? ''} onclick={() => setFilter(fl.id)}>{fl.label}{#if !fl.lock && filterAfford(fl.id)}<span class="dot2" aria-label="etwas bezahlbar"></span>{/if}</button>
       {/each}
     </div>
   {/if}
@@ -342,7 +349,8 @@
         {/if}
       </div>
       <!-- Feste Höhe (Feedback 158): Vorschau-, Meilenstein- und Hinweiszeile sind immer da, einzeilig -->
-      <div class="imp">{#if st.count > 0}<ImpactLine id={d.id} what="struct" n={q.n || 1} />{/if}</div>
+      <!-- Feedback 161 (Probelauf): Ribosomen mit trpL bekommen eine zweite Zeile für den trpL-Hinweis (feste Höhe, Karte springt nicht) -->
+      <div class="imp" class:two={d.id === 'ribosom' && (s.prestige.genes.trpL ?? 0) > 0}>{#if st.count > 0}<ImpactLine id={d.id} what="struct" n={q.n || 1} />{/if}</div>
       {#if nm}
         {@const prev = [...(d.milestones ?? [])].reverse().find((m) => m.at <= st.count)?.at ?? 0}
         <div class="msbar" title="Nächster Meilenstein: {nm.name} bei {nm.at}"><span style:width="{((st.count - prev) / (nm.at - prev)) * 100}%"></span></div>
@@ -389,6 +397,8 @@
   .autot input { width: 18px; height: 18px; accent-color: var(--sage); }
   .imp { padding-left: 34px; min-height: 1.45em; overflow: hidden; }
   .imp :global(.imp) { flex-wrap: nowrap; overflow: hidden; }
+  .imp.two { min-height: 2.9em; max-height: 2.9em; }
+  .imp.two :global(.imp) { flex-wrap: wrap; }
   .row-head.sticky { position: sticky; z-index: 2; margin: 0 -16px 8px; padding: 6px 18px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
   /* Schlanke Zwei-Zeilen-Einträge */
   .row {
@@ -423,7 +433,7 @@
   .pl .off { opacity: 0.55; }
   .go { font-size: 1.1rem; line-height: 1; margin-left: 2px; }
   .filt { flex-basis: 100%; display: flex; gap: 4px; margin-top: 6px; }
-  .filt button { flex: 1; min-height: 32px; padding: 2px 4px; border: 1.3px solid var(--line-soft); background: var(--paper-2); border-radius: 999px; font-size: 0.8rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+  .filt button { flex: 1; min-height: 32px; padding: 2px 4px; border: 1.3px solid var(--line-soft); background: var(--paper-2); border-radius: 999px; font-size: 0.8rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; position: relative; }
   .filt button.on { border-color: var(--r-atp); color: var(--ink); background: var(--ochre-soft); }
   .filt button:disabled { opacity: 0.4; border-style: dashed; }
   .dot {

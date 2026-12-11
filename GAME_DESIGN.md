@@ -258,6 +258,11 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
   - **Spezialisierungen (137):** Membran → Ribosomen → Geißel → Zytoplasma: Proteine 6 k / 18 k / 54 k / 162 k (×3), Biomasse 2 / 5 / 12 / 30 µg. Vorher 2,5 k / 6 k / 10 k / 20 k Proteine.
   - **Upgrades (131):** Antippen der Strukturkarte springt in den Upgrades-Reiter (`store.cellView`, `data-focus="up-…"`); Filter `store.upFilter` (Alle · Ertrag · Sparsamkeit · Spezial) in der festen Kopfzeile, gesperrte Arten gestrichelt und grau.
   - **Kauf-Wirkung (133):** `[ATP] +x/s → y %` und `[AS] Bedarf / Bildung`; „Mangel“ nur bei Bedarf über Bildung.
+- **Balancing-Stand v0.33.0 (Punkt 160–164; `SIM_GENS=36 npm run sim`, Faktor-Vergleich mit `SIM_FREMD_NUC=…`, Stufe Eukaryot mit `SIM_GENS=26 SIM_SNAP_IN=…`):**
+  - **Fremdgen-Abbau → Nukleotide (160):** Neue Kennzahl „aus Fremdgen-Abbau x %“ (Anteil an allen Nukleotiden je Generation). Faktor 5: 41–75 % aller Nukleotide in Generation 1–9, zu viel. Faktor 0,5: 5–22 %. **Gewählt 1:** 12–37 % in Generation 1–10, ab Generation 11 unter 7 %, im Proto-Eukaryoten und Eukaryoten ≈ 0 %. Die DNA beim Wechsel ändert sich nur im Rahmen der Bot-Schwankung (z. B. Wechsel 10: 5.703 → 5.661, Wechsel 11: 11.072 → 11.002). Asgard weiter in Generation 13, Alpha in 22, Eukaryot nach 29: Nukleotide sind nicht der Engpass, der Bonus lässt sich nicht zum DNA-Farmen nutzen.
+  - **Strukturen frei ab Eukaryot (164):** Erstes Chaperon in Eukaryot-Generationen nach 9–10 statt 27–29 min (Freikauf entfällt), die übrigen Freikäufe waren ohnehin billig. Stufe Eukaryot ab dem v0.30-Übergang: Wimpertierchen in der 6. statt 7., Mimivirus in der 19. statt 21. Eukaryot-Generation. Die Phase bleibt lang.
+  - **Fehler beim Bau gefunden:** Zuerst galten auch Plasmide (nur Stufe 1) im Eukaryoten als frei, der Bot kaufte sie dort, DNA ×20 je Generation, Mimivirus 6 Generationen früher. Jetzt nur Strukturen der aktuellen Stufe.
+
 - **Balancing-Stand v0.32.0 (Biosynthese; `SIM_GENS=36 npm run sim`, Vergleich mit `SIM_NO_SYNTH=1`, Stufe Eukaryot mit `SIM_GENS=26 SIM_SNAP_IN=…`):**
   - **Freischaltung:** Der Bot kauft *Cofaktor-Synthese* nach Wechsel 17, also ab der 2. Proto-Eukaryot-Generation (Generation 18). Am Ende einer Proto-Generation hat er meist 3–4 Plätze, Rückkopplung, Glykolyse 5–8, Transaminasen 3–5 und 65–230 fertige Aufträge.
   - **Ohne → mit Synthese:** Asgard in Generation 13 → 13, Kernhülle nach 16 → 16, Alphaproteobakterium 22 → 22 (Stärke dort ×1,6), Eukaryot nach 30 → 29. DNA je Proto-Generation ab der 21. rund +10–30 % (z. B. Wechsel 28: 1,53 → 1,92 Bio., Wechsel 29: 1,96 → 2,55 Bio.).
@@ -519,30 +524,6 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
 
-160. **Abgebaute Fremdgene werden zu Nukleotiden (Tobi, 10.12.):** Bisher löschen die Restriktionsenzyme den Überschuss einfach (`restriction` in `src/core/tick.ts`), im Spiel steht nur „Abbau −x/s“; was daraus wird, ist unklar.
-    - **Entschieden:** Abgebaute Fremdgene werden **zu Nukleotiden** (biologisch: Restriktionsenzyme schneiden fremde DNA, Exonukleasen bauen die Stücke zu Nukleotiden ab, die die Zelle wiederverwertet).
-    - Umrechnung in festem Verhältnis (Faktor per Simulation): kleiner Bonus, kein Weg, DNA zu farmen. Auch bei der Offline-Nachrechnung.
-    - **Anzeige:** auf der Fremdgene-Kachel z. B. „Abbau −12/s → +36 Nukleotide/s“; Info-Text erklärt es in einem Satz. Nukleotid-Zuwachs aus dem Abbau in der Übersicht der Nukleotid-Quellen aufführen (falls es eine gibt).
-    - Bei Schalter „aus“ entsteht nichts (kein Abbau).
-
-161. **Aminosäure-Vorschau verständlicher, trpL sichtbar (Tobi, 10.12., Probelauf):** In der Vorschauzeile der Ribosomen steht z. B. „2,07k / 2,09k/s“ ohne Beschriftung (`ImpactLine.svelte`; Erklärung nur als Tooltip, auf dem Handy unsichtbar). Tobi wunderte sich außerdem, dass die zweite Zahl mit jedem gekauften Ribosom steigt: Das ist das Gen *trpL* (Attenuation), das die Aminosäure-Bildung dem Bedarf nachzieht (Verhältnis hoch 0,85, höchstens ×(1 + 2 je Stufe) der Grundbildung, `att` in `tick.ts`).
-    - **Neu:** Zeile beschriften, z. B. „Aminosäuren: Bedarf 2,07k · Bildung 2,09k/s“ (kurz genug für eine Zeile; ggf. Puffer statt zweier Zahlen: „reicht (+20/s)“ bzw. „Mangel (−x/s)“, Entscheidung beim Bau nach Platz).
-    - Ist *trpL* aktiv: kleiner Hinweis, dass die Bildung mitzieht, z. B. „Bildung zieht mit (trpL), bis ×3“. Ist der Deckel erreicht: „trpL am Limit“ (gelb), damit klar ist, warum jetzt ein Mangel droht.
-    - **Probelauf:** Tobi entscheidet nach dem Spielen, ob es hilft; wenn es eher verwirrt, wird es wieder gestrichen.
-
-162. **Leuchtender Punkt auch an den Filtern im Upgrades-Reiter (Tobi, 11.12.):** Der Reiter „Upgrades“ und die Strukturkarten zeigen schon einen leuchtenden Punkt, wenn ein Upgrade bezahlbar ist (`anyUpgrade`, `hasUpgrade` in `src/ui/tabs/CellTab.svelte`). Die Filter darin (**Ertrag · Sparsamkeit · Spezial · Alle**, `FILTERS`, Zeile ~279) haben keinen.
-    - **Neu:** Jeder Filter-Knopf bekommt denselben leuchtenden Punkt (gleiches Aussehen wie `dot2` am Reiter), wenn in dieser Kategorie mindestens ein Upgrade bezahlbar ist; „Alle“, wenn irgendeines bezahlbar ist. Gesperrte Filter zeigen keinen Punkt.
-    - Gleiches Prinzip prüfen, wo es weitere Unterkategorien gibt (z. B. Unterreiter im Stoffwechsel, Synthese-Baum), damit der Punkt überall bis zur Stelle führt, an der man kaufen kann.
-
-163. **Kaufmenge ×5 (Tobi, 11.12., Protokoll):** Im Protokoll (10.–11.12.) fast nur ×1-Käufe (1.044 × ×1, 4 × ×10), 1.738 Käufe in knapp 2 h aktiver Spielzeit. Grund laut Tobi: ×10 war bisher zu teuer.
-    - **Neu:** Kaufmenge **×5** zwischen ×1 und ×10: Auswahl dann **×1 · ×5 · ×10 · Max** überall, wo es die Auswahl gibt (Zelle, Kampf/Jägerzellen; ggf. Upgrades). Vorschau (Punkt 140) und Preise für ×5 genauso.
-    - Platz auf dem Handy beachten (Knöpfe ggf. schmaler).
-    - Gespeicherte Auswahl bleibt; alter Spielstand behält seine Einstellung.
-
-164. **Ab Eukaryot alle Strukturen von Anfang an frei (Tobi, 11.12.):** Heute müssen Ribosomen, Geißel, Plasmid und Nukleoid in **jeder** Generation in den ersten Minuten neu freigekauft werden (Pflichtklick ohne Entscheidung, im Protokoll in allen vier Generationen gleich).
-    - **Entschieden:** **Ab der Stufe Eukaryot** startet jede Generation mit **allen bisher bekannten Strukturen bereits freigeschaltet** (Anzahl weiter 0, kein Freikauf). In Stufe 1 und im Proto-Eukaryoten bleibt das Freikaufen wie bisher.
-    - Strukturen, die in der Stufe Eukaryot neu dazukommen (Lysosomen, glattes ER, Globine), werden beim ersten Mal wie bisher über ihr Gen bzw. ihren Freikauf erreicht, danach in jeder weiteren Generation automatisch frei.
-    - Simulation: Eukaryot-Start entsprechend etwas schneller; Ziel „lange Eukaryot-Phase“ bleibt.
 
 *Notiz (Tobi, 11.12.):* Fremdgene sind derzeit meist der Mangel; die Mengen bleiben so. Punkt 160 (Abbau → Nukleotide) kommt dazu.
 
@@ -1026,3 +1007,33 @@ Umgesetzte Punkte aus der Feedback-Liste (Details zur Umsetzung oben unter „Um
       - **Neue Elemente durch Meilensteine** (Stufe 1): Polysomen (mRNA mit fünf Ribosomen, je Ribosomen-Meilenstein eine), Enzymkomplexe (Metabolon, je Zytoplasma-Meilenstein einer), ab 300 Zytoplasma Glykogen-Körnchen, Transporter-Inseln in der Membran (je Membran-Meilenstein), Geißelmotoren (Basalkörper) ab dem ersten Geißel-Meilenstein. Stufe 2/3: Mikrotubuli vom Zentrosom (Zytoplasma-Meilensteine, laufen am Kern vorbei), freie Polysomen, sekretorische Vesikel am Golgi, Transporter-Inseln.
       - **Kampf-Merkmale im Bild:** Kapsel als Schleimhülle außen (Stufe 2/3: Glykokalyx), verstärkte Zellwand als Peptidoglykan-Netz (Stufe 2/3: Zellkortex aus Aktin unter der Membran), Toxin als ausgeschleuste Peptide vor der Zelle (Bakteriozine bzw. Porenbildner); dicker bzw. mehr mit der Stufe (1, 2–3, 4–7, …).
       - **Animation:** neue Elemente wachsen ein, die Hülle leuchtet bei jedem Kauf kurz auf, jeder Meilenstein (nicht nur 100/500/1000) löst den Leucht-Ring aus.
+
+160. ✅ **Abgebaute Fremdgene werden zu Nukleotiden (Tobi, 10.12.):** Bisher löschen die Restriktionsenzyme den Überschuss einfach (`restriction` in `src/core/tick.ts`), im Spiel steht nur „Abbau −x/s“; was daraus wird, ist unklar.
+    - **Entschieden:** Abgebaute Fremdgene werden **zu Nukleotiden** (biologisch: Restriktionsenzyme schneiden fremde DNA, Exonukleasen bauen die Stücke zu Nukleotiden ab, die die Zelle wiederverwertet).
+    - Umrechnung in festem Verhältnis (Faktor per Simulation): kleiner Bonus, kein Weg, DNA zu farmen. Auch bei der Offline-Nachrechnung.
+    - **Anzeige:** auf der Fremdgene-Kachel z. B. „Abbau −12/s → +36 Nukleotide/s“; Info-Text erklärt es in einem Satz. Nukleotid-Zuwachs aus dem Abbau in der Übersicht der Nukleotid-Quellen aufführen (falls es eine gibt).
+    - Bei Schalter „aus“ entsteht nichts (kein Abbau).
+    - **Umgesetzt in v0.33.0:** `FREMD.nucPer` = 1 Nukleotid je abgebautem Fremdgen (`restriction` in `tick.ts`, gilt auch offline, Schalter aus = nichts). Kachel: „−x/s → [Nukleotid] +y/s“ unter dem Schalter; Info-Text und Stoffwechsel → Verdauung → Nährstoffquellen nennen es. Faktor per Simulation, siehe „Balancing-Stand v0.33.0“.
+
+161. ✅ **Aminosäure-Vorschau verständlicher, trpL sichtbar (Tobi, 10.12., Probelauf):** In der Vorschauzeile der Ribosomen steht z. B. „2,07k / 2,09k/s“ ohne Beschriftung (`ImpactLine.svelte`; Erklärung nur als Tooltip, auf dem Handy unsichtbar). Tobi wunderte sich außerdem, dass die zweite Zahl mit jedem gekauften Ribosom steigt: Das ist das Gen *trpL* (Attenuation), das die Aminosäure-Bildung dem Bedarf nachzieht (Verhältnis hoch 0,85, höchstens ×(1 + 2 je Stufe) der Grundbildung, `att` in `tick.ts`).
+    - **Neu:** Zeile beschriften, z. B. „Aminosäuren: Bedarf 2,07k · Bildung 2,09k/s“ (kurz genug für eine Zeile; ggf. Puffer statt zweier Zahlen: „reicht (+20/s)“ bzw. „Mangel (−x/s)“, Entscheidung beim Bau nach Platz).
+    - Ist *trpL* aktiv: kleiner Hinweis, dass die Bildung mitzieht, z. B. „Bildung zieht mit (trpL), bis ×3“. Ist der Deckel erreicht: „trpL am Limit“ (gelb), damit klar ist, warum jetzt ein Mangel droht.
+    - **Probelauf:** Tobi entscheidet nach dem Spielen, ob es hilft; wenn es eher verwirrt, wird es wieder gestrichen.
+    - **Umgesetzt in v0.33.0 (Probelauf, Tobi entscheidet nach dem Spielen):** Puffer statt zweier Zahlen: „[AS] reicht (+x/s)“ bzw. „Mangel (−x/s)“, die genauen Werte im Tooltip. Mit *trpL* dahinter „trpL zieht mit, bis ×N“, am Deckel gelb „trpL am Limit“. Die Ribosomen-Karte hat dann eine feste zweite Zeile (Karte springt nicht). Zum Zurückbauen: Block „Feedback 161“ in `ImpactLine.svelte` und `.imp.two` in `CellTab.svelte`.
+
+162. ✅ **Leuchtender Punkt auch an den Filtern im Upgrades-Reiter (Tobi, 11.12.):** Der Reiter „Upgrades“ und die Strukturkarten zeigen schon einen leuchtenden Punkt, wenn ein Upgrade bezahlbar ist (`anyUpgrade`, `hasUpgrade` in `src/ui/tabs/CellTab.svelte`). Die Filter darin (**Ertrag · Sparsamkeit · Spezial · Alle**, `FILTERS`, Zeile ~279) haben keinen.
+    - **Neu:** Jeder Filter-Knopf bekommt denselben leuchtenden Punkt (gleiches Aussehen wie `dot2` am Reiter), wenn in dieser Kategorie mindestens ein Upgrade bezahlbar ist; „Alle“, wenn irgendeines bezahlbar ist. Gesperrte Filter zeigen keinen Punkt.
+    - Gleiches Prinzip prüfen, wo es weitere Unterkategorien gibt (z. B. Unterreiter im Stoffwechsel, Synthese-Baum), damit der Punkt überall bis zur Stelle führt, an der man kaufen kann.
+    - **Umgesetzt in v0.33.0:** Punkt an den Filtern Ertrag · Sparsamkeit · Spezial · Alle (`filterAfford` in `CellTab.svelte`), gesperrte ohne Punkt. Ebenso an den Stoffwechsel-Unterreitern Verdauung · Aufbau · Energie (Enzyme, Stoffwechsel-Upgrades, Mitochondrium), nicht am gerade offenen. Der Synthese-Baum hat keine Unterreiter, dort zeigen die Kaufknöpfe direkt, was geht.
+
+163. ✅ **Kaufmenge ×5 (Tobi, 11.12., Protokoll):** Im Protokoll (10.–11.12.) fast nur ×1-Käufe (1.044 × ×1, 4 × ×10), 1.738 Käufe in knapp 2 h aktiver Spielzeit. Grund laut Tobi: ×10 war bisher zu teuer.
+    - **Neu:** Kaufmenge **×5** zwischen ×1 und ×10: Auswahl dann **×1 · ×5 · ×10 · Max** überall, wo es die Auswahl gibt (Zelle, Kampf/Jägerzellen; ggf. Upgrades). Vorschau (Punkt 140) und Preise für ×5 genauso.
+    - Platz auf dem Handy beachten (Knöpfe ggf. schmaler).
+    - Gespeicherte Auswahl bleibt; alter Spielstand behält seine Einstellung.
+    - **Umgesetzt in v0.33.0:** Auswahl ×1 · ×5 · ×10 · Max in Zelle, Upgrades und Kampf (gleiche Komponente `BuyAmount`), ab Generation 3 wie bisher ×10/Max. Preise, „+5“ auf den Knöpfen und Vorschau rechnen mit fünf Stück. Gespeicherte Auswahl bleibt.
+
+164. ✅ **Ab Eukaryot alle Strukturen von Anfang an frei (Tobi, 11.12.):** Heute müssen Ribosomen, Geißel, Plasmid und Nukleoid in **jeder** Generation in den ersten Minuten neu freigekauft werden (Pflichtklick ohne Entscheidung, im Protokoll in allen vier Generationen gleich).
+    - **Entschieden:** **Ab der Stufe Eukaryot** startet jede Generation mit **allen bisher bekannten Strukturen bereits freigeschaltet** (Anzahl weiter 0, kein Freikauf). In Stufe 1 und im Proto-Eukaryoten bleibt das Freikaufen wie bisher.
+    - Strukturen, die in der Stufe Eukaryot neu dazukommen (Lysosomen, glattes ER, Globine), werden beim ersten Mal wie bisher über ihr Gen bzw. ihren Freikauf erreicht, danach in jeder weiteren Generation automatisch frei.
+    - Simulation: Eukaryot-Start entsprechend etwas schneller; Ziel „lange Eukaryot-Phase“ bleibt.
+    - **Umgesetzt in v0.33.0:** `knownFree` in `actions.ts`: In Stufe 3 gelten alle Strukturen der Stufe als freigeschaltet, die es schon vor dem Eukaryoten gab (Ribosomen, Geißel, Nukleoid, Chaperone, Fettsäure-Transporter, Golgi; Plasmide gibt es dort nicht). Globine, Lysosomen und glattes ER: nach dem ersten Freikauf in `prestige.known` gemerkt, danach jede Generation frei (Anzahl 0). Alte Spielstände bekommen `known` über die Standardwerte.

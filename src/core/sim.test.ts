@@ -123,6 +123,7 @@ interface Tracker {
 }
 
 /** Ein Bot-Zug. Gibt zurück, wie viele Käufe er gemacht hat. */
+function ENV0() { return (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}; }
 /** Biosynthese (v0.32.0): Ausbau zuerst, dann Wirkung; freie Plätze mit dem Cofaktor füllen, der gerade fehlt */
 const SYNTH_PRIO: SynthUpId[] = ['plaetze', 'auto', 'glykolyse', 'acetyl', 'wegB6', 'tempo', 'ertrag', 'wegBiotin', 'wegFolat', 'ero1', 'cytochrom', 'transaminase', 'carboxylase', 'purin', 'methyl'];
 function synthBot(s: GameState) {
@@ -145,6 +146,7 @@ function synthBot(s: GameState) {
     if (!c) break;
   }
 }
+if (ENV0().SIM_FREMD_NUC !== undefined) FREMD.nucPer = Number(ENV0().SIM_FREMD_NUC);
 const NO_SYNTH = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_NO_SYNTH;
 
 function bot(s: GameState, tr: Tracker): void {
@@ -292,13 +294,14 @@ function bot(s: GameState, tr: Tracker): void {
 }
 
 /** Kampf-Buchführung: Fremdgene (Feedback 136), Herkunft der Nukleotide (Feedback 135), Kampfdauer */
-interface BioAcc { genes: number; nucLoot: number; nucNovo: number; durN: number[]; durB: number[] }
+interface BioAcc { genes: number; nucLoot: number; nucNovo: number; nucFremd: number; durN: number[]; durB: number[] }
 /** Ein Tick mit Buchführung */
 function simTick(s: GameState, dt: number, acc?: BioAcc) {
   const ev = tick(s, dt);
   if (!acc) return;
   acc.nucNovo += s.live.nucDeNovo * dt;
-  acc.nucLoot += Math.max(0, s.live.nucleotideRate - s.live.nucDeNovo) * dt;
+  acc.nucFremd += s.live.fremdNuc * dt;
+  acc.nucLoot += Math.max(0, s.live.nucleotideRate - s.live.nucDeNovo - s.live.fremdNuc) * dt;
   for (const e of ev) {
     if (e.type === 'win') acc.genes += waveGenes(s, e.wave) * (e.firstTime && e.wave === 1 ? FREMD.first : 1);
     if (e.type === 'win' || e.type === 'loss') (waveOf(s, e.wave).boss ? acc.durB : acc.durN).push(e.dur);
@@ -366,7 +369,7 @@ function playGeneration(s: GameState, label: string): GenResult {
   const marks = new Map<string, number>();
   const mark = (k: string, cond: boolean) => { if (cond && !marks.has(k)) marks.set(k, s.run.time); };
   const snaps = new Map<number, Snap>();
-  const bio: BioAcc = { genes: 0, nucLoot: 0, nucNovo: 0, durN: [], durB: [] };
+  const bio: BioAcc = { genes: 0, nucLoot: 0, nucNovo: 0, nucFremd: 0, durN: [], durB: [] };
   let checkT = 0;
   let checkGain = 0;
   let lastWave = 0;
@@ -445,7 +448,7 @@ function playGeneration(s: GameState, label: string): GenResult {
   const med = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : 0);
   log.push(`  Kampfdauer (Median): normale Wellen ${med(bio.durN).toFixed(1)} s, Bosse ${med(bio.durB).toFixed(1)} s · Kämpfe ${bio.durN.length + bio.durB.length}`);
   log.push(`  Zucker: erreichbar/Aufnahmekapazität ${(s.live.envSupply / Math.max(1e-9, s.live.transportCap)).toFixed(2)} (über 1: Membran ist der Engpass) · Gärung ${s.run.ferment}`);
-  log.push(`  Fremdgene: erhalten ${fmtNum(bio.genes)}, Vorrat am Ende ${fmtNum(r.fremdgene)} · Kampf-Upgrade gebremst durch Fremdgene ${tr.fgBlock ?? 0}× / durch Proteine ${tr.protBlock ?? 0}× (Bot-Züge) · Nukleotide aus Beute ${((100 * bio.nucLoot) / Math.max(1e-9, bio.nucLoot + bio.nucNovo)).toFixed(0)} % (${fmtNum(bio.nucLoot)} von ${fmtNum(bio.nucLoot + bio.nucNovo)})`);
+  log.push(`  Fremdgene: erhalten ${fmtNum(bio.genes)}, Vorrat am Ende ${fmtNum(r.fremdgene)} · Kampf-Upgrade gebremst durch Fremdgene ${tr.fgBlock ?? 0}× / durch Proteine ${tr.protBlock ?? 0}× (Bot-Züge) · Nukleotide aus Beute ${((100 * bio.nucLoot) / Math.max(1e-9, bio.nucLoot + bio.nucNovo + bio.nucFremd)).toFixed(0)} % (${fmtNum(bio.nucLoot)} von ${fmtNum(bio.nucLoot + bio.nucNovo + bio.nucFremd)}) · aus Fremdgen-Abbau ${((100 * bio.nucFremd) / Math.max(1e-9, bio.nucLoot + bio.nucNovo + bio.nucFremd)).toFixed(1)} % (${fmtNum(bio.nucFremd)})`);
   {
     const fg = [...(tr.fg ?? [])].sort((a, b) => a - b);
     const f1 = (x?: number) => (x === undefined ? '–' : x < 10 ? x.toFixed(1) : fmtNum(x));

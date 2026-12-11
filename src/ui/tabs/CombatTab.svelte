@@ -193,13 +193,14 @@
         <button class="sw" class:on={s.settings.restriction} role="switch" aria-checked={s.settings.restriction} aria-label="Restriktionsenzyme: Abbau überzähliger Fremdgene" onclick={() => (store.s.settings.restriction = !store.s.settings.restriction)}>
           <span class="track" aria-hidden="true"><span class="knob"></span></span><span class="tiny">Abbau {s.settings.restriction ? 'an' : 'aus'}</span>
         </button>
-        {#if s.settings.restriction && s.live.fremdDecay > 0}<span class="tiny num decay" title="Restriktionsenzyme bauen ab, was über {fmt(s.live.fremdCap)} liegt (je eine weitere Stufe aller Kampf-Upgrades)">−{fmt(s.live.fremdDecay)}/s</span>{/if}
-      </div></div>
+      </div>
+      <!-- Feedback 160: Abbau und was daraus wird (darf umbrechen) -->
+      {#if s.settings.restriction && s.live.fremdDecay > 0}<div class="tiny num flow" title="Restriktionsenzyme bauen ab, was über {fmt(s.live.fremdCap)} liegt (je eine weitere Stufe aller Kampf-Upgrades); Exonukleasen machen daraus Nukleotide"><span class="decay">−{fmt(s.live.fremdDecay)}/s</span> → <span class="nucgain"><Icon id="nukleotid" size={12} />+{fmt(s.live.fremdNuc)}/s</span></div>{/if}</div>
   </div>
   {#if fgInfo}
     <div class="fgtext">
       <p class="small muted">{FREMD.info}</p>
-      <p class="tiny faint">Schalter „Abbau“ auf der Kachel (auch in den Optionen): An bauen Restriktionsenzyme überzählige Fremdgene ab (Halbwertszeit 1 Minute, auch während du weg bist). Aus wächst der Vorrat unbegrenzt.</p>
+      <p class="tiny faint">Schalter „Abbau“ auf der Kachel (auch in den Optionen): An bauen Restriktionsenzyme überzählige Fremdgene ab (Halbwertszeit 1 Minute, auch während du weg bist); daraus werden Nukleotide. Aus wächst der Vorrat unbegrenzt.</p>
     </div>
   {/if}
 </div>
@@ -478,6 +479,8 @@
   .sw.on .knob { transform: translateX(14px); }
   .sw .tiny { font-weight: 600; white-space: nowrap; }
   .decay { color: var(--warn); font-weight: 600; white-space: nowrap; }
+  .flow { margin-top: 2px; line-height: 1.3; }
+  .nucgain { color: var(--r-nukleotid); font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
   .pl-cmp { font-weight: 600; white-space: nowrap; font-size: 0.7rem; }
   .pl-cmp.up { color: var(--good); }
   .pl-cmp.close { color: var(--warn); }

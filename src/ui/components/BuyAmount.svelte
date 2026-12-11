@@ -2,8 +2,8 @@
   import { store } from '../game.svelte';
   import { log } from '../log';
   import { buyAmountOf } from '../../core/actions';
-  const all = [1, 10, 'max'] as const;
-  // ×10 und Max erst ab Generation 3 (Feedback 112)
+  const all = [1, 5, 10, 'max'] as const;
+  // ×5, ×10 und Max erst ab Generation 3 (Feedback 112, ×5: Feedback 163)
   const opts = $derived(store.s.prestige.generation < 3 && (store.s.prestige.stage ?? 1) === 1 ? ([1] as const) : all);
   const cur = $derived(buyAmountOf(store.s));
   /** Schmale Variante für enge Kopfzeilen (Kampf, Feedback 151) */
@@ -30,5 +30,5 @@
   }
   button + button { border-left: 1px solid var(--ink-3); }
   .on { background: var(--ochre-soft); }
-  .compact button { padding: 4px 8px; min-height: 32px; font-size: 0.8rem; }
+  .compact button { padding: 4px 7px; min-height: 32px; font-size: 0.8rem; }
 </style>

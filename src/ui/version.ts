@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.33.0': [
+    'Fremdgene, die die Restriktionsenzyme abbauen, werden jetzt zu Nukleotiden. Die Kachel im Kampf zeigt, wie viele pro Sekunde.',
+    'Neue Kaufmenge ×5 zwischen ×1 und ×10. Leuchtende Punkte zeigen jetzt auch an den Upgrade-Filtern und im Stoffwechsel, wo du etwas kaufen kannst.',
+    'Aminosäuren in der Vorschau: „reicht“ oder „Mangel“ mit Zahl; mit trpL siehst du, dass die Bildung mitzieht (Probelauf, sag Bescheid, ob es hilft).',
+    'Als Eukaryot sind alle bekannten Strukturen in jeder Generation sofort frei, kein Freikaufen mehr.',
+  ],
   '0.32.0': [
     'Neu ab dem Proto-Eukaryoten: das Gen Cofaktor-Synthese öffnet den Reiter Synthese. Dort stellen Aufträge in einigen Minuten Cofaktoren wie NAD⁺, FAD oder Häm her, auch während du weg bist.',
     'Mit den Cofaktoren kaufst du Upgrades im Synthese-Baum: mehr Plätze, schnellere Aufträge, Auto-Wiederholung und Boni für deine Zelle. Alles gilt nur für die laufende Generation.',

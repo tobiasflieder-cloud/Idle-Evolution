@@ -4,7 +4,7 @@
   import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, MITO, OXY, TOX, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
   import {
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
-    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes, enzymeCost, structDef, pathLock,
+    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes, enzymeCost, structDef, pathLock, structureUnlocked,
   } from '../../core/actions';
   import { enzymeLevel, enzymePower, stageOf, ECO_MAX, hasMito, toxinActive, toxinState, toxinStep } from '../../core/tick';
   import type { StructureId } from '../../core/data';
@@ -40,6 +40,15 @@
     { id: 'aufbau', label: 'Aufbau', icon: 'aminosaeure' },
     { id: 'energie', label: 'Energie', icon: 'atp' },
   ] as const;
+  /** Feedback 162: leuchtender Punkt am Unterreiter, wenn dort etwas bezahlbar ist */
+  const metaOk = (m: (typeof METAS)[number]) => !(m.gate && gateMissing(s, m.gate)) && quoteMeta(s, m.id).n > 0 && quoteMeta(s, m.id).ok;
+  function subAfford(id: (typeof SUB)[number]['id']): boolean {
+    if (id === 'verdauung') return ENZYMES.some((e) => s.run.enzymes[e.id]
+      ? !enzymeLevelGateObj(s, e.id) && !!quoteEnzymeLevel(s, e.id)?.ok
+      : enzymeAvailable(s, e.id) && s.run.proteins.gte(enzymeCost(s, e.id)));
+    if (id === 'aufbau') return METAS.some((m) => m.group !== 'mito' && (m.id === 'aaTransport' || metaInStage(m)) && metaOk(m));
+    return s3 && METAS.some((m) => m.group === 'mito' && metaInStage(m) && metaOk(m));
+  }
 
   const sinkVisible = (id: SinkId) =>
     id === 'wachstum' ||
@@ -72,7 +81,7 @@
     };
     if (foodLimited) {
       const j: Jump[] = s.run.enzymes.amylase ? [] : [{ label: 'Amylase', tab: 'stoffwechsel', focus: 'enz-amylase' }];
-      if (structDef(s, 'geissel') && (s.run.structures.geissel.count > 0 || s.run.unlocked.geissel)) j.push({ label: 'Geißeln', tab: 'zelle', focus: 'struct-geissel' }, { label: 'Geißel-Upgrades', tab: 'zelle', focus: 'up-geissel' });
+      if (structDef(s, 'geissel') && (s.run.structures.geissel.count > 0 || structureUnlocked(s, 'geissel'))) j.push({ label: 'Geißeln', tab: 'zelle', focus: 'struct-geissel' }, { label: 'Geißel-Upgrades', tab: 'zelle', focus: 'up-geissel' });
       else j.push({ label: 'Geißel freischalten', tab: 'zelle', focus: 'struct-geissel' });
       return { link: 'env', text: `Engpass: erreichbarer Zucker. Die Membran könnte mehr aufnehmen, ${s.run.enzymes.amylase ? 'Geißeln' : 'Amylase oder Geißeln'} bringen mehr Nahrung in Reichweite.`, jumps: j };
     }
@@ -173,7 +182,7 @@
 
 <nav class="sub" aria-label="Bereiche des Stoffwechsels">
   {#each SUB as t (t.id)}
-    <button class:on={store.metaTab === t.id} onclick={() => (store.metaTab = t.id)}><Icon id={t.icon} size={18} />{t.label}</button>
+    <button class:on={store.metaTab === t.id} onclick={() => (store.metaTab = t.id)}><Icon id={t.icon} size={18} />{t.label}{#if store.metaTab !== t.id && subAfford(t.id)}<span class="dot2" aria-label="etwas bezahlbar"></span>{/if}</button>
   {/each}
 </nav>
 
@@ -392,6 +401,7 @@
       <li><Icon id="glukose" size={22} /> Glukose <span class="ok">nutzbar</span></li>
       <li><Icon id="staerke" size={22} /> Stärke {#if s.run.enzymes.amylase}<span class="ok">nutzbar</span>{:else}<span class="faint">braucht Amylase</span>{/if}</li>
       <li><Icon id="beutereste" size={22} /> Beutereste <Amt res="beutereste" value={fmt(s.run.loot)} /> {#if s.run.enzymes.nuklease}<span class="ok">werden zu Nukleotiden verdaut&nbsp;{#if L.lootDigest > 0} (−{fmt(L.lootDigest)}/s){/if}</span>{:else}<span class="faint">braucht Nukleasen</span>{/if}</li>
+      {#if L.fremdNuc > 0}<li><Icon id="fremdgen" size={22} /> Fremdgene <span class="ok">überzählige werden zu Nukleotiden abgebaut (+{fmt(L.fremdNuc)}/s)</span></li>{/if}
       {#if stageOf(s) >= 2}
         <li><Icon id="lipid" size={22} /> Fettsäuren {#if s.run.structures.fettsaeure.count > 0}<span class="ok">werden aufgenommen ({fmt(L.lipidRate)}/s)</span>{:else}<span class="faint">brauchen Fettsäure-Transporter</span>{/if}</li>
         {#if s3}
@@ -429,7 +439,7 @@
       {#if s3 && (s.run.structures.lysosom?.count ?? 0) > 0}
         <div><Amt res="hydrolase" value={fmt(s.run.hydrolases)} size="md" strong /> Hydrolasen <span class="small muted num">+{fmt(L.hydroRate)}/s</span></div>
       {/if}
-      {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0}
+      {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0 || L.fremdNuc > 0}
         <div><Amt res="nukleotid" value={fmt(s.run.nucleotides)} size="md" strong /> Nukleotide <span class="small muted num">+{fmt(L.nucleotideRate, 2)}/s</span></div>
       {/if}
     </div>
@@ -488,6 +498,8 @@
     font-weight: 600;
     color: var(--ink-2);
   }
+  .sub button { position: relative; }
+  .dot2 { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--r-atp); }
   .sub button.on { border-color: var(--r-atp); color: var(--ink); background: var(--ochre-soft); }
   .h { margin: 14px 2px 8px; }
   .sec { display: flex; align-items: center; gap: 6px; }

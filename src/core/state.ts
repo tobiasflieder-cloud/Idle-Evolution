@@ -106,12 +106,15 @@ export interface PrestigeState {
   o2Event: boolean;
   /** Generation, mit der die aktuelle Stufe begann (Generations-Tore, Feedback 156); alte Spielstände: 1 */
   stageStart: number;
+  /** Feedback 164: in der Stufe Eukaryot schon einmal freigeschaltete Eukaryot-Strukturen (danach jede Generation frei) */
+  known: Record<StructureId, boolean>;
 }
 
 export interface Settings {
   autoAdvance: boolean;
   fighting: boolean;
-  buyAmount: 1 | 10 | 'max';
+  /** Kaufmenge; ×5 seit v0.33.0 (Feedback 163) */
+  buyAmount: 1 | 5 | 10 | 'max';
   /** Mini-Tutorial */
   tips: boolean;
   tipsSeen: string[];
@@ -217,6 +220,8 @@ export interface LiveStats {
   /** Fremdgene: Schwelle der Restriktionsenzyme und Abbau je Sekunde (Feedback 153) */
   fremdCap: number;
   fremdDecay: number;
+  /** Nukleotide je Sekunde aus abgebauten Fremdgenen (Feedback 160) */
+  fremdNuc: number;
 }
 
 export function emptyLive(): LiveStats {
@@ -229,7 +234,7 @@ export function emptyLive(): LiveStats {
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
     lipidSer: 0, o2Mem: 0, o2Globin: 0, o2Supply: 0, o2Used: 0, o2Want: 0, respired: 0, mitoCap: 0, o2PerGlc: 0,
     hydroRate: 0, lysoProtein: 0, toxLoad: 0, toxDetox: 0, toxCover: 1, toxEff: 1,
-    fremdCap: 0, fremdDecay: 0,
+    fremdCap: 0, fremdDecay: 0, fremdNuc: 0,
   };
 }
 
@@ -278,7 +283,7 @@ export function newRun(prestige?: PrestigeState): RunState {
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1 };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1, known: rec(STRUCTURES, () => false) };
   return {
     version: SAVE_VERSION,
     lastSaved: now,

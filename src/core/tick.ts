@@ -330,18 +330,25 @@ export function fremdCap(s: GameState): number {
 }
 
 /** Restriktionsenzyme bauen fremde DNA über der Schwelle ab (Halbwertszeit FREMD.halfLife) */
-function restriction(s: GameState, dt: number) {
+/** Restriktionsenzyme bauen überzählige Fremdgene ab; gibt die daraus gewonnenen Nukleotide je Sekunde zurück (Feedback 160) */
+function restriction(s: GameState, dt: number): number {
   const r = s.run;
   const cap = fremdCap(s);
   s.live.fremdCap = cap;
   s.live.fremdDecay = 0;
+  s.live.fremdNuc = 0;
   // Schalter in Kampf-Reiter und Optionen (Feedback 154): aus = kein Abbau
-  if (s.settings.restriction === false) return;
-  if (cap <= 0 || !r.fremdgene || r.fremdgene.lte(cap)) return;
+  if (s.settings.restriction === false) return 0;
+  if (cap <= 0 || !r.fremdgene || r.fremdgene.lte(cap)) return 0;
   const excess = r.fremdgene.sub(cap);
   const keep = excess.mul(Math.pow(0.5, dt / FREMD.halfLife));
-  s.live.fremdDecay = dt > 0 ? excess.sub(keep).toNumber() / dt : 0;
+  const gone = excess.sub(keep);
+  s.live.fremdDecay = dt > 0 ? gone.toNumber() / dt : 0;
   r.fremdgene = D(cap).add(keep);
+  // Exonukleasen zerlegen die Schnipsel zu Nukleotiden, die die Zelle wiederverwertet
+  r.nucleotides = r.nucleotides.add(gone.mul(FREMD.nucPer));
+  s.live.fremdNuc = s.live.fremdDecay * FREMD.nucPer;
+  return s.live.fremdNuc;
 }
 
 /** Stärke einer Welle mit den Wirkungen der Stufe 3 (Wachs, Viren) */
@@ -543,7 +550,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
 
   // Kampf
   combat(s, dt, eff.kampf, ev);
-  restriction(s, dt);
+  nucRate += restriction(s, dt);
   // Biosynthese: Aufträge laufen weiter (auch offline)
   if (synthTick(s, dt) > 0 && freeSlots(s) > 0) ev.push({ type: 'synth' });
 

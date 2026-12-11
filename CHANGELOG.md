@@ -27,7 +27,16 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.29.0 | `6de59d1` |
 | v0.30.0 | `96c3d89` |
 | v0.31.0 | `5cc6a48` |
-| v0.32.0 | Commit „v0.32.0: …“ |
+| v0.32.0 | `28b7337` |
+| v0.33.0 | Commit „v0.33.0: …“ |
+
+## v0.33.0 – Fremdgen-Abbau gibt Nukleotide, Kaufmenge ×5, Strukturen frei ab Eukaryot (Feedback 160–164)
+- **Fremdgen-Abbau (160):** Abgebaute Fremdgene werden zu Nukleotiden (1 je Fremdgen), auch offline; bei „Abbau aus“ entsteht nichts. Anzeige auf der Kachel „−x/s → +y/s“ mit Nukleotid-Symbol.
+- **Aminosäure-Vorschau (161, Probelauf):** „reicht (+x/s)“ bzw. „Mangel (−x/s)“ statt zweier unbeschrifteter Zahlen; mit *trpL* „trpL zieht mit, bis ×N“ bzw. gelb „trpL am Limit“.
+- **Punkte (162):** an den Upgrade-Filtern und den Stoffwechsel-Unterreitern, wenn dort etwas bezahlbar ist.
+- **Kaufmenge ×5 (163):** Auswahl ×1 · ×5 · ×10 · Max in Zelle, Upgrades und Kampf.
+- **Ab Eukaryot alles frei (164):** Bekannte Strukturen sind ab der Stufe Eukaryot in jeder Generation schon freigeschaltet (Anzahl 0); Globine, Lysosomen und glattes ER nach dem ersten Freikauf.
+- **Balancing:** Asgard weiter in Generation 13; Stufe Eukaryot etwas kürzer (Mimivirus in der 19. statt 21. Eukaryot-Generation).
 
 ## v0.32.0 – Neuer Zweig Biosynthese
 - **Gen Cofaktor-Synthese** (Stammbaum 2, nach *Seipin*, ab der 2. Proto-Eukaryot-Generation, 50 Mio. DNA) öffnet den neuen Reiter **Synthese** (sechster Reiter, Punkt am Symbol bei freiem Platz).

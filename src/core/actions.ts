@@ -156,11 +156,11 @@ export interface Quote {
 }
 
 /** ×10 und Max erst ab Generation 3 (Feedback 112), in Stufe 2 immer */
-export function buyAmountOf(s: GameState): 1 | 10 | 'max' {
+export function buyAmountOf(s: GameState): 1 | 5 | 10 | 'max' {
   return s.prestige.generation < 3 && stageOf(s) === 1 ? 1 : s.settings.buyAmount;
 }
 
-function quote(budget: Num, base: number, ratio: number, owned: number, want: 1 | 10 | 'max', max = Infinity): Quote {
+function quote(budget: Num, base: number, ratio: number, owned: number, want: 1 | 5 | 10 | 'max', max = Infinity): Quote {
   const room = Math.max(0, max - owned);
   let n: number;
   if (want === 'max') n = Math.min(room, Math.max(1, affordable(budget, base, ratio, owned)));
@@ -227,7 +227,26 @@ export function unlockCostOf(s: GameState, id: StructureId): number {
 
 /** Freigeschaltet: von Anfang an da (Kosten 0), per Klick freigeschaltet oder schon gebaut. */
 export function structureUnlocked(s: GameState, id: StructureId): boolean {
-  return STRUCT[id].unlockCost === 0 || s.run.unlocked[id] || s.run.structures[id].count > 0;
+  return STRUCT[id].unlockCost === 0 || s.run.unlocked[id] || s.run.structures[id].count > 0 || knownFree(s, id);
+}
+
+/**
+ * Feedback 164: Ab der Stufe Eukaryot startet jede Generation mit allen bekannten Strukturen freigeschaltet
+ * (Anzahl 0, kein Freikauf): alles aus Bakterium und Proto-Eukaryot sowie Eukaryot-Strukturen, die schon
+ * einmal freigeschaltet waren. Stufe 1 und 2 unverändert.
+ */
+export function knownFree(s: GameState, id: StructureId): boolean {
+  if (stageOf(s) < 3 || !structureInStage(s, STRUCT[id])) return false;
+  const st = STRUCT[id].stages;
+  if (!st || st.some((x) => x < 3)) return true;
+  return !!s.prestige.known?.[id];
+}
+
+/** Eukaryot-Strukturen, die in dieser Generation freigeschaltet sind, für die folgenden merken */
+function rememberKnown(s: GameState) {
+  if (stageOf(s) < 3) return;
+  s.prestige.known ??= {} as GameState['prestige']['known'];
+  for (const d of STRUCTURES) if (s.run.unlocked[d.id] || s.run.structures[d.id].count > 0) s.prestige.known[d.id] = true;
 }
 
 /** Sichtbar (gebaut oder als Freischalt-Karte), sobald der Stoffwechsel läuft. Zytoplasma immer. */
@@ -243,6 +262,7 @@ export function unlockStructure(s: GameState, id: StructureId): boolean {
   if (s.run.biomass.lt(c)) return false;
   s.run.biomass = s.run.biomass.sub(c);
   s.run.unlocked[id] = true;
+  rememberKnown(s);
   // Freischalten gibt direkt das erste Stück
   if (s.run.structures[id].count === 0) s.run.structures[id].count = 1;
   emit({ a: 'unlock', id, cost: String(c), res: 'biomasse' });
@@ -724,6 +744,7 @@ export function prestige(s: GameState): number {
   s.prestige.dna = s.prestige.dna.add(gain);
   s.prestige.genome = s.prestige.genome.add(gain);
   s.prestige.generation += 1;
+  rememberKnown(s);
   s.run = newRun(s.prestige);
   emit({ a: 'prestige', lvl: s.prestige.generation, n: gain });
   return gain;
@@ -956,6 +977,9 @@ export interface Impact {
   aminoNeed?: number;
   aminoNow?: number;
   aminoHave?: number;
+  /** Feedback 161 (Probelauf): trpL zieht die Bildung nach; Faktor danach und Deckel (×(1 + 2 je Stufe)) */
+  att?: number;
+  attMax?: number;
   /** Der Kauf erreicht mindestens einen Meilenstein (Sprung im Bedarf, Feedback 140) */
   milestone?: boolean;
 }
@@ -991,6 +1015,8 @@ export function impactOf(s: GameState, id: StructureId, what: 'struct' | PathId,
     out.aminoNeed = b.riboMax;
     out.aminoNow = a.riboMax;
     out.aminoHave = L.aminoProd + L.aminoImport + (b.aminoPot - a.aminoPot) * w + (b.aaPot - a.aaPot) * ws;
+    const tl = Math.min(s.prestige.genes.trpL ?? 0, GENE.trpL.max);
+    if (tl > 0) { out.att = b.att; out.attMax = 1 + 2 * tl; }
   }
   if (atp === 0 && out.aminoNeed === undefined) return null;
   return out;
