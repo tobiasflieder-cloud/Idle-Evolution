@@ -530,6 +530,10 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - Ist *trpL* aktiv: kleiner Hinweis, dass die Bildung mitzieht, z. B. „Bildung zieht mit (trpL), bis ×3“. Ist der Deckel erreicht: „trpL am Limit“ (gelb), damit klar ist, warum jetzt ein Mangel droht.
     - **Probelauf:** Tobi entscheidet nach dem Spielen, ob es hilft; wenn es eher verwirrt, wird es wieder gestrichen.
 
+162. **Leuchtender Punkt auch an den Filtern im Upgrades-Reiter (Tobi, 11.12.):** Der Reiter „Upgrades“ und die Strukturkarten zeigen schon einen leuchtenden Punkt, wenn ein Upgrade bezahlbar ist (`anyUpgrade`, `hasUpgrade` in `src/ui/tabs/CellTab.svelte`). Die Filter darin (**Ertrag · Sparsamkeit · Spezial · Alle**, `FILTERS`, Zeile ~279) haben keinen.
+    - **Neu:** Jeder Filter-Knopf bekommt denselben leuchtenden Punkt (gleiches Aussehen wie `dot2` am Reiter), wenn in dieser Kategorie mindestens ein Upgrade bezahlbar ist; „Alle“, wenn irgendeines bezahlbar ist. Gesperrte Filter zeigen keinen Punkt.
+    - Gleiches Prinzip prüfen, wo es weitere Unterkategorien gibt (z. B. Unterreiter im Stoffwechsel, Synthese-Baum), damit der Punkt überall bis zur Stelle führt, an der man kaufen kann.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
