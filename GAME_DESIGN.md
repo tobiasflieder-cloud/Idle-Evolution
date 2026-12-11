@@ -527,6 +527,19 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 *Notiz (Tobi, 11.12.):* Fremdgene sind derzeit meist der Mangel; die Mengen bleiben so. Punkt 160 (Abbau → Nukleotide) kommt dazu.
 
+167. **Springende Zeilen überall beheben (v0.34.0, Screenshot Tobi 12.12.):** In der festen Kopfzeile des Kampf-Reiters springen die vier Vorrats-Kapseln (Fremdgene, Proteine, Enzyme, Beutereste) zwischen einer und zwei Zeilen, je nach Zahlenlänge (`.stocks { flex-wrap: wrap }` in `CombatTab.svelte`). Tobi bittet, generell zu prüfen, wo das noch passiert, und es zu beheben (gleiche Ursache wie Punkt 158).
+    - **Grundregeln für die ganze Oberfläche:**
+      - Zahlen immer mit **gleichbreiten Ziffern** (`font-variant-numeric: tabular-nums`) und kurzer, fester Formatierung (höchstens 3–4 Stellen + Einheit, wie `fmt`).
+      - Elemente, die sich laufend ändern (Vorräte, Raten, Preise, Vorschau), haben eine **feste bzw. Mindestbreite** und brechen **nicht** abhängig vom Wert um. Entweder immer eine Zeile (kompakter, Kürzung) oder immer zwei Zeilen (festes Raster), aber nie wechselnd.
+      - Fehlt Platz, lieber Schrift/Innenabstand verkleinern oder ein festes 2×2-Raster nutzen als `flex-wrap`, das je nach Inhalt umbricht.
+    - **Fundstellen (Prüfliste Claude, `flex-wrap: wrap` bei wechselnden Werten):**
+      - `CombatTab.svelte`: `.stocks` (Kopfzeile, Anlass), `.fc`, `.actions` / `.actions .btn` (Kaufknöpfe mit Preisen), `.toggles`.
+      - `ResourceBar.svelte` `.line` (Ressourcenleiste oben; mit mehr Ressourcen ab Proto-Eukaryot/Eukaryot besonders prüfen).
+      - `ImpactLine.svelte` `.imp` (Vorschauzeile; seit Punkt 161 länger).
+      - `GateButton.svelte`, `BulkBar.svelte` (Knöpfe mit Preisen), `PathRow.svelte`, `SpecBlock.svelte`, `UpgradesView.svelte`.
+      - `MetabolismTab.svelte` (7 Stellen), `SynthTab.svelte`, `GenerationTab.svelte`, `CellTab.svelte` (Rest nach Punkt 158).
+    - **Test:** auf schmalem Handy-Format (360 px) zusehen, während Werte laufen und Preise steigen (z. B. 999 → 1,00 k, 9,99 k → 10 k): keine Zeile springt.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
