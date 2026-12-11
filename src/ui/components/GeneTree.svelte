@@ -249,14 +249,14 @@
         <span class="small ok">✓ Voll ausgebaut</span>
       {:else if g.gate?.type === 'generation' && gateMissing(s, g.gate)}
         <!-- Generations-Tor (Feedback 156) -->
-        <button class="btn blocked" disabled><span class="need">Erst {gateMissing(s, g.gate)} (jetzt {g.gate.stage === 1 ? 'Generation ' : 'die '}{stageGeneration(s)}{g.gate.stage === 1 ? '' : '.'})</span>&nbsp;· dann <Amt res="dna" value={fmt(c)} /></button>
+        <button class="btn blocked" disabled><span class="need">Erst {gateMissing(s, g.gate)} (jetzt {g.gate.stage === 1 ? 'Generation ' : 'die '}{stageGeneration(s)}{g.gate.stage === 1 ? '' : '.'})</span><span class="pc">dann <Amt res="dna" value={fmt(c)} /></span></button>
         {#if miss.length}<div class="small faint">Außerdem noch {miss.map((x) => GENE[x].name).join(' und ')} erwerben.</div>{/if}
       {:else if miss.length}
-        <button class="btn blocked" disabled><span class="need">Noch {miss.map((x) => GENE[x].name).join(' und ')} erwerben</span>&nbsp;· dann <Amt res="dna" value={fmt(c)} /></button>
+        <button class="btn blocked" disabled><span class="need">Noch {miss.map((x) => GENE[x].name).join(' und ')} erwerben</span><span class="pc">dann <Amt res="dna" value={fmt(c)} /></span></button>
       {:else}
-        <button class="btn violet" disabled={p.dna.lt(c)} onclick={() => buy(g.id)}>
-          {#if g.max === 1}<b class="gain">freischalten</b>{:else}<b class="gain">{ef.next}</b> {ef.label}{/if} · <Amt res="dna" value={fmt(c)} />
-          {#if g.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}
+        <button class="btn violet pbtn" disabled={p.dna.lt(c)} onclick={() => buy(g.id)}>
+          <span class="pl">{#if g.max === 1}<b class="gain">freischalten</b>{:else}<b class="gain">{ef.next}</b> {ef.label}{/if}</span>
+          <span class="pc"><Amt res="dna" value={fmt(c)} />{#if g.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}</span>
         </button>
       {/if}
       <button class="btn ghost" onclick={() => (sel = null)}>Schließen</button>
@@ -267,7 +267,7 @@
 <style>
   .dnabar {
     /* nicht mehr klebend: DNA steht fest oben im Generations-Tab (Feedback 98) */
-    display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+    display: flex; align-items: baseline; gap: 6px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden;
     margin: 0 -16px 8px;
     padding: 8px 16px;
     background: var(--paper);
@@ -336,7 +336,7 @@
   .cond { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--bad); }
   .cond.met { color: var(--good); }
   .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-  .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
+  .btn { display: inline-flex; align-items: center; gap: 4px; }
+  .btn.blocked { flex-wrap: wrap; }
   p { line-height: 1.45; }
 </style>

@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.35.0': [
+    'Keine springenden Zeilen mehr: Vorräte, Preise und Werte bleiben an ihrem Platz, auch wenn die Zahlen wachsen (z. B. die Vorräte oben im Kampf-Reiter).',
+    'Kaufknöpfe zeigen oben die Wirkung und darunter Preis und Stufe.',
+  ],
   '0.34.0': [
     'Deine Zelle lebt: Glukose, Aminosäuren und Nukleotide schwirren herum, Glukose kommt durch die Transporter herein, an den Ribosomen wachsen Aminosäure-Ketten und ATP blitzt auf. Bei Mangel siehst du weniger Teilchen.',
     'In den Optionen stellst du die Animationen auf an, reduziert oder aus.',

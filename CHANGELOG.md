@@ -29,7 +29,13 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.31.0 | `5cc6a48` |
 | v0.32.0 | `28b7337` |
 | v0.33.0 | `2239e05` |
-| v0.34.0 | Commit „v0.34.0: …“ |
+| v0.34.0 | `7e99f42` |
+| v0.35.0 | Commit „v0.35.0: …“ |
+
+## v0.35.0 – Keine springenden Zeilen mehr (Feedback 167)
+- **Kampf-Reiter:** Die Vorrats-Kapseln oben stehen in einem festen Raster (Spalten nur nach Bildschirmbreite) und springen nicht mehr zwischen einer und zwei Zeilen. Abbau-Zeile, Kampfstatus, Boss-Rest und ATP-Warnung haben feste Zeilen.
+- **Ganze Oberfläche:** Alle Ziffern gleich breit; Preise und Werte in Kapseln mit Mindestbreite. Preisknöpfe haben feste zwei Zeilen (oben die Wirkung, unten Preise und Stufe), gesperrte Knöpfe zeigen „danach …“ immer in eigener Zeile. „Alle +1“, Cofaktoren und Vorräte im festen Raster, Zahlenzeilen mit Wert rechts in fester Spalte. Geprüft auf 360 und 412 px mit Vorräten von 7 bis 10¹⁶.
+- **Regel** für neue Stellen in GAME_DESIGN.md (Optik, „Wechselnde Werte“) und als gemeinsame Klassen in `app.css` (`.pbtn`, `.pc`, `.vrow`, `.vcap`).
 
 ## v0.34.0 – Lebendige Zelle, Kopfzeile in einer Zeile (Feedback 165, 166)
 - **Kopfzeile (165):** „Strukturen | Upgrades“ und ×1 · ×5 · ×10 · Max wieder in einer Zeile, auch auf 360 px breiten Handys.

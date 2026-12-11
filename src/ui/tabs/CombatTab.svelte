@@ -25,9 +25,14 @@
     r.creatures === 0 ? 'Keine Jägerzellen' :
     b.cooldown > 0 && b.squadHp <= 0 ? `Welle ${b.wave + (b.farm > 0 ? 1 : 0)} verloren. Erholung … ${Math.ceil(b.cooldown)} s` :
     b.cooldown > 0 ? 'Nächste Welle naht …' :
-    b.farm > 0 ? `Welle ${b.wave + 1} verloren (${waveOf(s, b.wave + 1).name}). Sammelt auf Welle ${b.wave} Beute, neuer Versuch in ${b.farm} ${b.farm === 1 ? 'Sieg' : 'Siegen'}.` :
+    b.farm > 0 ? `Sammelt Beute auf Welle ${b.wave}` :
     'Kampf läuft',
   );
+  // Feste Zeilen unter dem Kampf (Feedback 167): Farm-Hinweis, Boss-Rest und ATP-Warnung bleiben stehen,
+  // solange der Zustand gilt, statt bei jeder Erholungspause zu verschwinden und wiederzukommen.
+  const farmText = $derived(b.farm > 0 ? `Welle ${b.wave + 1} verloren (${waveOf(s, b.wave + 1).name}). Neuer Versuch in ${b.farm} ${b.farm === 1 ? 'Sieg' : 'Siegen'}, › oben sofort.` : '');
+  let kampfEff = $state(1);
+  $effect(() => { if (b.active && b.cooldown <= 0) kampfEff = s.live.sinkEff.kampf; else if (!s.settings.fighting || r.creatures === 0) kampfEff = 1; });
   // ---------- Stärke und Vorher/Nachher ----------
   const energy = $derived(Math.max(0.05, s.live.sinkEff.kampf));
   const strength = (c: CreatureStats, n = r.creatures) => squadStrength(s, { ...c, dps: c.dps * energy }, n);
@@ -195,7 +200,8 @@
         </button>
       </div>
       <!-- Feedback 160: Abbau und was daraus wird (darf umbrechen) -->
-      {#if s.settings.restriction && s.live.fremdDecay > 0}<div class="tiny num flow" title="Restriktionsenzyme bauen ab, was über {fmt(s.live.fremdCap)} liegt (je eine weitere Stufe aller Kampf-Upgrades); Exonukleasen machen daraus Nukleotide"><span class="decay">−{fmt(s.live.fremdDecay)}/s</span> → <span class="nucgain"><Icon id="nukleotid" size={12} />+{fmt(s.live.fremdNuc)}/s</span></div>{/if}</div>
+      <!-- Zeile immer reserviert (Feedback 167): die Kachel wird nicht höher, sobald der Abbau einsetzt -->
+      <div class="tiny num flow" title="Restriktionsenzyme bauen ab, was über {fmt(s.live.fremdCap)} liegt (je eine weitere Stufe aller Kampf-Upgrades); Exonukleasen machen daraus Nukleotide">{#if s.settings.restriction && s.live.fremdDecay > 0}<span class="decay">−{fmt(s.live.fremdDecay)}/s</span> → <span class="nucgain"><Icon id="nukleotid" size={12} />+{fmt(s.live.fremdNuc)}/s</span>{:else}<span class="faint">kein Abbau</span>{/if}</div></div>
   </div>
   {#if fgInfo}
     <div class="fgtext">
@@ -246,12 +252,13 @@
     <div class="small">Gegner <span class="num faint">{fmt(Math.max(0, b.enemyHp))}/{fmt(w.hp)}</span></div>
     <Bar value={b.enemyMaxHp > 0 ? b.enemyHp / b.enemyMaxHp : 1} color="var(--rose)" />
   </div>
-  {#if b.lastBoss?.wave === b.wave && !b.bossWait && b.cooldown > 0 && b.squadHp <= 0}<div class="small muted">Boss noch bei <b class="num">{fmt(b.lastBoss.hp * 100, 0)} %</b> Lebenspunkten.</div>{/if}
-  <div class="status small"><b>{status}</b>{#if b.farm > 0}<div class="faint">› oben für einen sofortigen Versuch</div>{/if} Beute: <Amt res="beutereste" value={fmt(waveLoot(s, b.wave))} /> <Amt res="fremdgen" value={fmt(waveGenes(s, b.wave))} /></div>
+  {#if b.lastBoss?.wave === b.wave && !b.bossWait}<div class="small muted">Letzter Versuch: Boss noch bei <b class="num">{fmt(b.lastBoss.hp * 100, 0)} %</b> Lebenspunkten.</div>{/if}
+  <!-- Status und Beute in getrennten Zeilen (Feedback 167) -->
+  <div class="status small"><div class="st1"><b>{status}</b></div>{#if farmText}<div class="faint">{farmText}</div>{/if}<div class="pc">Beute: <Amt res="beutereste" value={fmt(waveLoot(s, b.wave))} /> <Amt res="fremdgen" value={fmt(waveGenes(s, b.wave))} /></div></div>
   {#if w.kind}<div class="small faint">{KIND[w.kind].tip}</div>{/if}
   {#if eat}<div class="small ok">Phagozytose: Dein Schwarm verschlingt diesen Gegner sofort.</div>{/if}
-  {#if s.live.sinkEff.kampf < 1 && b.active && b.cooldown <= 0}
-    <div class="small warn">Zu wenig ATP für den Kampf: {fmt(s.live.sinkEff.kampf * 100, 0)} % Schlagkraft</div>
+  {#if kampfEff < 1}
+    <div class="small warn">Zu wenig ATP für den Kampf: {fmt(kampfEff * 100, 0)} % Schlagkraft</div>
   {/if}
 
   <div class="toggles">
@@ -270,8 +277,9 @@
     <Bar value={ours / (ours + theirs)} color={ours >= theirs ? 'var(--sage)' : 'var(--rose)'} height={10} />
     {#if fc}
       <div class="fc small num">
-        <span>Gegner aufgelöst nach <b>{secs(fc.kill)}</b></span>
-        <span>Deine Zellen halten <b>{secs(fc.hold)}</b></span>
+        <!-- feste zwei Zeilen, Wert rechts (Feedback 167) -->
+        <div class="vrow"><span>Gegner aufgelöst nach</span><b>{secs(fc.kill)}</b></div>
+        <div class="vrow"><span>Deine Zellen halten</span><b>{secs(fc.hold)}</b></div>
       </div>
       {#if advice}<p class="small adv"><b>{advice.text}</b>{#if target !== b.wave} <span class="muted">(für den wartenden Boss, Welle {target})</span>{/if}</p>{/if}
     {/if}
@@ -342,15 +350,15 @@
     </div>
     <div class="actions">
       {#if traitGate(s)}
-        <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> <span class="small muted">(oben in diesem Tab) ›</span> · danach <Amt res="protein" value={fmt(qt.cost)} /> <Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></button>
+        <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> <span class="small muted">(oben in diesem Tab) ›</span><span class="pc">danach <Amt res="protein" value={fmt(qt.cost)} /> <Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></span></button>
       {:else}
-      <button class="btn violet" class:milestone={nextIsMilestone} disabled={!qt.ok} onclick={() => {
+      <button class="btn violet pbtn" class:milestone={nextIsMilestone} disabled={!qt.ok} onclick={() => {
         // Meilenstein vor dem Kauf merken: danach bezieht sich nextIsMilestone schon auf die übernächste Stufe (Feedback 71)
         const ms = nextIsMilestone;
         if (buyTrait(s, t.id)) sfx(ms ? 'milestone' : 'buy');
       }}>
-        {#if nextIsMilestone}★ <b class="fx">{fmtFactor(t.mult * TRAIT_BLOCK.mult)}</b> {t.role} (Meilenstein){:else}<b class="fx">{fmtFactor(t.mult)}</b> {t.role}{/if} · <Amt res="protein" value={fmt(qt.cost)} /> <span class:short={qt.genes && fg.lt(qt.genes)}><Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></span>
-        <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
+        <span class="pl">{#if nextIsMilestone}★ <b class="fx">{fmtFactor(t.mult * TRAIT_BLOCK.mult)}</b> {t.role} (Meilenstein){:else}<b class="fx">{fmtFactor(t.mult)}</b> {t.role}{/if}</span>
+        <span class="pc"><Amt res="protein" value={fmt(qt.cost)} /><span class:short={qt.genes && fg.lt(qt.genes)}><Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></span><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
       </button>
       {/if}
     </div>
@@ -387,11 +395,11 @@
       </div>
       <div class="actions">
         {#if r.creatures <= 0}
-          <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> › · danach <Amt res="enzym" value={fmt(q.cost)} /> <Amt res="fremdgen" value={fmt(q.genes ?? 0)} /></button>
+          <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> ›<span class="pc">danach <Amt res="enzym" value={fmt(q.cost)} /> <Amt res="fremdgen" value={fmt(q.genes ?? 0)} /></span></button>
         {:else}
-          <button class="btn blue" class:milestone={ms} disabled={!q.ok} onclick={() => { const m = ms; if (buyCombatEnz(s, ce.id)) sfx(m ? 'milestone' : 'buy'); }}>
-            {#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(ce.mult)}` : `Schaden ${fmtFactor(ce.mult)}`}</b>{#if ms} (Meilenstein){/if} · <Amt res="enzym" value={fmt(q.cost)} /> <span class:short={q.genes && fg.lt(q.genes)}><Amt res="fremdgen" value={fmt(q.genes ?? 0)} /></span>
-            <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
+          <button class="btn blue pbtn" class:milestone={ms} disabled={!q.ok} onclick={() => { const m = ms; if (buyCombatEnz(s, ce.id)) sfx(m ? 'milestone' : 'buy'); }}>
+            <span class="pl">{#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(ce.mult)}` : `Schaden ${fmtFactor(ce.mult)}`}</b>{#if ms} (Meilenstein){/if}</span>
+            <span class="pc"><Amt res="enzym" value={fmt(q.cost)} /><span class:short={q.genes && fg.lt(q.genes)}><Amt res="fremdgen" value={fmt(q.genes ?? 0)} /></span><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
           </button>
         {/if}
       </div>
@@ -420,9 +428,9 @@
       {:else if qp.n === 0 && (r.phago ?? 0) >= PHAGO.max}
         <span class="small ok">✓ voll ausgebaut</span>
       {:else}
-        <button class="btn blue" disabled={!qp.ok} onclick={() => buyPhago(s) && sfx('buy')}>
-          <b class="fx">{(r.phago ?? 0) === 0 ? 'freischalten' : `Schwelle ${fmtFactor(PHAGO.step)}`}</b> · <Amt res="enzym" value={fmt(qp.cost)} /> <span class:short={qp.genes && fg.lt(qp.genes)}><Amt res="fremdgen" value={fmt(qp.genes ?? 0)} /></span>
-          <span class="lvl">Stufe {r.phago ?? 0} → {(r.phago ?? 0) + 1}</span>
+        <button class="btn blue pbtn" disabled={!qp.ok} onclick={() => buyPhago(s) && sfx('buy')}>
+          <span class="pl"><b class="fx">{(r.phago ?? 0) === 0 ? 'freischalten' : `Schwelle ${fmtFactor(PHAGO.step)}`}</b></span>
+          <span class="pc"><Amt res="enzym" value={fmt(qp.cost)} /><span class:short={qp.genes && fg.lt(qp.genes)}><Amt res="fremdgen" value={fmt(qp.genes ?? 0)} /></span><span class="lvl">Stufe {r.phago ?? 0} → {(r.phago ?? 0) + 1}</span></span>
         </button>
       {/if}
     </div>
@@ -442,17 +450,17 @@
       </div>
       <div class="actions">
         {#if (r.structures.lysosom?.count ?? 0) <= 0}
-          <button class="btn blocked gate" onclick={() => jumpTo('zelle', 'struct-lysosom')}><span class="need">Braucht Lysosomen</span> (Gen V-ATPase) › · danach <Amt res="hydrolase" value={fmt(qh.cost)} /></button>
+          <button class="btn blocked gate" onclick={() => jumpTo('zelle', 'struct-lysosom')}><span class="need">Braucht Lysosomen</span> (Gen V-ATPase) ›<span class="pc">danach <Amt res="hydrolase" value={fmt(qh.cost)} /></span></button>
         {:else if r.creatures <= 0}
           <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> ›</button>
         {:else if gate}
-          <button class="btn blocked" disabled><span class="need">Braucht {gate}</span> · danach <Amt res="hydrolase" value={fmt(qh.cost)} /></button>
+          <button class="btn blocked" disabled><span class="need">Braucht {gate}</span><span class="pc">danach <Amt res="hydrolase" value={fmt(qh.cost)} /></span></button>
         {:else if lvl >= h.max}
           <span class="small ok">✓ voll ausgebaut</span>
         {:else}
-          <button class="btn violet" disabled={!qh.ok} onclick={() => buyHydro(s, h.id) && sfx('buy')}>
-            <b class="fx">{h.max === 1 ? 'entwickeln' : h.id === 'wachs' ? `LP der Mykobakterien ${fmtFactor(h.mult)}` : `Schaden durch Viren ${fmtFactor(h.mult)}`}</b> · <Amt res="hydrolase" value={fmt(qh.cost)} />
-            {#if h.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}
+          <button class="btn violet pbtn" disabled={!qh.ok} onclick={() => buyHydro(s, h.id) && sfx('buy')}>
+            <span class="pl"><b class="fx">{h.max === 1 ? 'entwickeln' : h.id === 'wachs' ? `LP der Mykobakterien ${fmtFactor(h.mult)}` : `Schaden durch Viren ${fmtFactor(h.mult)}`}</b></span>
+            <span class="pc"><Amt res="hydrolase" value={fmt(qh.cost)} />{#if h.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}</span>
           </button>
         {/if}
       </div>
@@ -485,8 +493,9 @@
   .pl-cmp.up { color: var(--good); }
   .pl-cmp.close { color: var(--warn); }
   .pl-cmp.down { color: var(--bad); }
-  .stocks { display: flex; gap: 4px; flex-wrap: wrap; }
-  .sk { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; color: var(--ink); background: var(--cs); border: 1.3px solid var(--c); border-radius: 8px 10px 8px 11px / 10px 8px 11px 8px; padding: 0 5px 0 3px; line-height: 1.4; }
+  /* festes Raster statt flex-wrap: Spaltenzahl hängt nur von der Breite ab, nie von der Zahlenlänge (Feedback 167) */
+  .stocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4em, 1fr)); gap: 3px 4px; }
+  .sk { display: flex; min-width: 0; overflow: hidden; align-items: center; gap: 2px; white-space: nowrap; color: var(--ink); background: var(--cs); border: 1.3px solid var(--c); border-radius: 8px 10px 8px 11px / 10px 8px 11px 8px; padding: 0 5px 0 3px; line-height: 1.4; }
   .sk.short { border-color: var(--bad); border-style: dashed; color: var(--bad); font-weight: 700; }
   .kgain { margin-left: 6px; color: var(--good); font-weight: 700; animation: kgain 2.2s ease-out forwards; }
   @keyframes kgain { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
@@ -498,23 +507,24 @@
   .tile > div { min-width: 0; }
   .qm { width: 20px; height: 20px; min-height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--c); background: none; color: var(--c); font-weight: 700; font-size: 0.75rem; line-height: 1; }
   .fgtext { grid-column: 1 / -1; margin: 0; line-height: 1.45; }
-  .fc { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 8px 0 2px; }
+  .fc { display: grid; gap: 1px; margin: 8px 0 2px; }
   .adv { margin: 4px 0 6px; }
   .recwrap { position: relative; }
   .recwrap.rec :global(.membrane) { outline: 2px solid color-mix(in srgb, var(--good) 55%, transparent); outline-offset: 2px; border-radius: 20px; }
   .recchip { position: absolute; top: -9px; right: 16px; z-index: 1; color: var(--good); border: 1px solid var(--good); border-radius: 999px; padding: 0 7px; background: var(--paper); font-weight: 600; }
   /* fehlende Fremdgene am Knopf hervorheben */
   .short :global(.amt) { border-style: dashed; }
-  .actions .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 15em; font-variant-numeric: tabular-nums; }
+  .actions .btn { min-width: 15em; }
   .fx { color: var(--good); }
-  .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
   .wavehead { display: flex; align-items: center; gap: 8px; }
   .block { margin: 0 0 8px; display: grid; gap: 3px; }
   .btn.milestone:not(:disabled) { background: var(--ochre-soft); border-width: 2px; box-shadow: 0 0 0 3px rgba(201, 154, 75, 0.35), 0 2px 0 rgb(var(--shadow-rgb) / 0.25); }
   .wt { flex: 1; text-align: center; }
   .arrow { width: 44px; height: 44px; min-height: 44px; font-size: 1.5rem; padding: 0; display: grid; place-items: center; line-height: 1; }
   .bars { display: grid; gap: 4px; }
-  .status { margin-top: 8px; line-height: 1.9; }
+  .status { margin-top: 8px; line-height: 1.6; display: grid; gap: 2px; }
+  .st1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .flow { white-space: nowrap; overflow: hidden; height: 1.3em; }
   .warn { color: var(--bad); margin-top: 4px; }
   .toggles { display: flex; gap: 16px; margin: 10px 0 8px; flex-wrap: wrap; }
   .toggles label { display: flex; align-items: center; gap: 6px; min-height: 36px; }

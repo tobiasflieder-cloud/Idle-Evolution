@@ -27,11 +27,12 @@
     <div class="btns">
       {#each plans as { k, p } (k)}
         <div class="one">
-          <button class="btn ghost" disabled={!p.ok} onclick={() => go(k)} aria-label="{BULK_LABEL[k]}: alle +1">
-            <span class="lbl">{BULK_LABEL[k]}</span>
-            <Amt res={p.res} value={amount(p.res, p.cost)} />{#if p.genes.gt(0)}<Amt res="fremdgen" value={fmt(p.genes)} />{/if}
+          <button class="btn ghost pbtn" disabled={!p.ok} onclick={() => go(k)} aria-label="{BULK_LABEL[k]}: alle +1">
+            <span class="pl lbl">{BULK_LABEL[k]}</span>
+            <span class="pc"><Amt res={p.res} value={amount(p.res, p.cost)} />{#if p.genes.gt(0)}<Amt res="fremdgen" value={fmt(p.genes)} />{/if}</span>
           </button>
-          {#if !p.ok}<span class="miss small num">fehlen {amount(p.res, p.missing)}</span>{/if}
+          <!-- Zeile immer reserviert, damit nichts springt, wenn es bezahlbar wird (Feedback 167) -->
+          <span class="miss small num">{#if !p.ok}fehlen {amount(p.res, p.missing)}{:else}&nbsp;{/if}</span>
         </div>
       {/each}
     </div>
@@ -41,9 +42,10 @@
 <style>
   .bulk { margin: 0 2px 10px; }
   .head { color: var(--ink-2); font-weight: 600; display: block; margin-bottom: 3px; }
-  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
-  .one { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
-  .btn { min-height: 34px; padding: 3px 9px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  /* festes Raster statt flex-wrap (Feedback 167): Spalten hängen nur von der Breite ab, nicht von den Preisen */
+  .btns { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6em, 1fr)); gap: 6px; }
+  .one { display: flex; flex-direction: column; align-items: stretch; gap: 1px; min-width: 0; }
+  .btn { min-height: 34px; padding: 3px 9px; font-size: 0.82rem; white-space: nowrap; overflow: hidden; }
   .lbl { font-weight: 600; }
   .miss { color: var(--ink-3); padding-left: 6px; font-size: 0.72rem; }
 </style>

@@ -47,7 +47,7 @@
 <!-- Vorrat an Cofaktoren -->
 <div class="cofs">
   {#each shown as r (r.id)}
-    <span class="cof" class:off={!recipeOpen(s, r.id)} title={r.info}><b class="num">{fmt(sy.cof[r.id])}</b> {r.name}</span>
+    <span class="cof" class:off={!recipeOpen(s, r.id)} title={r.info}><b class="num vcap">{fmt(sy.cof[r.id])}</b> {r.name}</span>
   {/each}
 </div>
 
@@ -136,8 +136,9 @@
 <style>
   .lock { max-width: 9em; text-align: right; flex: none; }
   .intro { margin: 0 2px 8px; line-height: 1.45; }
-  .cofs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
-  .cof { border: 1.3px solid var(--r-cofaktor); background: var(--r-cofaktor-soft); border-radius: 999px; padding: 2px 10px; font-size: 0.82rem; }
+  /* festes Raster statt flex-wrap (Feedback 167): Spalten hängen nur von der Breite ab */
+  .cofs { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr)); gap: 6px; margin: 0 0 6px; }
+  .cof { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1.3px solid var(--r-cofaktor); background: var(--r-cofaktor-soft); border-radius: 999px; padding: 2px 10px; font-size: 0.82rem; }
   .cof.off { opacity: 0.45; border-style: dashed; }
   .h { margin: 14px 2px 6px; }
   .row { display: flex; align-items: center; gap: 10px; }
@@ -148,7 +149,7 @@
   .recipe { display: grid; gap: 3px; text-align: left; padding: 8px 10px; border: 1.3px solid var(--line); border-radius: 14px; background: var(--paper-2); color: var(--ink); font: inherit; }
   .recipe:disabled { opacity: 0.6; }
   .recipe.locked { border-style: dashed; }
-  .rc { display: flex; flex-wrap: wrap; gap: 4px; }
+  .rc { display: flex; flex-wrap: nowrap; gap: 4px; white-space: nowrap; overflow: hidden; }
   .short { opacity: 0.55; }
   .ri { line-height: 1.35; }
   .up { display: flex; align-items: center; gap: 10px; }

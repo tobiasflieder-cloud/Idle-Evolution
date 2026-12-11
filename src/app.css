@@ -174,6 +174,22 @@ button {
 }
 
 .num { font-variant-numeric: tabular-nums; }
+
+/* ---- Wechselnde Werte (Feedback 167): nichts springt, wenn Zahlen laufen ----
+   1. Alle Ziffern gleich breit (body). 2. Preise/Werte in Kapseln (Amt) haben eine Mindestbreite.
+   3. Preisknöpfe .pbtn: Zeile 1 Wirkung (fester Text, darf umbrechen), Zeile 2 .pc Preise + Stufe (nie).
+   4. Zeilen „Beschriftung … Wert“ .vrow: Wert rechts in fester Spalte, nie in die nächste Zeile.
+   5. Kein flex-wrap um laufende Werte; lieber festes Raster oder kompakter. */
+body { font-variant-numeric: tabular-nums; }
+button.btn.pbtn, .btn.pbtn.pbtn { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; }
+.pbtn > .pl { display: block; }
+.pc { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.btn.blocked .pc, .btn.gate .pc { flex-basis: 100%; }
+.pc .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; margin-left: 2px; }
+.vrow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.vrow > :first-child { min-width: 0; }
+.vrow > :last-child { flex: none; white-space: nowrap; text-align: right; }
+.vcap { display: inline-block; min-width: 4.2ch; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .muted { color: var(--ink-2); }
 .faint { color: var(--ink-3); }
 .small { font-size: 0.85rem; }

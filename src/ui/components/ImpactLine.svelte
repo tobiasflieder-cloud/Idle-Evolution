@@ -39,7 +39,8 @@
 {/if}
 
 <style>
-  .imp { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--ink-2); margin-top: 2px; }
+  /* einzeilig (Feedback 158/167); die Stellen mit zwei Zeilen (Ribosomen + trpL) setzen .two */
+  .imp { display: flex; flex-wrap: nowrap; gap: 2px 12px; color: var(--ink-2); margin-top: 2px; overflow: hidden; }
   .it { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
   .ms { color: var(--accent); font-weight: 600; }
   .trp { color: var(--ink-3, var(--ink-2)); font-size: 0.92em; }

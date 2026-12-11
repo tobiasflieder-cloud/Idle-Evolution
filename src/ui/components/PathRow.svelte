@@ -37,15 +37,15 @@
     {#if p === 'eco'}<div class="small faint">jetzt {fmt(atpPerUnit(s, id))} ATP/s pro Stück</div>{/if}
   </div>
   {#if lock}
-    <button class="btn blocked" disabled><span class="need">{lock}</span>{#if q}&nbsp;· dann <Amt res={pathRes(s, p)} value={fmt(q.cost)} />{/if}</button>
+    <button class="btn blocked" disabled><span class="need">{lock}</span>{#if q}<span class="pc">dann <Amt res={pathRes(s, p)} value={fmt(q.cost)} /></span>{/if}</button>
   {:else if !q || q.n === 0}
     <span class="small ok">✓ voll ausgebaut</span>
   {:else if gate}
     <GateButton {gate} {onjump}><Amt res={pathRes(s, p)} value={fmt(q.cost)} /></GateButton>
   {:else}
-    <button class="btn rose" class:afford={q.ok} disabled={!q.ok} onclick={() => buyPath(s, id, p) && sfx('buy')}>
-      <b class="fx">{fx(q.n)}</b> · <Amt res={pathRes(s, p)} value={fmt(q.cost)} />
-      <span class="lvl">Stufe {lvl} → {lvl + q.n}</span>
+    <button class="btn rose pbtn" class:afford={q.ok} disabled={!q.ok} onclick={() => buyPath(s, id, p) && sfx('buy')}>
+      <span class="pl"><b class="fx">{fx(q.n)}</b></span>
+      <span class="pc"><Amt res={pathRes(s, p)} value={fmt(q.cost)} /><span class="lvl">Stufe {lvl} → {lvl + q.n}</span></span>
     </button>
     <div class="imp1"><ImpactLine {id} what={p} n={q.n} /></div>
   {/if}
@@ -54,12 +54,11 @@
 <style>
   .prow { display: grid; gap: 4px; padding: 6px 0; border-top: 1px dashed var(--line-soft); }
   .prow:first-of-type { border-top: none; }
-  .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-self: start; min-width: 12em; font-variant-numeric: tabular-nums; }
+  .btn { justify-self: start; min-width: 12em; }
   /* Vorschau einzeilig, damit Knöpfe darunter beim schnellen Kaufen nicht wandern (Feedback 158) */
   .imp1 { min-height: 1.45em; overflow: hidden; }
   .imp1 :global(.imp) { flex-wrap: nowrap; overflow: hidden; }
   .btn.afford { box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 45%, transparent); }
   .fx { color: var(--good); }
-  .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
   .ok { color: var(--good); font-weight: 600; }
 </style>

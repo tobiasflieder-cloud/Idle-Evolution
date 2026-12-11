@@ -143,7 +143,7 @@
   <div class="small factors">
     {#each breakdown.factors as f, i}
       <div class="frow" class:dim={i > 0 && f.value <= 1.0001}>
-        <span>{i === 0 ? '' : '× '}{f.label}<span class="faint">&nbsp;· {f.detail}</span></span>
+        <span class="fl">{i === 0 ? '' : '× '}{f.label}<span class="faint">&nbsp;· {f.detail}</span></span>
         <Amt res="dna" value={i === 0 ? fmt(f.value) : `${fmtFactor(f.value)}`} icon={i === 0} />
       </div>
     {/each}
@@ -153,10 +153,11 @@
     <button class="btn violet big" onclick={() => (confirm = true)}>Neue Generation · <Amt res="dna" value="+{fmt(gain)}" /></button>
   {:else}
     <button class="btn blocked big" disabled>
-      <span class="need">Noch <Amt res="biomasse" value={fmtMass(D(minBio).sub(s.run.biomass))} /> bis {fmtMass(minBio)} Biomasse</span>{#if gain > 0}&nbsp;· dann <Amt res="dna" value="+{fmt(gain)}" />{/if}
+      <span class="need nw">Noch <Amt res="biomasse" value={fmtMass(D(minBio).sub(s.run.biomass))} /> bis {fmtMass(minBio)} Biomasse</span>{#if gain > 0}<span class="pc">dann <Amt res="dna" value="+{fmt(gain)}" /></span>{/if}
     </button>
   {/if}
-  {#if canPrestige(s)}<div class="small muted">Danach: {fmtFactor(nextMult)} statt {fmtFactor(genomeMult(s))}</div>{/if}
+  <!-- immer da, damit die Karte nicht wächst, sobald der Wechsel möglich ist (Feedback 167) -->
+  <div class="small muted">Danach: {fmtFactor(nextMult)} statt {fmtFactor(genomeMult(s))}</div>
 </Membrane>
 
 <h3 class="h">DNA-Ausbeute steigern</h3>
@@ -172,12 +173,16 @@
       <div class="grow">
         <h3>{d.name} <span class="small muted">· Stufe {lvl}</span></h3>
         <div class="small muted">{d.info}</div>
-        <div class="small eff">Jede Stufe: DNA <Amt res="dna" value={fmtFactor(d.mult)} icon={false} strong />{#if gain > 0}&nbsp;· <Amt res="dna" value={fmt(breakdown.raw, 1)} /> → <Amt res="dna" value={fmt(gainAfter(id), 1)} strong />{/if}</div>
+        <!-- feste Zeilen statt Umbruch je nach Zahlenlänge (Feedback 167) -->
+        <div class="small eff">Jede Stufe: DNA <Amt res="dna" value={fmtFactor(d.mult)} icon={false} strong /></div>
+        <div class="small eff">Beim Wechsel: {#if gain > 0}<Amt res="dna" value={fmt(breakdown.raw, 1)} /> → <Amt res="dna" value={fmt(gainAfter(id), 1)} strong />{:else}<span class="faint">noch keine DNA</span>{/if}</div>
         <!-- Vorrat direkt auf der Karte (Feedback 98) -->
         {#if d.res === 'nukleotid'}
-          <div class="small eff">Vorrat: <Amt res="nukleotid" value={fmt(s.run.nucleotides)} /> <span class="num muted">{s.live.nucleotideRate > 0 ? `(+${fmt(s.live.nucleotideRate, 2)}/s)` : ''}</span>{#if !q.ok && !locked}&nbsp;· noch <Amt res="nukleotid" value={fmt(q.cost.sub(s.run.nucleotides).max(0))} />{/if}</div>
+          <div class="small eff">Vorrat: <Amt res="nukleotid" value={fmt(s.run.nucleotides)} /> <span class="num muted">{s.live.nucleotideRate > 0 ? `(+${fmt(s.live.nucleotideRate, 2)}/s)` : ''}</span></div>
+          {#if !locked}<div class="small eff">{#if !q.ok}noch <Amt res="nukleotid" value={fmt(q.cost.sub(s.run.nucleotides).max(0))} />{:else}<span class="ok">✓ reicht</span>{/if}</div>{/if}
         {:else}
-          <div class="small eff">Vorrat: <Amt res="protein" value={fmt(s.run.proteins)} />{#if !q.ok}&nbsp;· noch <Amt res="protein" value={fmt(q.cost.sub(s.run.proteins).max(0))} />{/if}</div>
+          <div class="small eff">Vorrat: <Amt res="protein" value={fmt(s.run.proteins)} /></div>
+          <div class="small eff">{#if !q.ok}noch <Amt res="protein" value={fmt(q.cost.sub(s.run.proteins).max(0))} />{:else}<span class="ok">✓ reicht</span>{/if}</div>
         {/if}
 
       </div>
@@ -188,7 +193,7 @@
       </button>
     {:else}
       <button class="btn blocked" disabled>
-        <span class="need">Nukleasen nötig (ab Welle 3)</span>&nbsp;· dann <Amt res={d.res} value={fmt(q.cost)} />
+        <span class="need">Nukleasen nötig (ab Welle 3)</span><span class="pc">dann <Amt res={d.res} value={fmt(q.cost)} /></span>
       </button>
     {/if}
   </Membrane>
@@ -211,8 +216,9 @@
 
 <style>
   .head { display: flex; gap: 12px; align-items: center; }
-  .pinbar { position: sticky; top: -12px; z-index: 6; display: flex; gap: 14px; flex-wrap: wrap; margin: -12px -16px 10px; padding: 7px 16px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
-  .pin { display: inline-flex; align-items: center; gap: 4px; color: var(--c); }
+  /* eine feste Zeile (Feedback 167) */
+  .pinbar { position: sticky; top: -12px; z-index: 6; display: flex; gap: 14px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; margin: -12px -16px 10px; padding: 7px 16px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
+  .pin { display: inline-flex; align-items: center; gap: 4px; color: var(--c); flex: none; }
   .pin b { font-size: 1.05rem; }
   .goal { margin-top: 10px; }
   .goal h2 { margin: 0; }
@@ -229,17 +235,23 @@
   }
   .klabel { display: flex; align-items: center; gap: 4px; color: var(--c); font-weight: 600; }
   .kval { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; color: var(--c); line-height: 1.15; }
-  .krate { color: var(--ink-2); }
+  .krate { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .krate.pos { color: var(--good); font-weight: 600; }
   .h { margin: 16px 2px 10px; }
   .big { width: 100%; }
   .factors { display: grid; gap: 4px; margin: 8px 0 12px; }
   .frow { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
   .frow.dim { opacity: 0.55; }
-  .eff { line-height: 1.9; }
+  /* eine feste Zeile je Faktor (Feedback 167): Erläuterung wird notfalls gekürzt statt umzubrechen */
+  .fl { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .frow > :global(.amt) { flex: none; }
+  .eff { line-height: 1.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ok { color: var(--good); font-weight: 600; }
   .frow.total { border-top: 1px dashed var(--ink-3); padding-top: 6px; font-weight: 600; }
   .intro { margin: -4px 2px 10px; }
-  .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 4px; }
+  .btn.blocked { flex-wrap: wrap; }
+  .nw { white-space: nowrap; }
   .gene { display: flex; gap: 10px; margin-bottom: 10px; }
   .grow { flex: 1; min-width: 0; }
   .row { display: flex; gap: 10px; }

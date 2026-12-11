@@ -354,7 +354,7 @@
         {@const pv = enzymePreview(s, e.id)}
         <div class="effect small">
           {#each pv.lines as l}
-            <div class="eline">
+            <div class="eline vrow">
               <span>{l.label === 'Zuckerangebot' ? 'Erreichbarer Zucker' : l.label}</span>
               {#if unitRes[l.unit]}
                 {#if has}
@@ -379,9 +379,9 @@
         {#if q && gate}
           <GateButton {gate}><Amt res={upgradeRes(s)} value={fmt(q.cost)} /></GateButton>
         {:else if q}
-          <button class="btn rose" disabled={!q.ok} onclick={() => buyEnzymeLevel(s, e.id) && sfx('buy')}>
-            <b class="gain">{fmtFactor(e.lvl.mult)}</b> {e.lvl.label} · <Amt res={upgradeRes(s)} value={fmt(q.cost)} />
-            <span class="lvl">Stufe {lv} → {lv + 1}{#if enzymePower(s, e.id) > 1} · jetzt {fmtFactor(enzymePower(s, e.id))}{/if}</span>
+          <button class="btn rose pbtn" disabled={!q.ok} onclick={() => buyEnzymeLevel(s, e.id) && sfx('buy')}>
+            <span class="pl"><b class="gain">{fmtFactor(e.lvl.mult)}</b> {e.lvl.label}</span>
+            <span class="pc"><Amt res={upgradeRes(s)} value={fmt(q.cost)} /><span class="lvl">Stufe {lv} → {lv + 1}{#if enzymePower(s, e.id) > 1} · jetzt {fmtFactor(enzymePower(s, e.id))}{/if}</span></span>
           </button>
         {/if}
       {:else if avail}
@@ -400,12 +400,13 @@
     <ul class="sources small">
       <li><Icon id="glukose" size={22} /> Glukose <span class="ok">nutzbar</span></li>
       <li><Icon id="staerke" size={22} /> Stärke {#if s.run.enzymes.amylase}<span class="ok">nutzbar</span>{:else}<span class="faint">braucht Amylase</span>{/if}</li>
-      <li><Icon id="beutereste" size={22} /> Beutereste <Amt res="beutereste" value={fmt(s.run.loot)} /> {#if s.run.enzymes.nuklease}<span class="ok">werden zu Nukleotiden verdaut&nbsp;{#if L.lootDigest > 0} (−{fmt(L.lootDigest)}/s){/if}</span>{:else}<span class="faint">braucht Nukleasen</span>{/if}</li>
-      {#if L.fremdNuc > 0}<li><Icon id="fremdgen" size={22} /> Fremdgene <span class="ok">überzählige werden zu Nukleotiden abgebaut (+{fmt(L.fremdNuc)}/s)</span></li>{/if}
+      <li><Icon id="beutereste" size={22} /><span class="sx">Beutereste {#if s.run.enzymes.nuklease}<span class="ok">werden zu Nukleotiden verdaut</span>{:else}<span class="faint">braucht Nukleasen</span>{/if}</span><span class="sv num"><Amt res="beutereste" value={fmt(s.run.loot)} />{#if L.lootDigest > 0}<span class="tiny">−{fmt(L.lootDigest)}/s</span>{/if}</span></li>
+      <!-- sichtbar, sobald es Jägerzellen gibt, nicht erst ab Abbau > 0 (Feedback 167: Zeile springt sonst) -->
+      {#if L.fremdNuc > 0 || s.run.creatures > 0}<li><Icon id="fremdgen" size={22} /><span class="sx">Fremdgene <span class:ok={L.fremdNuc > 0} class:faint={L.fremdNuc <= 0}>überzählige werden zu Nukleotiden abgebaut</span></span><span class="sv num" class:ok={L.fremdNuc > 0} class:faint={L.fremdNuc <= 0}>+{fmt(L.fremdNuc)}/s</span></li>{/if}
       {#if stageOf(s) >= 2}
-        <li><Icon id="lipid" size={22} /> Fettsäuren {#if s.run.structures.fettsaeure.count > 0}<span class="ok">werden aufgenommen ({fmt(L.lipidRate)}/s)</span>{:else}<span class="faint">brauchen Fettsäure-Transporter</span>{/if}</li>
+        <li><Icon id="lipid" size={22} /><span class="sx">Fettsäuren {#if s.run.structures.fettsaeure.count > 0}<span class="ok">werden aufgenommen</span>{:else}<span class="faint">brauchen Fettsäure-Transporter</span>{/if}</span>{#if s.run.structures.fettsaeure.count > 0}<span class="sv num ok">{fmt(L.lipidRate)}/s</span>{/if}</li>
         {#if s3}
-          <li><Icon id="sauerstoff" size={22} /> Sauerstoff <span class="ok">wird veratmet ({fmt(L.o2Used)}/s)</span></li>
+          <li><Icon id="sauerstoff" size={22} /><span class="sx">Sauerstoff <span class="ok">wird veratmet</span></span><span class="sv num ok">{fmt(L.o2Used)}/s</span></li>
           {#if s.run.structures.lysosom?.count > 0}<li><Icon id="hydrolase" size={22} /> Lysosomen <span class="ok">verdauen Beutereste schneller</span></li>{/if}
           <li class="faint"><Icon id="sauerstoff" size={22} /> Licht … später</li>
         {:else}
@@ -439,7 +440,7 @@
       {#if s3 && (s.run.structures.lysosom?.count ?? 0) > 0}
         <div><Amt res="hydrolase" value={fmt(s.run.hydrolases)} size="md" strong /> Hydrolasen <span class="small muted num">+{fmt(L.hydroRate)}/s</span></div>
       {/if}
-      {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0 || L.fremdNuc > 0}
+      {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0 || L.fremdNuc > 0 || s.run.creatures > 0}
         <div><Amt res="nukleotid" value={fmt(s.run.nucleotides)} size="md" strong /> Nukleotide <span class="small muted num">+{fmt(L.nucleotideRate, 2)}/s</span></div>
       {/if}
     </div>
@@ -466,9 +467,9 @@
     {:else if q.n === 0}
       <span class="small ok">✓ voll ausgebaut</span>
     {:else}
-      <button class="btn rose" disabled={!q.ok} onclick={() => buyMeta(s, m.id) && sfx('buy')}>
-        <b class="gain">{metaFx(m.id)}</b> · <Amt res={upgradeRes(s)} value={fmt(q.cost)} />
-        <span class="lvl">Stufe {lvl} → {lvl + 1}</span>
+      <button class="btn rose pbtn" disabled={!q.ok} onclick={() => buyMeta(s, m.id) && sfx('buy')}>
+        <span class="pl"><b class="gain">{metaFx(m.id)}</b></span>
+        <span class="pc"><Amt res={upgradeRes(s)} value={fmt(q.cost)} /><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
       </button>
     {/if}
   </Membrane>
@@ -514,20 +515,23 @@
   .limit { color: var(--bad); font-weight: 600; }
   .line { display: flex; justify-content: space-between; gap: 8px; }
   .effect { background: var(--paper); border: 1px dashed var(--ink-3); border-radius: 14px; padding: 8px 10px; margin: 0 0 10px; display: grid; gap: 4px; }
-  .eline { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .eline { align-items: center; }
   .gain { color: var(--good); }
   .sink { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
   .sink + .sink { border-top: 1px dashed var(--ink-3); }
   .sname { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .res { display: flex; flex-direction: column; gap: 8px; }
-  .res > div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  /* eine feste Zeile je Baustoff (Feedback 167) */
+  .res > div { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
   .enz { display: flex; gap: 10px; }
   .enz p { margin: 4px 0 8px; }
   .ok { color: var(--good); font-weight: 600; }
   .sources { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-  .sources li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-  .lvl { font-size: 0.72rem; font-weight: 500; opacity: 0.75; flex-basis: 100%; text-align: left; }
+  /* Quellen: Text links (darf umbrechen), Wert rechts in fester Spalte (Feedback 167) */
+  .sources li { display: flex; align-items: center; gap: 8px; }
+  .sx { flex: 1; min-width: 0; }
+  .sv { flex: none; min-width: 6em; display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; }
+  .btn { display: inline-flex; align-items: center; gap: 4px; }
   .ferm { display: grid; gap: 8px; }
   .fopt { text-align: left; display: grid; gap: 3px; background: var(--paper-2); border: 1.5px solid var(--line-soft); border-radius: 16px; padding: 8px 12px; }
   .fopt.on { border-color: var(--r-atp); background: var(--ochre-soft); box-shadow: 0 0 10px color-mix(in srgb, var(--r-atp) 40%, transparent); }

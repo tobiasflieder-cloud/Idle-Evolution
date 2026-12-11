@@ -13,11 +13,12 @@
 <button class="btn blocked gate" onclick={() => { onjump?.(); jumpTo(info.tab, info.focus); }} aria-label="{info.need}, {info.where}. Antippen springt dorthin.">
   <span class="need">{info.need}{extra}</span>
   <span class="where">({info.where}) ›</span>
-  {#if children}<span class="then">· danach {@render children()}</span>{/if}
+  {#if children}<span class="then pc">danach {@render children()}</span>{/if}
 </button>
 
 <style>
   .gate { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; text-align: left; cursor: pointer; }
   .where { font-size: 0.8rem; font-weight: 500; color: var(--ink-2); }
-  .then { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; }
+  /* Preise immer in eigener Zeile (Feedback 167): Bedingung oben, „danach …“ darunter, nie wertabhängig */
+  .then { font-weight: 500; }
 </style>

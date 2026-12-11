@@ -101,6 +101,7 @@ Es gibt ein echtes Ende (z. B. Besiedlung des Planeten). Danach kann man weiters
 - **Icons (Feedback 69):** Alle UI-Icons als SVG im Fluoreszenz-Stil (viewBox 32×32, Strich 1,8, runde Enden). Leuchten ohne Filter: dieselbe Form als zweite, 2,6-fach breitere Linie mit geringer Deckkraft (`--icon-glow`, hell schwächer). Farben aus den Ressourcen-Variablen; Tab-Icons nutzen die Textfarbe. Erzeugt mit `tools/make-icons.py`, Übersicht unter `icons.html`.
 - **Kampfbildschirm (Feedback 73, 79):** Figuren im Stil der Icons (Leuchten als breite, durchsichtige Linie). Eigene Jägerzellen (bis 6 sichtbar) zeigen ihre Merkmale: Geißeln (1–4, länger mit der Stufe), Zellwand (dicker), Kapsel (gestrichelte Hülle, wächst), Toxin-Bläschen, Lysozym und Katalase als kleine Symbole. Gegnerformen nach Name (Kokken-Haufen, Stäbchen, Schrauben, Kommaform), Bosse eigen (Bdellovibrio mit Geißel, Myxobakterien-Fruchtkörper, Streptomyces-Hyphen mit Antibiotika-Wolke, Phage T4 mit Kopf, Schwanz und Schwanzfasern, Biofilm-Matrix mit eingebetteten Zellen, Cyanobakterien-Fäden). Farbe von Rosa (Welle 1) nach Violett (ab Welle 40), Größe bis +35 %. Animationen per CSS: Schwimmen, Vorstoß, Treffer-Aufblitzen, Toxin-Partikel, Schadenszahlen (alle 0,8 s), Lyse und Siegesleuchten; bei „Animationen reduzieren“ aus. Übersicht: `kampffiguren.html`.
 - **Faktoren statt Prozent (Feedback 85):** Alle Boni und Abzüge als Faktor (×1,02, ×1,25, ×2, „ATP-Bedarf ×0,85“), höchstens 2 Nachkommastellen, Komma. Zentrale Funktion `fmtFactor` in `src/core/num.ts`. Anteile und Deckung (z. B. „Deckung 80 %“) bleiben Prozent.
+- **Wechselnde Werte (Feedback 167, Regel für neue Stellen):** Nichts darf je nach Zahlenlänge umbrechen. Alle Ziffern gleich breit, Zahlen kurz über `fmt`. Preise und Vorräte als Kapsel (`Amt`, Mindestbreite). Kaufknöpfe als `.pbtn`: Zeile 1 die Wirkung, Zeile 2 (`.pc`) Preise und „Stufe x → y“. Gesperrte Knöpfe: Bedingung oben, „danach …“ in eigener `.pc`-Zeile. Zeilen „Beschriftung … Wert“ als `.vrow`. Mehrere Kapseln nebeneinander im festen Raster (`grid`) statt `flex-wrap`; fehlt Platz, kompakter statt umbrechen. Zeilen, die nur manchmal etwas zeigen („noch …“), bleiben reserviert. Erklärender Text darf normal umbrechen.
 - **Feste Zahlen in Hinweisen (Feedback 81):** Live-Zahlen stehen in einer eigenen Zeile (Beschriftung links, Zahl rechts, gleich breite Ziffern), der erklärende Satz darunter ändert sich nicht.
 - **Engpass in der Leiste (Feedback 86):** Wollen die Verbraucher mehr, als gebildet wird, und reicht der Vorrat für weniger als 1 s, steht „leer“ (rot) und darunter „fehlen X/s“; Beute-Schübe nur in den Details.
 - **Performance (Feedback 83):** Anzeige 5-mal pro Sekunde (Energiesparmodus 2-mal, ohne Zier-Animationen), Leuchten nur über breite, durchsichtige Linien, keine SVG-Filter; Daueranimationen in wenigen Stufen (`steps()`), Zellpulsieren als eigene Ebene.
@@ -526,19 +527,6 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 
 *Notiz (Tobi, 11.12.):* Fremdgene sind derzeit meist der Mangel; die Mengen bleiben so. Punkt 160 (Abbau → Nukleotide) kommt dazu.
-
-167. **Springende Zeilen überall beheben (v0.34.0, Screenshot Tobi 12.12.):** In der festen Kopfzeile des Kampf-Reiters springen die vier Vorrats-Kapseln (Fremdgene, Proteine, Enzyme, Beutereste) zwischen einer und zwei Zeilen, je nach Zahlenlänge (`.stocks { flex-wrap: wrap }` in `CombatTab.svelte`). Tobi bittet, generell zu prüfen, wo das noch passiert, und es zu beheben (gleiche Ursache wie Punkt 158).
-    - **Grundregeln für die ganze Oberfläche:**
-      - Zahlen immer mit **gleichbreiten Ziffern** (`font-variant-numeric: tabular-nums`) und kurzer, fester Formatierung (höchstens 3–4 Stellen + Einheit, wie `fmt`).
-      - Elemente, die sich laufend ändern (Vorräte, Raten, Preise, Vorschau), haben eine **feste bzw. Mindestbreite** und brechen **nicht** abhängig vom Wert um. Entweder immer eine Zeile (kompakter, Kürzung) oder immer zwei Zeilen (festes Raster), aber nie wechselnd.
-      - Fehlt Platz, lieber Schrift/Innenabstand verkleinern oder ein festes 2×2-Raster nutzen als `flex-wrap`, das je nach Inhalt umbricht.
-    - **Fundstellen (Prüfliste Claude, `flex-wrap: wrap` bei wechselnden Werten):**
-      - `CombatTab.svelte`: `.stocks` (Kopfzeile, Anlass), `.fc`, `.actions` / `.actions .btn` (Kaufknöpfe mit Preisen), `.toggles`.
-      - `ResourceBar.svelte` `.line` (Ressourcenleiste oben; mit mehr Ressourcen ab Proto-Eukaryot/Eukaryot besonders prüfen).
-      - `ImpactLine.svelte` `.imp` (Vorschauzeile; seit Punkt 161 länger).
-      - `GateButton.svelte`, `BulkBar.svelte` (Knöpfe mit Preisen), `PathRow.svelte`, `SpecBlock.svelte`, `UpgradesView.svelte`.
-      - `MetabolismTab.svelte` (7 Stellen), `SynthTab.svelte`, `GenerationTab.svelte`, `CellTab.svelte` (Rest nach Punkt 158).
-    - **Test:** auf schmalem Handy-Format (360 px) zusehen, während Werte laufen und Preise steigen (z. B. 999 → 1,00 k, 9,99 k → 10 k): keine Zeile springt.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
@@ -1070,3 +1058,27 @@ Umgesetzte Punkte aus der Feedback-Liste (Details zur Umsetzung oben unter „Um
     - **Dichte nach Spielzustand:** Glukose nach ATP-Deckung (bei Energiemangel wenige), Aminosäuren nach Deckung der Ribosomen (bei Mangel wenige, Ketten wachsen langsamer), Nukleotide und Lipide nach Rate (logarithmisch), Sauerstoff nach Sauerstoff-Deckung, ATP-Funken nach ATP-Deckung.
     - **Leistung:** höchstens rund 70 Teilchen (im Test mit reichem Spielstand 36 Elemente, 60 Bilder/s), Elemente einmal angelegt und nur verschoben, kein Svelte-Zustand je Bild. Pause, wenn die Zelle nicht im Bild ist (IntersectionObserver) oder die App im Hintergrund läuft.
     - **Einstellung** „Animationen: an / reduziert / aus“ in den Optionen (`settings.anim`, Standard an, alte Spielstände über die Standardwerte). Reduziert: rund ein Drittel der Teilchen, langsamer, Geißel und Pulsieren langsamer. Aus: keine Teilchen, Geißel, Pulsieren und Nukleoid stehen still. Energiesparmodus gilt als „aus“, „Bewegung reduzieren“ des Geräts macht aus „an“ „reduziert“. Kauf- und Meilenstein-Effekte (Punkt 159) bleiben in allen Einstellungen.
+
+167. ✅ **Springende Zeilen überall beheben (v0.34.0, Screenshot Tobi 12.12.):** In der festen Kopfzeile des Kampf-Reiters springen die vier Vorrats-Kapseln (Fremdgene, Proteine, Enzyme, Beutereste) zwischen einer und zwei Zeilen, je nach Zahlenlänge (`.stocks { flex-wrap: wrap }` in `CombatTab.svelte`). Tobi bittet, generell zu prüfen, wo das noch passiert, und es zu beheben (gleiche Ursache wie Punkt 158).
+    - **Grundregeln für die ganze Oberfläche:**
+      - Zahlen immer mit **gleichbreiten Ziffern** (`font-variant-numeric: tabular-nums`) und kurzer, fester Formatierung (höchstens 3–4 Stellen + Einheit, wie `fmt`).
+      - Elemente, die sich laufend ändern (Vorräte, Raten, Preise, Vorschau), haben eine **feste bzw. Mindestbreite** und brechen **nicht** abhängig vom Wert um. Entweder immer eine Zeile (kompakter, Kürzung) oder immer zwei Zeilen (festes Raster), aber nie wechselnd.
+      - Fehlt Platz, lieber Schrift/Innenabstand verkleinern oder ein festes 2×2-Raster nutzen als `flex-wrap`, das je nach Inhalt umbricht.
+    - **Fundstellen (Prüfliste Claude, `flex-wrap: wrap` bei wechselnden Werten):**
+      - `CombatTab.svelte`: `.stocks` (Kopfzeile, Anlass), `.fc`, `.actions` / `.actions .btn` (Kaufknöpfe mit Preisen), `.toggles`.
+      - `ResourceBar.svelte` `.line` (Ressourcenleiste oben; mit mehr Ressourcen ab Proto-Eukaryot/Eukaryot besonders prüfen).
+      - `ImpactLine.svelte` `.imp` (Vorschauzeile; seit Punkt 161 länger).
+      - `GateButton.svelte`, `BulkBar.svelte` (Knöpfe mit Preisen), `PathRow.svelte`, `SpecBlock.svelte`, `UpgradesView.svelte`.
+      - `MetabolismTab.svelte` (7 Stellen), `SynthTab.svelte`, `GenerationTab.svelte`, `CellTab.svelte` (Rest nach Punkt 158).
+    - **Test:** auf schmalem Handy-Format (360 px) zusehen, während Werte laufen und Preise steigen (z. B. 999 → 1,00 k, 9,99 k → 10 k): keine Zeile springt.
+    - **Umgesetzt in v0.35.0:** Gemeinsame Regeln in `src/app.css` (Abschnitt „Wechselnde Werte“): alle Ziffern gleich breit (`body`), Wert in Kapseln mit Mindestbreite (`Amt` bzw. `.vcap`, 4,2 Ziffernbreiten, zentriert), Preisknopf `.pbtn` mit fester Zeile 1 `.pl` (Wirkung) und Zeile 2 `.pc` (Preise + „Stufe x → y“, nie umbrechend), gesperrte Knöpfe mit „danach/dann …“ als eigene `.pc`-Zeile, Zeile „Beschriftung … Wert“ `.vrow` (Wert rechts, feste Spalte).
+    - **Bearbeitete Stellen:**
+      - `CombatTab.svelte`: `.stocks` festes 2er-Raster (Anlass), `.fc` zwei feste Zeilen mit Wert rechts, Kaufknöpfe Merkmale/Kampf-Enzyme/Phagozytose/Hydrolasen als `.pbtn`, gesperrte Knöpfe mit `.pc`. Abbau-Zeile auf der Fremdgen-Kachel immer da („kein Abbau“). Kampfstatus kurz und einzeilig, Beute in eigener Zeile; Farm-Hinweis, „Letzter Versuch: Boss noch bei x %“ und die ATP-Warnung bleiben stehen, solange der Zustand gilt, statt in jeder Erholungspause zu verschwinden. `.toggles` und `.actions` bleiben (fester Text bzw. Knöpfe fester Höhe).
+      - `ResourceBar.svelte` `.line` (Details): Wert rechts, nie umbrechend. Die Leiste selbst hat schon feste Spalten.
+      - `ImpactLine.svelte` `.imp` grundsätzlich einzeilig; nur die Ribosomen mit trpL haben feste zwei Zeilen (Punkt 161).
+      - `GateButton.svelte` („danach …“ immer eigene Zeile), `BulkBar.svelte` (festes Raster nach Breite, Knopf zweizeilig, Zeile „fehlen …“ immer reserviert), `PathRow.svelte`, `SpecBlock.svelte` (`.pbtn`), `UpgradesView.svelte` (Spezialisierungs-Abzeichen in eigener Zeile, Anzahl fest).
+      - `MetabolismTab.svelte`: Enzym-Stufen und Stoffwechsel-Upgrades als `.pbtn`, Vorschauzeilen `.eline` als `.vrow`, Baustoffe je eine feste Zeile, Nährstoffquellen mit Wert in fester rechter Spalte; Quelle „Fremdgene“ und Baustoff „Nukleotide“ erscheinen, sobald es Jägerzellen gibt, nicht erst ab Abbau > 0. `.fhead`, `.arrows`, `.jumps` sind fester Text.
+      - `SynthTab.svelte`: Cofaktor-Vorräte im festen Raster, Rezeptkosten einzeilig. `GenerationTab.svelte`: DNA-Leiste oben einzeilig, Ausbeute-Karten mit festen Zeilen („Beim Wechsel …“, „noch …“ bzw. „✓ reicht“ immer da), gesperrter Wechsel-Knopf mit fester Zeile, DNA-Faktoren je eine Zeile (Erläuterung notfalls gekürzt), „Danach: …“ immer da. `GeneTree.svelte`: DNA-Leiste einzeilig, Gen-Knöpfe als `.pbtn`.
+      - `CellTab.svelte`: Karten waren seit Punkt 158 fest; `.row-head`/`.auto` sind fester Text.
+    - **Geprüft** mit einem Messskript (Playwright): Spielstände Stufe 1/2 und 3, alle Reiter und Unterreiter, Vorräte auf 7, 999, 1000, 9990, 12345, 999999, 1,234·10⁷, 9,99·10¹¹ und 1,5·10¹⁶ gesetzt, bei 360 und 412 px Breite, dazu ein Durchlauf über die Zeit (Kampf läuft). Höhen von Kopfzeilen, Knöpfen und Karten bleiben gleich. Kopfzeile Kampf: Vorräte im Raster nach Breite (ohne Kampfkraft-Plakette eine Zeile, mit Plakette zwei).
+

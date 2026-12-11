@@ -71,8 +71,9 @@
   .grp { border: 1.3px solid var(--line); border-radius: 18px 22px 19px 23px / 21px 18px 22px 19px; background: var(--paper-2); padding: 8px 12px; margin-bottom: 10px; scroll-margin-top: 40vh; }
   .grp.afford { border-color: color-mix(in srgb, var(--good) 60%, var(--line)); }
   .gh { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 1rem; flex-wrap: wrap; }
-  .count { font-family: var(--sans); font-size: 0.78rem; border: 1px solid var(--ink-3); border-radius: 999px; padding: 0 7px; }
-  .specbadge { font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 6px; font-size: 0.72rem; }
+  .count { flex: none; font-family: var(--sans); font-size: 0.78rem; border: 1px solid var(--ink-3); border-radius: 999px; padding: 0 7px; }
+  /* Spezialisierung immer in eigener Zeile (Feedback 167) */
+  .specbadge { flex-basis: 100%; justify-self: start; width: max-content; font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 6px; font-size: 0.72rem; }
   .sp { margin-top: 6px; }
   .more { background: none; border: none; padding: 6px 0 0; color: var(--ink-2); font-weight: 600; min-height: 30px; text-align: left; }
   .info { margin: 4px 0 6px; line-height: 1.45; }

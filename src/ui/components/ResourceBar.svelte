@@ -252,5 +252,8 @@
   .grow { flex: 1; min-width: 0; }
   .bal { margin-top: 4px; font-weight: 600; color: var(--good); }
   .bal.bad { color: var(--bad); }
-  .line { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  /* Wert rechts in fester Spalte, nie in die nächste Zeile (Feedback 167) */
+  .line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .line > :first-child { min-width: 0; }
+  .line > :last-child { flex: none; white-space: nowrap; text-align: right; }
 </style>

@@ -33,15 +33,16 @@
   <div class="small"><b class="fx">{effects}</b></div>
   <div class="small faint">{sp.info} Gilt bis zum nächsten Generationswechsel.{#if st.spec} Jede weitere Stufe kostet das 30-Fache.{/if}</div>
   {#if specGate(s, id)}
-    <GateButton gate={specGate(s, id)!} extra={st.count < sp.at ? ` und ${sp.at} ${d.name} (du hast ${st.count})` : ''} {onjump}><Amt res="biomasse" value={fmtMass(specBiomass(s, id))} /> <Amt res="protein" value={fmt(specProteins(s, id))} /></GateButton>
+    <GateButton gate={specGate(s, id)!} extra={st.count < sp.at ? ` und ${sp.at} ${d.name} (du hast ${st.count})` : ''} {onjump}><Amt res="biomasse" value={fmtMass(specBiomass(s, id))} /><Amt res="protein" value={fmt(specProteins(s, id))} /></GateButton>
   {:else if st.count < sp.at}
     <Bar value={st.count / sp.at} color="var(--violet)" height={5} />
     <button class="btn blocked" disabled>
-      <span class="need">Noch {sp.at - st.count} {d.name}</span>&nbsp;· dann <Amt res="biomasse" value={fmtMass(specBiomass(s, id))} /> <Amt res="protein" value={fmt(specProteins(s, id))} />
+      <span class="need">Noch {sp.at - st.count} {d.name}</span><span class="pc">dann <Amt res="biomasse" value={fmtMass(specBiomass(s, id))} /><Amt res="protein" value={fmt(specProteins(s, id))} /></span>
     </button>
   {:else}
-    <button class="btn violet" disabled={!cs.ok} onclick={go}>
-      {st.spec ? `Aufwerten auf Stufe ${next}` : 'Umbauen'} · <Amt res="biomasse" value={fmtMass(specBiomass(s, id))} /> <Amt res="protein" value={fmt(specProteins(s, id))} />
+    <button class="btn violet pbtn" disabled={!cs.ok} onclick={go}>
+      <span class="pl">{st.spec ? `Aufwerten auf Stufe ${next}` : 'Umbauen'}</span>
+      <span class="pc"><Amt res="biomasse" value={fmtMass(specBiomass(s, id))} /><Amt res="protein" value={fmt(specProteins(s, id))} /></span>
     </button>
   {/if}
 </div>
@@ -53,5 +54,5 @@
   .pline { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
   .spec-on { color: var(--accent); font-weight: 600; }
   .fx { color: var(--good); }
-  .btn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-self: start; }
+  .btn { justify-self: start; }
 </style>
