@@ -534,6 +534,18 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - **Neu:** Jeder Filter-Knopf bekommt denselben leuchtenden Punkt (gleiches Aussehen wie `dot2` am Reiter), wenn in dieser Kategorie mindestens ein Upgrade bezahlbar ist; „Alle“, wenn irgendeines bezahlbar ist. Gesperrte Filter zeigen keinen Punkt.
     - Gleiches Prinzip prüfen, wo es weitere Unterkategorien gibt (z. B. Unterreiter im Stoffwechsel, Synthese-Baum), damit der Punkt überall bis zur Stelle führt, an der man kaufen kann.
 
+163. **Kaufmenge ×5 (Tobi, 11.12., Protokoll):** Im Protokoll (10.–11.12.) fast nur ×1-Käufe (1.044 × ×1, 4 × ×10), 1.738 Käufe in knapp 2 h aktiver Spielzeit. Grund laut Tobi: ×10 war bisher zu teuer.
+    - **Neu:** Kaufmenge **×5** zwischen ×1 und ×10: Auswahl dann **×1 · ×5 · ×10 · Max** überall, wo es die Auswahl gibt (Zelle, Kampf/Jägerzellen; ggf. Upgrades). Vorschau (Punkt 140) und Preise für ×5 genauso.
+    - Platz auf dem Handy beachten (Knöpfe ggf. schmaler).
+    - Gespeicherte Auswahl bleibt; alter Spielstand behält seine Einstellung.
+
+164. **Ab Eukaryot alle Strukturen von Anfang an frei (Tobi, 11.12.):** Heute müssen Ribosomen, Geißel, Plasmid und Nukleoid in **jeder** Generation in den ersten Minuten neu freigekauft werden (Pflichtklick ohne Entscheidung, im Protokoll in allen vier Generationen gleich).
+    - **Entschieden:** **Ab der Stufe Eukaryot** startet jede Generation mit **allen bisher bekannten Strukturen bereits freigeschaltet** (Anzahl weiter 0, kein Freikauf). In Stufe 1 und im Proto-Eukaryoten bleibt das Freikaufen wie bisher.
+    - Strukturen, die in der Stufe Eukaryot neu dazukommen (Lysosomen, glattes ER, Globine), werden beim ersten Mal wie bisher über ihr Gen bzw. ihren Freikauf erreicht, danach in jeder weiteren Generation automatisch frei.
+    - Simulation: Eukaryot-Start entsprechend etwas schneller; Ziel „lange Eukaryot-Phase“ bleibt.
+
+*Notiz (Tobi, 11.12.):* Fremdgene sind derzeit meist der Mangel; die Mengen bleiben so. Punkt 160 (Abbau → Nukleotide) kommt dazu.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
