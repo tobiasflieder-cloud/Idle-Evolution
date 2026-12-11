@@ -531,6 +531,17 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - **Neu:** Beide wieder **in einer Zeile**, kein Umbruch (`flex-wrap: nowrap`). Dafür die Kaufauswahl kompakt (wie `BuyAmount compact` im Kampf-Reiter: schmalere Knöpfe, kleinere Schrift) und „Strukturen | Upgrades“ etwas kleiner/schmaler (Schrift, Innenabstand). Ziel: passt auch auf schmale Handys (etwa 360 px Breite).
     - Gilt sinngemäß für alle Stellen mit Kaufauswahl (Kampf-Reiter prüfen).
 
+166. **Zelle lebendiger: Partikel und Bewegung (Tobi, 11.12.):** Die Zellansicht (`CellView`, `CellView2`, auch die Zoom-Ansicht aus Punkt 159) wirkt noch zu ruhig. Wunsch: Partikel, die herumschwirren, und mehr Bewegung.
+    - **Ideen (biologisch stimmig):**
+      - **Brownsche Bewegung:** Glukose, Aminosäuren, Nukleotide (und später Lipide, Sauerstoff) als kleine Punkte in ihren Ressourcenfarben, die zufällig zittern und wandern (Zufallsbewegung, kein gerichteter Fluss).
+      - **Aufnahme:** Glukose-Partikel kommen von außen an die Membran-Transporter und wandern hinein; Menge passend zur Aufnahmerate.
+      - **Ribosomen arbeiten:** kurze Aminosäure-Ketten wachsen an den Ribosomen bzw. an Polysomen-Ketten entlang der mRNA.
+      - **ATP-Funken:** kurzes Aufblitzen dort, wo ATP gebildet wird (Zytoplasma bzw. später Mitochondrium).
+      - **Geißel** dreht bzw. wellt sich durchgehend, Tempo passend zur Geißel-Stufe; Nukleoid/DNA bewegt sich leicht.
+      - Ab Eukaryot zusätzlich **Zytoplasmaströmung** (gibt es bei Bakterien nicht) und Vesikel zwischen ER und Golgi.
+    - **Dichte passend zum Spiel:** mehr Partikel bei höheren Raten, bei Mangel sichtbar weniger (z. B. weniger Glukose bei knapper Aufnahme). So zeigt das Bild auch den Zustand.
+    - **Leistung/Akku:** Anzahl begrenzen, günstige Technik (Canvas oder transformierte SVG-Elemente), Animation pausieren, wenn der Reiter nicht sichtbar ist; Einstellung „Bewegung reduzieren“ des Handys beachten und Schalter in den Optionen („Animationen: an / reduziert / aus“).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
