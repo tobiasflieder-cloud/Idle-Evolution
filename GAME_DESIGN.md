@@ -538,6 +538,11 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
       - **A, strikt 5 : 1:** Die Faktoren erhöhen stattdessen den **Durchsatz** der Ribosomen (mehr Aminosäuren verbraucht, mehr Proteine). Biologisch sauber, verschiebt aber das Balancing stark (Aminosäure-Bedarf steigt entsprechend).
       - **B, Ausbeute mit Obergrenze:** Anfangs gehen viele Ketten verloren (Fehler, Fehlfaltung, Abbau); das Verhältnis ist z. B. 25 : 1 und die Faktoren (genauere Translation, EF-Tu-Kopien, Chaperone) senken es bis höchstens **5 : 1**. Anzeige „aktuell 9 : 1 (bestenfalls 5 : 1)“. Passt zu den vorhandenen Texten („weniger fehlerhafte Proteine“, groEL faltet). Protein-Werte per Simulation neu einstellen.
     - Vorschlag Claude: B.
+    - **Entschieden (Tobi, 12.12.): B.** Umsetzung **möglichst balancing-neutral:**
+      - Startverhältnis R₀ so wählen, dass R₀ ÷ (heute erreichbares Produkt der Faktoren je Stufe) ≈ 5 ergibt. Ausstoß = Aminosäuren ÷ max(5, R₀ ÷ Faktoren). Bis zur Grenze verhält sich das wie heute, nur sind alle Protein-Mengen um R₀ ÷ 5 kleiner: **alle Protein-Preise und -Bedarfe im selben Verhältnis teilen**, dann bleibt das Tempo gleich.
+      - **Grenze erreicht (5 : 1):** weitere Ausbeute-Stufen bringen keine Ausbeute mehr; damit sie nicht wertlos werden, wirken sie danach als **Durchsatz** (Ribosomen schneller, mehr Aminosäuren verbraucht) oder werden als „Maximum erreicht“ gesperrt (Entscheidung beim Bau, Vorschlag in GAME_DESIGN.md notieren). Je Stufe darf R₀ neu gelten (Eukaryoten falten besser, z. B. eigene Chaperone).
+      - Anzeige: „aktuell 9 : 1 (bestenfalls 5 : 1)“ im Aminosäure-/Protein-Fenster; „5 : 1“ nicht mehr als feste Angabe.
+      - Simulation: Tempo (Welle bei 4 h, Asgard Generation 11–13, Proto-/Eukaryot) wie vorher; prüfen, wann die Grenze erreicht wird.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
