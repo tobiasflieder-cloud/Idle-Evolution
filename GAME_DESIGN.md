@@ -528,6 +528,17 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 *Notiz (Tobi, 11.12.):* Fremdgene sind derzeit meist der Mangel; die Mengen bleiben so. Punkt 160 (Abbau → Nukleotide) kommt dazu.
 
+168. **Kampf-Kopfzeile springt weiter (v0.35.0, Screenshots Tobi 12.12.):** Die Kampfkraft-Plakette ändert ihre Breite, sobald der Zuwachs „+10,3 %“ (`kgain`) erscheint. Dadurch wird der Platz rechts schmaler und die vier Vorrats-Kapseln springen zwischen „3 + 1“ und „2 × 2“.
+    - **Neu:** Plakette mit **fester Breite**; der Zuwachs bekommt einen festen, reservierten Platz (oder erscheint als Überlagerung, ohne die Breite zu ändern). Die Vorrats-Kapseln liegen **immer im selben Raster** (z. B. immer 2 × 2), unabhängig von Plakette und Zahlenlänge.
+    - Regel aus Punkt 167 ergänzen: Auch Elemente, die **kurz auftauchen** (Zuwachs-Anzeigen, Hinweise, Abzeichen), dürfen die Breite oder Höhe ihrer Nachbarn nicht ändern. Übrige Stellen mit solchen Einblendungen prüfen (z. B. Zuwachs an anderen Zahlen, „fehlen …“-Zeilen unter „Alle +1“).
+
+169. **Proteine: mehr Proteine als die Aminosäuren hergeben (Tobi, 12.12., Screenshot):** Im Info-Fenster stehen „verbraucht 20,5 Aminosäuren/s“ und „Ribosomen verknüpfen Aminosäuren zu Proteinen (5 : 1)“, gleichzeitig entstehen aber 59 Proteine/s (5 : 1 ergäbe 4,1/s). Biologisch unlogisch.
+    - **Ursache:** `proteinRate = Aminosäure-Verbrauch ÷ 5 × Faktoren` (`tick.ts`): Meilenstein/Spezial-Pfad „Genauere Translation“ (`protOut`), Plasmid-Bonus, Gen *Paraloge Gene*, groEL-Ära (×1,6). Diese Faktoren vervielfachen den Ausstoß **aus denselben Aminosäuren**, über das 5 : 1 hinaus (hier etwa ×14).
+    - **(offen, Optionen Claude):**
+      - **A, strikt 5 : 1:** Die Faktoren erhöhen stattdessen den **Durchsatz** der Ribosomen (mehr Aminosäuren verbraucht, mehr Proteine). Biologisch sauber, verschiebt aber das Balancing stark (Aminosäure-Bedarf steigt entsprechend).
+      - **B, Ausbeute mit Obergrenze:** Anfangs gehen viele Ketten verloren (Fehler, Fehlfaltung, Abbau); das Verhältnis ist z. B. 25 : 1 und die Faktoren (genauere Translation, EF-Tu-Kopien, Chaperone) senken es bis höchstens **5 : 1**. Anzeige „aktuell 9 : 1 (bestenfalls 5 : 1)“. Passt zu den vorhandenen Texten („weniger fehlerhafte Proteine“, groEL faltet). Protein-Werte per Simulation neu einstellen.
+    - Vorschlag Claude: B.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
