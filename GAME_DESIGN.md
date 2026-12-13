@@ -564,6 +564,18 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - **Neu, auf dem Flussbild:** jedes Glied zeigt in einer kurzen Zeile, was darin steckt, z. B. „Gärungsweg · Speicher · 3 Upgrades“, dazu der **leuchtende Punkt**, wenn darin etwas bezahlbar ist (wie Punkt 162). Ein Glied ohne Upgrades zeigt nur seine Rate (kein „Ausbauen ›“).
     - Prüfen für alle Glieder (Umgebung/Verdauung, Aufnahme, Energie, Aufbau, Ribosomen, spätere Glieder).
 
+182. **Evolution-Reiter scrollt seitlich (v0.38.0, Screenshot Tobi 13.12.):** Die Zeilen unter „Nächste Ziele“ sind breiter als der Bildschirm (Preise „2,5 k DN…“, „ab der 2. Generation als Proto-Eukary…“ abgeschnitten), die ganze Seite lässt sich nach rechts schieben.
+    - **Neu:** Zielzeilen passen in die Breite: Name links mit `min-width: 0` und Kürzung bzw. Umbruch, Preis/Bedingung rechts mit fester Breite oder als zweite Zeile darunter (lange Bedingungen wie „ab der 2. Generation als Proto-Eukaryot“ immer als zweite Zeile).
+    - **Allgemein:** Keine Seite darf seitlich scrollen (`overflow-x` der Reiterinhalte prüfen, alle Reiter, 360 px Breite). Regel in den Oberflächen-Grundregeln (Punkt 167) ergänzen.
+
+183. **„Alle +1“ im Stoffwechsel unklar (v0.38.0, Screenshot):** Im geöffneten Glied „Aufbau“ steht „Alle +1 · Stoffwechsel 167 M“, ohne dass man sieht, welche Upgrades das betrifft (nur eines ist sichtbar).
+    - **Neu:** Beschriftung sagt, was gekauft wird, z. B. „Alle Aufbau-Upgrades +1 (2)“; der Knopf steht direkt über den betroffenen Upgrades. Betrifft er nur ein Upgrade, entfällt er (der Knopf des Upgrades reicht). Gleiches für „Alle +1“ an anderen Stellen prüfen (Kampf: „Merkmale“, „Kampf-Enzyme“ sind klar beschriftet, so soll es überall sein).
+
+184. **Engpass rot, aber im Glied keine hilfreichen Upgrades (v0.38.0, Screenshot):** „Engpass · Aufbau“ (8,35 M Aminosäuren/s, Bedarf 24 M/s) ist rot markiert; im geöffneten Glied stehen aber nur die De-novo-Nukleotidsynthese (die sogar Aminosäuren **verbraucht**) und Info. Was wirklich hilft (mehr Zytoplasma im Reiter Zelle, Aminosäure-Transporter, Gen *trpL*, Ribosomen-Sparsamkeit), ist dort nicht zu finden.
+    - **Neu:** Ein Engpass-Glied zeigt **oben „Was hilft“**: alle Hebel gegen diesen Engpass, auch aus anderen Reitern, als Knöpfe bzw. Sprünge („Zytoplasma +1 ›“ direkt kaufbar oder Sprung in Zelle, „Gen *trpL* ›“ in den Stammbaum, Transporter, Sparsamkeit der Verbraucher). Gleiche Logik wie die Engpass-Knöpfe der Energiekette (Punkt 143).
+    - **Verbraucher zeigen:** Wer zieht von dieser Ressource ab (z. B. „Nukleotidsynthese verbraucht x Aminosäuren/s“), damit man sieht, dass ein eigener Ausbau den Mangel verschärft.
+    - Zusammen mit Punkt 181 bauen.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
