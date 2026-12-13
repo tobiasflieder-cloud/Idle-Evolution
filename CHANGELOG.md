@@ -30,7 +30,12 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.32.0 | `28b7337` |
 | v0.33.0 | `2239e05` |
 | v0.34.0 | `7e99f42` |
-| v0.35.0 | Commit „v0.35.0: …“ |
+| v0.35.0 | `5b3ed1b` |
+| v0.36.0 | Commit „v0.36.0: …“ |
+
+## v0.36.0 – Kampf-Kopfzeile fest, DNA-Vorschau (Feedback 168, 177)
+- **Kampf-Kopfzeile (168):** Die Kampfkraft-Plakette hat eine feste Breite; der Zuwachs „+10,3 %“ erscheint kurz über der Beschriftung, ohne etwas zu verschieben. Die Vorrats-Kapseln liegen immer im 2er-Raster.
+- **Generation-Reiter (177):** Unter der Schwelle steht statt „DNA beim Wechsel: 0“ die Vorschau „Bei 3 µg wären es ca. X“; ebenso auf der DNA-Karte, am gesperrten Knopf und bei „Danach (ab Schwelle) etwa ×…“. Mehr Abstand unter der festen DNA-Leiste, die Leiste liegt sicher über den Karten.
 
 ## v0.35.0 – Keine springenden Zeilen mehr (Feedback 167)
 - **Kampf-Reiter:** Die Vorrats-Kapseln oben stehen in einem festen Raster (Spalten nur nach Bildschirmbreite) und springen nicht mehr zwischen einer und zwei Zeilen. Abbau-Zeile, Kampfstatus, Boss-Rest und ATP-Warnung haben feste Zeilen.

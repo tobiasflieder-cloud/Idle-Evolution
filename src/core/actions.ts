@@ -675,13 +675,15 @@ export interface DnaFactor {
 }
 
 /** Aufschlüsselung der DNA-Ausbeute: Basis aus der Biomasse × Faktoren. */
-export function dnaBreakdown(s: GameState): { total: number; raw: number; factors: DnaFactor[] } {
+export function dnaBreakdown(s: GameState): { total: number; raw: number; factors: DnaFactor[]; below: boolean; preview: number } {
   const r = s.run;
   // Potenzgesetz: 100 ng → 2 DNA, 100 µg → 20 DNA, 100 mg → 200 DNA. Länger spielen lohnt sich.
   // Stufe 2: Schwelle im Maßstab der Stufe, die DNA-Formel rechnet weiter wie in Stufe 1 (große Zahlen wie am Ende der Bakterienzeit)
-  const base = r.maxBiomass.lt(minBiomassOf(s)) ? 0 : PRESTIGE.dnaBase * Math.pow(r.maxBiomass.div(PRESTIGE.minBiomass).toNumber(), PRESTIGE.dnaExp);
+  const below = r.maxBiomass.lt(minBiomassOf(s));
+  const baseFor = (m: Num) => PRESTIGE.dnaBase * Math.pow(m.div(PRESTIGE.minBiomass).toNumber(), PRESTIGE.dnaExp);
+  const base = below ? 0 : baseFor(r.maxBiomass);
   const factors: DnaFactor[] = [
-    { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: `Basis aus ${fmtMassShort(r.maxBiomass)}` },
+    { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: below ? `zählt erst ab ${fmtMassShort(D(minBiomassOf(s)))}` : `Basis aus ${fmtMassShort(r.maxBiomass)}` },
     // Feedback 135: Wellen geben keine Biomasse mehr; dafür zählt jede besiegte Welle mehr für die DNA (+9 % statt +5 %)
     { id: 'wellen', label: 'Besiegte Wellen', value: 1 + PRESTIGE.dnaPerWave * r.highestWave, detail: `Welle ${r.highestWave}: +${Math.round(PRESTIGE.dnaPerWave * 100)} % je Welle` },
     { id: 'nukleoid', label: stageOf(s) >= 2 ? 'Zellkern' : 'Nukleoide', value: 1 + nukDnaPer(s) * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(nukDnaPer(s) * 100)} %` },
@@ -696,7 +698,9 @@ export function dnaBreakdown(s: GameState): { total: number; raw: number; factor
   if ((s.prestige.genes.histon ?? 0) > 0) factors.push({ id: 'histon', label: 'Gen Histone', value: geneMult(s, 'histon'), detail: `Stufe ${s.prestige.genes.histon}` });
   if ((s.run.synth?.up?.methyl ?? 0) > 0) factors.push({ id: 'methyl', label: 'Methionin-Synthase (B12)', value: synthMult(s, 'methyl'), detail: `Stufe ${s.run.synth.up.methyl}` });
   const raw = factors.reduce((a, f) => a * f.value, 1);
-  return { total: Math.floor(raw), raw, factors };
+  // Vorschau unter der Schwelle (Feedback 177): so viel DNA gäbe es mit genau der Schwellen-Biomasse
+  const preview = below ? Math.floor(factors.slice(1).reduce((a, f) => a * f.value, baseFor(D(minBiomassOf(s))))) : Math.floor(raw);
+  return { total: Math.floor(raw), raw, factors, below, preview };
 }
 
 /** DNA-Bonus pro Nukleoid (Meilensteine und Gen gyrA) */

@@ -21,7 +21,10 @@
   function gainAfter(id: DnaBoostId): number {
     return breakdown.raw * DNA_BOOST[id].mult;
   }
-  const nextMult = $derived(genomeMultFor(p.genome.toNumber() + gain) * geneMult(s, 'isel') * geneMult(s, 'spliceo') * geneMult(s, 'kohesin'));
+  // Unter der Schwelle (Feedback 177): Vorschau mit der DNA, die es an der Schwelle gäbe
+  const below = $derived(breakdown.below);
+  const preview = $derived(breakdown.preview);
+  const nextMult = $derived(genomeMultFor(p.genome.toNumber() + (below ? preview : gain)) * geneMult(s, 'isel') * geneMult(s, 'spliceo') * geneMult(s, 'kohesin'));
   const minBio = $derived(minBiomassOf(s));
   const stage = $derived(stageOf(s));
   /** Nächster großer Schritt (prominent): Stufe 1 → Kernhülle, Stufe 2 → Mitochondrium, dann Eukaryot; Stufe 3 → Mimivirus, Zellverbund bald */
@@ -123,7 +126,7 @@
   <div class="kpi" style:--c="var(--r-dna)">
     <div class="klabel small"><Icon id="dna" size={18} />DNA</div>
     <div class="kval num">{fmt(p.dna)}</div>
-    <div class="krate small num">{gain > 0 ? `+${fmt(gain)} beim Wechsel` : 'noch kein Wechsel möglich'}</div>
+    <div class="krate small num">{gain > 0 ? `+${fmt(gain)} beim Wechsel` : preview > 0 ? `ab der Schwelle ca. +${fmt(preview)}` : 'noch kein Wechsel möglich'}</div>
   </div>
   {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0 || s.run.nucleotides.gt(0)}
     <div class="kpi" style:--c="var(--r-nukleotid)">
@@ -147,17 +150,21 @@
         <Amt res="dna" value={i === 0 ? fmt(f.value) : `${fmtFactor(f.value)}`} icon={i === 0} />
       </div>
     {/each}
-    <div class="frow total"><span>DNA beim Wechsel</span><Amt res="dna" value={fmt(gain)} strong /></div>
+    {#if below}
+      <div class="frow total"><span class="fl">Bei {fmtMass(minBio)} wären es ca.</span><Amt res="dna" value={fmt(preview)} strong /></div>
+    {:else}
+      <div class="frow total"><span>DNA beim Wechsel</span><Amt res="dna" value={fmt(gain)} strong /></div>
+    {/if}
   </div>
   {#if canPrestige(s)}
-    <button class="btn violet big" onclick={() => (confirm = true)}>Neue Generation · <Amt res="dna" value="+{fmt(gain)}" /></button>
+    <button class="btn violet big pbtn gen" onclick={() => (confirm = true)}><span class="pl">Neue Generation</span><span class="pc"><Amt res="dna" value="+{fmt(gain)}" /></span></button>
   {:else}
-    <button class="btn blocked big" disabled>
-      <span class="need nw">Noch <Amt res="biomasse" value={fmtMass(D(minBio).sub(s.run.biomass))} /> bis {fmtMass(minBio)} Biomasse</span>{#if gain > 0}<span class="pc">dann <Amt res="dna" value="+{fmt(gain)}" /></span>{/if}
+    <button class="btn blocked big gen" disabled>
+      <span class="need nw">Noch <Amt res="biomasse" value={fmtMass(D(minBio).sub(s.run.biomass))} /> bis {fmtMass(minBio)} Biomasse</span>{#if gain > 0 || preview > 0}<span class="pc">dann {below ? 'ca. ' : ''}<Amt res="dna" value="+{fmt(below ? preview : gain)}" /></span>{/if}
     </button>
   {/if}
   <!-- immer da, damit die Karte nicht wächst, sobald der Wechsel möglich ist (Feedback 167) -->
-  <div class="small muted">Danach: {fmtFactor(nextMult)} statt {fmtFactor(genomeMult(s))}</div>
+  <div class="small muted nw">{below ? 'Danach (ab Schwelle) etwa' : 'Danach:'} {fmtFactor(nextMult)} statt {fmtFactor(genomeMult(s))}</div>
 </Membrane>
 
 <h3 class="h">DNA-Ausbeute steigern</h3>
@@ -217,7 +224,8 @@
 <style>
   .head { display: flex; gap: 12px; align-items: center; }
   /* eine feste Zeile (Feedback 167) */
-  .pinbar { position: sticky; top: -12px; z-index: 6; display: flex; gap: 14px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; margin: -12px -16px 10px; padding: 7px 16px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
+  /* Abstand zur festen Leiste wie in den anderen Reitern (Feedback 177) */
+  .pinbar { position: sticky; top: -12px; z-index: 8; display: flex; gap: 14px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; margin: -12px -16px 14px; padding: 7px 16px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
   .pin { display: inline-flex; align-items: center; gap: 4px; color: var(--c); flex: none; }
   .pin b { font-size: 1.05rem; }
   .goal { margin-top: 10px; }
@@ -239,6 +247,8 @@
   .krate.pos { color: var(--good); font-weight: 600; }
   .h { margin: 16px 2px 10px; }
   .big { width: 100%; }
+  /* gleiche Höhe vor und nach der Schwelle (Feedback 167/177) */
+  .gen { min-height: 70px; }
   .factors { display: grid; gap: 4px; margin: 8px 0 12px; }
   .frow { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
   .frow.dim { opacity: 0.55; }
@@ -251,7 +261,7 @@
   .intro { margin: -4px 2px 10px; }
   .btn { display: inline-flex; align-items: center; gap: 4px; }
   .btn.blocked { flex-wrap: wrap; }
-  .nw { white-space: nowrap; }
+  .nw { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gene { display: flex; gap: 10px; margin-bottom: 10px; }
   .grow { flex: 1; min-width: 0; }
   .row { display: flex; gap: 10px; }

@@ -292,7 +292,9 @@
     <!-- Kampfkraft als Plakette (Feedback 151), darunter der Vergleich mit der aktuellen bzw. wartenden Welle -->
     <div class="plaque num">
       <span class="pl-label tiny">Kampfkraft</span>
-      <span class="pl-val">{fmt(power)}{#if gain}{#key gain.id}<span class="kgain small">{gain.text}</span>{/key}{/if}</span>
+      <!-- Zuwachs als Überlagerung über der Beschriftung: ändert weder Breite noch Höhe (Feedback 168) -->
+      {#if gain}{#key gain.id}<span class="kgain">{gain.text}</span>{/key}{/if}
+      <span class="pl-val">{fmt(power)}</span>
       {#if cmp}<span class="pl-cmp tiny {cmp.tone}">Welle {target}: ~{fmt(cmp.str)}</span>{/if}
     </div>
   {/if}
@@ -473,11 +475,13 @@
   .needtxt { color: var(--r-atp-low); font-weight: 700; }
   .bosslater { width: 100%; margin: 0 0 8px; }
   .kk { display: grid; gap: 3px; min-width: 0; flex: 1; }
-  .kk h2 { margin: 0; line-height: 1.1; font-size: 1.15rem; }
-  .ktop { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .plaque { display: grid; justify-items: start; align-content: center; padding: 3px 9px 4px; border: 1.5px solid var(--sage); background: var(--sage-soft); border-radius: 12px 15px 11px 14px / 14px 11px 15px 12px; line-height: 1.1; flex: none; }
+  .kk h2 { margin: 0; line-height: 1.1; font-size: 1.15rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ktop { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+  .ktop :global(.compact) { flex: none; }
+  /* feste Breite (Feedback 168): die Kapseln daneben behalten ihr Raster */
+  .plaque { position: relative; width: 5.9em; min-width: 5.9em; box-sizing: border-box; overflow: hidden; display: grid; justify-items: start; align-content: center; padding: 3px 7px 4px; border: 1.5px solid var(--sage); background: var(--sage-soft); border-radius: 12px 15px 11px 14px / 14px 11px 15px 12px; line-height: 1.1; flex: none; }
   .pl-label { color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.62rem; font-weight: 600; }
-  .pl-val { font-family: var(--serif); font-size: 1.3rem; color: var(--ink); white-space: nowrap; }
+  .pl-val { font-family: var(--serif); font-size: 1.3rem; color: var(--ink); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .abbau { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
   .sw { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; min-width: 44px; margin: -4px 0 -6px -4px; padding: 4px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; }
   .sw .track { position: relative; width: 34px; height: 20px; border-radius: 10px; background: var(--paper-3); box-shadow: inset 0 0 0 1px var(--ink-3); transition: background 0.15s; flex: none; }
@@ -489,15 +493,15 @@
   .decay { color: var(--warn); font-weight: 600; white-space: nowrap; }
   .flow { margin-top: 2px; line-height: 1.3; }
   .nucgain { color: var(--r-nukleotid); font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
-  .pl-cmp { font-weight: 600; white-space: nowrap; font-size: 0.7rem; }
+  .pl-cmp { font-weight: 600; white-space: nowrap; font-size: 0.64rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .pl-cmp.up { color: var(--good); }
   .pl-cmp.close { color: var(--warn); }
   .pl-cmp.down { color: var(--bad); }
-  /* festes Raster statt flex-wrap: Spaltenzahl hängt nur von der Breite ab, nie von der Zahlenlänge (Feedback 167) */
-  .stocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4em, 1fr)); gap: 3px 4px; }
+  /* immer dasselbe 2er-Raster (Feedback 167, 168): unabhängig von Plakette, Breite und Zahlenlänge */
+  .stocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 4px; }
   .sk { display: flex; min-width: 0; overflow: hidden; align-items: center; gap: 2px; white-space: nowrap; color: var(--ink); background: var(--cs); border: 1.3px solid var(--c); border-radius: 8px 10px 8px 11px / 10px 8px 11px 8px; padding: 0 5px 0 3px; line-height: 1.4; }
   .sk.short { border-color: var(--bad); border-style: dashed; color: var(--bad); font-weight: 700; }
-  .kgain { margin-left: 6px; color: var(--good); font-weight: 700; animation: kgain 2.2s ease-out forwards; }
+  .kgain { position: absolute; top: 3px; left: 7px; right: 4px; font-size: 0.7rem; background: var(--sage-soft); line-height: 1.1; white-space: nowrap; color: var(--good); font-weight: 700; animation: kgain 2.2s ease-out forwards; }
   @keyframes kgain { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
   .tile { display: flex; align-items: center; gap: 8px; padding: 6px 10px; min-width: 0; border: 1.5px solid var(--c); background: var(--cs); border-radius: 16px 19px 15px 18px / 18px 15px 19px 16px; }

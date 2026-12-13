@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.36.0': [
+    'Die Kopfzeile im Kampf bleibt ruhig: Kampfkraft mit fester Breite, der Zuwachs blendet sich kurz darüber ein.',
+    'Generation: Unter der Schwelle siehst du jetzt, wie viel DNA es an der Schwelle ungefähr gäbe.',
+  ],
   '0.35.0': [
     'Keine springenden Zeilen mehr: Vorräte, Preise und Werte bleiben an ihrem Platz, auch wenn die Zahlen wachsen (z. B. die Vorräte oben im Kampf-Reiter).',
     'Kaufknöpfe zeigen oben die Wirkung und darunter Preis und Stufe.',
