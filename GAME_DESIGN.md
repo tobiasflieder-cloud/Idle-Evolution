@@ -557,6 +557,18 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
+*Design-Entwürfe (13.12.):* Leinwand „Idle Evolution – Stil- und Menü-Ideen“: https://claude.ai/artifact/744hqVeapWy2HSW3ZZ2xth (fünf Handy-Bildschirme 390 × 844: Stil A Fluoreszenz, B Lehrbuch-Tafel, C Mikroskop-Okular, Stoffwechsel als Fluss, Evolution). Beim Bau als Vorlage ansehen.
+
+178. **Stil A „Fluoreszenz, verfeinert“ (Tobi, 13.12.):** Der heutige Stil bleibt, aufgeräumt nach Entwurf A: Ressourcen oben als feste Kacheln in einer Reihe (je Ressource eigene Farbe, gleich breit), ATP-Leiste darunter; ruhigere Strukturkarten (Name mit „›“ führt zu den Upgrades, Kaufknopf mit fester Breite, Wirkung und Vorschau je eine Zeile, Fortschrittsbalken); Kopfzeile „Strukturen | Upgrades“ und ×1 · ×5 · ×10 · Max in einer Zeile. Stile B und C werden nicht umgesetzt.
+
+179. **Stoffwechsel als Fluss (Tobi, 13.12.):** Die drei Unterreiter Verdauung · Aufbau · Energie werden durch **ein Flussbild** ersetzt: Umgebung (erreichbare Glukose) und Verdauung (Enzyme) → Aufnahme (Membran) → Energie (ATP, Gärung/Zellatmung, Auslastung) und Aufbau (Aminosäuren, Zytoplasma, trpL) → Ribosomen (Proteine, Ausbeute aus Punkt 169) → Wachstum (Biomasse) und Kampf/Upgrades (Proteinvorrat). Jedes Glied zeigt seine Rate; der **Engpass ist rot markiert** (Logik aus Punkt 143, auf den ganzen Stoffwechsel erweitert). **Antippen eines Glieds öffnet seinen Ausbau** (die bisherigen Inhalte der Unterreiter: Enzyme, Transporter, Gärungsweg usw.). Spätere Stufen ergänzen Glieder (Lipide/β-Oxidation, Sauerstoff, Mitochondrium, Golgi, Lysosomen). Muss auf dem Handy ohne Scrollen bzw. mit wenig Scrollen überblickbar sein.
+
+180. **Neuer Reiter „Evolution“ (Tobi, 13.12.):** Fasst Generation und Stammbaum zusammen, Unterteilung **Generation · Stammbaum · Chronik**:
+    - **Generation:** oben eine **Zeitleiste der Stufen** (Prokaryot → Proto-Eukaryot → Eukaryot → Vielzeller …, aktuelle Stufe mit Fortschritt); Karte mit laufender Generation (Dauer), **DNA beim Wechsel als Vorschau** (auch unter der Schwelle, Punkt 177), Hinweis „in 1 Stunde wären es etwa X DNA“, Knopf „Neue Generation beginnen“; darunter **nächste Ziele** (nächste Gene mit Preis bzw. „ab Generation X“, nächster Boss/Stufenziel).
+    - **Stammbaum:** der bisherige Stammbaum mit Stufen-Umschalter.
+    - **Chronik:** Verlauf der Generationen (Dauer, höchste Welle, DNA-Ertrag, Meilensteine wie Bosse und Evolutionsschritte); Daten aus dem Spielprotokoll bzw. einer kleinen Verlaufsliste im Spielstand.
+    - **Entschieden (Tobi, 13.12.): Reiterleiste nach Entwurf:** fünf Reiter **Zelle · Stoffwechsel · Kampf · Labor · Evolution** („Synthese“ heißt künftig „Labor“, Platz für spätere Labor-Inhalte wie Mutationen); **Optionen als Zahnrad** oben rechts in der Ressourcenleiste. Reiter, die noch nicht freigeschaltet sind (Kampf, Labor, Evolution), erscheinen wie bisher erst bei Freischaltung.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
