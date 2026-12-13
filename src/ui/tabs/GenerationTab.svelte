@@ -1,11 +1,11 @@
 <script lang="ts">
   import { store, toast, saveNow, jumpTo } from '../game.svelte';
   import { DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
-  import { dnaBoostMult, dnaDamping, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked } from '../../core/actions';
+  import { dnaBoostMult, dnaDamping, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime } from '../../core/actions';
   import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';
   import Bar from '../components/Bar.svelte';
   import GateButton from '../components/GateButton.svelte';
-  import { D, fmt, fmtMass, fmtTime, fmtFactor } from '../../core/num';
+  import { D, fmt, fmtMass, fmtTime, fmtClock, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Vesicle from '../components/Vesicle.svelte';
@@ -64,7 +64,14 @@
     if (stage >= 3 || !goalCost) return bossPart;
     return 0.5 * bossPart + 0.5 * Math.min(1, p.dna.div(goalCost).toNumber());
   });
-  const genTime = $derived((s.run.carry?.time ?? 0) + s.run.time);
+  /** Timer (v0.39.0): echte Laufzeit der Generation inklusive Offline-Zeit, jede Sekunde neu */
+  let now = $state(Date.now());
+  $effect(() => {
+    const id = setInterval(() => (now = Date.now()), 1000);
+    return () => clearInterval(id);
+  });
+  const genTime = $derived(runRealTime(s, now));
+  const awayTime = $derived(s.run.away ?? 0);
   const inHour = $derived(dnaGainIn(s, 3600));
   type GoalItem = { key: string; name: string; value: string; ok: boolean; wait: boolean; go: () => void; below?: boolean };
   const goals = $derived.by((): GoalItem[] => {
@@ -115,7 +122,12 @@
 
 <!-- Laufende Generation: DNA beim Wechsel als Vorschau, Hochrechnung, Knopf (Feedback 177, 180) -->
 <Membrane tint="violet" pulse>
-  <div class="small muted nw">Generation {p.generation} · läuft seit {fmtTime(genTime)}</div>
+  <!-- Timer (v0.39.0): ganze Laufzeit der Generation, auch offline (ohne die Offline-Obergrenze) -->
+  <div class="timer">
+    <span class="small muted">Generation {p.generation} · läuft seit</span>
+    <b class="clock num" aria-label="Laufzeit der Generation">⏱ {fmtClock(genTime)}</b>
+  </div>
+  <div class="tiny muted nw">{awayTime >= 60 ? `davon offline ${fmtTime(awayTime)}` : 'davon offline: noch nichts'}</div>
   <div class="dnarow">
     <span>DNA beim Wechsel</span>
     <b class="bigdna num">{below ? (preview > 0 ? `≈ ${fmt(preview)}` : '–') : fmt(gain)}</b>
@@ -290,6 +302,9 @@
   .bigdna { font-family: var(--serif); font-size: 1.9rem; color: var(--r-dna); white-space: nowrap; }
   .hour { margin: 6px 0 10px; color: var(--ink-2); }
   .genome { margin: 10px 0 0; }
+  .timer { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
+  .clock { font-size: 1.05rem; color: var(--ink); white-space: nowrap; }
+  .tiny { font-size: 0.75rem; }
   .goals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .gitem { display: grid; grid-template-columns: minmax(0, 1fr) 7.2em; align-items: center; gap: 2px 10px; min-height: 44px; min-width: 0; width: 100%; padding: 6px 12px; text-align: left;
     border: 1.3px solid var(--line-soft); border-radius: 12px; background: var(--paper-2); color: var(--ink); }

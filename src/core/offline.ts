@@ -17,6 +17,8 @@ const MAX_STEPS = 6000;
 
 /** Spielt die verpasste Zeit in groben Schritten nach. */
 export function simulateOffline(s: GameState, awaySec: number): OfflineReport | null {
+  // Timer (v0.39.0): die ganze Abwesenheit zählt zur Laufzeit, auch über die Offline-Obergrenze hinaus
+  s.run.away = (s.run.away ?? 0) + Math.max(0, awaySec);
   if (awaySec < 10) return null;
   const capped = Math.min(awaySec, offlineCapHours(s) * 3600);
   const dt = Math.max(0.5, capped / MAX_STEPS);

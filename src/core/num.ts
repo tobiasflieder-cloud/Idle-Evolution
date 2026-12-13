@@ -85,6 +85,17 @@ export function fmtTime(sec: number): string {
   return `${s} s`;
 }
 
+/** Uhr für den Timer: „5:07:03“, ab einem Tag „2 d 5:07:03“ */
+export function fmtClock(sec: number): string {
+  sec = Math.max(0, Math.floor(sec));
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const two = (x: number) => String(x).padStart(2, '0');
+  return `${d > 0 ? `${d} d ` : ''}${h}:${two(m)}:${two(s)}`;
+}
+
 /**
  * Einheitliche Schreibweise für Boni und Abzüge (Feedback 85): immer als Faktor, höchstens 2 Nachkommastellen,
  * Komma als Dezimaltrennzeichen. Beispiele: 1.02 → „×1,02“, 0.85 → „×0,85“, 2 → „×2“.

@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { newGame } from './state';
 import { tick } from './tick';
-import { bulkPlan, buyBulk, BULK_LABEL } from './actions';
+import { bulkPlan, buyBulk, BULK_LABEL, quoteMeta, runRealTime, chronicleNow, buyGene } from './actions';
+import { simulateOffline } from './offline';
+import { fmtClock } from './num';
 import { STAGE2, STAGE3 } from './data';
 import { serialize, fromJSON } from './save';
 import { D } from './num';
@@ -50,10 +52,14 @@ describe('v0.39.0', () => {
     expect(b.run.amino.add(b.live.aminoUse * 30).toNumber()).toBeLessThan(a.run.amino.add(a.live.aminoUse * 30).toNumber() + 1e-9);
   });
 
-  it('185: Enzyme und Proteine sind ab Stufe 2 teurer als Biomasse', () => {
-    expect(STAGE2.scale.enz).toBeGreaterThan(STAGE2.scale.bio);
-    expect(STAGE2.scale.prot).toBeGreaterThan(STAGE2.scale.bio);
-    expect(STAGE3.scale.enz).toBeGreaterThan(STAGE3.scale.bio);
+  it('185: Stoffwechsel-Upgrades haben ab Stufe 2 einen eigenen, höheren Maßstab', () => {
+    expect(STAGE2.scale.meta).toBeGreaterThan(1000);
+    expect(STAGE3.scale.meta).toBeGreaterThanOrEqual(1);
+    const s = rich();
+    const q1 = quoteMeta(s, 'aaTransport').cost;
+    s.prestige.stage = 2;
+    const q2 = quoteMeta(s, 'aaTransport').cost;
+    expect(q2.div(q1).toNumber()).toBeGreaterThan(1000);
   });
 
   it('Alter Spielstand ohne neue Felder lädt weiter', () => {
@@ -64,5 +70,42 @@ describe('v0.39.0', () => {
     expect(t).not.toBeNull();
     tick(t!, 1);
     expect(Number.isFinite(t!.live.synthAa)).toBe(true);
+  });
+
+  it('Timer: Laufzeit der Generation zählt auch Offline-Zeit über die Obergrenze hinaus', () => {
+    const s = rich();
+    const t0 = Date.now();
+    s.run.started = t0 - 30 * 3600 * 1000; // vor 30 h begonnen
+    s.run.time = 2 * 3600;
+    simulateOffline(s, 20 * 3600); // 20 h weg, nachgerechnet werden höchstens 8 h
+    expect(s.run.away).toBe(20 * 3600);
+    expect(runRealTime(s, t0)).toBeCloseTo(30 * 3600, 0);
+    expect(chronicleNow(s, 0).away).toBe(20 * 3600);
+    // nie kürzer als die gespielte Zeit
+    s.run.started = t0;
+    expect(runRealTime(s, t0)).toBeGreaterThanOrEqual(s.run.time);
+    expect(fmtClock(3723)).toBe('1:02:03');
+    expect(fmtClock(90000)).toBe('1 d 1:00:00');
+  });
+
+  it('Timer: läuft über eine Evolution weiter, alter Spielstand bekommt eine Schätzung', () => {
+    const s = rich();
+    s.run.started = 12345;
+    s.run.away = 99;
+    s.prestige.dna = D(1e30);
+    s.prestige.generation = 20;
+    s.prestige.asgard = true;
+    if (buyGene(s, 'kernhuelle')) {
+      expect(s.run.started).toBe(12345);
+      expect(s.run.away).toBe(99);
+    }
+    const raw = JSON.parse(serialize(rich()));
+    delete raw.run.started;
+    delete raw.run.away;
+    raw.run.time = 3600;
+    raw.lastSaved = 1e12;
+    const t = fromJSON(JSON.stringify(raw));
+    expect(t.run.started).toBe(1e12 - 3600 * 1000);
+    expect(t.run.away).toBe(0);
   });
 });

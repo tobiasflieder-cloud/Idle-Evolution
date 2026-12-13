@@ -42,6 +42,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 - **„Alle +1“ (183):** Beschriftung nennt, was gekauft wird, und wie viele („Alle Merkmale +1 (4)“, „Alle Aufbau-Upgrades +1 (2)“). Im Stoffwechsel nur für die Upgrades des geöffneten Glieds, im Kampf getrennt über Merkmalen und Kampf-Enzymen. Betrifft ein Knopf nur ein Upgrade, entfällt er.
 - **Engpass zeigt, was hilft (184):** Oben im Engpass-Glied „Was hilft“: alle Hebel, auch aus anderen Reitern (direkt kaufbar wie der Aminosäure-Transporter oder Cristae, sonst als Sprung: Zytoplasma, Gene *trpL*, *ilv*, TOM/TIM …, Sparsamkeit der Verbraucher, Labor). Dazu die Verbraucher der knappen Ressource mit Anteil. Die De-novo-Nukleotidsynthese verbraucht jetzt wirklich Aminosäuren (wie im Infotext beschrieben).
 - **Erste Proto-Generation (185):** PLATZHALTER185
+- **Timer (Tobi, 13.12.):** Im Reiter Evolution läuft eine Uhr mit der ganzen Laufzeit der Generation (Stunden:Minuten:Sekunden), inklusive aller Offline-Zeit, auch über die Offline-Obergrenze hinaus; darunter „davon offline …“. Die Chronik speichert ab jetzt diese echte Dauer samt Offline-Anteil. Ältere Spielstände schätzen den Beginn der laufenden Generation aus der gespielten Zeit.
 
 ## v0.38.0 – Neue Reiterleiste, Stoffwechsel als Fluss, Reiter Evolution (Feedback 178–180)
 - **Reiterleiste (180):** fünf Reiter Zelle · Stoffwechsel · Kampf · Labor · Evolution. „Synthese“ heißt jetzt Labor. Optionen über das Zahnrad oben rechts. Alte Reiter-Namen werden auf die neuen abgebildet.

@@ -91,6 +91,9 @@ export interface RunState {
   events: string[];
   /** Vor einer Evolution in derselben Generation vergangene Zeit und höchste Welle (für die Chronik) */
   carry: { time: number; wave: number };
+  /** Timer (Tobi, v0.39.0): Beginn der Generation (Uhrzeit, ms) und gesamte Offline-Zeit (s, ohne Obergrenze) */
+  started: number;
+  away: number;
 }
 
 /** Feedback 180: ein Eintrag der Chronik, geschrieben beim Generationswechsel */
@@ -102,6 +105,9 @@ export interface ChronEntry {
   wave: number;
   dna: number;
   events: string[];
+  /** Echte Dauer (Uhr, s) inklusive Offline-Zeit, und davon offline (ab v0.39.0) */
+  real?: number;
+  away?: number;
 }
 /** Höchstens so viele Einträge bleiben in der Chronik */
 export const CHRONICLE_MAX = 50;
@@ -312,6 +318,8 @@ export function newRun(prestige?: PrestigeState): RunState {
     synth: newSynth(),
     events: [],
     carry: { time: 0, wave: 0 },
+    started: Date.now(),
+    away: 0,
   };
 }
 

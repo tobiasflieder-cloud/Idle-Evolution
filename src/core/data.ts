@@ -1133,7 +1133,7 @@ export const STAGE2 = {
    * Beginn der Stufe von allen Genen der Bakterienzeit; ohne ihn waren in der ersten Proto-Generation fast alle
    * Stoffwechsel-Stufen kaufbar. Ein höherer Maßstab für alle Enzym-/Proteinpreise hätte auch den Kampf gebremst.
    */
-  scale: { bio: 3, prot: 2, enz: 2, meta: 1 },
+  scale: { bio: 3, prot: 2, enz: 2, meta: 3e4 },
   /**
    * DNA beim Generationswechsel: Eukaryoten haben ein größeres Genom (sichtbarer Faktor in der Aufschlüsselung).
    * v0.37.0: ×3 statt ×700, damit die Gene nicht gratis werden und der Stufenwechsel keinen DNA-Sprung macht (Feedback 171).
@@ -1143,6 +1143,7 @@ export const STAGE2 = {
 /** Stufe 3 (Eukaryot): eigener Preis-Maßstab und DNA-Faktor (per Simulation eingestellt) */
 export const STAGE3 = {
   // v0.37.0: kleinere Faktoren als bis v0.36 (Preise 3000, DNA ×30.000), passend zur gedämpften DNA (Feedback 171)
+  // meta 1: jeder höhere Faktor bremste Stufe 3 deutlich (Cristae sind dort der wichtigste ATP-Hebel), Feedback 185
   scale: { bio: 35, prot: 40, enz: 40, meta: 1 },
   dna: 10,
   /**

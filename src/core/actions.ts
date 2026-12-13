@@ -849,6 +849,19 @@ function freshRunKeepChronicle(s: GameState): void {
   s.run = newRun(s.prestige);
   s.run.events = [...(old.events ?? [])];
   s.run.carry = { time: (old.carry?.time ?? 0) + old.time, wave: Math.max(old.carry?.wave ?? 0, old.highestWave) };
+  // Timer: Die Generation läuft weiter, auch über eine Evolution hinweg
+  s.run.started = old.started;
+  s.run.away = old.away ?? 0;
+}
+
+/**
+ * Timer (v0.39.0): echte Laufzeit der Generation in Sekunden, inklusive aller Offline-Zeit (auch über die
+ * Offline-Obergrenze hinaus). Nie kürzer als die gespielte Zeit (falls die Uhr des Geräts zurückgestellt wurde).
+ */
+export function runRealTime(s: GameState, now = Date.now()): number {
+  const played = (s.run.carry?.time ?? 0) + s.run.time;
+  if (!s.run.started) return played;
+  return Math.max(played, (now - s.run.started) / 1000);
 }
 
 /** Chronik-Eintrag der laufenden Generation (auch für die Vorschau der laufenden Zeile) */
@@ -861,6 +874,8 @@ export function chronicleNow(s: GameState, dna: number): ChronEntry {
     wave: Math.max(r.carry?.wave ?? 0, r.highestWave),
     dna,
     events: [...(r.events ?? [])],
+    real: runRealTime(s),
+    away: r.away ?? 0,
   };
 }
 /**

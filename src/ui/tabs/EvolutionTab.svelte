@@ -77,13 +77,13 @@
   {/if}
 {/if}
 
-{#snippet entry(h: { gen: number; stage: Stage; time: number; wave: number; dna: number; events: string[] }, now: boolean)}
+{#snippet entry(h: { gen: number; stage: Stage; time: number; wave: number; dna: number; events: string[]; real?: number; away?: number }, now: boolean)}
   <div class="ehead">
     <b>Generation {h.gen}</b>
     <span class="small muted">{STAGE_NAME[h.stage]}{now ? ' · läuft' : ''}</span>
   </div>
   <div class="stats small">
-    <span><span class="faint">Dauer</span> <b class="num">{fmtTime(h.time)}</b></span>
+    <span><span class="faint">Dauer</span> <b class="num">{fmtTime(h.real ?? h.time)}</b>{#if (h.away ?? 0) >= 60}<span class="faint"> (offline {fmtTime(h.away ?? 0)})</span>{/if}</span>
     <span><span class="faint">Welle</span> <b class="num">{h.wave}</b></span>
     <span><span class="faint">DNA</span> <b class="num dna">{now ? (h.dna > 0 ? `≈ ${fmt(h.dna)}` : '–') : `+${fmt(h.dna)}`}</b>{#if !now && h.dna >= best && best > 0}<span class="rec"> Rekord</span>{/if}</span>
   </div>
@@ -106,7 +106,9 @@
   .intro { margin: 0 2px 10px; }
   .list { display: grid; gap: 0; }
   .ehead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .stats { display: grid; grid-template-columns: 1.2fr 0.8fr 1.3fr; gap: 6px; margin-top: 4px; }
+  /* Dauer (mit Offline-Anteil, Timer v0.39.0) in eigener Zeile, darunter Welle und DNA */
+  .stats { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 2px 6px; margin-top: 4px; }
+  .stats > span:first-child { grid-column: 1 / -1; }
   .stats > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dna { color: var(--r-dna); }
   .rec { color: var(--ochre); font-weight: 700; font-size: 0.75rem; }

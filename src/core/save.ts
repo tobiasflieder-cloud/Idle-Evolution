@@ -179,7 +179,13 @@ export function fromJSON(json: string): GameState {
     v++;
   }
   raw.version = SAVE_VERSION;
+  const hadTimer = typeof (raw.run as Record<string, unknown> | undefined)?.started === 'number';
   const s = fillDefaults(raw as unknown as GameState, newGame());
+  // Timer (v0.39.0): ältere Spielstände kennen den Beginn der Generation nicht; geschätzt aus der gespielten Zeit
+  if (!hadTimer) {
+    s.run.started = (s.lastSaved || Date.now()) - ((s.run.carry?.time ?? 0) + s.run.time) * 1000;
+    s.run.away = 0;
+  }
   s.live = emptyLive();
   for (let k = from; k < SAVE_VERSION; k++) LATE[k]?.(s);
   return s;

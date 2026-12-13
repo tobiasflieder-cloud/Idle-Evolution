@@ -9,6 +9,7 @@ export const WHATS_NEW: Record<string, string[]> = {
     'Stoffwechsel: Im geöffneten Glied stehen die Upgrades jetzt ganz oben, Erklärungen darunter zum Aufklappen. Jedes Glied zeigt, was darin steckt.',
     'Ein Engpass zeigt jetzt „Was hilft“: alle Hebel, auch aus anderen Reitern, und wer die knappe Ressource verbraucht.',
     '„Alle +1“ sagt jetzt, was gekauft wird, und steht direkt über diesen Upgrades. Stoffwechsel-Upgrades sind ab dem Proto-Eukaryoten teurer.',
+    'Neu: Ein Timer im Reiter Evolution zeigt, wie lange die Generation schon läuft, auch die Zeit offline.',
   ],
   '0.38.0': [
     'Neue Reiterleiste: Zelle · Stoffwechsel · Kampf · Labor · Evolution. Die Optionen findest du oben rechts am Zahnrad.',

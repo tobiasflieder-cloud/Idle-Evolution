@@ -40,7 +40,9 @@ describe('v0.38.0', () => {
     expect(gain).toBeGreaterThan(0);
     expect(prestige(s)).toBe(gain);
     expect(s.prestige.history).toHaveLength(1);
-    expect(s.prestige.history[0]).toEqual({ gen: 3, stage: 1, time: 5 * 3600, wave: 7, dna: gain, events: [] });
+    expect(s.prestige.history[0]).toMatchObject({ gen: 3, stage: 1, time: 5 * 3600, wave: 7, dna: gain, events: [] });
+    // v0.39.0: echte Dauer (Timer) mindestens die gespielte Zeit
+    expect(s.prestige.history[0].real).toBeGreaterThanOrEqual(5 * 3600);
     // neue Generation beginnt mit leerer Ereignisliste
     expect(s.run.events).toEqual([]);
     // Chronik bleibt begrenzt
