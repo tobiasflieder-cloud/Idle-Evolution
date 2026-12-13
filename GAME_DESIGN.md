@@ -553,12 +553,13 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - Vorschlag aus der Auswertung: DNA-Formel dämpfen (Wurzel oder Log der maximalen Biomasse statt nahezu linear).
     - **DNA-Polymerase** (*dnaE* bzw. DNA-Boost) zu stark: Stufen 22 → 27 kurz vor dem Wechsel brachten fast den ganzen Sprung.
     - Ab dem Eukaryoten kommt ×700 durch das eukaryotische Genom dazu; danach sind alle Gene praktisch gratis.
-    - **(offen)** Verhältnis zu Punkt 156 klären: Dort hat Tobi eine Abflachung *für lange Läufe* abgelehnt. Hier geht es um das Wachstum *über die Generationen* (exponentielle Multiplikatoren).
+    - **Entschieden (Tobi, 13.12.):** Trennen: Langes Spielen innerhalb einer Generation bleibt lohnend (Punkt 156 gilt weiter). Gedämpft wird das Wachstum **von Generation zu Generation**: DNA-Polymerase deutlich abschwächen und die DNA-Formel so dämpfen, dass ein Generationswechsel nicht mehr das 10- bis 200-Fache des vorigen bringt (Ziel per Simulation, z. B. etwa ×2–4 je Generation). Den ×700-Faktor des eukaryotischen Genoms so anpassen, dass Gene ab dem Eukaryoten nicht gratis werden.
 
 172. **Kernhülle zu früh:** Schon in Generation 9 kaufbar (geplant nach 10–15 Generationen). Vorschlag: zusätzlich Mindest-Generation (z. B. ab Generation 10), wie die Generations-Tore aus Punkt 156.
 
 173. **Bosse zu leicht im Verhältnis zur DNA:** In Generation 8 von Welle 1 bis 48 in etwa 3 h, Stärke von 662 auf 2,9 Billionen; fast jeder Boss fiel innerhalb einer Minute nach dem Boss-Stopp. Als die 200 Mio. DNA für die Kernhülle da waren, war der Boss längst besiegt.
     - Vorschläge: Bosse mit deutlich größerem Lebenssprung als normale Wellen (z. B. ×10) und/oder Boss-Stärke zusätzlich an Generation bzw. gesammelte DNA koppeln.
+    - **Entschieden (Tobi, 13.12.): fester Sprung.** Bosse bekommen einen festen, großen Stärkesprung gegenüber der Welle davor (Größenordnung ×10 Lebenspunkte, Feinwert per Simulation); keine Kopplung an Generation oder DNA. Ziel: Bosse halten spürbar auf (Sparen und Aufrüsten nötig), fallen nicht mehr innerhalb einer Minute nach dem Boss-Stopp.
 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
