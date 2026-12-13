@@ -6,7 +6,7 @@ import {
 } from './data';
 
 /** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface StructureState {
   count: number;
@@ -108,6 +108,8 @@ export interface PrestigeState {
   stageStart: number;
   /** Feedback 164: in der Stufe Eukaryot schon einmal freigeschaltete Eukaryot-Strukturen (danach jede Generation frei) */
   known: Record<StructureId, boolean>;
+  /** Feedback 171: höchste DNA-Ausbeute eines Wechsels, geteilt durch den DNA-Faktor der Stufe (0 = noch keiner) */
+  dnaRecord: number;
 }
 
 export interface Settings {
@@ -285,7 +287,7 @@ export function newRun(prestige?: PrestigeState): RunState {
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1, known: rec(STRUCTURES, () => false) };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0 };
   return {
     version: SAVE_VERSION,
     lastSaved: now,

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store, toast, saveNow } from '../game.svelte';
-  import { DNA_BOOST, ASGARD, ALPHA, WIMPER, MIMI, type DnaBoostId } from '../../core/data';
-  import { dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen } from '../../core/actions';
+  import { DNA_BOOST, GENE, ASGARD, ALPHA, WIMPER, MIMI, type DnaBoostId } from '../../core/data';
+  import { dnaBoostMult, dnaDamping, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen } from '../../core/actions';
   import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';
   import Bar from '../components/Bar.svelte';
   import GateButton from '../components/GateButton.svelte';
@@ -19,7 +19,9 @@
   const gain = $derived(breakdown.total);
   const boosts = Object.keys(DNA_BOOST) as DnaBoostId[];
   function gainAfter(id: DnaBoostId): number {
-    return breakdown.raw * DNA_BOOST[id].mult;
+    const lvl = s.run.dnaBoost[id];
+    const raw = (breakdown.raw * dnaBoostMult(id, lvl + 1)) / dnaBoostMult(id, lvl);
+    return raw * dnaDamping(s, raw);
   }
   // Unter der Schwelle (Feedback 177): Vorschau mit der DNA, die es an der Schwelle gäbe
   const below = $derived(breakdown.below);
@@ -108,12 +110,15 @@
       <p class="small">{goal.preview}</p>
       <div class="conds small">
         {#if goal.boss}<div class="cond" class:met={goal.won}>{goal.won ? '✓' : '✗'} Sieg über das {goal.boss}</div>{/if}
+        {#if GENE[goal.id].minGen}{@const wait = geneGenWait(s, goal.id)}<div class="cond" class:met={!wait}>{wait ? '✗' : '✓'} {genGateText({ level: GENE[goal.id].minGen ?? 0, stage: 1 })} <span class="muted">(jetzt {p.generation})</span></div>{/if}
         <div class="cond" class:met={p.dna.gte(goalCost)}>{p.dna.gte(goalCost) ? '✓' : '✗'} DNA <span class="num">{fmt(p.dna)} / {fmt(goalCost)}</span></div>
       </div>
       <Bar value={Math.min(1, p.dna.div(goalCost).toNumber())} color="var(--r-dna)" height={6} />
       {#if !goal.won && goal.gate}<GateButton gate={goal.gate} />{/if}
       {#if goal.won && geneOpen(s, goal.id)}
         <button class="btn violet big" disabled={p.dna.lt(goalCost)} onclick={goEvolve}>{goal.btn} · <Amt res="dna" value={fmt(goalCost)} /></button>
+      {:else if goal.won && geneGenWait(s, goal.id)}
+        <p class="small faint">Erst {geneGenWait(s, goal.id)} möglich.</p>
       {:else if goal.won}
         <p class="small faint">Dafür fehlen noch Gene darunter im Stammbaum.</p>
       {/if}
@@ -145,7 +150,7 @@
   </p>
   <div class="small factors">
     {#each breakdown.factors as f, i}
-      <div class="frow" class:dim={i > 0 && f.value <= 1.0001}>
+      <div class="frow" class:dim={i > 0 && Math.abs(f.value - 1) < 0.0001}>
         <span class="fl">{i === 0 ? '' : '× '}{f.label}<span class="faint">&nbsp;· {f.detail}</span></span>
         <Amt res="dna" value={i === 0 ? fmt(f.value) : `${fmtFactor(f.value)}`} icon={i === 0} />
       </div>
@@ -181,8 +186,8 @@
         <h3>{d.name} <span class="small muted">· Stufe {lvl}</span></h3>
         <div class="small muted">{d.info}</div>
         <!-- feste Zeilen statt Umbruch je nach Zahlenlänge (Feedback 167) -->
-        <div class="small eff">Jede Stufe: DNA <Amt res="dna" value={fmtFactor(d.mult)} icon={false} strong /></div>
-        <div class="small eff">Beim Wechsel: {#if gain > 0}<Amt res="dna" value={fmt(breakdown.raw, 1)} /> → <Amt res="dna" value={fmt(gainAfter(id), 1)} strong />{:else}<span class="faint">noch keine DNA</span>{/if}</div>
+        <div class="small eff nw">Jede Stufe <Amt res="dna" value="+{Math.round(d.add * 100)} %" icon={false} strong />, jetzt {fmtFactor(dnaBoostMult(id, lvl))}</div>
+        <div class="small eff">Beim Wechsel: {#if gain > 0}<Amt res="dna" value={fmt(gain, 1)} /> → <Amt res="dna" value={fmt(Math.floor(gainAfter(id)), 1)} strong />{:else}<span class="faint">noch keine DNA</span>{/if}</div>
         <!-- Vorrat direkt auf der Karte (Feedback 98) -->
         {#if d.res === 'nukleotid'}
           <div class="small eff">Vorrat: <Amt res="nukleotid" value={fmt(s.run.nucleotides)} /> <span class="num muted">{s.live.nucleotideRate > 0 ? `(+${fmt(s.live.nucleotideRate, 2)}/s)` : ''}</span></div>
@@ -249,7 +254,7 @@
   .big { width: 100%; }
   /* gleiche Höhe vor und nach der Schwelle (Feedback 167/177) */
   .gen { min-height: 70px; }
-  .factors { display: grid; gap: 4px; margin: 8px 0 12px; }
+  .factors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 8px 0 12px; }
   .frow { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
   .frow.dim { opacity: 0.55; }
   /* eine feste Zeile je Faktor (Feedback 167): Erläuterung wird notfalls gekürzt statt umzubrechen */

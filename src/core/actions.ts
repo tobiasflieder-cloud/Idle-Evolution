@@ -1,7 +1,7 @@
 import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
 import { synthMult } from './synth';
 import {
-  STRUCT, STRUCTURES, STAGE2_STRUCT, STAGE2, STAGE3, STAGE3_SPECIAL, PHAGO, HYDRO, type HydroUpId, MIMI, WIMPER, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, type DnaBoostId,
+  STRUCT, STRUCTURES, STAGE2_STRUCT, STAGE2, STAGE3, STAGE3_SPECIAL, PHAGO, HYDRO, type HydroUpId, MIMI, WIMPER, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, DNA_DAMP, GENE_SCALE, TEMPO, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId, type StructureDef, type Stage,
 } from './data';
 import { MILESTONES2 } from './milestones';
@@ -176,7 +176,6 @@ function quote(budget: Num, base: number, ratio: number, owned: number, want: 1 
  * 1 + RATIO_STEP · (Generation − 1) multipliziert, höchstens ×RATIO_MAX. Generation 1 bleibt unverändert.
  * So gibt es nach einer Pause weniger Käufe und keine Kaufkaskaden.
  */
-export const TEMPO = { step: 0.03, max: 1.2 }; // v0.22.0: steiler in späten Läufen (Feedback 115)
 export function steep(s: GameState, ratio: number): number {
   const k = Math.min(TEMPO.max, 1 + TEMPO.step * Math.max(0, s.prestige.generation - 1));
   return 1 + (ratio - 1) * k;
@@ -687,20 +686,53 @@ export function dnaBreakdown(s: GameState): { total: number; raw: number; factor
     // Feedback 135: Wellen geben keine Biomasse mehr; dafür zählt jede besiegte Welle mehr für die DNA (+9 % statt +5 %)
     { id: 'wellen', label: 'Besiegte Wellen', value: 1 + PRESTIGE.dnaPerWave * r.highestWave, detail: `Welle ${r.highestWave}: +${Math.round(PRESTIGE.dnaPerWave * 100)} % je Welle` },
     { id: 'nukleoid', label: stageOf(s) >= 2 ? 'Zellkern' : 'Nukleoide', value: 1 + nukDnaPer(s) * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(nukDnaPer(s) * 100)} %` },
-    { id: 'polymerase', label: DNA_BOOST.polymerase.name, value: Math.pow(DNA_BOOST.polymerase.mult, r.dnaBoost.polymerase), detail: `Stufe ${r.dnaBoost.polymerase}` },
-    { id: 'replikation', label: DNA_BOOST.replikation.name, value: Math.pow(DNA_BOOST.replikation.mult, r.dnaBoost.replikation), detail: `Stufe ${r.dnaBoost.replikation}` },
+    { id: 'polymerase', label: DNA_BOOST.polymerase.name, value: dnaBoostMult('polymerase', r.dnaBoost.polymerase), detail: `Stufe ${r.dnaBoost.polymerase}` },
+    { id: 'replikation', label: DNA_BOOST.replikation.name, value: dnaBoostMult('replikation', r.dnaBoost.replikation), detail: `Stufe ${r.dnaBoost.replikation}` },
   ];
   if (s.prestige.genes.dnaE > 0) factors.push({ id: 'dnaE', label: 'Gen dnaE', value: geneMult(s, 'dnaE'), detail: `Stufe ${s.prestige.genes.dnaE}` });
   if (s.prestige.genes.gyrA > 0) factors.push({ id: 'gyrA', label: 'Gen gyrA', value: geneMult(s, 'gyrA'), detail: `Stufe ${s.prestige.genes.gyrA}` });
-  if (stageOf(s) === 2) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE2.dna, detail: 'viel mehr DNA als ein Bakterium' });
-  if (stageOf(s) === 3) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE3.dna, detail: 'lineare Chromosomen, viel mehr DNA' });
+  if (stageOf(s) === 2) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE2.dna, detail: 'größeres Genom als ein Bakterium' });
+  if (stageOf(s) === 3) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE3.dna, detail: 'lineare Chromosomen, noch mehr DNA' });
   if ((s.prestige.genes.telomer ?? 0) > 0) factors.push({ id: 'telomer', label: 'Gen Telomerase', value: geneMult(s, 'telomer'), detail: `Stufe ${s.prestige.genes.telomer}` });
   if ((s.prestige.genes.histon ?? 0) > 0) factors.push({ id: 'histon', label: 'Gen Histone', value: geneMult(s, 'histon'), detail: `Stufe ${s.prestige.genes.histon}` });
   if ((s.run.synth?.up?.methyl ?? 0) > 0) factors.push({ id: 'methyl', label: 'Methionin-Synthase (B12)', value: synthMult(s, 'methyl'), detail: `Stufe ${s.run.synth.up.methyl}` });
   const raw = factors.reduce((a, f) => a * f.value, 1);
+  // Feedback 171: über dem Doppelten des Rekords wächst die Ausbeute nur noch langsam
+  const damp = dnaDamping(s, raw);
+  if (damp < 1) {
+    factors.push({ id: 'rekord', label: 'Über dem Rekord', value: damp, detail: `Rekord ${fmtNum(Math.floor(dnaRecordOf(s)))}, ab ×${DNA_DAMP.free} gedämpft` });
+  }
   // Vorschau unter der Schwelle (Feedback 177): so viel DNA gäbe es mit genau der Schwellen-Biomasse
-  const preview = below ? Math.floor(factors.slice(1).reduce((a, f) => a * f.value, baseFor(D(minBiomassOf(s))))) : Math.floor(raw);
-  return { total: Math.floor(raw), raw, factors, below, preview };
+  const pRaw = below ? factors.slice(1).reduce((a, f) => (f.id === 'rekord' ? a : a * f.value), baseFor(D(minBiomassOf(s)))) : raw;
+  const preview = Math.floor(pRaw * dnaDamping(s, pRaw));
+  return { total: Math.floor(raw * damp), raw, factors, below, preview };
+}
+
+/** Faktor einer DNA-Investition (Feedback 171: linear statt exponentiell) */
+export function dnaBoostMult(id: DnaBoostId, lvl: number): number {
+  return 1 + DNA_BOOST[id].add * lvl;
+}
+
+/** DNA-Faktor der Stufe (eukaryotisches Genom) */
+export function stageDnaOf(s: GameState): number {
+  const st = stageOf(s);
+  return st === 3 ? STAGE3.dna : st === 2 ? STAGE2.dna : 1;
+}
+
+/** Rekord-Ausbeute im Maßstab der aktuellen Stufe (0 = noch kein Wechsel) */
+export function dnaRecordOf(s: GameState): number {
+  return (s.prestige.dnaRecord ?? 0) * stageDnaOf(s);
+}
+
+/**
+ * Feedback 171: Bis zum Doppelten des bisherigen Rekords zählt die DNA voll, darüber nur noch mit
+ * Exponent DNA_DAMP.exp. Ein Wechsel bringt so etwa ×2–4 des vorigen statt bis ×200; länger spielen lohnt weiter.
+ */
+export function dnaDamping(s: GameState, raw: number): number {
+  const rec = dnaRecordOf(s);
+  const lim = DNA_DAMP.free * rec;
+  if (rec <= 0 || raw <= lim) return 1;
+  return (lim * Math.pow(raw / lim, DNA_DAMP.exp)) / raw;
 }
 
 /** DNA-Bonus pro Nukleoid (Meilensteine und Gen gyrA) */
@@ -746,6 +778,8 @@ export function prestige(s: GameState): number {
   const gain = dnaGain(s);
   if (gain <= 0 || !canPrestige(s)) return 0;
   s.prestige.dna = s.prestige.dna.add(gain);
+  // Rekord im Maßstab der Stufe 1 speichern, damit er über Stufenwechsel vergleichbar bleibt
+  s.prestige.dnaRecord = Math.max(s.prestige.dnaRecord ?? 0, gain / stageDnaOf(s));
   s.prestige.genome = s.prestige.genome.add(gain);
   s.prestige.generation += 1;
   rememberKnown(s);
@@ -756,7 +790,7 @@ export function prestige(s: GameState): number {
 
 export function geneCost(s: GameState, id: GeneId): Num {
   const g = GENE[id];
-  return D(g.baseCost).mul(D(g.ratio).pow(s.prestige.genes[id]));
+  return D(g.baseCost * (GENE_SCALE[g.stage ?? 1] ?? 1)).mul(D(g.ratio).pow(s.prestige.genes[id]));
 }
 
 /** Frühe Phase einer Generation (erste 10 Minuten): groEL wirkt dann sofort */
@@ -774,7 +808,14 @@ export function geneOpen(s: GameState, id: GeneId): boolean {
   const g = GENE[id];
   if ((g.stage ?? 1) > stageOf(s) || g.soon) return false;
   if ((s.prestige.genes[id] ?? 0) >= g.max) return false;
-  return geneMissingParents(s, id).length === 0 && !gateMissing(s, g.gate);
+  return geneMissingParents(s, id).length === 0 && !gateMissing(s, g.gate) && !geneGenWait(s, id);
+}
+
+/** Feedback 172: zusätzliches Generations-Tor eines Gens (z. B. Kernhülle ab Generation 10); Text oder null */
+export function geneGenWait(s: GameState, id: GeneId): string | null {
+  const g = GENE[id];
+  if (!g.minGen) return null;
+  return gateMissing(s, { type: 'generation', level: g.minGen, stage: g.stage ?? 1 });
 }
 
 /**

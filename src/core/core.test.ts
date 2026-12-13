@@ -5,15 +5,20 @@ import { buyStructure, prestige, canPrestige, dnaGain, buyGene, tap, combatUnloc
 import { fromJSON, serialize } from './save';
 import { simulateOffline } from './offline';
 import { D, fmt, fmtMass } from './num';
-import { STRUCT, ENZ } from './data';
+import { STRUCT, ENZ, GENE, STAGE2 } from './data';
 import { pathUnlocked, buyPath, specialize, impactOf } from './actions';
 import { atpPerUnit, structMult, traitMult, energyPath } from './tick';
 
 describe('Energieverteilung', () => {
-  it('bei Mangel laufen alle Prozesse gleichmäßig langsamer', () => {
-    const e = allocate(12, { wachstum: 4, protein: 20, bewegung: 0, kampf: 0, synthese: 0, faltung: 0 });
-    expect(e.wachstum).toBeCloseTo(0.5);
-    expect(e.protein).toBeCloseTo(0.5);
+  it('bei Mangel wird zuerst die Proteinsynthese gedrosselt (mit der Faltung)', () => {
+    const e = allocate(12, { wachstum: 4, protein: 16, bewegung: 0, kampf: 0, synthese: 0, faltung: 4 });
+    expect(e.wachstum).toBe(1);
+    expect(e.protein).toBeCloseTo(0.4);
+    expect(e.faltung).toBeCloseTo(0.4);
+    // starker Mangel: Translation gedrosselt, aber nicht null (halber gleichmäßiger Anteil 0,5 · 6/24)
+    const m = allocate(6, { wachstum: 4, protein: 16, bewegung: 0, kampf: 0, synthese: 0, faltung: 4 });
+    expect(m.protein).toBeCloseTo(0.125);
+    expect(m.wachstum).toBeCloseTo(0.875);
   });
   it('genug Energie: alles läuft voll', () => {
     const e = allocate(100, { wachstum: 4, protein: 2, bewegung: 0, kampf: 0, synthese: 0, faltung: 0 });
@@ -353,12 +358,13 @@ describe('Stufe 2: Proto-Eukaryot', () => {
     const s = newGame(0);
     for (const id of ['ilv', 'quorum', 'gyrA'] as const) s.prestige.genes[id] = 1;
     s.prestige.dna = D(1e9);
+    s.prestige.generation = 10; // v0.37.0: frühestens ab Generation 10 (Feedback 172)
     s.run.structures.zytoplasma.count = 30;
     expect(geneOpen(s, 'kernhuelle')).toBe(false); // Asgard fehlt
     s.prestige.asgard = true;
     expect(buyGene(s, 'kernhuelle')).toBe(true);
     expect(s.prestige.stage).toBe(2);
-    expect(s.prestige.dna.toNumber()).toBe(1e9 - 2e8);
+    expect(s.prestige.dna.toNumber()).toBe(1e9 - GENE.kernhuelle.baseCost);
     expect(s.prestige.genes.ilv).toBe(1);
     expect(s.run.structures.zytoplasma.count).toBe(0);
     expect(s.run.enzymeEra).toBe(true);
@@ -368,8 +374,8 @@ describe('Stufe 2: Proto-Eukaryot', () => {
     expect(ids).toContain('golgi');
     expect(structuresOf(s).find((d) => d.id === 'nukleoid')!.name).toBe('Zellkern');
     // Preise und Wechsel-Schwelle im Maßstab der Stufe
-    expect(quoteStructure(s, 'zytoplasma').cost.toNumber()).toBe(150 * 70);
-    expect(minBiomassOf(s)).toBe(3e6 * 70);
+    expect(quoteStructure(s, 'zytoplasma').cost.toNumber()).toBe(150 * STAGE2.scale.bio);
+    expect(minBiomassOf(s)).toBe(3e6 * STAGE2.scale.bio);
     // Lipide als Baumaterial erst ab dem 10. Stück
     expect(lipidCostFor(s, 'membran', 5, 1).toNumber()).toBe(0);
     expect(lipidCostFor(s, 'membran', 9, 1).toNumber()).toBe(60);

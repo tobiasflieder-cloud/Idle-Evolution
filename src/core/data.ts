@@ -394,10 +394,19 @@ export const STRUCT = Object.fromEntries(STRUCTURES.map((s) => [s.id, s])) as Re
 // Produktionswerte pro Stück (vor Multiplikatoren)
 export const PROD = {
   zytoBiomass: 1, // pg/s
-  zytoAmino: 0.12, // Aminosäuren/s
+  zytoAmino: 1.2, // Aminosäuren/s (v0.37.0: Einheit ×10, damit die Protein-Ausbeute bei 50 : 1 beginnt)
   membranTransport: 3, // Glukose/s
-  riboAmino: 0.6, // verbrauchte Aminosäuren/s
+  riboAmino: 6, // verbrauchte Aminosäuren/s
+  /** Bestes Verhältnis Aminosäuren : Protein (Obergrenze der Ausbeute, Feedback 169) */
   aminoPerProtein: 5,
+  /** Startverhältnis Aminosäuren : Protein ohne Ausbeute-Faktoren (Feedback 169, Variante B) */
+  aminoPerProteinStart: 50,
+  /** Feedback 176: Ein Aminosäure-Vorrat wird über so viele Sekunden verteilt verbraucht (glättet den ATP-Bedarf) */
+  aminoStockSec: 60,
+  /** Feedback 176: bei ATP-Mangel zuerst die Proteinsynthese drosseln (1 = an) */
+  atpProteinLast: 1,
+  /** Untergrenze dafür: mindestens dieser Teil des gleichmäßigen Anteils (stringente Antwort drosselt, stoppt aber nicht) */
+  atpProteinFloor: 0.5,
   glycolysisAtp: 2, // netto ATP pro Glukose
   envGlucose: 12, // Glukose/s im Umfeld
   envStarch: 60, // Glukose-Äquivalente/s nach Amylase
@@ -747,7 +756,7 @@ export const ASGARD = {
   wave: 40,
   name: 'Asgard-Archaeon',
   /** Faktor auf LP und Schaden gegenüber einer normalen Boss-Welle 40 (Stärke etwa 10–100× Welle 39) */
-  strength: 20,
+  strength: 8, // v0.37.0: Boss-Wellen ×6,2 statt ×2,5 (Feedback 173), Endboss gleich stark wie zuvor
   info: 'Ein Archaeon aus der Asgard-Gruppe, vermutlich nah am Vorfahren aller Eukaryoten. Lange, verzweigte Ausstülpungen wie bei Prometheoarchaeum, eine Hülle aus einem S-Layer-Gitter und Aktin-ähnliche Fäden im Inneren, aber kein Zellkern.',
 };
 
@@ -758,7 +767,7 @@ export const ASGARD = {
 export const ALPHA = {
   wave: 30,
   name: 'Alphaproteobakterium',
-  strength: 10,
+  strength: 4, // v0.37.0: wie Asgard an den größeren Boss-Sprung angepasst
   info: 'Ein frei lebendes Alphaproteobakterium, der Vorfahr der Mitochondrien. Es hat zwei Membranen, bei manchen Arten mit Einstülpungen der inneren Membran (Vorläufer der Cristae), und eine Geißel. Nach dem Sieg wird es nicht verdaut, sondern bleibt als Gast in der Zelle.',
 };
 /**
@@ -798,18 +807,18 @@ const BOSS_PROFILE: Record<EnemyKind, { hp: number; dps: number }> = {
 export const WIMPER = {
   wave: 20,
   name: 'Wimpertierchen',
-  strength: 8,
+  strength: 3.2, // v0.37.0: an den größeren Boss-Sprung angepasst
   info: 'Ein großer Einzeller (Ciliat) wie Paramecium oder Tetrahymena: Tausende Wimpern treiben Beute in seinen Zellmund, wo es sie per Phagozytose verschlingt. Ein Duell auf Augenhöhe.',
 };
 /** Finale der Stufe Eukaryot: das Mimivirus, ein Riesenvirus, das Amöben befällt */
 export const MIMI = {
   wave: 40,
   name: 'Mimivirus',
-  strength: 80,
+  strength: 32, // v0.37.0: an den größeren Boss-Sprung angepasst
   info: 'Ein Riesenvirus, größer als manche Bakterien und mit über 1.000 Genen. Es täuscht seine Wirte: Amöben halten es für Beute, verschlingen es per Phagozytose und holen es sich so selbst in die Zelle.',
 };
 /** Stufe 3: Gegner so stark wie Welle n + offset der Stufe 1, Einstieg wie in Stufe 2 */
-export const STAGE3_WAVE = { offset: 28, introWaves: 6 };
+export const STAGE3_WAVE = { offset: 26, introWaves: 6 };
 /**
  * Phagozytose (Gen Arp2/3, Kampf-Upgrade): Kleine Gegner (Größe ≤ erlaubte Größe) werden sofort verschlungen, wenn
  * der Schwarm mindestens `need` × 0,9^(Stufe − 1) so stark ist wie sie. Gegen große Gegner (Bosse) wirkt sie nicht.
@@ -855,7 +864,7 @@ export const STAGE2_WAVE = { offset: 18, introWaves: 5 };
  * Wellen-Modell (Feedback 106, 108): Lebenspunkte und Schaden wachsen je Welle mit `hp` bzw. `dps`.
  * Die letzten Wellen vor dem Endboss werden zusätzlich zäher (`ramp` je Welle ab `rampFrom`), der Endboss
  * selbst liegt dann nur noch etwa 10–100-mal über der Welle davor (`ASGARD.strength`, `ALPHA.strength`).
- * Normale Bosse alle 5 Wellen: Lebenspunkte ×2,5, Schaden ×1,6.
+ * Normale Bosse alle 5 Wellen: Lebenspunkte ×6,2 (v0.37.0, etwa ×10 gegenüber der Welle davor), Schaden ×1,6.
  */
 export const WAVE = {
   hp: 1.62,
@@ -868,6 +877,12 @@ export const WAVE = {
    * Merkmale Welle 1 sicher gewinnt (auch bei ATP-Mangel) und Welle 2–3 mit den ersten Merkmalen fallen.
    */
   intro: [0.5, 0.7, 0.85],
+  /**
+   * Feedback 173: Boss-Wellen mit festem Sprung gegenüber der Welle davor (Lebenspunkte etwa ×10 = 6,2 × 1,62),
+   * unabhängig von Generation und DNA. Bosse sollen spürbar aufhalten.
+   */
+  bossHp: 6.2,
+  bossDps: 1.6,
 };
 const introOf = (n: number) => WAVE.intro[n - 1] ?? 1;
 
@@ -875,8 +890,8 @@ const introOf = (n: number) => WAVE.intro[n - 1] ?? 1;
 function waveCore(m: number, boss: boolean, rampWaves: number, am: number) {
   const r = Math.pow(WAVE.ramp, Math.max(0, rampWaves));
   return {
-    hp: 30 * Math.pow(WAVE.hp, m - 1) * (boss ? 2.5 : 1) * r * am,
-    dps: 1.5 * Math.pow(WAVE.dps, m - 1) * (boss ? 1.6 : 1) * r * am,
+    hp: 30 * Math.pow(WAVE.hp, m - 1) * (boss ? WAVE.bossHp : 1) * r * am,
+    dps: 1.5 * Math.pow(WAVE.dps, m - 1) * (boss ? WAVE.bossDps : 1) * r * am,
   };
 }
 
@@ -952,6 +967,11 @@ export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
 ];
 /** Preiseinheit des Stammbaums 3 (DNA), per Simulation eingestellt */
 export const G3 = 2e10;
+/**
+ * v0.37.0 (Feedback 171): Die DNA wächst je Generation nur noch etwa ×2–4. Darum sind die Gene der Stammbäume 2 und 3
+ * um feste Faktoren billiger als bis v0.36 (gleiche Verhältnisse innerhalb des Stammbaums).
+ */
+export const GENE_SCALE: Record<number, number> = { 1: 1, 2: 1e-4, 3: 1e-4 };
 export interface GeneDef {
   id: GeneId;
   name: string;
@@ -975,6 +995,8 @@ export interface GeneDef {
   stage?: Stage;
   /** Zusätzliche Bedingung (Sieg über einen Endboss) */
   gate?: Gate;
+  /** Zusätzlich: frühestens ab dieser Generation der eigenen Stufe (Feedback 172, Kernhülle) */
+  minGen?: number;
 }
 export const GENES: GeneDef[] = [
   // Ebene 1: direkt an der Wurzel
@@ -985,7 +1007,7 @@ export const GENES: GeneDef[] = [
   { id: 'dnaE', name: 'dnaE', title: 'DNA-Polymerase III', info: 'Das Hauptenzym der Replikation in Bakterien. ×1,3 DNA beim Generationswechsel pro Stufe.', baseCost: 12, ratio: 3, max: 6, mult: 1.3, branch: 'erbgut', tier: 1, col: 3, parents: [] },
   // Ebene 2
   { id: 'mur', name: 'mur-Gene', title: 'Peptidoglykan-Synthese', info: '×1,25 Lebenspunkte der Jägerzellen pro Stufe.', baseCost: 15, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 2, col: 2, parents: ['bacteriocin'] },
-  { id: 'paralog', name: 'Paraloge Gene', title: 'Genduplikation', info: 'Verdoppelte Gene sind Rohstoff der Evolution: Eine Kopie behält ihre Aufgabe, die andere darf sich verändern. E. coli hat zum Beispiel zwei Gene für den Elongationsfaktor EF-Tu (tufA und tufB). Mehr und genauere Translationsfaktoren: Proteinausbeute der Ribosomen ×3 pro Stufe. Kreuzung aus Wachstum und Erbgut.', baseCost: 150, ratio: 2.5, max: 5, mult: 3, branch: 'erbgut', tier: 2, col: 3, parents: ['dnaE', 'rrn'], gate: { type: 'generation', level: 5, stage: 1 } },
+  { id: 'paralog', name: 'Paraloge Gene', title: 'Genduplikation', info: 'Verdoppelte Gene sind Rohstoff der Evolution: Eine Kopie behält ihre Aufgabe, die andere darf sich verändern. E. coli hat zum Beispiel zwei Gene für den Elongationsfaktor EF-Tu (tufA und tufB). Mehr und genauere Translationsfaktoren: Proteinausbeute der Ribosomen ×3 pro Stufe, bis zur Grenze von 5 Aminosäuren je Protein. Kreuzung aus Wachstum und Erbgut.', baseCost: 150, ratio: 2.5, max: 5, mult: 3, branch: 'erbgut', tier: 2, col: 3, parents: ['dnaE', 'rrn'], gate: { type: 'generation', level: 5, stage: 1 } },
   { id: 'rpoS', name: 'rpoS', title: 'Sigmafaktor σS', info: 'Der Stationärphase-Sigmafaktor schaltet ganze Genprogramme um, mit denen Zellen sich dauerhaft umbauen. Schaltet die Spezialisierungen aller Strukturen frei (Dichtes Zytoplasma, Doppelmembran, Bindungsbooster, Peritriche Begeißelung). Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 120, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 2.5, col: 0.5, parents: ['relA', 'trpL'], gate: { type: 'generation', level: 4, stage: 1 } },
   // Ebene 3
   { id: 'spo0A', name: 'spo0A', title: 'Sporulation', info: 'Als Endospore übersteht die Zelle lange Pausen: +4 h Offline-Fortschritt pro Stufe.', baseCost: 12, ratio: 3, max: 4, mult: 1, branch: 'wachstum', tier: 3.5, col: 0, parents: ['trpL'] },
@@ -1007,7 +1029,7 @@ export const GENES: GeneDef[] = [
   // Direkt vor der Kernhülle: Auto-Kauf der Strukturen (Feedback 117)
   { id: 'operon', name: 'lac-Operon', title: 'Genregulation', info: 'Operons wie das lac-Operon schalten ganze Gengruppen an, sobald ihr Substrat da ist: Die Zelle stellt ihre Ausstattung selbst ein. Schaltet den Auto-Kauf der Strukturen frei (Schalter an jeder Struktur, etwa alle 5 Sekunden eine Stufe, ohne Jägerzellen).', baseCost: 1500, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6, col: 1.5, parents: ['crp', 'quorum'] },
   // Spitze
-  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 2e8, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' } },
+  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40), viel DNA und ist frühestens ab Generation 10 möglich. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 1e5, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' }, minGen: 10 },
 
   // ---------- Stammbaum Stufe 2 (Proto-Eukaryot), Wurzel „Kernhülle“ ----------
   { id: 'sec61', stage: 2, name: 'Sec61', title: 'Translokon', info: 'Der Kanal in der ER-Membran, durch den neue Proteine schon während der Synthese ins ER gleiten. Proteinsynthese ×1,4 pro Stufe.', baseCost: 1.5e7, ratio: 2.5, max: 7, mult: 1.4, branch: 'wachstum', tier: 1, col: 0, parents: [] },
@@ -1023,7 +1045,7 @@ export const GENES: GeneDef[] = [
   { id: 'dynein', stage: 2, name: 'Dynein', title: 'Geißelmotor', info: 'Dynein-Motoren lassen die Mikrotubuli der Geißel aneinander vorbeigleiten. Wirkung der Geißeln ×1,2 pro Stufe.', baseCost: 4e8, ratio: 3, max: 5, mult: 1.2, branch: 'kampf', tier: 3, col: 2, parents: ['tubulin'] },
   { id: 'spliceo', stage: 2, name: 'Spleiß\u00ADosom', title: 'Introns herausschneiden', info: 'Schneidet Introns aus der mRNA; aus einem Gen können so mehrere Proteinvarianten entstehen. Genom-Bonus ×1,1 pro Stufe.', baseCost: 6e8, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['topo2'] },
   { id: 'mito', stage: 2, name: 'Mitochondrium', title: 'Endosymbiose', info: 'Das besiegte Alphaproteobakterium wird aufgenommen, aber nicht verdaut: Es lebt in der Zelle weiter und wird zum Mitochondrium. Braucht einen Sieg über das Alphaproteobakterium und viel DNA. Wirkt sofort und dauerhaft: Zellatmung liefert rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5.', baseCost: 3e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1.5, parents: ['srp', 'dynein', 'spliceo'], gate: { type: 'alpha' } },
-  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 2e12, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] },
+  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 5e11, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] },
 
   // ---------- Stammbaum Stufe 3 (Eukaryot), Wurzel „Aktomyosin“ (Planung Tobi, 9.12.) ----------
   // Ebene 1
@@ -1063,7 +1085,8 @@ export const DNA_BOOST = {
     res: 'protein' as const,
     baseCost: 150,
     ratio: 4,
-    mult: 1.1,
+    /** Feedback 171: +x je Stufe (linear statt ×1,1 je Stufe) */
+    add: 0.1,
   },
   replikation: {
     name: 'Replikation vorbereiten',
@@ -1071,9 +1094,18 @@ export const DNA_BOOST = {
     res: 'nukleotid' as const,
     baseCost: 25,
     ratio: 4,
-    mult: 1.1,
+    add: 0.1,
   },
 };
+
+/**
+ * Kostenkurven werden mit jeder Generation steiler (v0.22.0, Feedback 115). v0.37.0 geprüft (Feedback 170): steiler
+ * (Strukturen oder nur Upgrades) verlängert die Sparphasen kaum, bremst aber den Fortschritt stark; darum unverändert.
+ */
+export const TEMPO = { step: 0.03, max: 1.2 };
+
+/** Feedback 171: DNA über dem Rekord dämpfen (bis ×free voll, darüber hoch exp) */
+export const DNA_DAMP = { free: 2, exp: 0.3 };
 export type DnaBoostId = keyof typeof DNA_BOOST;
 
 export const PRESTIGE = {
@@ -1095,14 +1127,19 @@ export const PRESTIGE = {
  * alle Preise (und die Schwelle für den Generationswechsel) um feste Faktoren höher (per Simulation eingestellt).
  */
 export const STAGE2 = {
-  scale: { bio: 70, prot: 70, enz: 70 },
-  /** DNA beim Generationswechsel: Eukaryoten haben ein viel größeres Genom (sichtbarer Faktor in der Aufschlüsselung) */
-  dna: 700,
+  // v0.37.0: Genom und DNA wachsen langsamer (Feedback 171), darum viel kleinere Faktoren als bis v0.36 (70)
+  scale: { bio: 3, prot: 2, enz: 2 },
+  /**
+   * DNA beim Generationswechsel: Eukaryoten haben ein größeres Genom (sichtbarer Faktor in der Aufschlüsselung).
+   * v0.37.0: ×3 statt ×700, damit die Gene nicht gratis werden und der Stufenwechsel keinen DNA-Sprung macht (Feedback 171).
+   */
+  dna: 3,
 };
 /** Stufe 3 (Eukaryot): eigener Preis-Maßstab und DNA-Faktor (per Simulation eingestellt) */
 export const STAGE3 = {
-  scale: { bio: 3000, prot: 3000, enz: 3000 },
-  dna: 3e4,
+  // v0.37.0: kleinere Faktoren als bis v0.36 (Preise 3000, DNA ×30.000), passend zur gedämpften DNA (Feedback 171)
+  scale: { bio: 35, prot: 40, enz: 40 },
+  dna: 10,
   /**
    * ATP-Bedarf aller Verbraucher: Eine eukaryotische Zelle ist viel größer und hält viel mehr Proteine und Membranen
    * in Betrieb (Energie je Gen weit über der eines Bakteriums). Darum reicht Gärung allein nicht mehr: Ohne genug

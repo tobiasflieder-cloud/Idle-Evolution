@@ -31,7 +31,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.33.0 | `2239e05` |
 | v0.34.0 | `7e99f42` |
 | v0.35.0 | `5b3ed1b` |
-| v0.36.0 | Commit „v0.36.0: …“ |
+| v0.36.0 | `3192e3c` |
+| v0.37.0 | Commit „v0.37.0: …“ |
+
+## v0.37.0 – Rebalancing: Proteine, DNA, Kernhülle, Bosse (Feedback 169–173, 175, 176)
+- **Proteine (169, 175):** Ein Protein braucht mindestens 5 Aminosäuren (vorher bis unter 0,01 durch den Ausbeute-Faktor). Start bei 50 : 1, die Ausbeute-Upgrades senken das bis 5 : 1, danach „Maximum erreicht“. Aminosäuren intern in feinerer Einheit (×10); Spielstände werden umgerechnet. Anzeige „Aminosäuren je Protein: aktuell X : 1 (bestenfalls 5 : 1)“.
+- **DNA (171):** DNA-Polymerase und Replikation +10 % je Stufe (linear statt ×1,1 je Stufe). Über dem Doppelten des bisherigen Rekords wird die DNA gedämpft (Faktor „Über dem Rekord“ in der Aufschlüsselung). Eukaryotisches Genom ×3 / ×10 statt ×700 / ×30.000; Preise der Stufen Proto-Eukaryot (Biomasse ×3, Proteine und Enzyme ×2) und Eukaryot (×35 / ×40) und Gene ab Stammbaum 2 (÷10.000) passend dazu. DNA-Vorrat und Genomgröße bestehender Spielstände ab Proto-Eukaryot werden umgerechnet.
+- **Kernhülle (172):** zusätzlich frühestens ab Generation 10, Preis 100 k DNA.
+- **Bosse (173):** Boss-Wellen etwa ×10 stärker als die Welle davor (Lebenspunkte ×6,2 statt ×2,5); Endbosse in gleicher absoluter Stärke wie vorher.
+- **Ressourcen (176):** Ein Aminosäure-Vorrat wird über 60 s verteilt verbraucht (keine ATP-Spitzen mehr); bei ATP-Mangel werden zuerst Proteinsynthese und Faltung gedrosselt (stringente Antwort, AMPK/mTOR), nie ganz auf null.
+- **Simulation:** Tobi-Profil (`SIM_PROFILE=tobi`), Kennzahlen Käufe je Stunde, Wartezeit bis zum nächsten Upgrade, schnelle Bosse; `SIM_SET` zum Ausprobieren von Werten. Vorher/nachher im Balancing-Stand v0.37.0 (GAME_DESIGN.md). Nicht erreicht: längere Sparphasen (170, nur teilweise).
+- Spielstand-Version 7.
 
 ## v0.36.0 – Kampf-Kopfzeile fest, DNA-Vorschau (Feedback 168, 177)
 - **Kampf-Kopfzeile (168):** Die Kampfkraft-Plakette hat eine feste Breite; der Zuwachs „+10,3 %“ erscheint kurz über der Beschriftung, ohne etwas zu verschieben. Die Vorrats-Kapseln liegen immer im 2er-Raster.

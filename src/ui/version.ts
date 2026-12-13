@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.37.0': [
+    'Neu ausbalanciert: Der Fortschritt ist etwas langsamer, DNA wächst gleichmäßiger, Bosse sind härter.',
+    'Ein Protein braucht jetzt mindestens 5 Aminosäuren. Die Kernhülle gibt es frühestens ab Generation 10.',
+    'Weniger ATP-Spitzen: Bei Energiemangel drosselt die Zelle zuerst die Proteinsynthese.',
+  ],
   '0.36.0': [
     'Die Kopfzeile im Kampf bleibt ruhig: Kampfkraft mit fester Breite, der Zuwachs blendet sich kurz darüber ein.',
     'Generation: Unter der Schwelle siehst du jetzt, wie viel DNA es an der Schwelle ungefähr gäbe.',

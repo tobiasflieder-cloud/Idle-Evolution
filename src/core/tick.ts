@@ -50,6 +50,24 @@ export function energyPath(s: GameState): { atp: number; uptake: number; damage:
   return hasMito(s) ? RESPIRATION : FERMENT[s.run.ferment ?? 'keine'];
 }
 
+/** Produkt aller Faktoren der Protein-Ausbeute (genauere Translation, Paraloge Gene, Plasmide, groEL) */
+export function yieldFactor(s: GameState): number {
+  return structMult(s, 'ribosom', 'protOut') * geneMult(s, 'paralog') * (1 + plasmidBonus(s)) * (s.run.enzymeEra ? PROD.groelProtein : 1);
+}
+
+/**
+ * Feedback 169 (Variante B): Aminosäuren je Protein. Start bei 50 : 1, die Ausbeute-Faktoren senken das
+ * Verhältnis bis höchstens 5 : 1 (vollständig genutzte Aminosäuren, kein Verlust durch Fehlfaltung und Abbruch).
+ */
+export function aminoPerProtein(s: GameState): number {
+  return Math.max(PROD.aminoPerProtein, PROD.aminoPerProteinStart / yieldFactor(s));
+}
+
+/** Ausbeute-Faktor, ab dem die Grenze 5 : 1 erreicht ist (darüber: Maximum erreicht) */
+export function yieldCap(): number {
+  return PROD.aminoPerProteinStart / PROD.aminoPerProtein;
+}
+
 export function genomeMultFor(genomeKbp: number): number {
   return 1 + PRESTIGE.genomeFactor * Math.pow(Math.max(0, genomeKbp), PRESTIGE.genomeExp);
 }
@@ -365,11 +383,27 @@ export function waveStrength(n: number, stage: Stage = 1): number {
 
 // ---------- Energie verteilen ----------
 
-/** Automatische, anteilige Verteilung: Reicht das ATP nicht, laufen alle Prozesse gleichmäßig langsamer. */
+/**
+ * Automatische Verteilung: Reicht das ATP nicht, laufen alle Prozesse gleichmäßig langsamer.
+ * Feedback 176: Bei Energiemangel drosselt die Zelle zuerst die Proteinsynthese (stringente Antwort bei Bakterien,
+ * AMPK/mTOR bei Eukaryoten). Die Ribosomen bekommen nur, was die übrigen Prozesse übrig lassen, damit ein großer
+ * Ribosomen-Bedarf nicht das ganze Wachstum lahmlegt.
+ */
 export function allocate(supply: number, demand: Record<SinkId, number>): Record<SinkId, number> {
   const total = SINKS.reduce((a, k) => a + demand[k.id], 0);
-  const f = total > 0 ? Math.min(1, supply / total) : 1;
-  return { wachstum: f, protein: f, bewegung: f, kampf: f, synthese: f, faltung: f };
+  if (!PROD.atpProteinLast) {
+    const f = total > 0 ? Math.min(1, supply / total) : 1;
+    return { wachstum: f, protein: f, bewegung: f, kampf: f, synthese: f, faltung: f };
+  }
+  // Proteinsynthese und Faltung (Chaperone falten nur, was die Ribosomen liefern) bekommen den Rest.
+  const last = demand.protein + demand.faltung;
+  const rest = total - last;
+  // Untergrenze: Auch bei starkem Mangel läuft die Translation gedrosselt weiter, nicht auf null
+  // (`PROD.atpProteinFloor` × der Anteil, den sie bei gleichmäßiger Verteilung hätte).
+  const fair = total > 0 ? Math.min(1, supply / total) : 1;
+  const p = last > 0 ? Math.min(1, Math.max(fair * PROD.atpProteinFloor, (supply - rest) / last)) : 1;
+  const f = rest > 0 ? Math.min(1, Math.max(0, supply - last * p) / rest) : 1;
+  return { wachstum: f, protein: p, bewegung: f, kampf: f, synthese: f, faltung: p };
 }
 
 // ---------- Tick ----------
@@ -427,7 +461,9 @@ export function energyBudget(s: GameState, dt: number) {
   const nucLvl = meta.denovo ?? 0;
   // De novo: ein kleiner Anteil des Aminosäure-Stoffwechsels geht in Nukleotide (wächst mit)
   const nucPot = nucLvl > 0 ? aminoPot * META_VAL.nucPerLevel * nucLvl : 0;
-  const aminoAvail = r.amino.toNumber() / dt + aminoPot + aaPot;
+  // Feedback 176: Den Vorrat verbrauchen die Ribosomen über etwa eine Minute verteilt. Vorher reichte schon ein kleiner
+  // Vorrat für volle Last: Der ATP-Bedarf sprang auf das Mehrfache der Bildung, danach liefen die Aminosäuren leer.
+  const aminoAvail = r.amino.toNumber() / Math.max(dt, PROD.aminoStockSec) + aminoPot + aaPot;
   const riboLoad = riboMax > 0 ? Math.min(1, aminoAvail / riboMax) : 0;
   const geisselWork = effMult(s, 'geissel') * structMult(s, 'geissel', 'env');
 
@@ -496,7 +532,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   amino -= synthAa * dt;
   const aminoUse = Math.min(riboMax * riboLoad * eff.protein, amino / dt);
   amino -= aminoUse * dt;
-  const proteinRate = (aminoUse / PROD.aminoPerProtein) * structMult(s, 'ribosom', 'protOut') * geneMult(s, 'paralog') * (1 + plasmidBonus(s)) * (r.enzymeEra ? PROD.groelProtein : 1) * tox.eff;
+  const proteinRate = (aminoUse / aminoPerProtein(s)) * tox.eff;
 
   // Beutereste verdauen: nur noch Nukleotide (Nukleasen, Feedback 135)
   let lootDigest = 0;

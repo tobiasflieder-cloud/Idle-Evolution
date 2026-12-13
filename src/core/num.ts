@@ -94,3 +94,8 @@ export function fmtFactor(x: number): string {
   if (x >= 1000) return '×' + fmt(x);
   return '×' + x.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 }
+
+/** Verhältnis „9 : 1“ bzw. „6,3 : 1“ (Aminosäuren je Protein, Feedback 169) */
+export function fmtRatio(x: number): string {
+  return `${x >= 10 ? Math.round(x) : String(Math.round(x * 10) / 10).replace('.', ',')} : 1`;
+}

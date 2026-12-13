@@ -6,9 +6,9 @@
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
     quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes, enzymeCost, structDef, pathLock, structureUnlocked,
   } from '../../core/actions';
-  import { enzymeLevel, enzymePower, stageOf, ECO_MAX, hasMito, toxinActive, toxinState, toxinStep } from '../../core/tick';
+  import { enzymeLevel, enzymePower, stageOf, ECO_MAX, hasMito, toxinActive, toxinState, toxinStep, aminoPerProtein } from '../../core/tick';
   import type { StructureId } from '../../core/data';
-  import { fmt, fmtFactor } from '../../core/num';
+  import { fmt, fmtFactor, fmtRatio } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Bar from '../components/Bar.svelte';
@@ -444,7 +444,7 @@
         <div><Amt res="nukleotid" value={fmt(s.run.nucleotides)} size="md" strong /> Nukleotide <span class="small muted num">+{fmt(L.nucleotideRate, 2)}/s</span></div>
       {/if}
     </div>
-    <p class="small muted">{PROD.aminoPerProtein} Aminosäuren ergeben eine Einheit Protein.{#if stageOf(s) >= 2} Lipide sind Baumaterial: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide.{/if}</p>
+    <p class="small muted">Aminosäuren je Protein: aktuell {fmtRatio(aminoPerProtein(s))}, bestenfalls {fmtRatio(PROD.aminoPerProtein)}{aminoPerProtein(s) <= PROD.aminoPerProtein ? ' (erreicht)' : ''}. Genauere Translation, Plasmide, Paraloge Gene und groEL verbessern das Verhältnis.{#if stageOf(s) >= 2} Lipide sind Baumaterial: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide.{/if}</p>
   </Membrane>
 {/if}
 

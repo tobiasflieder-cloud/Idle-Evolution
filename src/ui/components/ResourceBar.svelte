@@ -3,10 +3,11 @@
   // Antippen zeigt Details (Gebildet, Bedarf, Bilanz) darunter. DNA steht nur im Generations-Reiter.
   import { slide } from 'svelte/transition';
   import { store } from '../game.svelte';
-  import { fmt, fmtMass, fmtFactor } from '../../core/num';
+  import { fmt, fmtMass, fmtFactor, fmtRatio } from '../../core/num';
   import { RES, type ResId } from '../resources';
   import Icon from './Icon.svelte';
-  import { stageOf } from '../../core/tick';
+  import { stageOf, aminoPerProtein } from '../../core/tick';
+  import { PROD } from '../../core/data';
 
   const s = $derived(store.s);
   const L = $derived(s.live);
@@ -87,7 +88,7 @@
         : aminoIn < L.riboMax * 0.995
           ? { label: 'Es fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Nachschub. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL (Attenuation).', bad: true }
           : { label: 'Überschuss', value: `+${per(aminoIn - L.riboMax)}`, text: 'Wird gelagert.', bad: false },
-      hint: 'Baustoff: Ribosomen verknüpfen Aminosäuren zu Proteinen (5 : 1).',
+      hint: `Baustoff: Ribosomen verknüpfen Aminosäuren zu Proteinen (aktuell ${fmtRatio(aminoPerProtein(s))}, bestenfalls ${fmtRatio(PROD.aminoPerProtein)}).`,
       show: running,
     },
     {
@@ -96,6 +97,8 @@
       warn: stage2 && aminoShort ? `AS −${fmt(L.riboMax - aminoIn)}/s` : undefined,
       rows: [
         { label: 'Gebildet', value: per(L.proteinRate) },
+        // Feedback 169: Ausbeute als Verhältnis Aminosäuren : Protein
+        { label: 'Aminosäuren je Protein', value: `aktuell ${fmtRatio(aminoPerProtein(s))} (bestenfalls ${fmtRatio(PROD.aminoPerProtein)})` },
         ...(L.foldUse > 0 ? [{ label: 'Gefaltet zu Enzymen (Chaperone)', value: per(L.foldUse) }, { label: 'Bleibt übrig', value: per(L.proteinNet) }] : []),
         ...(stage2 ? [{ label: 'Aminosäuren gebildet', value: per(aminoIn) }, { label: 'Bedarf der Ribosomen', value: per(L.riboMax) }] : []),
       ],

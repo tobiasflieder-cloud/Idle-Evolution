@@ -4,7 +4,7 @@
   // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“), Stufe 3 ebenso (Wurzel „Aktomyosin“); die alten bleiben über den Umschalter einsehbar.
   import { store } from '../game.svelte';
   import { GENE, BRANCHES, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
-  import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration } from '../../core/actions';
+  import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText } from '../../core/actions';
   import { stageOf } from '../../core/tick';
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Vesicle from './Vesicle.svelte';
@@ -237,6 +237,7 @@
         {@const bossName = g.id === 'kernhuelle' ? `das ${ASGARD.name} (Welle ${ASGARD.wave})` : `das ${ALPHA.name} (Welle ${ALPHA.wave} der Stufe 2)`}
         <div class="conds small">
           <div class="cond" class:met={won}><span>{won ? '✓' : '✗'} Sieg über {bossName}</span></div>
+          {#if g.minGen}{@const wait = geneGenWait(s, g.id)}<div class="cond" class:met={!wait}><span>{wait ? '✗' : '✓'} {genGateText({ level: g.minGen, stage: g.stage ?? 1 })} (jetzt Generation {stageGeneration(s)})</span></div>{/if}
           {#if miss.length}<div class="cond"><span>✗ Noch {miss.map((x) => GENE[x].name).join(', ')}</span></div>{/if}
           <div class="cond" class:met={p.dna.gte(c)}><span>{p.dna.gte(c) ? '✓' : '✗'} DNA</span><Amt res="dna" value={fmt(c)} /></div>
         </div>

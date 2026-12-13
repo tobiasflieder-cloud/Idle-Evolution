@@ -1,7 +1,7 @@
 import { D, isNum, costSeries } from './num';
 import { newGame, emptyLive, SAVE_VERSION, type GameState } from './state';
-import { PROD, STRUCT, STRUCTURES } from './data';
-import { steep } from './actions';
+import { PROD, STRUCT, STRUCTURES, GENE_SCALE } from './data';
+import { steep, stageDnaOf } from './actions';
 import { scaleOf, stageOf } from './tick';
 
 const KEY = 'idle-evolution-save';
@@ -131,10 +131,44 @@ function dropPhaC(raw: Record<string, unknown>) {
   p.dna = (isNum(p.dna) ? p.dna : D(Number(p.dna) || 0)).add(back);
 }
 
+/** Maßstäbe bis v0.36 (für die Umrechnung beim Laden) */
+export const OLD_SCALE = { 2: { bio: 70, prot: 70, enz: 70 }, 3: { bio: 3000, prot: 3000, enz: 3000 } } as const;
+/** Bis v0.36: DNA-Faktor der Stufe beim Generationswechsel */
+export const OLD_STAGE_DNA = { 1: 1, 2: 700, 3: 3e4 } as const;
+
+/**
+ * Version 6 → 7 (v0.37.0, Feedback 169, 171, 176): großes Rebalancing.
+ * - Aminosäuren: Einheit ×10 (Protein-Ausbeute beginnt bei 50 : 1), Vorrat und laufende Biosynthese-Aufträge ×10.
+ * - Ab Proto-Eukaryot: Gene der Stammbäume 2 und 3 kosten ein Zehntausendstel; DNA-Vorrat und Genomgröße werden
+ *   ebenso umgerechnet, damit die Gene gleich viel kosten wie vorher. Vorräte der laufenden Generation im neuen
+ *   Preis-Maßstab der Stufe (Biomasse, Proteine, Enzyme, Hydrolasen, Nukleotide), damit nichts verloren geht.
+ * - DNA-Rekord für die Dämpfung: geschätzt als die Hälfte der Genomgröße (im Maßstab der Stufe 1).
+ */
+function rebalance037(s: GameState) {
+  const r = s.run;
+  r.amino = r.amino.mul(10);
+  for (const sl of r.synth?.slots ?? []) if (sl.order && typeof sl.aa === 'number') sl.aa *= 10;
+  const st = stageOf(s);
+  if (st >= 2) {
+    const k = GENE_SCALE[st] ?? 1;
+    s.prestige.dna = s.prestige.dna.mul(k);
+    s.prestige.genome = s.prestige.genome.mul(k);
+    const old = OLD_SCALE[st as 2 | 3];
+    const f = (res: 'bio' | 'prot' | 'enz') => scaleOf(s, res) / old[res];
+    r.biomass = r.biomass.mul(f('bio'));
+    r.maxBiomass = r.maxBiomass.mul(f('bio'));
+    r.proteins = r.proteins.mul(f('prot'));
+    r.nucleotides = r.nucleotides.mul(f('prot'));
+    r.enzStock = (r.enzStock ?? D(0)).mul(f('enz'));
+    r.hydrolases = (r.hydrolases ?? D(0)).mul(f('prot'));
+  }
+  if (s.prestige.generation > 1 && !(s.prestige.dnaRecord > 0)) s.prestige.dnaRecord = s.prestige.genome.toNumber() * 0.5 / stageDnaOf(s);
+}
+
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1 (roh, vor dem Auffüllen),
 // LATE[n] läuft danach auf dem vollständigen Spielstand.
 const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = { 4: carnitinToTomTim, 5: dropPhaC };
-const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx };
+const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx, 6: rebalance037 };
 
 export function fromJSON(json: string): GameState {
   const raw = JSON.parse(json, revive) as Record<string, unknown>;
