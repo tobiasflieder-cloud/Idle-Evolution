@@ -544,6 +544,35 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
       - Anzeige: „aktuell 9 : 1 (bestenfalls 5 : 1)“ im Aminosäure-/Protein-Fenster; „5 : 1“ nicht mehr als feste Angabe.
       - Simulation: Tempo (Welle bei 4 h, Asgard Generation 11–13, Proto-/Eukaryot) wie vorher; prüfen, wann die Grenze erreicht wird.
 
+*Feedback v0.35.0 aus Tobis Protokoll-Auswertung (10.–13.12., Generationen 1–9), Datei `Feedback-v0.35.md`:* Insgesamt läuft der Fortschritt zu schnell. Positiv: eine Generation dauert 4–14 h (passt), Offline-Gewinne stimmen mit den Raten überein.
+
+170. **Zu wenige Sparphasen (Generation 8):** etwa 590 Käufe in etwa 3 h aktiver Spielzeit, also alle 18 s ein Kauf. Strukturkosten steigen je Stufe nur um etwa ×1,22, das Einkommen wächst durch die Multiplikatoren viel schneller.
+    - **Ziel:** öfter 10–30 min auf einen größeren Kauf sparen. Kostenkurven steiler machen und/oder Multiplikatoren dämpfen (per Simulation; Kennzahl „Zeit bis zum nächsten Kauf“ bzw. Käufe je Stunde in späten Generationen ergänzen).
+
+171. **DNA-Gewinn explodiert:** 97 → 235 → 761 → 4.843 → 12.765 → 133 k → 2,5 Mio. → 517 Mio. (letzter Sprung ×203).
+    - Vorschlag aus der Auswertung: DNA-Formel dämpfen (Wurzel oder Log der maximalen Biomasse statt nahezu linear).
+    - **DNA-Polymerase** (*dnaE* bzw. DNA-Boost) zu stark: Stufen 22 → 27 kurz vor dem Wechsel brachten fast den ganzen Sprung.
+    - Ab dem Eukaryoten kommt ×700 durch das eukaryotische Genom dazu; danach sind alle Gene praktisch gratis.
+    - **(offen)** Verhältnis zu Punkt 156 klären: Dort hat Tobi eine Abflachung *für lange Läufe* abgelehnt. Hier geht es um das Wachstum *über die Generationen* (exponentielle Multiplikatoren).
+
+172. **Kernhülle zu früh:** Schon in Generation 9 kaufbar (geplant nach 10–15 Generationen). Vorschlag: zusätzlich Mindest-Generation (z. B. ab Generation 10), wie die Generations-Tore aus Punkt 156.
+
+173. **Bosse zu leicht im Verhältnis zur DNA:** In Generation 8 von Welle 1 bis 48 in etwa 3 h, Stärke von 662 auf 2,9 Billionen; fast jeder Boss fiel innerhalb einer Minute nach dem Boss-Stopp. Als die 200 Mio. DNA für die Kernhülle da waren, war der Boss längst besiegt.
+    - Vorschläge: Bosse mit deutlich größerem Lebenssprung als normale Wellen (z. B. ×10) und/oder Boss-Stärke zusätzlich an Generation bzw. gesammelte DNA koppeln.
+
+174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
+
+175. **Ab Proto-Eukaryot zu viele Proteine:** Startkosten für Biomasse und Proteine stiegen gleich (je etwa ×70, z. B. Zytoplasma 150 → 10.500 Biomasse, Zytoplasma-Effizienz 10 → 700 Proteine), die Protein-Produktion aber nicht mit: nach etwa 4 min in Generation 9 schon etwa 105 Mio. Proteine bei etwa 1 Mio./s. Jede Protein-Freischaltung lässt sich sofort viele Stufen hochkaufen.
+    - Vorschläge: Protein-Kosten deutlich stärker anheben als die Biomasse-Kosten oder die Protein-Produktion zu Beginn einer Generation drosseln; prüfen, welcher Bonus die hohe Startrate verursacht (Gene/DNA-Boni).
+    - **Zusammen mit Punkt 169 bauen** (Protein-Ausbeute mit Obergrenze 5 : 1 begrenzt die Protein-Multiplikatoren ohnehin).
+
+176. **Ressourcen in Generation 9 (Eukaryot):** Aminosäuren laufen ab dem Golgi-Freischalten leer (Rate bis −52 k/s, danach bei 0; Anzeige z. B. −368/s). Zeitweise ATP-Bedarf etwa 733 k bei 254–298 k Bildung. Ursachen prüfen (Golgi-Bedarf zu hoch? Aminosäure-Wege skalieren nicht mit?) und mit dem Rebalancing glätten.
+
+177. **Generation-Reiter: Anzeigen unter der Schwelle:**
+    - Unter der Schwelle (z. B. 210 µg) steht bei „DNA beim Wechsel“ eine 0, obwohl die Multiplikatoren hoch sind; wirkt kaputt. Besser Vorschau: „ab der Schwelle wären es ca. X DNA“ bzw. „bei 210 µg wären es ca. X DNA“.
+    - „Danach: ×167,42 statt ×167,42“ ist leer, solange kein Wechsel möglich ist: ausblenden oder durch die Vorschau ersetzen.
+    - Der rosa Kasten „noch kein Wechsel möglich“ rutscht beim Scrollen halb unter die feste DNA-Leiste (Abstand zur festen Leiste wie bei den anderen Reitern).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
