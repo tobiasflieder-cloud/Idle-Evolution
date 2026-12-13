@@ -580,6 +580,7 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - **Diagnose Claude:** Seit v0.37.0 ist der Preis-Maßstab der Stufe 2 klein (`STAGE2.scale = { bio: 3, prot: 2, enz: 2 }`, vorher etwa ×70), weil die DNA gedämpft wurde. Die Produktion profitiert aber weiter von allen Genen der Bakterienzeit, deshalb sind Enzyme (und Proteine) zu Beginn der Stufe im Überfluss. Ähnliches Muster wie Punkt 175.
     - **Neu:** Preise und Produktion zum Stufenstart so abstimmen, dass sich die erste Proto-Generation wie ein Neuanfang anfühlt: Aufbau- und andere Enzym-Upgrades verteilen sich über mehrere Proto-Generationen (Richtwert: in der ersten Generation etwa ein Drittel bis die Hälfte kaufbar). Getrennte Maßstäbe für Enzyme/Proteine prüfen (z. B. `enz` und `prot` deutlich höher als `bio`), ebenso für Stufe 3.
     - Simulation (beide Profile): Kennzahl „Anteil der Upgrades je Stufe, die in der ersten Generation der Stufe gekauft werden“ ergänzen; Gesamttempo der Stufen wie nach v0.37.0.
+    - **Hinweis (Protokoll 13.12.):** Tobis Generation 9 begann noch unter v0.35.0 (+517 Mio. DNA, viele große Gene gekauft); die Umstellung auf v0.37/0.38 rechnete nur den DNA-Vorrat um (1,6 Mio. → 160), die gekauften Gene blieben. Tobis Beobachtung ist daher teils eine Altlast. Erst mit einem **neuen Spiel** (Simulation ab Spielstart) prüfen und nur anpassen, wenn das Problem dort auch auftritt. Tobi startet für den Test neu.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
