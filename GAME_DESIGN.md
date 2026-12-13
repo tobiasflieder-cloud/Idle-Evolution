@@ -557,6 +557,13 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
+181. **Stoffwechsel-Fluss: Upgrades zuerst, Inhalt der Glieder erkennbar (v0.38.0, Tobi 13.12.):** Das Flussbild gefällt, aber:
+    - In einem geöffneten Glied stehen die **zugehörigen Upgrades zu weit unten**. Beispiel Energie: erst ATP-Übersicht, „Woher das ATP kommt“, Sauerstoff, Entgiftung, Verbrauch, Gärungsweg … und der Speicher ganz unten (`src/ui/tabs/MetabolismTab.svelte`).
+    - Auf dem Flussbild ist **nicht sofort klar, was sich hinter einem Glied verbirgt**.
+    - **Neu, Reihenfolge im geöffneten Glied:** oben eine kurze Statuszeile (Rate, Engpass ja/nein), **direkt darunter alle kaufbaren bzw. freischaltbaren Upgrades dieses Glieds** (Enzyme, Transporter, Gärungsweg/Zellatmung, Speicher usw.), bezahlbare zuerst bzw. mit leuchtendem Punkt; Erklärungen und Aufschlüsselungen („Woher das ATP kommt“, „Verbrauch“, Sauerstoff-Details) darunter, gern einklappbar.
+    - **Neu, auf dem Flussbild:** jedes Glied zeigt in einer kurzen Zeile, was darin steckt, z. B. „Gärungsweg · Speicher · 3 Upgrades“, dazu der **leuchtende Punkt**, wenn darin etwas bezahlbar ist (wie Punkt 162). Ein Glied ohne Upgrades zeigt nur seine Rate (kein „Ausbauen ›“).
+    - Prüfen für alle Glieder (Umgebung/Verdauung, Aufnahme, Energie, Aufbau, Ribosomen, spätere Glieder).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
