@@ -576,6 +576,11 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - **Verbraucher zeigen:** Wer zieht von dieser Ressource ab (z. B. „Nukleotidsynthese verbraucht x Aminosäuren/s“), damit man sieht, dass ein eigener Ausbau den Mangel verschärft.
     - Zusammen mit Punkt 181 bauen.
 
+185. **Erste Proto-Generation zu großzügig (v0.38.0, Tobi 13.12.):** In der ersten Generation als Proto-Eukaryot konnte Tobi schon fast alle Aufbau-Upgrades kaufen (bezahlt mit Enzymen; im Screenshot 5,13 G Enzyme auf Lager, „Alle +1“ Stoffwechsel für 167 M).
+    - **Diagnose Claude:** Seit v0.37.0 ist der Preis-Maßstab der Stufe 2 klein (`STAGE2.scale = { bio: 3, prot: 2, enz: 2 }`, vorher etwa ×70), weil die DNA gedämpft wurde. Die Produktion profitiert aber weiter von allen Genen der Bakterienzeit, deshalb sind Enzyme (und Proteine) zu Beginn der Stufe im Überfluss. Ähnliches Muster wie Punkt 175.
+    - **Neu:** Preise und Produktion zum Stufenstart so abstimmen, dass sich die erste Proto-Generation wie ein Neuanfang anfühlt: Aufbau- und andere Enzym-Upgrades verteilen sich über mehrere Proto-Generationen (Richtwert: in der ersten Generation etwa ein Drittel bis die Hälfte kaufbar). Getrennte Maßstäbe für Enzyme/Proteine prüfen (z. B. `enz` und `prot` deutlich höher als `bio`), ebenso für Stufe 3.
+    - Simulation (beide Profile): Kennzahl „Anteil der Upgrades je Stufe, die in der ersten Generation der Stufe gekauft werden“ ergänzen; Gesamttempo der Stufen wie nach v0.37.0.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
