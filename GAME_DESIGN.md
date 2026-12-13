@@ -562,7 +562,7 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
-186. **Nukleotide als eigenes Glied im Stoffwechsel-Fluss (v0.39.0, Tobi 13.12.):** Im Glied „Aufbau“ (zeigt Aminosäuren/s) steht als einziges Upgrade die De-novo-Nukleotidsynthese. Sie bringt Nukleotide und **verbraucht** Aminosäuren (biologisch richtig: Purine bauen Glycin ganz ein, Stickstoff aus Glutamin/Aspartat; Pyrimidine aus Aspartat und Glutamin). Für den Spieler wirkt das unlogisch („was hat das mit Aminosäuren zu tun?“).
+187. **Nukleotide als eigenes Glied im Stoffwechsel-Fluss (v0.39.0, Tobi 13.12.):** Im Glied „Aufbau“ (zeigt Aminosäuren/s) steht als einziges Upgrade die De-novo-Nukleotidsynthese. Sie bringt Nukleotide und **verbraucht** Aminosäuren (biologisch richtig: Purine bauen Glycin ganz ein, Stickstoff aus Glutamin/Aspartat; Pyrimidine aus Aspartat und Glutamin). Für den Spieler wirkt das unlogisch („was hat das mit Aminosäuren zu tun?“).
     - **Neu:** **Eigenes Glied „Nukleotide“**, das vom Aufbau abzweigt: Aminosäuren → Nukleotide → DNA beim Wechsel. Zeigt Nukleotid-Rate, Quellen (Beute/Fremdgen-Abbau aus Punkt 160, Nukleotidsynthese) und den Abzug an Aminosäuren; enthält die Nukleotidsynthese (und später weitere Nukleotid-Upgrades). Pfeil bzw. kurzer Text macht sichtbar, dass dafür Aminosäuren abgehen.
     - **Aufbau-Glied** zeigt **immer** die Hebel für Aminosäuren (Zytoplasma, Aminosäure-Transporter, Gen *trpL*, als Knöpfe bzw. Sprünge), nicht nur im Engpass; dazu die Verbraucher (Ribosomen, Nukleotidsynthese) mit Anteil.
     - Inhaltszeile der Glieder (Punkt 181) entsprechend anpassen.
