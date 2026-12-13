@@ -389,8 +389,22 @@ interface GenResult {
  */
 /** Mindestdauer einer Generation in Sekunden (SIM_G1_HOURS: lange erste Generation wie bei Tobi, Feedback 156) */
 let minTime = 0;
+/**
+ * Feedback 185: Ausbaugrad am Ende der Generation. Stoffwechsel-Upgrades (begrenzt): gekaufte Stufen / Höchststufen
+ * der in dieser Stufe sichtbaren; dazu alle mit Proteinen bzw. Enzymen bezahlten Upgrade-Stufen zusammen
+ * (Stoffwechsel, Enzym-Stufen, Sparsamkeit, Spezial).
+ */
+function upgradeShare(s: GameState): { meta: string; up: number } {
+  const r = s.run;
+  let lv = 0, mx = 0;
+  for (const m of METAS) { if (!metaVisible(s, m.id)) continue; lv += Math.min(r.meta[m.id], m.max); mx += m.max; }
+  let up = lv;
+  for (const e of ENZYMES) up += r.enzLvl[e.id] ?? 0;
+  for (const d of STRUCTURES) up += (r.structures[d.id].eco ?? 0) + (r.structures[d.id].specLvl ?? 0);
+  return { meta: mx > 0 ? `${lv}/${mx}=${Math.round((100 * lv) / mx)}%` : '–', up };
+}
 /** Kennzahlen je Generation für die Übersicht am Ende */
-const stats: { g: number; stage: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number }[] = [];
+const stats: { g: number; stage: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number; meta: string; up: number }[] = [];
 function playGeneration(s: GameState, label: string, g = 1): GenResult {
   const tr: Tracker = { buys: [], news: [], cover: [], amino: [], o2: [] };
   const marks = new Map<string, number>();
@@ -491,7 +505,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     const bigTimes = [...new Set(tr.big ?? [])].filter((x) => active(x) && x >= startBuy).sort((a, b) => a - b);
     const late = gaps(bigTimes).filter((_, i) => bigTimes[i] > startBuy + 1800);
     const bt = bio.bossTime ?? [];
-    stats.push({ g, stage: stageOf(s), hours: r.time / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s) });
+    stats.push({ g, stage: stageOf(s), hours: r.time / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s), ...upgradeShare(s) });
     log.push(`  Käufe je aktiver Stunde ${(buyTimes.length / activeH).toFixed(0)} · Median-Wartezeit bis zum nächsten Upgrade (ab 30 min) ${fmtTime(med(late))} · 90-%-Wert ${fmtTime(stats[stats.length - 1].p90Gap)} · Bosse: ${bt.length}, davon < 1 min nach dem Stopp ${bt.filter((x) => x < 60).length}, Median ${fmtTime(med(bt))} · Proteinausbeute-Faktor ${proteinFactor(s).toFixed(1)}`);
   }
   log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
@@ -587,11 +601,11 @@ it('Balancing: fünf Generationen', async () => {
   }
   // Übersicht (v0.37.0): DNA-Zuwachs je Wechsel, Käufe je Stunde, Wartezeit, Bosse
   log.push(`=== Übersicht Profil ${PROFILE} ===`);
-  log.push('Gen Stufe   Dauer   DNA        ×vorher  Welle  Käufe/h  Median-Warten  90%     Bosse(<1min)  Boss-Median  Ausbeute');
+  log.push('Gen Stufe   Dauer   DNA        ×vorher  Welle  Käufe/h  Median-Warten  90%     Bosse(<1min)  Boss-Median  Ausbeute  Stoffw.-Ausbau  Upgr.-Stufen');
   stats.forEach((x, i) => {
     const prev = i > 0 ? stats[i - 1].dna ?? 0 : 0;
     const ratio = prev > 0 && x.dna ? (x.dna / prev).toFixed(1) : '–';
-    log.push(`${String(x.g).padStart(3)} ${String(x.stage).padStart(5)} ${fmtTime(x.hours * 3600).padStart(9)} ${fmtNum(x.dna ?? 0).padStart(9)} ${ratio.padStart(8)} ${String(x.wave).padStart(6)} ${x.perH.toFixed(0).padStart(8)} ${fmtTime(x.medGap).padStart(14)} ${fmtTime(x.p90Gap).padStart(7)} ${`${x.bossN}(${x.bossFast})`.padStart(13)} ${fmtTime(x.bossMed).padStart(12)} ${x.yieldF.toFixed(1).padStart(9)}`);
+    log.push(`${String(x.g).padStart(3)} ${String(x.stage).padStart(5)} ${fmtTime(x.hours * 3600).padStart(9)} ${fmtNum(x.dna ?? 0).padStart(9)} ${ratio.padStart(8)} ${String(x.wave).padStart(6)} ${x.perH.toFixed(0).padStart(8)} ${fmtTime(x.medGap).padStart(14)} ${fmtTime(x.p90Gap).padStart(7)} ${`${x.bossN}(${x.bossFast})`.padStart(13)} ${fmtTime(x.bossMed).padStart(12)} ${x.yieldF.toFixed(1).padStart(9)} ${x.meta.padStart(15)} ${String(x.up).padStart(13)}`);
   });
   console.log(log.join('\n'));
   expect(log.some((l) => l.includes('!!!'))).toBe(false);

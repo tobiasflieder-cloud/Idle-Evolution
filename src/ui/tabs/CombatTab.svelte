@@ -324,7 +324,7 @@
 </div>
 
 <h3 class="h">Merkmale <span class="small muted">(alle entwickelten Merkmale wirken immer)</span></h3>
-<BulkBar kinds={['trait', 'cenz']} />
+<BulkBar kinds={['trait']} />
 {#each TRAITS as t (t.id)}
   {@const lvl = r.traits[t.id]}
   {@const qt = quoteTrait(s, t.id)}
@@ -375,6 +375,7 @@
     <p class="small"><span class="needtxt">Braucht die Enzym-Ebene</span> (Gen <i>groEL</i> im Stammbaum) · danach Lysozym und Katalase.</p>
   </Membrane>
 {:else}
+  <BulkBar kinds={['cenz']} />
   {#each COMBAT_ENZ as ce (ce.id)}
     {@const lvl = r.cEnz?.[ce.id] ?? 0}
     {@const q = quoteCombatEnz(s, ce.id)}

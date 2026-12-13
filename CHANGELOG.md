@@ -33,7 +33,15 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.35.0 | `5b3ed1b` |
 | v0.36.0 | `3192e3c` |
 | v0.37.0 | `4523341` |
-| v0.38.0 | Commit „v0.38.0: …“ |
+| v0.38.0 | `abda601` |
+| v0.39.0 | Commit „v0.39.0: …“ |
+
+## v0.39.0 – Stoffwechsel: Upgrades zuerst, „Was hilft“ am Engpass, eindeutiges „Alle +1“ (Feedback 181–185)
+- **Stoffwechsel-Fluss (181):** Im geöffneten Glied oben eine Statuszeile (Rate, Engpass ja/nein), direkt darunter alle Upgrades des Glieds (bezahlbare mit leuchtendem Punkt), Erklärungen und Aufschlüsselungen darunter zum Aufklappen. Auf dem Flussbild zeigt jedes Glied mit Upgrades eine Inhaltszeile („Zellatmung · Speicher · 2 Upgrades ›“); Glieder ohne Upgrades zeigen nur ihre Rate.
+- **Kein seitliches Scrollen (182):** Zielzeilen im Evolution-Reiter mit gekürztem Namen, Preis in fester Spalte und langen Bedingungen als zweiter Zeile. Hauptbereich zusätzlich ohne seitliches Scrollen. Alle Reiter bei 360 px gemessen. Regel in den Oberflächen-Grundregeln.
+- **„Alle +1“ (183):** Beschriftung nennt, was gekauft wird, und wie viele („Alle Merkmale +1 (4)“, „Alle Aufbau-Upgrades +1 (2)“). Im Stoffwechsel nur für die Upgrades des geöffneten Glieds, im Kampf getrennt über Merkmalen und Kampf-Enzymen. Betrifft ein Knopf nur ein Upgrade, entfällt er.
+- **Engpass zeigt, was hilft (184):** Oben im Engpass-Glied „Was hilft“: alle Hebel, auch aus anderen Reitern (direkt kaufbar wie der Aminosäure-Transporter oder Cristae, sonst als Sprung: Zytoplasma, Gene *trpL*, *ilv*, TOM/TIM …, Sparsamkeit der Verbraucher, Labor). Dazu die Verbraucher der knappen Ressource mit Anteil. Die De-novo-Nukleotidsynthese verbraucht jetzt wirklich Aminosäuren (wie im Infotext beschrieben).
+- **Erste Proto-Generation (185):** PLATZHALTER185
 
 ## v0.38.0 – Neue Reiterleiste, Stoffwechsel als Fluss, Reiter Evolution (Feedback 178–180)
 - **Reiterleiste (180):** fünf Reiter Zelle · Stoffwechsel · Kampf · Labor · Evolution. „Synthese“ heißt jetzt Labor. Optionen über das Zahnrad oben rechts. Alte Reiter-Namen werden auf die neuen abgebildet.

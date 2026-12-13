@@ -513,7 +513,7 @@ export function buyEnzymeLevel(s: GameState, id: EnzymeId): boolean {
 
 export function quoteMeta(s: GameState, id: MetaId): Quote {
   const d = META[id];
-  return quote(upBudget(s), upBase(s, d.baseCost), steep(s, d.ratio), s.run.meta[id], 1, d.max);
+  return quote(upBudget(s), upBase(s, d.baseCost) * scaleOf(s, 'meta'), steep(s, d.ratio), s.run.meta[id], 1, d.max);
 }
 
 /** Stoffwechsel-Upgrade in dieser Stufe vorhanden und Tor offen */
@@ -965,13 +965,14 @@ export interface BulkPlan {
   /** Kampf-Upgrades: zusätzlich Fremdgene */
   genes: Num;
 }
+/** Was „Alle … +1“ kauft (Feedback 183: die Beschriftung nennt es) */
 export const BULK_LABEL: Record<BulkId, string> = {
-  struct: 'Strukturen', eff: 'Ertrag', eco: 'Sparsamkeit', special: 'Spezial', trait: 'Merkmale', enzLvl: 'Enzym-Stufen', meta: 'Stoffwechsel', cenz: 'Kampf-Enzyme',
+  struct: 'Strukturen', eff: 'Ertrags-Stufen', eco: 'Sparsamkeits-Stufen', special: 'Spezial-Stufen', trait: 'Merkmale', enzLvl: 'Enzym-Stufen', meta: 'Stoffwechsel-Upgrades', cenz: 'Kampf-Enzyme',
 };
 
 interface BulkItem { cost: Num; buy: () => boolean; lipids?: Num; genes?: Num }
 
-function bulkItems(s: GameState, id: BulkId): { res: BulkRes; items: BulkItem[] } {
+function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: BulkRes; items: BulkItem[] } {
   const r = s.run;
   const items: BulkItem[] = [];
   const ur: BulkRes = upgradeRes(s) === 'enzym' ? 'enzym' : 'protein';
@@ -1010,7 +1011,7 @@ function bulkItems(s: GameState, id: BulkId): { res: BulkRes; items: BulkItem[] 
       return { res: ur, items };
     case 'meta':
       for (const m of Object.values(META)) {
-        if (!metaVisible(s, m.id)) continue;
+        if (!metaVisible(s, m.id) || (only && !only.includes(m.id))) continue;
         const q = quoteMeta(s, m.id);
         if (q.n <= 0) continue;
         items.push({ cost: q.cost, buy: () => buyMeta(s, m.id) });
@@ -1027,8 +1028,9 @@ function bulkBudget(s: GameState, res: BulkRes): Num {
   return res === 'biomasse' ? s.run.biomass : res === 'protein' ? s.run.proteins : (s.run.enzStock ?? D(0));
 }
 
-export function bulkPlan(s: GameState, id: BulkId): BulkPlan {
-  const { res, items } = bulkItems(s, id);
+/** `only`: nur diese Stoffwechsel-Upgrades (ein Glied im Flussbild, Feedback 183) */
+export function bulkPlan(s: GameState, id: BulkId, only?: readonly string[]): BulkPlan {
+  const { res, items } = bulkItems(s, id, only);
   const cost = items.reduce((a, x) => a.add(x.cost), D(0));
   const lipids = items.reduce((a, x) => a.add(x.lipids ?? 0), D(0));
   const genes = items.reduce((a, x) => a.add(x.genes ?? 0), D(0));
@@ -1038,13 +1040,13 @@ export function bulkPlan(s: GameState, id: BulkId): BulkPlan {
 }
 
 /** Kauft alles der Art um +1, nur wenn das Ganze bezahlbar ist. Gibt die Zahl der gestiegenen Dinge zurück. */
-export function buyBulk(s: GameState, id: BulkId): number {
-  const plan = bulkPlan(s, id);
+export function buyBulk(s: GameState, id: BulkId, only?: readonly string[]): number {
+  const plan = bulkPlan(s, id, only);
   if (!plan.ok) return 0;
   let n = 0;
   emit({ a: 'bulk', id, n: plan.n, cost: plan.cost.toString(), res: plan.res });
   bulkCtx = id;
-  try { for (const it of bulkItems(s, id).items) if (it.buy()) n++; } finally { bulkCtx = null; }
+  try { for (const it of bulkItems(s, id, only).items) if (it.buy()) n++; } finally { bulkCtx = null; }
   return n;
 }
 

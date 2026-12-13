@@ -21,7 +21,7 @@ export function stageOf(s: GameState): Stage {
 }
 
 /** Preis-Maßstab der Stufe (Stufe 1 = 1): Stufe 2 fühlt sich wie ein frischer Start an */
-export function scaleOf(s: GameState, res: 'bio' | 'prot' | 'enz'): number {
+export function scaleOf(s: GameState, res: 'bio' | 'prot' | 'enz' | 'meta'): number {
   const st = stageOf(s);
   return st === 3 ? STAGE3.scale[res] : st === 2 ? STAGE2.scale[res] : 1;
 }
@@ -463,7 +463,7 @@ export function energyBudget(s: GameState, dt: number) {
   const nucPot = nucLvl > 0 ? aminoPot * META_VAL.nucPerLevel * nucLvl : 0;
   // Feedback 176: Den Vorrat verbrauchen die Ribosomen über etwa eine Minute verteilt. Vorher reichte schon ein kleiner
   // Vorrat für volle Last: Der ATP-Bedarf sprang auf das Mehrfache der Bildung, danach liefen die Aminosäuren leer.
-  const aminoAvail = r.amino.toNumber() / Math.max(dt, PROD.aminoStockSec) + aminoPot + aaPot;
+  const aminoAvail = r.amino.toNumber() / Math.max(dt, PROD.aminoStockSec) + aminoPot + aaPot - nucPot;
   const riboLoad = riboMax > 0 ? Math.min(1, aminoAvail / riboMax) : 0;
   const geisselWork = effMult(s, 'geissel') * structMult(s, 'geissel', 'env');
 
@@ -525,8 +525,10 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse'));
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
-  const nucDeNovo = nucPot * eff.synthese;
   let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;
+  // De-novo-Nukleotidsynthese (Feedback 184): verbraucht wirklich Aminosäuren (Glutamin, Glycin, Aspartat), 1 : 1
+  const nucDeNovo = Math.min(nucPot * eff.synthese, amino / dt);
+  amino -= nucDeNovo * dt;
   // Biosynthese-Aufträge zweigen ihre Aminosäuren vor den Ribosomen ab
   const synthAa = Math.min(synthAminoDraw(s), amino / dt);
   amino -= synthAa * dt;
@@ -606,6 +608,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.glyFlow = glyFlow;
   live.aminoImport = aminoImport;
   live.nucDeNovo = nucDeNovo;
+  live.synthAa = synthAa;
   live.atpPerGlucose = apg;
   live.aminoAtt = att;
   live.foldUse = foldUse;
@@ -616,7 +619,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.structAtp = { zytoplasma: demand.wachstum, ribosom: demand.protein, geissel: demand.bewegung, chaperon: demand.faltung, fettsaeure: fatAtp, golgi: golgiAtp, globin: globinAtp, lysosom: lysoAtp, ser: serAtp };
   live.sinkEff = eff;
   live.biomassRate = bioRate;
-  live.aminoRate = aminoProd + aminoImport - aminoUse;
+  live.aminoRate = aminoProd + aminoImport - nucDeNovo - synthAa - aminoUse;
   live.proteinRate = proteinRate;
   live.aminoProd = aminoProd;
   live.aminoUse = aminoUse;

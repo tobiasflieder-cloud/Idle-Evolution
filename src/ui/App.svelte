@@ -177,6 +177,8 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    /* Feedback 182: nie seitlich scrollen (zu breite Zeilen werden in den Reitern selbst gekürzt; dies ist nur das Netz) */
+    overflow-x: hidden;
     overscroll-behavior: contain;
     padding: 12px 16px 24px;
     -webkit-overflow-scrolling: touch;

@@ -2,7 +2,7 @@
   // Stoffwechsel als Fluss (Feedback 179): ein Bild von der Umgebung bis zum Wachstum, Engpass rot; Antippen öffnet den Ausbau.
   import { store, toast, jumpTo } from '../game.svelte';
   import type { FlowNode } from '../nav';
-  import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, MITO, OXY, TOX, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
+  import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, MITO, OXY, TOX, GENE, type GeneId, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
   import {
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
     quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes, enzymeCost, structDef, pathLock, structureUnlocked,
@@ -18,6 +18,7 @@
   import BulkBar from '../components/BulkBar.svelte';
   import { sfx } from '../sound';
   import { RES, type ResId } from '../resources';
+  import { synthOpen } from '../../core/synth';
 
   const unitRes: Record<string, ResId> = { 'Glukose/s': 'glukose', 'ATP/s': 'atp', 'Aminosäuren/s': 'aminosaeure', 'Nukleotide/s': 'nukleotid' };
 
@@ -121,6 +122,21 @@
     : 'Kein Engpass: Energie und Bausteine reichen.',
   );
   type NodeInfo = { label: string; value: string; res: ResId; sub: string; show: boolean; afford: boolean };
+  /** Feedback 181: Kurzname der Upgrades eines Glieds für die Inhaltszeile im Flussbild */
+  const META_SHORT: Record<MetaId, string> = { aaTransport: 'Transporter', glykogen: 'Speicher', denovo: 'Nukleotidsynthese', qualitaet: 'Qualitätskontrolle', lipidtropfen: 'Lipidtröpfchen', cristae: 'Cristae' };
+  /** Was in einem Glied steckt: Teile und Zahl der Upgrades (0 = Glied ohne Upgrades, zeigt nur seine Rate) */
+  function contentOf(n: FlowNode): { parts: string[]; nUp: number } {
+    const ms = metasOf(n);
+    if (n === 'verdauung') return { parts: ['Enzyme'], nUp: ENZYMES.length };
+    const parts = ms.map((m) => META_SHORT[m.id]);
+    if (n === 'energie') parts.unshift(mito ? 'Zellatmung' : 'Gärungsweg');
+    return { parts, nUp: ms.length };
+  }
+  const contentLine = (n: FlowNode) => {
+    const c = contentOf(n);
+    if (c.nUp === 0) return '';
+    return [...c.parts.slice(0, 2), `${c.nUp} ${c.nUp === 1 ? 'Upgrade' : 'Upgrades'}`].join(' · ');
+  };
   const nodes = $derived<Record<FlowNode, NodeInfo>>({
     umgebung: { label: 'Umgebung', value: `${fmt(L.envSupply)}/s`, res: 'glukose', sub: 'Glukose erreichbar', show: true, afford: false },
     verdauung: {
@@ -158,6 +174,73 @@
     const el = document.querySelector('[data-focus="ausbau"]');
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  // ---------- Feedback 184: „Was hilft“ am Engpass-Glied, dazu die Verbraucher der knappen Ressource ----------
+  type Lever = { key: string; label: string; note?: string; go?: () => void; buy?: () => void; ok?: boolean; cost?: string; fx?: string };
+  const geneLever = (id: GeneId, what: string): Lever | null => {
+    const g = GENE[id];
+    const lv = s.prestige.genes[id] ?? 0;
+    if (!g || lv >= g.max) return null;
+    return { key: 'gene-' + id, label: `Gen ${g.name} (${lv}/${g.max})`, note: `${what} · im Stammbaum, mit DNA`, go: () => jumpTo('generation', 'tree') };
+  };
+  const metaLever = (id: MetaId, fx: string): Lever | null => {
+    const m = METAS.find((x) => x.id === id)!;
+    if (!metaInStage(m)) return null;
+    if (m.gate && gateMissing(s, m.gate)) return { key: 'meta-' + id, label: m.name, note: `${fx} · ${/^braucht/i.test(gateMissing(s, m.gate) ?? '') ? gateMissing(s, m.gate) : `braucht ${gateMissing(s, m.gate)}`}`, go: () => (store.metaOpen = META_NODE[id]) };
+    const q = quoteMeta(s, id);
+    if (q.n === 0) return null;
+    return { key: 'meta-' + id, label: `${m.name} +1`, fx: metaFx(id), ok: q.ok, cost: fmt(q.cost), buy: () => { if (buyMeta(s, id)) sfx('buy'); } };
+  };
+  const levers = $derived.by((): Lever[] => {
+    const out: (Lever | null)[] = [];
+    if (bottleneck === 'aufbau') {
+      const z = structDef(s, 'zytoplasma').name;
+      out.push({ key: 'zyto', label: `Mehr ${z}`, note: 'bildet die Aminosäuren', go: () => jumpTo('zelle', 'struct-zytoplasma') });
+      out.push(metaLever('aaTransport', 'holt Aminosäuren von außen'));
+      out.push(geneLever('trpL', 'fährt die Synthese hoch, wenn Ribosomen warten'));
+      out.push(geneLever('ilv', 'Aminosäure-Bildung ×1,25 je Stufe'));
+      if (synthOpen(s)) out.push({ key: 'transam', label: 'Transaminasen', note: 'Labor: Aminosäure-Bildung +10 % je Stufe', go: () => jumpTo('labor', 'synth') });
+      if (aminoPerProtein(s) > PROD.aminoPerProtein) out.push({ key: 'yield', label: `${structDef(s, 'ribosom').name}-Upgrades`, note: `sparsamer: mehr Protein je Aminosäure (jetzt ${fmtRatio(aminoPerProtein(s))})`, go: () => jumpTo('zelle', 'up-ribosom') });
+    } else if (bottleneck === 'entgiftung') {
+      out.push({ key: 'ser', label: structDef(s, 'ser').name, note: 'entgiftet (Cytochrom P450)', go: () => jumpTo('zelle', 'struct-ser') });
+      out.push({ key: 'ser-up', label: `${structDef(s, 'ser').name}-Upgrades`, go: () => jumpTo('zelle', 'up-ser') });
+    } else if (bottleneck) {
+      for (const j of limit.jumps) {
+        const m = j.focus.startsWith('meta-') ? metaLever(j.focus.slice(5) as MetaId, 'mehr Kapazität') : null;
+        out.push(m ?? { key: j.focus, label: j.label, go: () => jumpTo(j.tab, j.focus) });
+      }
+      if (limit.link === 'mito') { out.push(geneLever('tomtim', 'Kapazität des Mitochondriums')); out.push(geneLever('mitoteil', 'Kapazität des Mitochondriums')); }
+      if (limit.link === 'o2') out.push(geneLever('cox', 'weniger Sauerstoff je Glukose'));
+      // Sparsamkeit der größten Verbraucher (weniger ATP-Bedarf); gesperrte mit ihrer Bedingung
+      const vis = SINKS.filter((x) => sinkVisible(x.id) && L.sinkDemand[x.id] > 0).sort((a, b) => L.sinkDemand[b.id] - L.sinkDemand[a.id]);
+      for (const k of vis) {
+        const eco = ecoOf(k.id);
+        const sid = SINK_STRUCT[k.id];
+        if (!eco || !sid || eco.text.startsWith('Sparsamkeit voll')) continue;
+        out.push({ key: 'eco-' + k.id, label: `Sparsamkeit ${structDef(s, sid).name}`, note: `${k.name} braucht weniger ATP · ${eco.text}`, go: () => { store.upFilter = eco.open ? 'eco' : store.upFilter; jumpTo('zelle', 'up-' + sid); } });
+      }
+    }
+    return out.filter((x): x is Lever => !!x);
+  });
+  /** Verbraucher der knappen Ressource mit Anteil */
+  const consumers = $derived.by((): { name: string; value: string; share: number }[] => {
+    if (bottleneck === 'aufbau') {
+      const rows = [
+        { name: `${structDef(s, 'ribosom').name} (Proteine)`, v: L.riboMax, note: 'Bedarf' },
+        { name: 'De-novo-Nukleotidsynthese', v: L.nucDeNovo, note: '' },
+        { name: 'Aufträge im Labor', v: L.synthAa, note: '' },
+      ].filter((x) => x.v > 0);
+      const tot = rows.reduce((a, x) => a + x.v, 0);
+      return rows.map((x) => ({ name: x.name, value: `${x.note ? x.note + ' ' : ''}${fmt(x.v, 2)} AS/s`, share: tot > 0 ? x.v / tot : 0 }));
+    }
+    if (bottleneck && bottleneck !== 'entgiftung') {
+      return SINKS.filter((x) => sinkVisible(x.id) && L.sinkDemand[x.id] > 0).sort((a, b) => L.sinkDemand[b.id] - L.sinkDemand[a.id])
+        .map((k) => ({ name: k.name, value: `${fmt(L.sinkDemand[k.id])} ATP/s`, share: L.atpDemand > 0 ? L.sinkDemand[k.id] / L.atpDemand : 0 }));
+    }
+    return [];
+  });
+  /** Statuszeile oben im geöffneten Glied (Feedback 181) */
+  const statusOf = (n: FlowNode) => `${nodes[n].value} · ${nodes[n].sub}`;
+
   /** Zeilen des Flussbilds (nur freigeschaltete Glieder) */
   const ROWS: FlowNode[][] = [['umgebung', 'verdauung'], ['aufnahme', 'sauerstoff'], ['energie', 'aufbau'], ['lipide', 'entgiftung'], ['ribosomen'], ['wachstum', 'vorrat']];
   const rows = $derived(ROWS.map((r) => r.filter((n) => nodes[n].show)).filter((r) => r.length > 0));
@@ -247,10 +330,11 @@
       {#each r as n (n)}
         {@const x = nodes[n]}
         <button class="node" class:on={open === n} class:bad={bottleneck === n} class:lim={soft === n} style:--c={RES[x.res].color}
-          aria-pressed={open === n} aria-label="{bottleneck === n ? 'Engpass: ' : ''}{x.label}: {x.value}, {x.sub}. Ausbau öffnen" onclick={() => pick(n)}>
+          aria-pressed={open === n} aria-label="{bottleneck === n ? 'Engpass: ' : ''}{x.label}: {x.value}, {x.sub}{contentLine(n) ? `. Enthält ${contentLine(n)}` : ''}" onclick={() => pick(n)}>
           <span class="nl">{bottleneck === n ? 'Engpass · ' : ''}{x.label}{#if x.afford && open !== n}<span class="dot2" aria-hidden="true"></span>{/if}</span>
           <span class="nv num">{x.value}</span>
           <span class="ns">{x.sub}</span>
+          {#if contentLine(n)}<span class="nc">{contentLine(n)} ›</span>{/if}
         </button>
       {/each}
     </div>
@@ -259,60 +343,103 @@
 </div>
 
 <div class="ausbau" data-focus="ausbau">
+  {#key open}
   <h2 class="h sec"><Icon id={RES[nodes[open].res].icon} size={24} />{nodes[open].label}</h2>
-  {#if open === 'umgebung'}
-    {@render chainS()}
-    {@render quellenS()}
-  {:else if open === 'verdauung'}
+  <!-- Feedback 181: kurze Statuszeile, darunter sofort die Upgrades des Glieds; Erklärungen einklappbar darunter -->
+  <p class="statl small" class:warn={bottleneck === open}>
+    <b class="num">{statusOf(open)}</b> · {bottleneck === open ? 'Engpass' : soft === open ? 'begrenzt als Nächstes' : 'kein Engpass'}
+  </p>
+  {#if bottleneck === open}{@render helpS()}{/if}
+  {#if open === 'verdauung'}
     {@render enzS()}
-    {@render quellenS()}
-  {:else if open === 'aufnahme'}
-    {@render chainS()}
-    <p class="small muted lead">Transporter in der Membran holen fertige Bausteine aus der Umgebung.</p>
-    {@render metasS('aufnahme')}
-  {:else if open === 'sauerstoff'}
-    {@render o2S()}
-    {@render chainS()}
   {:else if open === 'energie'}
-    {@render energieS()}
-    {@render chainS()}
-    {@render verbrauchS()}
+    {@render metasS('energie', 'Energie')}
     {@render fermentS()}
-    {@render metasS('energie')}
-  {:else if open === 'entgiftung'}
-    {@render toxS()}
-  {:else if open === 'aufbau'}
-    <p class="small muted lead">Die Zelle baut Bausteine selbst auf: Aminosäuren im Zytoplasma, auf Wunsch auch Nukleotide.</p>
-    {@render metasS('aufbau')}
-    {@render baustoffeS()}
-  {:else if open === 'lipide'}
-    {@render metasS('lipide')}
-    {@render baustoffeS()}
   {:else if open === 'ribosomen'}
-    {@render baustoffeS()}
     <div class="jumps">
       <button class="btn ghost small" onclick={() => jumpTo('zelle', 'struct-ribosom')}>{structDef(s, 'ribosom').name} ›</button>
       <button class="btn ghost small" onclick={() => jumpTo('zelle', 'up-ribosom')}>{structDef(s, 'ribosom').name}-Upgrades ›</button>
     </div>
   {:else if open === 'wachstum'}
-    <Membrane>
-      <p class="small">Das Zytoplasma setzt Zucker und ATP in Biomasse um: <Amt res="biomasse" value="{fmtMass(L.biomassRate)}/s" strong />. Mehr Zytoplasma, seine Upgrades und genug ATP lassen die Zelle schneller wachsen.</p>
-      <div class="jumps">
-        <button class="btn ghost small" onclick={() => jumpTo('zelle', 'struct-zytoplasma')}>{structDef(s, 'zytoplasma').name} ›</button>
-        <button class="btn ghost small" onclick={() => jumpTo('zelle', 'up-zytoplasma')}>{structDef(s, 'zytoplasma').name}-Upgrades ›</button>
-      </div>
-    </Membrane>
-    {@render verbrauchS()}
+    <div class="jumps">
+      <button class="btn ghost small" onclick={() => jumpTo('zelle', 'struct-zytoplasma')}>{structDef(s, 'zytoplasma').name} ›</button>
+      <button class="btn ghost small" onclick={() => jumpTo('zelle', 'up-zytoplasma')}>{structDef(s, 'zytoplasma').name}-Upgrades ›</button>
+    </div>
   {:else}
-    {@render baustoffeS()}
-    {@render metasS('vorrat')}
+    {@render metasS(open, nodes[open].label)}
   {/if}
+  {@const hasUp = contentOf(open).nUp > 0}
+  <details class="more" open={!hasUp}>
+    <summary class="small">{hasUp ? 'Erklärung und Aufschlüsselung' : 'Aufschlüsselung'}</summary>
+    {#if open === 'umgebung'}
+      {@render chainS()}
+      {@render quellenS()}
+    {:else if open === 'verdauung'}
+      {@render quellenS()}
+    {:else if open === 'aufnahme'}
+      <p class="small muted lead">Transporter in der Membran holen fertige Bausteine aus der Umgebung.</p>
+      {@render chainS()}
+    {:else if open === 'sauerstoff'}
+      {@render o2S()}
+      {@render chainS()}
+    {:else if open === 'energie'}
+      {@render energieS()}
+      {@render chainS()}
+      {@render verbrauchS()}
+    {:else if open === 'entgiftung'}
+      {@render toxS()}
+    {:else if open === 'aufbau'}
+      <p class="small muted lead">Die Zelle baut Bausteine selbst auf: Aminosäuren im Zytoplasma, auf Wunsch auch Nukleotide.</p>
+      {@render baustoffeS()}
+    {:else if open === 'lipide' || open === 'ribosomen' || open === 'vorrat'}
+      {@render baustoffeS()}
+    {:else if open === 'wachstum'}
+      <Membrane>
+        <p class="small">Das Zytoplasma setzt Zucker und ATP in Biomasse um: <Amt res="biomasse" value="{fmtMass(L.biomassRate)}/s" strong />. Mehr Zytoplasma, seine Upgrades und genug ATP lassen die Zelle schneller wachsen.</p>
+      </Membrane>
+      {@render verbrauchS()}
+    {/if}
+  </details>
+  {/key}
 </div>
 
-{#snippet metasS(n: FlowNode)}
+{#snippet helpS()}
+  <!-- Feedback 184: alle Hebel gegen den Engpass, auch aus anderen Reitern, dazu die Verbraucher -->
+  <div class="help" data-focus="help">
+  <Membrane tint="rose">
+    <h3 class="hh">Was hilft</h3>
+    <div class="levers">
+      {#each levers as l (l.key)}
+        <div class="lever">
+          {#if l.buy}
+            <button class="btn rose pbtn" disabled={!l.ok} onclick={l.buy}>
+              <span class="pl"><b>{l.label}</b>{#if l.fx} · <span class="gain">{l.fx}</span>{/if}</span>
+              <span class="pc"><Amt res={upgradeRes(s)} value={l.cost ?? ''} /></span>
+            </button>
+          {:else}
+            <button class="btn ghost small" onclick={l.go}>{l.label} ›</button>
+          {/if}
+          {#if l.note}<span class="tiny muted">{l.note}</span>{/if}
+        </div>
+      {:else}
+        <p class="small muted">Alle Hebel sind ausgeschöpft.</p>
+      {/each}
+    </div>
+    {#if consumers.length}
+      <h4 class="hh2 small">Verbraucher</h4>
+      {#each consumers as c (c.name)}
+        <div class="cons small"><span class="cn">{c.name}</span><span class="num cv">{c.value} · {fmt(c.share * 100, 0)} %</span></div>
+        <Bar value={c.share} color="var(--bad)" height={5} />
+      {/each}
+    {/if}
+  </Membrane>
+  </div>
+{/snippet}
+
+{#snippet metasS(n: FlowNode, label: string)}
   {@const ms = metasOf(n)}
   {#if ms.length > 0}
-    <BulkBar kinds={['meta']} />
+    <BulkBar kinds={['meta']} only={ms.map((m) => m.id)} label="{label}-Upgrades" />
     {#each ms as m (m.id)}{@render meta(m)}{/each}
   {/if}
 {/snippet}
@@ -485,7 +612,7 @@
       <div class="enz">
         <Icon id="enzym" size={34} />
         <div class="grow">
-          <h3>{e.name} {#if has}<span class="small ok">✓ Stufe {enzymeLevel(s, e.id)}</span>{/if}</h3>
+          <h3>{e.name}{#if has ? !enzymeLevelGateObj(s, e.id) && !!quoteEnzymeLevel(s, e.id)?.ok : avail && s.run.proteins.gte(enzymeCost(s, e.id))}<span class="dot2" aria-label="bezahlbar"></span>{/if} {#if has}<span class="small ok">✓ Stufe {enzymeLevel(s, e.id)}</span>{/if}</h3>
           <p class="small muted">{e.info}</p>
         </div>
       </div>
@@ -592,7 +719,7 @@
     <div class="enz">
       <Icon id={m.id === 'glykogen' ? 'glukose' : m.id === 'denovo' ? 'nukleotid' : m.id === 'qualitaet' ? 'chaperon' : m.id === 'lipidtropfen' ? 'lipid' : m.group === 'mito' ? 'mito' : 'aminosaeure'} size={34} />
       <div class="grow">
-        <h3>{m.name} {#if lvl > 0}<span class="small ok">Stufe {lvl}/{m.max}</span>{/if}</h3>
+        <h3>{m.name}{#if !gate && q.ok && q.n > 0}<span class="dot2" aria-label="bezahlbar"></span>{/if} {#if lvl > 0}<span class="small ok">Stufe {lvl}/{m.max}</span>{/if}</h3>
         <p class="small muted">{m.short}. {m.info}</p>
         {#if lvl > 0}<div class="small">{metaNow(m.id)}</div>{/if}
       </div>
@@ -692,4 +819,23 @@
   .jumps .btn { min-height: 34px; padding: 3px 10px; }
   .chip.top { white-space: nowrap; margin-left: 6px; color: var(--r-atp); font-family: var(--sans); }
   .ecob { background: none; border: none; padding: 2px 0; color: var(--good); font-weight: 600; text-align: left; justify-self: start; }
+  /* Inhaltszeile (Feedback 181): darf in zwei Zeilen umbrechen; ändert sich nur mit neuen Upgrades, nicht mit Werten */
+  .nc { font-size: 0.66rem; font-weight: 600; line-height: 1.2; color: color-mix(in srgb, var(--c) 70%, var(--ink-2)); max-width: 100%; margin-top: 2px;
+    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .statl { margin: -4px 2px 10px; color: var(--ink-2); }
+  .statl.warn b, .statl.warn { color: var(--bad); }
+  .more { margin: 10px 0 4px; }
+  .more > summary { cursor: pointer; color: var(--ink-2); font-weight: 600; padding: 8px 2px; min-height: 36px; list-style: none; }
+  .more > summary::before { content: '▸ '; }
+  .more[open] > summary::before { content: '▾ '; }
+  .help { margin-bottom: 10px; }
+  .hh { margin: 0 0 6px; color: var(--bad); }
+  .hh2 { margin: 10px 0 4px; color: var(--ink-2); }
+  .levers { display: flex; flex-direction: column; gap: 6px; }
+  .lever { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+  .lever .btn { max-width: 100%; }
+  .lever .btn.small { min-height: 34px; padding: 3px 10px; }
+  .cons { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+  .cn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cv { flex: none; }
 </style>

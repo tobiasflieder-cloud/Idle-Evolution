@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.39.0': [
+    'Stoffwechsel: Im geöffneten Glied stehen die Upgrades jetzt ganz oben, Erklärungen darunter zum Aufklappen. Jedes Glied zeigt, was darin steckt.',
+    'Ein Engpass zeigt jetzt „Was hilft“: alle Hebel, auch aus anderen Reitern, und wer die knappe Ressource verbraucht.',
+    '„Alle +1“ sagt jetzt, was gekauft wird, und steht direkt über diesen Upgrades. Stoffwechsel-Upgrades sind ab dem Proto-Eukaryoten teurer.',
+  ],
   '0.38.0': [
     'Neue Reiterleiste: Zelle · Stoffwechsel · Kampf · Labor · Evolution. Die Optionen findest du oben rechts am Zahnrad.',
     'Stoffwechsel als Fluss: ein Bild von der Umgebung bis zum Wachstum, der Engpass ist rot. Tippe ein Glied an, um es auszubauen.',

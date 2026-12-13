@@ -66,7 +66,7 @@
   });
   const genTime = $derived((s.run.carry?.time ?? 0) + s.run.time);
   const inHour = $derived(dnaGainIn(s, 3600));
-  type GoalItem = { key: string; name: string; value: string; ok: boolean; wait: boolean; go: () => void };
+  type GoalItem = { key: string; name: string; value: string; ok: boolean; wait: boolean; go: () => void; below?: boolean };
   const goals = $derived.by((): GoalItem[] => {
     const toTree = () => { store.evoTab = 'stammbaum'; };
     const out: GoalItem[] = [];
@@ -78,7 +78,7 @@
     }
     for (const g of cand.filter((g) => !geneOpen(s, g.id)).slice(0, 4 - out.length)) {
       const wait = geneGenWait(s, g.id) ?? gateMissing(s, g.gate);
-      if (wait) out.push({ key: g.id, name: g.name, value: wait.replace(/^Erst /, ''), ok: false, wait: true, go: toTree });
+      if (wait) out.push({ key: g.id, name: g.name, value: wait.replace(/^Erst /, ''), ok: false, wait: true, go: toTree, below: true });
     }
     if (combatUnlocked(s)) {
       const n = (Math.floor(s.run.highestWave / 5) + 1) * 5;
@@ -175,9 +175,11 @@
   <h3 class="h">Nächste Ziele</h3>
   <div class="goals">
     {#each goals as g (g.key)}
-      <button class="gitem" onclick={g.go}>
+      <!-- Feedback 182: passt immer in die Breite. Name gekürzt, Preis in fester Spalte, lange Bedingungen als zweite Zeile -->
+      <button class="gitem" class:below={g.below} onclick={g.go}>
         <span class="gname">{g.name}</span>
-        <span class="gval num" class:ok={g.ok} class:faint={g.wait}>{g.value}</span>
+        {#if g.below}<span class="gwhy small">{g.value}</span>
+        {:else}<span class="gval num" class:ok={g.ok} class:faint={g.wait}>{g.value}</span>{/if}
       </button>
     {/each}
   </div>
@@ -288,11 +290,13 @@
   .bigdna { font-family: var(--serif); font-size: 1.9rem; color: var(--r-dna); white-space: nowrap; }
   .hour { margin: 6px 0 10px; color: var(--ink-2); }
   .genome { margin: 10px 0 0; }
-  .goals { display: grid; gap: 6px; }
-  .gitem { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; text-align: left;
+  .goals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .gitem { display: grid; grid-template-columns: minmax(0, 1fr) 7.2em; align-items: center; gap: 2px 10px; min-height: 44px; min-width: 0; width: 100%; padding: 6px 12px; text-align: left;
     border: 1.3px solid var(--line-soft); border-radius: 12px; background: var(--paper-2); color: var(--ink); }
+  .gitem.below { grid-template-columns: minmax(0, 1fr); }
   .gname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .gval { flex: none; white-space: nowrap; color: var(--r-dna); font-weight: 600; }
+  .gwhy { color: var(--ink-3); min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+  .gval { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--r-dna); font-weight: 600; }
   .gval.faint { color: var(--ink-3); font-weight: 500; }
   .gval.ok::after { content: ' ✓'; color: var(--good); }
   .goal { margin-top: 10px; }
