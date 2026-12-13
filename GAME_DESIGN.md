@@ -575,7 +575,7 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - **Generation:** oben eine **Zeitleiste der Stufen** (Prokaryot → Proto-Eukaryot → Eukaryot → Vielzeller …, aktuelle Stufe mit Fortschritt); Karte mit laufender Generation (Dauer), **DNA beim Wechsel als Vorschau** (auch unter der Schwelle, Punkt 177), Hinweis „in 1 Stunde wären es etwa X DNA“, Knopf „Neue Generation beginnen“; darunter **nächste Ziele** (nächste Gene mit Preis bzw. „ab Generation X“, nächster Boss/Stufenziel).
     - **Stammbaum:** der bisherige Stammbaum mit Stufen-Umschalter.
     - **Chronik:** Verlauf der Generationen (Dauer, höchste Welle, DNA-Ertrag, Meilensteine wie Bosse und Evolutionsschritte); Daten aus dem Spielprotokoll bzw. einer kleinen Verlaufsliste im Spielstand.
-    - **(offen)** Gesamte Reiterleiste nach Entwurf: Zelle · Stoffwechsel · Kampf · Labor (heute „Synthese“) · Evolution, Optionen als Zahnrad oben rechts.
+    - **Entschieden (Tobi, 13.12.): Reiterleiste nach Entwurf:** fünf Reiter **Zelle · Stoffwechsel · Kampf · Labor · Evolution** („Synthese“ heißt künftig „Labor“, Platz für spätere Labor-Inhalte wie Mutationen); **Optionen als Zahnrad** oben rechts in der Ressourcenleiste. Reiter, die noch nicht freigeschaltet sind (Kampf, Labor, Evolution), erscheinen wie bisher erst bei Freischaltung.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
