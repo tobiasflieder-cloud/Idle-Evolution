@@ -1,8 +1,8 @@
 <script lang="ts">
   // Obere Leiste als „Membran“ (Feedback 92): oben vier feste Spalten (Biomasse · Aminosäuren · Proteine · Enzyme), darunter ATP als Energiebalken.
-  // Antippen zeigt Details (Gebildet, Bedarf, Bilanz) darunter. DNA steht nur im Generations-Reiter.
+  // Antippen zeigt Details (Gebildet, Bedarf, Bilanz) darunter. DNA steht nur im Reiter Evolution.
   import { slide } from 'svelte/transition';
-  import { store } from '../game.svelte';
+  import { store, openOptions } from '../game.svelte';
   import { fmt, fmtMass, fmtFactor, fmtRatio } from '../../core/num';
   import { RES, type ResId } from '../resources';
   import Icon from './Icon.svelte';
@@ -141,6 +141,7 @@
 <div class="resbar">
   <div class="bar">
     <!-- Oben vier feste Spalten, Zahlen kompakt, Schrift in voller Größe; nichts springt (Feedback 74, 81, 92) -->
+    <div class="toprow">
     <div class="cols">
       {#each cols as c, i (COLS[i])}
         {#if c}
@@ -150,7 +151,7 @@
               <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val neg">leer</span></span>
               <span class="rate num neg">−{tight(fmt(c.empty.missing))}/s</span>
             {:else}
-              <span class="line1"><span class="ic"><Icon id={d.icon} size={c.id === 'biomasse' ? 22 : 17} /></span><span class="val num" class:serif={c.id === 'biomasse'}>{tight(c.short)}</span></span>
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num" class:serif={c.id === 'biomasse'}>{tight(c.short)}</span></span>
               {#if c.warn}<span class="rate num neg">{tight(c.warn)}</span>
               {:else if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{tight(c.rate)}</span>{/if}
             {/if}
@@ -159,6 +160,9 @@
           <span class="item empty" aria-hidden="true"></span>
         {/if}
       {/each}
+    </div>
+    <!-- Feedback 180: Optionen als Zahnrad oben rechts -->
+    <button class="gear" class:on={store.tab === 'optionen'} aria-label="Optionen" aria-pressed={store.tab === 'optionen'} onclick={openOptions}><Icon id="optionen" size={22} /></button>
     </div>
     <!-- Darunter ATP als Energiebalken über die volle Breite, mit Zahl (Feedback 90, 92) -->
     {#if atp}
@@ -197,10 +201,17 @@
     border: 1.5px solid var(--bar-line);
     border-radius: 22px 26px 22px 27px / 26px 22px 27px 22px;
     /* genug Abstand, damit nichts über die Rundung ragt (Feedback 82) */
-    padding: 3px 14px 5px 10px;
+    padding: 2px 10px 5px 10px;
     box-shadow: inset 0 0 0 3px var(--bar-bg), inset 0 0 0 4px var(--line-soft);
   }
-  .cols { display: grid; grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); gap: 2px; align-items: stretch; }
+  /* Stil A (Feedback 178): vier gleich breite Kacheln in Ressourcenfarbe, rechts das Zahnrad */
+  .toprow { display: flex; align-items: center; gap: 6px; padding: 4px 0 3px; }
+  .cols { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; align-items: stretch; }
+  .gear {
+    flex: none; width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    background: none; border: 1.3px solid var(--line-soft); color: var(--ink-2); padding: 0;
+  }
+  .gear.on { color: var(--ochre); border-color: var(--ochre); }
   .flash { animation: flash 1.2s ease-out 2; }
   @keyframes flash {
     0% { background: color-mix(in srgb, var(--c) 45%, transparent); box-shadow: 0 0 14px var(--c); }
@@ -214,21 +225,21 @@
     gap: 1px;
     min-width: 0;
     overflow: hidden;
-    background: none;
-    border: none;
-    border-radius: 14px;
-    padding: 2px 2px;
-    min-height: 42px;
+    background: color-mix(in srgb, var(--c) 9%, transparent);
+    border: 1.2px solid color-mix(in srgb, var(--c) 55%, transparent);
+    border-radius: 10px;
+    padding: 2px 4px;
+    min-height: 44px;
     text-align: left;
     color: var(--c);
   }
-  .item.empty { pointer-events: none; }
+  .item.empty { pointer-events: none; background: none; border: 1.2px dashed var(--line-soft); opacity: 0.5; }
   .item.on, .atprow.on { background: color-mix(in srgb, var(--c) 16%, transparent); }
   .ic { flex: none; display: inline-flex; color: var(--c); }
   .line1 { display: flex; align-items: center; gap: 2px; min-width: 0; line-height: 1.15; }
   .val { font-weight: 700; font-size: 0.9rem; color: var(--ink); white-space: nowrap; letter-spacing: -0.01em; }
   .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
-  .bio .val { font-size: 1.15rem; }
+  .bio .val { font-size: 0.95rem; }
   .rate.neg, .val.neg { color: var(--bad); }
   .baltext { color: var(--ink-2); margin-top: 1px; }
   .rate.pos { color: var(--good); }

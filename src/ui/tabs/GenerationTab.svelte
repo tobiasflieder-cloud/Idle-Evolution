@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { store, toast, saveNow } from '../game.svelte';
-  import { DNA_BOOST, GENE, ASGARD, ALPHA, WIMPER, MIMI, type DnaBoostId } from '../../core/data';
-  import { dnaBoostMult, dnaDamping, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen } from '../../core/actions';
+  import { store, toast, saveNow, jumpTo } from '../game.svelte';
+  import { DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
+  import { dnaBoostMult, dnaDamping, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked } from '../../core/actions';
   import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';
   import Bar from '../components/Bar.svelte';
   import GateButton from '../components/GateButton.svelte';
@@ -10,7 +10,6 @@
   import Icon from '../components/Icon.svelte';
   import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
-  import GeneTree from '../components/GeneTree.svelte';
   import { sfx } from '../sound';
 
   const s = $derived(store.s);
@@ -56,6 +55,38 @@
   }
   let confirm = $state(false);
 
+  // ---------- Feedback 180: Zeitleiste, Hochrechnung, nächste Ziele ----------
+  const STAGES = [{ name: 'Prokaryot' }, { name: 'Proto-Euk.' }, { name: 'Eukaryot' }, { name: 'Vielzeller' }];
+  /** Fortschritt in der Stufe: halb Endboss (Welle), halb DNA für den nächsten Schritt; Stufe 3 nur das Mimivirus */
+  const stageProgress = $derived.by(() => {
+    const bossWave = stage === 1 ? ASGARD.wave : stage === 2 ? ALPHA.wave : MIMI.wave;
+    const bossPart = (stage === 1 ? p.asgard : stage === 2 ? p.alpha : p.mimi) ? 1 : Math.min(1, s.run.highestWave / bossWave);
+    if (stage >= 3 || !goalCost) return bossPart;
+    return 0.5 * bossPart + 0.5 * Math.min(1, p.dna.div(goalCost).toNumber());
+  });
+  const genTime = $derived((s.run.carry?.time ?? 0) + s.run.time);
+  const inHour = $derived(dnaGainIn(s, 3600));
+  type GoalItem = { key: string; name: string; value: string; ok: boolean; wait: boolean; go: () => void };
+  const goals = $derived.by((): GoalItem[] => {
+    const toTree = () => { store.evoTab = 'stammbaum'; };
+    const out: GoalItem[] = [];
+    const cand = GENES.filter((g) => (g.stage ?? 1) <= stage && !g.soon && (p.genes[g.id] ?? 0) < g.max && geneMissingParents(s, g.id).length === 0 && g.id !== goal?.id);
+    const open = cand.filter((g) => geneOpen(s, g.id)).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)));
+    for (const g of open.slice(0, 3)) {
+      const c = geneCost(s, g.id);
+      out.push({ key: g.id, name: g.name, value: `${fmt(c)} DNA`, ok: p.dna.gte(c), wait: false, go: toTree });
+    }
+    for (const g of cand.filter((g) => !geneOpen(s, g.id)).slice(0, 4 - out.length)) {
+      const wait = geneGenWait(s, g.id) ?? gateMissing(s, g.gate);
+      if (wait) out.push({ key: g.id, name: g.name, value: wait.replace(/^Erst /, ''), ok: false, wait: true, go: toTree });
+    }
+    if (combatUnlocked(s)) {
+      const n = (Math.floor(s.run.highestWave / 5) + 1) * 5;
+      out.push({ key: 'boss', name: `Boss: ${waveDef(n, stage).name}`, value: `Welle ${n}`, ok: false, wait: true, go: () => jumpTo('kampf', 'wave') });
+    }
+    return out;
+  });
+
   function doPrestige() {
     const g = prestige(s);
     confirm = false;
@@ -64,30 +95,43 @@
     saveNow();
     // Direkt zum Stammbaum, damit die neue DNA gleich ausgegeben werden kann (Feedback 63)
     store.showTree = true;
-    store.focus = 'tree';
+    store.evoTab = 'stammbaum';
     toast(`Generation ${s.prestige.generation}: +${fmt(g)} kbp DNA`, 'good');
     if (s.prestige.generation === 3) setTimeout(() => toast('Neu: Kaufmenge ×5, ×10 und Max (oben rechts in den Listen)', 'info'), 1500);
   }
 </script>
 
-<!-- DNA und Nukleotide fest oben, solange man im Tab scrollt (Feedback 98) -->
-<div class="pinbar small">
-  <span class="pin" style:--c="var(--r-dna)"><Icon id="dna" size={18} /><b class="num">{fmt(p.dna)}</b> DNA</span>
-  {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0 || s.run.nucleotides.gt(0)}
-    <span class="pin" style:--c="var(--r-nukleotid)"><Icon id="nukleotid" size={18} /><b class="num">{fmt(s.run.nucleotides)}</b> Nukleotide{#if s.live.nucleotideRate > 0}<span class="num muted"> +{fmt(s.live.nucleotideRate, 2)}/s</span>{/if}</span>
-  {/if}
-</div>
+<!-- Feedback 180: Zeitleiste der Stufen, aktuelle Stufe mit Fortschritt -->
+<ol class="timeline" aria-label="Stufen der Evolution">
+  {#each STAGES as st, i (st.name)}
+    {@const done = i + 1 < stage}
+    {@const cur = i + 1 === stage}
+    <li class:done class:cur>
+      <span class="tbar"><span style:width="{done ? 100 : cur ? Math.round(stageProgress * 100) : 0}%"></span></span>
+      <span class="tl">{st.name}</span>
+    </li>
+  {/each}
+</ol>
 
+<!-- Laufende Generation: DNA beim Wechsel als Vorschau, Hochrechnung, Knopf (Feedback 177, 180) -->
 <Membrane tint="violet" pulse>
-  <div class="head">
-    <Icon id="dna" size={46} />
-    <div>
-      <h2>Generation {p.generation}</h2>
-    </div>
+  <div class="small muted nw">Generation {p.generation} · läuft seit {fmtTime(genTime)}</div>
+  <div class="dnarow">
+    <span>DNA beim Wechsel</span>
+    <b class="bigdna num">{below ? (preview > 0 ? `≈ ${fmt(preview)}` : '–') : fmt(gain)}</b>
   </div>
-  <p class="small">
-    <b>Genomgröße:</b> <span class="num">{fmt(p.genome)} kbp</span> → {fmtFactor(genomeMult(s))} auf alles.
-    Die Genomgröße wächst mit jeder gewonnenen DNA und sinkt nie, auch nicht, wenn du DNA für Gene ausgibst.
+  <Bar value={below ? Math.min(1, s.run.maxBiomass.div(minBio).toNumber()) : 1} color="var(--r-dna)" height={7} />
+  <div class="small muted nw">{below ? `Ab ${fmtMass(minBio)} Biomasse; Höchststand ${fmtMass(s.run.maxBiomass)}` : 'Schwelle erreicht'}</div>
+  <div class="small nw hour">{inHour > 0 ? `In 1 Stunde wären es etwa ${fmt(inHour)} DNA.` : 'In 1 Stunde: noch unter der Schwelle.'}</div>
+  {#if canPrestige(s)}
+    <button class="btn violet big pbtn gen" onclick={() => (confirm = true)}><span class="pl">Neue Generation beginnen</span><span class="pc"><Amt res="dna" value="+{fmt(gain)}" /></span></button>
+  {:else}
+    <button class="btn blocked big gen" disabled>
+      <span class="need nw">Noch <Amt res="biomasse" value={fmtMass(D(minBio).sub(s.run.biomass))} /> bis {fmtMass(minBio)} Biomasse</span>{#if gain > 0 || preview > 0}<span class="pc">dann {below ? 'ca. ' : ''}<Amt res="dna" value="+{fmt(below ? preview : gain)}" /></span>{/if}
+    </button>
+  {/if}
+  <p class="small genome">
+    <b>Genomgröße:</b> <span class="num">{fmt(p.genome)} kbp</span> → {fmtFactor(genomeMult(s))} auf alles. Sie wächst mit jeder gewonnenen DNA und sinkt nie.
   </p>
 </Membrane>
 
@@ -126,6 +170,19 @@
   </div>
 {/if}
 
+<!-- Nächste Ziele (Feedback 180) -->
+{#if goals.length > 0}
+  <h3 class="h">Nächste Ziele</h3>
+  <div class="goals">
+    {#each goals as g (g.key)}
+      <button class="gitem" onclick={g.go}>
+        <span class="gname">{g.name}</span>
+        <span class="gval num" class:ok={g.ok} class:faint={g.wait}>{g.value}</span>
+      </button>
+    {/each}
+  </div>
+{/if}
+
 <!-- Kennzahl-Karten (Feedback 62) -->
 <div class="kpis">
   <div class="kpi" style:--c="var(--r-dna)">
@@ -142,7 +199,7 @@
   {/if}
 </div>
 
-<h3 class="h">Generationswechsel</h3>
+<h3 class="h">Woraus sich die DNA ergibt</h3>
 <Membrane>
   <p class="small muted">
     Die Zelle teilt sich, eine neue Generation beginnt. <b>Alles wird zurückgesetzt außer der DNA.</b>
@@ -161,13 +218,6 @@
       <div class="frow total"><span>DNA beim Wechsel</span><Amt res="dna" value={fmt(gain)} strong /></div>
     {/if}
   </div>
-  {#if canPrestige(s)}
-    <button class="btn violet big pbtn gen" onclick={() => (confirm = true)}><span class="pl">Neue Generation</span><span class="pc"><Amt res="dna" value="+{fmt(gain)}" /></span></button>
-  {:else}
-    <button class="btn blocked big gen" disabled>
-      <span class="need nw">Noch <Amt res="biomasse" value={fmtMass(D(minBio).sub(s.run.biomass))} /> bis {fmtMass(minBio)} Biomasse</span>{#if gain > 0 || preview > 0}<span class="pc">dann {below ? 'ca. ' : ''}<Amt res="dna" value="+{fmt(below ? preview : gain)}" /></span>{/if}
-    </button>
-  {/if}
   <!-- immer da, damit die Karte nicht wächst, sobald der Wechsel möglich ist (Feedback 167) -->
   <div class="small muted nw">{below ? 'Danach (ab Schwelle) etwa' : 'Danach:'} {fmtFactor(nextMult)} statt {fmtFactor(genomeMult(s))}</div>
 </Membrane>
@@ -211,10 +261,6 @@
   </Membrane>
 {/each}
 
-<h3 class="h">Gene: Stammbaum</h3>
-<p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). {stage === 1 ? 'Ganz oben wartet die Kernhülle.' : stage === 2 ? 'Der Proto-Eukaryot hat einen eigenen Baum; ganz oben warten das Mitochondrium und der Schritt zum Eukaryoten. Der alte Baum wirkt weiter.' : 'Der Eukaryot hat einen dritten Baum, Wurzel Aktomyosin; ganz oben wartet der Zellverbund (bald). Die alten Bäume wirken weiter.'}</p>
-<div data-focus="tree"><GeneTree /></div>
-
 {#if confirm}
   <Vesicle onclose={() => (confirm = false)}>
     <h2>Neue Generation?</h2>
@@ -230,9 +276,25 @@
   .head { display: flex; gap: 12px; align-items: center; }
   /* eine feste Zeile (Feedback 167) */
   /* Abstand zur festen Leiste wie in den anderen Reitern (Feedback 177) */
-  .pinbar { position: sticky; top: -12px; z-index: 8; display: flex; gap: 14px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; margin: -12px -16px 14px; padding: 7px 16px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
-  .pin { display: inline-flex; align-items: center; gap: 4px; color: var(--c); flex: none; }
-  .pin b { font-size: 1.05rem; }
+  .timeline { list-style: none; padding: 0; margin: 2px 0 10px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .timeline li { display: flex; flex-direction: column; gap: 4px; align-items: center; min-width: 0; font-size: 0.72rem; color: var(--ink-3); }
+  .tbar { display: block; width: 100%; height: 6px; border-radius: 99px; background: var(--line-soft); overflow: hidden; }
+  .tbar span { display: block; height: 100%; background: var(--ochre); border-radius: 99px; }
+  .timeline li.done .tbar span { background: var(--good); }
+  .timeline li.done { color: var(--good); }
+  .timeline li.cur { color: var(--ochre); font-weight: 700; }
+  .tl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .dnarow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 4px 0 6px; }
+  .bigdna { font-family: var(--serif); font-size: 1.9rem; color: var(--r-dna); white-space: nowrap; }
+  .hour { margin: 6px 0 10px; color: var(--ink-2); }
+  .genome { margin: 10px 0 0; }
+  .goals { display: grid; gap: 6px; }
+  .gitem { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; text-align: left;
+    border: 1.3px solid var(--line-soft); border-radius: 12px; background: var(--paper-2); color: var(--ink); }
+  .gname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gval { flex: none; white-space: nowrap; color: var(--r-dna); font-weight: 600; }
+  .gval.faint { color: var(--ink-3); font-weight: 500; }
+  .gval.ok::after { content: ' ✓'; color: var(--good); }
   .goal { margin-top: 10px; }
   .goal h2 { margin: 0; }
   .conds { display: grid; gap: 3px; margin: 6px 0; }

@@ -54,7 +54,7 @@ export const TIPS: TipDef[] = [
   {
     id: 'generation',
     text: 'Ein Generationswechsel ist möglich. Alles wird zurückgesetzt außer der DNA. Mit ihr kaufst du Gene, die jede neue Generation stärker machen.',
-    target: '[data-tab="generation"]',
+    target: '[data-tab="evolution"]',
     when: (s) => dnaGain(s) > 0,
   },
 ];

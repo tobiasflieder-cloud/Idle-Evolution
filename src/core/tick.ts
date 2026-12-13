@@ -4,7 +4,7 @@ import {
   PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, ALPHA, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, MITO, GOLGI, STAGE2, STAGE3, FREMD, OXY, TOX, LYSO, SER, HYDRO, PHAGO, WIMPER, MIMI, wave,
   type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId, type Stage, type WaveDef,
 } from './data';
-import type { GameState } from './state';
+import { noteEvent, type GameState } from './state';
 
 export type GameEvent =
   | { type: 'bossWait'; wave: number }
@@ -723,23 +723,28 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
       if (first) r.highestWave = b.wave;
       if (stageOf(s) === 1 && b.wave === ASGARD.wave && !s.prestige.asgard) {
         s.prestige.asgard = true;
+        noteEvent(s, `Sieg: ${ASGARD.name}`);
         ev.push({ type: 'unlock', text: 'Das Asgard-Archaeon ist besiegt! Die Kernhülle rückt in Reichweite.' });
       }
       if (stageOf(s) === 2 && b.wave === ALPHA.wave && !s.prestige.alpha) {
         s.prestige.alpha = true;
+        noteEvent(s, `Sieg: ${ALPHA.name}`);
         ev.push({ type: 'unlock', text: 'Das Alphaproteobakterium ist besiegt! Mit dem Gen Mitochondrium bleibt es in der Zelle.' });
       }
       if (stageOf(s) === 3) {
         if (b.wave === WIMPER.wave && !s.prestige.wimper) {
           s.prestige.wimper = true;
+          noteEvent(s, `Sieg: ${WIMPER.name}`);
           ev.push({ type: 'unlock', text: 'Das Wimpertierchen ist besiegt! Ein Räuber auf Augenhöhe weniger.' });
         }
         if (b.wave === MIMI.wave && !s.prestige.mimi) {
           s.prestige.mimi = true;
+          noteEvent(s, `Sieg: ${MIMI.name}`);
           ev.push({ type: 'unlock', text: 'Das Mimivirus ist besiegt! Der Zellverbund rückt näher (kommt bald).' });
         }
         if (b.wave >= OXY.eventWave && !s.prestige.o2Event) {
           s.prestige.o2Event = true;
+          noteEvent(s, 'Sauerstoffkatastrophe');
           ev.push({ type: 'o2Event' });
         }
       }

@@ -87,6 +87,29 @@ export interface RunState {
   time: number; // s im Run
   /** Biosynthese (v0.32.0): Cofaktoren, Aufträge, Synthese-Baum; fällt beim Generationswechsel zurück */
   synth: SynthState;
+  /** Feedback 180 (Chronik): besondere Ereignisse dieser Generation (Boss-Siege, Evolutionsschritte) */
+  events: string[];
+  /** Vor einer Evolution in derselben Generation vergangene Zeit und höchste Welle (für die Chronik) */
+  carry: { time: number; wave: number };
+}
+
+/** Feedback 180: ein Eintrag der Chronik, geschrieben beim Generationswechsel */
+export interface ChronEntry {
+  gen: number;
+  stage: Stage;
+  /** Dauer in Sekunden */
+  time: number;
+  wave: number;
+  dna: number;
+  events: string[];
+}
+/** Höchstens so viele Einträge bleiben in der Chronik */
+export const CHRONICLE_MAX = 50;
+
+/** Ereignis der laufenden Generation für die Chronik merken (einmal je Text) */
+export function noteEvent(s: { run: RunState }, text: string): void {
+  const ev = (s.run.events ??= []);
+  if (!ev.includes(text)) ev.push(text);
 }
 
 export interface PrestigeState {
@@ -110,6 +133,8 @@ export interface PrestigeState {
   known: Record<StructureId, boolean>;
   /** Feedback 171: höchste DNA-Ausbeute eines Wechsels, geteilt durch den DNA-Faktor der Stufe (0 = noch keiner) */
   dnaRecord: number;
+  /** Feedback 180: Chronik der bisherigen Generationen (älteste zuerst, höchstens CHRONICLE_MAX) */
+  history: ChronEntry[];
 }
 
 export interface Settings {
@@ -283,11 +308,13 @@ export function newRun(prestige?: PrestigeState): RunState {
     maxBiomass: D(0),
     time: 0,
     synth: newSynth(),
+    events: [],
+    carry: { time: 0, wave: 0 },
   };
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0 };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [] };
   return {
     version: SAVE_VERSION,
     lastSaved: now,

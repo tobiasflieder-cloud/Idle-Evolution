@@ -5,7 +5,7 @@ import {
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId, type StructureDef, type Stage,
 } from './data';
 import { MILESTONES2 } from './milestones';
-import { newRun, type GameState } from './state';
+import { newRun, noteEvent, CHRONICLE_MAX, type GameState, type ChronEntry } from './state';
 import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget, energyPath, hasMito, RESPIRATION, fremdPrice } from './tick';
 
 // ---------- Spielprotokoll (Feedback 118): jede Spieleraktion als Ereignis ----------
@@ -122,7 +122,7 @@ export function gateInfo(s: GameState, g: Gate): GateInfo {
     case 'alpha': return { need: `Braucht einen Sieg über das ${ALPHA.name}`, where: `Kampf-Tab, Welle ${ALPHA.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'boss': return { need: `Braucht einen Sieg über das ${ASGARD.name}`, where: `Kampf-Tab, Welle ${ASGARD.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'mimi': return { need: `Braucht einen Sieg über das ${MIMI.name}`, where: `Kampf-Tab, Welle ${MIMI.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
-    case 'gene': return { need: `Braucht Gen ${GENE[g.id].name} im Stammbaum`, where: 'Generation-Tab, mit DNA nach dem Generationswechsel', tab: 'generation', focus: 'tree' };
+    case 'gene': return { need: `Braucht Gen ${GENE[g.id].name} im Stammbaum`, where: 'Reiter Evolution, mit DNA nach dem Generationswechsel', tab: 'generation', focus: 'tree' };
     case 'generation': {
       const n = stageGeneration(s);
       return { need: `Erst ${genGateText(g)}`, where: g.stage === 1 ? `jetzt Generation ${n}` : `jetzt die ${n}.`, tab: 'generation', focus: 'tree' };
@@ -674,15 +674,16 @@ export interface DnaFactor {
 }
 
 /** Aufschlüsselung der DNA-Ausbeute: Basis aus der Biomasse × Faktoren. */
-export function dnaBreakdown(s: GameState): { total: number; raw: number; factors: DnaFactor[]; below: boolean; preview: number } {
+export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: number; factors: DnaFactor[]; below: boolean; preview: number } {
   const r = s.run;
+  const mb = maxBio ?? r.maxBiomass;
   // Potenzgesetz: 100 ng → 2 DNA, 100 µg → 20 DNA, 100 mg → 200 DNA. Länger spielen lohnt sich.
   // Stufe 2: Schwelle im Maßstab der Stufe, die DNA-Formel rechnet weiter wie in Stufe 1 (große Zahlen wie am Ende der Bakterienzeit)
-  const below = r.maxBiomass.lt(minBiomassOf(s));
+  const below = mb.lt(minBiomassOf(s));
   const baseFor = (m: Num) => PRESTIGE.dnaBase * Math.pow(m.div(PRESTIGE.minBiomass).toNumber(), PRESTIGE.dnaExp);
-  const base = below ? 0 : baseFor(r.maxBiomass);
+  const base = below ? 0 : baseFor(mb);
   const factors: DnaFactor[] = [
-    { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: below ? `zählt erst ab ${fmtMassShort(D(minBiomassOf(s)))}` : `Basis aus ${fmtMassShort(r.maxBiomass)}` },
+    { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: below ? `zählt erst ab ${fmtMassShort(D(minBiomassOf(s)))}` : `Basis aus ${fmtMassShort(mb)}` },
     // Feedback 135: Wellen geben keine Biomasse mehr; dafür zählt jede besiegte Welle mehr für die DNA (+9 % statt +5 %)
     { id: 'wellen', label: 'Besiegte Wellen', value: 1 + PRESTIGE.dnaPerWave * r.highestWave, detail: `Welle ${r.highestWave}: +${Math.round(PRESTIGE.dnaPerWave * 100)} % je Welle` },
     { id: 'nukleoid', label: stageOf(s) >= 2 ? 'Zellkern' : 'Nukleoide', value: 1 + nukDnaPer(s) * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(nukDnaPer(s) * 100)} %` },
@@ -744,6 +745,16 @@ export function dnaGain(s: GameState): number {
   return dnaBreakdown(s).total;
 }
 
+/**
+ * Feedback 180: grobe Hochrechnung der DNA beim Wechsel in `sec` Sekunden, wenn die Biomasse mit der
+ * aktuellen Rate weiterwächst (ohne weitere Käufe). Unter der Schwelle 0.
+ */
+export function dnaGainIn(s: GameState, sec: number): number {
+  const r = s.run;
+  const grown = r.biomass.add(s.live.biomassRate.max(0).mul(sec));
+  return dnaBreakdown(s, grown.gt(r.maxBiomass) ? grown : r.maxBiomass).total;
+}
+
 function fmtMassShort(x: Num): string {
   return fmtMass(x);
 }
@@ -781,6 +792,10 @@ export function prestige(s: GameState): number {
   // Rekord im Maßstab der Stufe 1 speichern, damit er über Stufenwechsel vergleichbar bleibt
   s.prestige.dnaRecord = Math.max(s.prestige.dnaRecord ?? 0, gain / stageDnaOf(s));
   s.prestige.genome = s.prestige.genome.add(gain);
+  // Feedback 180: Chronik
+  const hist = (s.prestige.history ??= []);
+  hist.push(chronicleNow(s, gain));
+  if (hist.length > CHRONICLE_MAX) hist.splice(0, hist.length - CHRONICLE_MAX);
   s.prestige.generation += 1;
   rememberKnown(s);
   s.run = newRun(s.prestige);
@@ -825,7 +840,28 @@ export function geneGenWait(s: GameState, id: GeneId): string | null {
 export function evolve(s: GameState): void {
   s.prestige.stage = 2;
   s.prestige.stageStart = s.prestige.generation;
+  freshRunKeepChronicle(s);
+}
+
+/** Neuer Lauf in derselben Generation (Evolution): Ereignisse, Zeit und höchste Welle zählen für die Chronik weiter */
+function freshRunKeepChronicle(s: GameState): void {
+  const old = s.run;
   s.run = newRun(s.prestige);
+  s.run.events = [...(old.events ?? [])];
+  s.run.carry = { time: (old.carry?.time ?? 0) + old.time, wave: Math.max(old.carry?.wave ?? 0, old.highestWave) };
+}
+
+/** Chronik-Eintrag der laufenden Generation (auch für die Vorschau der laufenden Zeile) */
+export function chronicleNow(s: GameState, dna: number): ChronEntry {
+  const r = s.run;
+  return {
+    gen: s.prestige.generation,
+    stage: stageOf(s),
+    time: (r.carry?.time ?? 0) + r.time,
+    wave: Math.max(r.carry?.wave ?? 0, r.highestWave),
+    dna,
+    events: [...(r.events ?? [])],
+  };
 }
 /**
  * Evolution zum Eukaryoten (Gen Aktomyosin, Wurzel von Stammbaum 3): dauerhaft. DNA, Genom, die Gene der
@@ -834,7 +870,7 @@ export function evolve(s: GameState): void {
 export function evolve3(s: GameState): void {
   s.prestige.stage = 3;
   s.prestige.stageStart = s.prestige.generation;
-  s.run = newRun(s.prestige);
+  freshRunKeepChronicle(s);
 }
 
 export function buyGene(s: GameState, id: GeneId): boolean {
@@ -846,8 +882,9 @@ export function buyGene(s: GameState, id: GeneId): boolean {
   s.prestige.dna = s.prestige.dna.sub(c);
   s.prestige.genes[id] = lvl + 1;
   emit({ a: 'gene', id, lvl: lvl + 1, cost: c.toString(), res: 'dna' });
-  if (id === 'kernhuelle' && stageOf(s) === 1) { evolve(s); return true; }
-  if (id === 'eukaryot' && stageOf(s) === 2) { evolve3(s); return true; }
+  if (id === 'kernhuelle' && stageOf(s) === 1) { noteEvent(s, 'Evolution: Proto-Eukaryot'); evolve(s); return true; }
+  if (id === 'eukaryot' && stageOf(s) === 2) { noteEvent(s, 'Evolution: Eukaryot'); evolve3(s); return true; }
+  if (id === 'mito') noteEvent(s, 'Endosymbiose: Mitochondrium');
   if (id === 'amyE') s.run.enzymes.amylase = true;
   // groEL direkt nach dem Generationswechsel gekauft: gilt sofort, sonst ab der nächsten Generation
   if (id === 'groEL' && groelNow(s)) s.run.enzymeEra = true;

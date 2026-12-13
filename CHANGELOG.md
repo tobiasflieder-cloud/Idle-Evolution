@@ -32,7 +32,15 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.34.0 | `7e99f42` |
 | v0.35.0 | `5b3ed1b` |
 | v0.36.0 | `3192e3c` |
-| v0.37.0 | Commit „v0.37.0: …“ |
+| v0.37.0 | `4523341` |
+| v0.38.0 | Commit „v0.38.0: …“ |
+
+## v0.38.0 – Neue Reiterleiste, Stoffwechsel als Fluss, Reiter Evolution (Feedback 178–180)
+- **Reiterleiste (180):** fünf Reiter Zelle · Stoffwechsel · Kampf · Labor · Evolution. „Synthese“ heißt jetzt Labor. Optionen über das Zahnrad oben rechts. Alte Reiter-Namen werden auf die neuen abgebildet.
+- **Stil A (178):** Ressourcen oben als gleich breite Kacheln in ihrer Farbe, ATP-Leiste darunter. Ruhigere Strukturkarten mit fester Kaufknopf-Breite; zwei Preise (Biomasse und Lipide) stehen im Knopf übereinander.
+- **Stoffwechsel als Fluss (179):** ein Flussbild statt der Unterreiter Verdauung · Aufbau · Energie. Jedes Glied mit Rate, der Engpass rot. Antippen öffnet darunter den Ausbau mit den bisherigen Inhalten.
+- **Reiter Evolution (180):** Generation (Zeitleiste der Stufen, DNA-Vorschau, „in 1 Stunde wären es etwa …“, nächste Ziele), Stammbaum und Chronik der Generationen. Die Chronik wird ab jetzt beim Generationswechsel geschrieben (letzte 50), ältere Generationen sind nicht enthalten.
+- Keine Balancing-Änderung. Spielstände laden unverändert (neue Felder werden ergänzt).
 
 ## v0.37.0 – Rebalancing: Proteine, DNA, Kernhülle, Bosse (Feedback 169–173, 175, 176)
 - **Proteine (169, 175):** Ein Protein braucht mindestens 5 Aminosäuren (vorher bis unter 0,01 durch den Ausbeute-Faktor). Start bei 50 : 1, die Ausbeute-Upgrades senken das bis 5 : 1, danach „Maximum erreicht“. Aminosäuren intern in feinerer Einheit (×10); Spielstände werden umgerechnet. Anzeige „Aminosäuren je Protein: aktuell X : 1 (bestenfalls 5 : 1)“.

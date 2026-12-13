@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.38.0': [
+    'Neue Reiterleiste: Zelle · Stoffwechsel · Kampf · Labor · Evolution. Die Optionen findest du oben rechts am Zahnrad.',
+    'Stoffwechsel als Fluss: ein Bild von der Umgebung bis zum Wachstum, der Engpass ist rot. Tippe ein Glied an, um es auszubauen.',
+    'Evolution: Generation, Stammbaum und neu die Chronik deiner Generationen (ab jetzt aufgezeichnet).',
+  ],
   '0.37.0': [
     'Neu ausbalanciert: Der Fortschritt ist etwas langsamer, DNA wächst gleichmäßiger, Bosse sind härter.',
     'Ein Protein braucht jetzt mindestens 5 Aminosäuren. Die Kernhülle gibt es frühestens ab Generation 10.',

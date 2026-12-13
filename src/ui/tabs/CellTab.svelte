@@ -331,8 +331,9 @@
           <Icon id={structIcon(d.id, stage)} size={28} />
           <span class="nm"><b>{d.name}</b> <span class="count num">{st.count}</span>{#if hasUpgrade(d)}<span class="dot" aria-label="Upgrade bezahlbar"></span>{/if}<span class="go faint">›</span></span>
         </button>
+        <!-- zwei Preise (Biomasse und Lipide) übereinander: gleiche Breite und Höhe wie mit einem Preis (Feedback 178) -->
         <button class="btn green buy" disabled={!q.ok} onclick={() => buy(d.id)}>
-          +{q.n || 1} <Amt res="biomasse" value={fmtMass(q.cost)} />{#if q.lipids && q.lipids.gt(0)}<Amt res="lipid" value={fmt(q.lipids)} />{/if}
+          +{q.n || 1} <span class="costs" class:two={q.lipids && q.lipids.gt(0)}><Amt res="biomasse" value={fmtMass(q.cost)} />{#if q.lipids && q.lipids.gt(0)}<Amt res="lipid" value={fmt(q.lipids)} />{/if}</span>
         </button>
       </div>
       <div class="r2 small">
@@ -406,12 +407,13 @@
   .imp.two :global(.imp) { flex-wrap: wrap; }
   .row-head.sticky { position: sticky; z-index: 2; margin: 0 -16px 8px; padding: 6px 18px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
   /* Schlanke Zwei-Zeilen-Einträge */
+  /* Stil A (Feedback 178): ruhige Karten mit gleichmäßiger Rundung */
   .row {
-    border: 1.3px solid var(--line);
-    border-radius: 18px 22px 19px 23px / 21px 18px 22px 19px;
+    border: 1.2px solid color-mix(in srgb, var(--line) 60%, transparent);
+    border-radius: 14px;
     background: var(--paper-2);
-    padding: 6px 10px 5px;
-    margin-bottom: 7px;
+    padding: 8px 11px 6px;
+    margin-bottom: 8px;
   }
   .row.locked { border-style: dashed; }
   .row.dim { opacity: 0.6; }
@@ -423,9 +425,12 @@
   .main { display: flex; flex-wrap: nowrap; overflow: hidden; gap: 4px; align-items: center; white-space: nowrap; margin-bottom: 1px; }
   .pl { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .r1 .buy { margin-bottom: -2px; }
-  .buy { flex: 0 0 auto; min-width: 9.6em; max-width: 58%; min-height: 38px; padding: 4px 8px; font-size: 0.82rem; display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* feste Breite, nur von der Bildschirmbreite abhängig, nie vom Preis (Feedback 178) */
+  .buy { flex: none; width: clamp(8.4em, 36%, 11em); overflow: hidden; min-height: 40px; padding: 4px 8px; font-size: 0.82rem; display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .costs { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+  .costs.two :global(.amt) { font-size: 0.74rem; line-height: 1.15; }
   /* Kaufknopf immer einzeilig und gleich hoch (Feedback 100); lieber bricht der Name um */
-  .nm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .nm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-family: var(--serif); font-size: 1rem; font-weight: 600; }
   .nm .count { font-variant-numeric: tabular-nums; flex: none; }
   .buy :global(.amt) { padding-left: 4px; padding-right: 6px; }
   .lockicon { filter: grayscale(1); opacity: 0.6; }
@@ -452,7 +457,7 @@
     animation: blink 1.4s ease-in-out infinite;
   }
   @keyframes blink { 50% { opacity: 0.45; } }
-  .msbar { height: 3px; border-radius: 99px; background: color-mix(in srgb, var(--sage) 20%, transparent); margin-top: 4px; overflow: hidden; }
+  .msbar { height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--sage) 20%, transparent); margin-top: 4px; overflow: hidden; }
   .msbar.none { background: transparent; }
   .msbar span { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
   .hint { display: block; width: 100%; color: var(--bad); margin-top: 3px; padding: 0; min-height: 1.4em; background: none; border: 0; text-align: left; font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

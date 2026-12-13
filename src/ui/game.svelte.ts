@@ -9,7 +9,8 @@ import { setActionHook, autoBuy, structDef, specialPathsActive } from '../core/a
 import type { StructureId } from '../core/data';
 import { log, flush as flushLog, snapshot, startLog, SNAP_EVERY_MS } from './log';
 
-export type Tab = 'zelle' | 'stoffwechsel' | 'kampf' | 'synthese' | 'generation' | 'optionen';
+import { normTab, flowNodeFor, type Tab, type EvoTab, type FlowNode } from './nav';
+export type { Tab, EvoTab };
 
 function boot(): { s: GameState; report: OfflineReport | null } {
   startLog();
@@ -26,6 +27,8 @@ const start = boot();
 export const store = $state({
   s: start.s,
   tab: 'zelle' as Tab,
+  /** Unterteilung im Reiter Evolution (Feedback 180) */
+  evoTab: 'generation' as EvoTab,
   offline: start.report as OfflineReport | null,
   toasts: [] as { id: number; text: string; kind: 'good' | 'bad' | 'info' }[],
   /** Ressourcen, die in der Leiste gerade aufleuchten */
@@ -37,8 +40,8 @@ export const store = $state({
   /** Zellreiter: Strukturen oder alle Upgrades (Feedback 115) und Filter der Upgrades (Feedback 131) */
   cellView: 'struct' as 'struct' | 'up',
   upFilter: 'eff' as 'alle' | 'eff' | 'eco' | 'special',
-  /** Unter-Reiter im Stoffwechsel */
-  metaTab: 'energie' as 'energie' | 'verdauung' | 'aufbau',
+  /** Stoffwechsel: geöffnetes Glied des Flussbilds (null = Engpass bzw. Energie, Feedback 179) */
+  metaOpen: null as FlowNode | null,
   /** Nach dem Generationswechsel zum Stammbaum springen (Feedback 63) */
   showTree: false,
   /** Endboss-Welle erreicht (auch wenn der Schwarm sofort wieder zurückfällt) */
@@ -54,12 +57,21 @@ export const store = $state({
   endosymbiosis: false,
 });
 
+/** Zahnrad (Feedback 180): Optionen öffnen; nochmals antippen führt zurück zum vorigen Reiter */
+let beforeOptions: Tab = 'zelle';
+export function openOptions() {
+  if (store.tab === 'optionen') { store.tab = beforeOptions; return; }
+  beforeOptions = store.tab;
+  store.tab = 'optionen';
+}
+
 /** Zu einem Reiter wechseln und dort ein Element hervorheben */
-export function jumpTo(tab: Tab, focus: string) {
-  if (tab === 'stoffwechsel') store.metaTab = focus.startsWith('enz-') ? 'verdauung' : focus.startsWith('meta-') ? 'aufbau' : store.metaTab;
+export function jumpTo(tabId: Tab | 'synthese' | 'generation', focus: string) {
+  const { tab, evo } = normTab(tabId, focus);
+  if (evo) store.evoTab = evo;
+  if (tab === 'stoffwechsel') store.metaOpen = flowNodeFor(focus) ?? store.metaOpen;
   if (focus.startsWith('struct-')) store.cellView = 'struct';
   if (focus.startsWith('up-')) { store.cellView = 'up'; keepFilterFor(focus.slice(3) as StructureId); }
-  if (focus === 'energy') store.metaTab = 'energie';
   store.tab = tab;
   store.focus = focus;
 }
@@ -107,7 +119,7 @@ function handle(events: GameEvent[]) {
     if ((e.type === 'loss' || e.type === 'win') && e.wave === WIMPER.wave && store.s.prestige.stage === 3) store.wimperReached = true;
     if ((e.type === 'loss' || e.type === 'win') && e.wave === MIMI.wave && store.s.prestige.stage === 3) store.mimiReached = true;
     if (e.type === 'o2Event') { toast('Sauerstoffkatastrophe: Cyanobakterien reichern die Umgebung mit O₂ an. Mehr Sauerstoff für die Zellatmung!', 'good'); sfx('milestone'); }
-    if (e.type === 'synth' && store.tab !== 'synthese') toast('Synthese: Ein Auftrag ist fertig, ein Platz ist frei.', 'good');
+    if (e.type === 'synth' && store.tab !== 'labor') toast('Labor: Ein Auftrag ist fertig, ein Platz ist frei.', 'good');
     if (e.type === 'unlock') toast(e.text, 'info');
     else if (e.type === 'loss' && store.tab === 'kampf') { toast(`Niederlage gegen Welle ${e.wave}`, 'bad'); sfx('loss'); }
     else if (e.type === 'win' && store.tab === 'kampf') sfx('win');

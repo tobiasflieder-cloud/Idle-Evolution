@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { store, saveNow, replaceState, hardReset, toast } from '../game.svelte';
+  import { store, saveNow, replaceState, hardReset, toast, openOptions } from '../game.svelte';
   import { exportSave, importSave } from '../../core/save';
   import { offlineCapHours } from '../../core/actions';
   import Membrane from '../components/Membrane.svelte';
@@ -28,7 +28,7 @@
   let clearAsk = $state(false);
 </script>
 
-<h2 class="h">Optionen</h2>
+<div class="ohead"><h2 class="h">Optionen</h2><button class="btn ghost small" onclick={openOptions}>‹ Zurück</button></div>
 <Membrane tint="rose">
   <h3>Neues Spiel starten</h3>
   <p class="small muted">Beginnt ganz von vorn: Generation 1, ohne DNA, Gene und Fortschritt. Tipp: Vorher unten den Spielstand exportieren, falls du zurück willst.</p>
@@ -138,6 +138,7 @@
 {/if}
 
 <style>
+  .ohead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .snd { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; }
   .snd input[type='range'] { width: 100%; accent-color: var(--r-atp); min-height: 32px; }
   .h { margin: 8px 2px 12px; }
