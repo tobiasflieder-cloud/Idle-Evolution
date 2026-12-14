@@ -616,6 +616,10 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - **Nukleoid nur noch DNA-Bonus (entschieden):** Die Biomasse-Wirkung des Nukleoids (`PROD.nukleoidBiomass`, +10 % je Nukleoid) entfällt; das Nukleoid gibt nur noch +10 % DNA beim Generationswechsel. Texte (`short`, `info`) anpassen. Den Wegfall im Balancing mit den neuen Biomasse-Genen ausgleichen.
     - Simulation: Biomasse-Tempo und DNA-Ziel (Punkt 171) bleiben; ATP-Auslastung soll im Mittel höher liegen als heute.
 
+192. **Pacing etwas langsamer (Tobi, 14.12.):** Das Tempo im neuen Spiel (v0.39/0.40) ist bis Generation 3 „schon ganz gut“, darf aber **noch etwas langsamer** sein.
+    - Richtwert: Fortschritt je Generation etwa 10–20 % langsamer (z. B. Kostenkurven oder Ertrag leicht dämpfen), ohne das DNA-Ziel aus Punkt 171 (×2–4 je Wechsel) zu verlassen. Generationsdauer bleibt im Rahmen 4–14 h (bei Tobis Spielweise eher im oberen Bereich).
+    - Mit den Änderungen aus Punkt 191 (Anabolismus, Biomasse-Gene, Nukleoid ohne Biomasse) zusammen einstellen, damit sich die Effekte nicht gegenseitig aufheben; beide Simulationsprofile.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
