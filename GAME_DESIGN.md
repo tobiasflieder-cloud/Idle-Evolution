@@ -588,6 +588,8 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
   - **Tag und Nacht in Echtzeit:** gut, zusammen mit der Photosynthese (Fahrplan 3b).
   - **Arbeitsteilung** für den Zellverbund/Vielzeller; **Mutationslabor** ggf. als eigene Upgrade-Ebene.
 
+*Beobachtung neues Spiel (Protokoll 14.12., Spielstart 13.12. 13:01 mit v0.39/0.40):* Generation 1 etwa 15,5 h bis Welle 24 → **+218 DNA**; Generation 2 etwa 8,7 h bis Welle 28 → **+539 DNA (×2,5)**, im Ziel von Punkt 171 (×2–4). Generations-Tore greifen (*relA* erst beim Wechsel zu Generation 3). ATP-Auslastung meist niedrig (9–100 %, oft um 25–40 %), passt zu Tobis Eindruck und Punkt 191. Weiter sehr viele Einzelkäufe (etwa 17 Käufe je aktiver Minute, fast nur ×1). Weiter beobachten, vor allem ab Generation 4–6, wo der alte Lauf explodierte.
+
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
