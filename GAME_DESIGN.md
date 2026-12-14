@@ -609,7 +609,11 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 191. **Biomasse nicht nur über das Zytoplasma (Tobi, 14.12.):** Biomasse ist die Kernressource, entsteht aber nur im Zytoplasma (`bioRate` in `tick.ts`: Anzahl Zytoplasma × Faktoren); andere Hebel gibt es kaum. Zudem ist Energie derzeit reichlich (Tobi: nur 26 % ATP-Auslastung).
     - **Entschieden: Variante D.** Das Glied **„Wachstum“** im Stoffwechsel-Fluss bekommt eigene Upgrades (**Anabolismus-Enzyme**): mehr Glukose wird in Zellmasse umgesetzt, Biomasse steigt. **Jede Stufe verbraucht zusätzlich ATP** (Aufbau kostet Energie): kontrollierter Hebel für ungenutzte Energie, ohne dass ein Automatismus aus dem Ruder läuft. Bezahlt wie die übrigen Stoffwechsel-Upgrades; Vorschau zeigt Biomasse-Zuwachs und ATP-Mehrbedarf.
     - Verworfen: A (Proteine/Lipide fließen anteilig in Biomasse, kaum spürbar, fühlt sich wie Verlust an), B (ATP-Überschuss automatisch als Wachstumsbonus, schwer zu bändigen). C (Biomasse-Pfad an anderen Strukturen) vorerst nicht.
-    - **(offen) Gene für Biomasse:** bisher gibt es keine direkten Biomasse-Gene mit Stufen (nur indirekt: Genom-Bonus, Nukleoid, zählende Gene *Zweikomponenten-Systeme* und *Stoffwechsel-Netzwerk*). Vorschlag siehe Gespräch 14.12.
+    - **Gene für Biomasse (entschieden):** bisher gab es keine direkten Biomasse-Gene mit Stufen. Neu, je ein Gen im Zweig „Wachstum“, mehrere Stufen (wie *rrn*), nicht ganz vorne (Generations-Tore greifen), Werte/Preise per Simulation (Richtwert Biomasse ×1,3 je Stufe):
+      - Stammbaum 1: **ftsZ** (baut den Teilungsring der Bakterien; schnellere Teilung, schnelleres Wachstum).
+      - Stammbaum 2: **TOR-Kinase** (zentraler Wachstumsschalter der Eukaryoten; stellt bei genug Nährstoffen auf Aufbau um).
+      - Stammbaum 3: **Cycline/CDK** (steuern den Zellzyklus).
+    - **Nukleoid nur noch DNA-Bonus (entschieden):** Die Biomasse-Wirkung des Nukleoids (`PROD.nukleoidBiomass`, +10 % je Nukleoid) entfällt; das Nukleoid gibt nur noch +10 % DNA beim Generationswechsel. Texte (`short`, `info`) anpassen. Den Wegfall im Balancing mit den neuen Biomasse-Genen ausgleichen.
     - Simulation: Biomasse-Tempo und DNA-Ziel (Punkt 171) bleiben; ATP-Auslastung soll im Mittel höher liegen als heute.
 
 ## Offene Punkte
