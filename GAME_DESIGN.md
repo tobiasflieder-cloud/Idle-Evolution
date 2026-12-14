@@ -607,6 +607,11 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
+193. **Anabolismus-Enzyme zu billig (v0.41.0, Tobi 14.12.):** Direkt nach dem Update konnte Tobi (Generation 3) fast alle Stufen der neuen Wachstums-Upgrades kaufen.
+    - **Diagnose Claude:** `anabol` in `METAS` (`data.ts`): Grundpreis 50, Kostenfaktor ×1,4 je Stufe, 40 Stufen, bezahlt aus dem Upgrade-Budget (Enzyme), das in Tobis Spiel reichlich vorhanden ist. Selbst Stufe 40 kostet nur etwa 50 × 1,4³⁹ ≈ 2,5 × 10⁷. Der ATP-Mehrbedarf (+12 % je Stufe) bremst bei niedriger Auslastung (26 %) erst spät.
+    - **Neu:** Anabolismus ist ein **langfristiger Hebel**, der über mehrere Generationen bzw. die ganze Laufzeit wächst: deutlich steilere Kostenkurve (z. B. ×2 bis ×2,5 je Stufe) und/oder höherer Grundpreis, ggf. weniger Stufen pro Stufe (Generations-Tore oder Stufen-Deckel, die mit Generation/Genen steigen). Ziel per Simulation (Tobi-Profil): in einer Generation werden einige Stufen gekauft, ATP wird zum spürbaren Gegengewicht; nicht alles sofort.
+    - Bei der Gelegenheit prüfen, ob andere Stoffwechsel-Upgrades (Aminosäure-Transporter, Nukleotidsynthese, Qualitätskontrolle) in Tobis Lauf ebenso schnell durchgekauft werden; Kennzahl „Anteil gekaufter Stufen je Upgrade nach 1 h / Ende der Generation“ in der Simulation ergänzen.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
