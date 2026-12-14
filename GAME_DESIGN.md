@@ -532,6 +532,15 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - **Keine Aminosäuren oder Lipide aus dem Kampf;** Beute bleibt Beutereste (Nukleotide) und Fremdgene.
 - **Generations-Reiter:** Ziel „Schritt zum Eukaryoten“ nach dem Mitochondrium, als Eukaryot „Zellverbund: bald“ mit Bedingung Mimivirus.
 
+## Planung Stufe Zellverbund (Tobi, 14.12.)
+
+Vorbild *Dictyostelium*: Amöben fressen und teilen sich, sammeln sich bei Nahrungsmangel über **cAMP**, wandern als „Schnecke“ und bilden einen **Fruchtkörper** (etwa 20 % opfern sich als Stiel, der Rest wird zu Sporen, die sich verbreiten).
+- **Große Neuerung: viele Zellen.** Spezialisierte **Zelltypen** produzieren **automatisch** (idle-freundlich). **Entschieden:** man **levelt die Zelltypen** (nicht jede Zelle einzeln); Zellteilung bringt weitere Zellen eines Typs. Vorschlag Typen: Fresszellen (Glukose/Biomasse), Energiezellen (ATP, viele Mitochondrien), Speicherzellen (Lipide), Signalzellen (cAMP), Wanderzellen (Reichweite), Schutzzellen (Kampf). „Alle … +1“ und später Auto-Upgrade gegen Klickflut.
+- **Zentralverbund (entschieden):** Der Reiter „Zelle“ wird in dieser Stufe zum **„Verbund“** mit dem **Zentralverbund** als Herz: Kernzellen, die grundsätzlich das machen, was die heutige Zelle macht (Ribosomen, Membran, Mitochondrium …; Ausbau gilt für alle Kernzellen). Die spezialisierten Zellen in einem eigenen Unterbereich („Zelltypen“). Aufteilung im Entwurf: Unterreiter **Kern · Zelltypen · Upgrades**.
+- **Neue Ressource Reichweite (entschieden):** besiedelte **Fläche** (µm² → mm² → cm² → … bis zur Planetenoberfläche, 5,1 × 10¹⁴ m²), zugleich Fortschrittsmaß bis zum Spielende „Planet besiedeln“ (zieht sich über Zellverbund, Schwarm, Planet). Wirkt als **Boost** auf andere Ressourcen (z. B. erreichbare Glukose aus der Umgebung, später Spurenelemente für Expeditionen). Quellen: stetig durch Wanderzellen und als zeitbasierter Sprung durch **Fruchtkörper bilden** (kostet Zellen/Biomasse, dauert einige Minuten, bringt viel Reichweite; erfüllt den Wunsch nach zeitbasierten Prozessen).
+- **Signalstoffe (cAMP)** als neue Ressource (siehe Fahrplan 3).
+- **Entwürfe:** Leinwand https://claude.ai/artifact/744hqVeapWy2HSW3ZZ2xth, Seite „Zellverbund“: Zentralverbund und drei Darstellungen der Zelltypen (kompakte Liste, Kolonie-Bild, große Karten). **Offen:** welche Darstellung.
+
 ## Neuer Zweig: Biosynthese (Planung, Tobi 10.12.)
 
 Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit **zeitbasierten Aufträgen**, wie in vielen Idle-Spielen: Man setzt Ressourcen ein, nach einigen Minuten ist der Auftrag fertig und liefert **andere Ressourcen**, mit denen man in einem **zweiten Techtree** Upgrades kauft. Getrennt von den Expeditionen (erst Stufe Schwarm), erst ab dem Proto-Eukaryoten (siehe unten).
