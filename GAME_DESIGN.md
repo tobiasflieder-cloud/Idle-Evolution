@@ -550,6 +550,15 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
   - **Simulation:** Der Bot kauft Synthese-Upgrades in fester Reihenfolge (Plätze, Rückkopplung, Glykolyse, Acetyl-CoA, B6-Weg, Tempo, Ertrag, …), füllt freie Plätze mit dem Cofaktor des nächsten Upgrades und sonst dem knappsten. `SIM_NO_SYNTH=1` schaltet das zum Vergleich ab. Ergebnis siehe „Balancing-Stand v0.32.0“.
 - **Später, nicht jetzt:** **Zellteilung/Arbeitsteilung** (Tochterzellen übernehmen einzelne Produktionen, z. B. eine Energiezelle) passt zu Zellverbund/Vielzeller. **Mutationslabor** (alle paar Minuten aus drei Mutationen wählen) als spätere Idee.
 
+## Ideen für später (Tobi, 14.12.; noch nicht bauen)
+
+- **Premium-Währung „Goldene DNA“:** eigene seltene Währung, die man langsam auch im Spiel verdient (z. B. Erst-Siege über Bosse, Evolutionsschritte, Erfolge) und später **mit Echtgeld** kaufen kann. Ausgegeben in einem **eigenen Menü** für Boni.
+  - Mögliche Boni (Vorschlag Claude): dauerhafte kleine Multiplikatoren, mehr Syntheseplätze, längere Offline-Zeit, früherer Auto-Kauf, Optik (Zell-Farben, Hintergründe).
+  - Zu klären vor dem Bau: Kauf mit Echtgeld braucht eine App-Store-Version (Apple/Google kassieren 15–30 %) oder einen Web-Bezahldienst für die PWA; keine Zufallskäufe (Lootboxen, Jugendschutz); Balance so, dass man auch ohne Geld gut vorankommt (kein „Bezahlen, um zu gewinnen“).
+- **Zählende Boni im Stammbaum** (wie in vielen Idle-Spielen): Gene, deren Wirkung mit dem eigenen Fortschritt wächst, z. B. „+0,1 % Biomasse je abgeschlossener Generation“, „+0,05 % je gekaufter Biomasse-Upgrade-Stufe“, „+x % je besiegtem Boss“, „+x % je Stufe im Stammbaum“.
+  - Biologisch passend benennen (z. B. Codon-Optimierung, Genregulation, Kooperation im Biofilm).
+  - Balancing: Zuwachs begrenzen (additiv statt multiplikativ, Deckel oder abnehmender Zuwachs), damit sie das gedämpfte DNA-Wachstum (Punkt 171) nicht wieder aushebeln; mit beiden Simulationsprofilen prüfen.
+
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
 
