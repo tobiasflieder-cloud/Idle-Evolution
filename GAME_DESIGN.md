@@ -426,6 +426,7 @@ Jede Stufe bringt eine neue Ebene dazu (wie die Ebenen in CIFI), nicht nur mehr 
 2. **Proto-Eukaryot** (biologisch etwa „FECA“, der erste gemeinsame Vorfahr der Eukaryoten): Kernhülle, raues ER und Golgi, Lipide (Aufnahme, Baumaterial, Speicher). **Großes Finale: Mitochondrium-Boss** (Alphaproteobakterium, Endosymbiose) plus Gen; der Sieg ist der Schritt zur nächsten Stufe.
 2b. **Eukaryot** (umgesetzt v0.26.0; biologisch etwa „LECA“, der letzte gemeinsame Vorfahr aller heutigen Eukaryoten): β-Oxidation (Lipide → viel ATP im Mitochondrium), **Phagozytose** (Lipid-Schwelle), Sterole (Gen, Sauerstoff), Lysosomen, glattes ER (Lipid-Synthese). Bosse: in der Mitte der Stufe ein **Wimpertierchen** (großer Räuber-Einzeller, der selbst Phagozytose kann; Duell auf Augenhöhe), als **großes Finale das Mimivirus** (Riesenvirus, das Amöben befällt; passt zur Viren-Mechanik). Der Sieg über das Mimivirus ist der Schritt zum Zellverbund.
 3. **Zellverbund:** Vorbild soziale Amöben (*Dictyostelium*): einzelne Zellen, die bei Nahrungsmangel zusammenkommen, kooperieren und sich die Arbeit teilen, ohne feste Gewebe. Hier kommen **Zellteilung, Zellmasse und Zelltypen** dazu (wenige große oder viele kleine Zellen; z. B. Fresszellen, Fortpflanzungszellen, Schutzzellen) sowie **Signalstoffe** als neue Ressource (Quorum Sensing, cAMP; passt zu luxI/luxR im Stammbaum). Sterole können Vorstufe für Signalstoffe sein.
+3b. **Photosynthese (Tobi, 14.12.):** eigene Stufe **nach** dem Zellverbund/Vielzeller: erst den Verbund freischalten, im nächsten Schritt den **Chloroplasten**, der nur in einer **Teilpopulation** des Verbunds vorkommt (Arbeitsteilung: grüne Zellen liefern Zucker, andere jagen/verdauen). Biologisch als Symbiose bzw. Endosymbiose eines Cyanobakteriums darstellen (Vorbilder: *Paulinella* mit eigener, junger Chloroplasten-Aufnahme; Grüne Hydra mit Algen in ihren Zellen). Dazu **Tag und Nacht in Echtzeit**: Photosynthese nur am echten Tag.
 4. **Schwarm:** Der Zellverbund breitet sich aus. Neu: **Expeditionen** (wie die Missionen in CIFI): Teile des Schwarms ziehen für echte Stunden in Lebensräume (Tiefsee-Schlote, Gezeitentümpel, Eis, heiße Quellen) und bringen seltene Stoffe zurück (Spurenelemente wie Eisen, Schwefel, Phosphat) für bestimmte Upgrades. Zeitpunkt der Expeditionen ggf. anpassen, je nachdem, wie sich die Stufen entwickeln.
 5. **Planet besiedeln:** echtes Ende (der Schwarm besiedelt den ganzen Planeten).
 6. **Panspermie (Endlos-Ebene):** Leben verbreitet sich auf einen neuen Planeten; man beginnt wieder als Prokaryot, aber mit dauerhaften Boni. Oberste Prestige-Ebene über den Generationen.
@@ -556,6 +557,15 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
   - Mögliche Boni (Vorschlag Claude): dauerhafte kleine Multiplikatoren, mehr Syntheseplätze, längere Offline-Zeit, früherer Auto-Kauf, Optik (Zell-Farben, Hintergründe).
   - Zu klären vor dem Bau: Kauf mit Echtgeld braucht eine App-Store-Version (Apple/Google kassieren 15–30 %) oder einen Web-Bezahldienst für die PWA; keine Zufallskäufe (Lootboxen, Jugendschutz); Balance so, dass man auch ohne Geld gut vorankommt (kein „Bezahlen, um zu gewinnen“).
 - **Zählende Boni im Stammbaum:** vorgezogen ins nächste Update, siehe Punkt 188.
+- **Weitere Mechaniken (Gespräch 14.12., Tobis Einschätzung):**
+  - **Herausforderungen** (Läufe mit Einschränkungen): vorerst nicht.
+  - **Zweite Prestige-Ebene** (wie das Warpen in CIFI): gut, aber erst planen, wenn ein Planet besiedelt ist; im Fahrplan als „Panspermie“ (Stufe 6) schon vorgesehen.
+  - **Erfolge mit kleinen Boni:** teils durch Meilensteine abgedeckt; kein eigenes System nötig.
+  - **Automatisierung als Belohnung:** gut, vorhandene Auto-Käufe nach und nach erweitern (z. B. automatischer Boss-Start, Regeln für den Generationswechsel, Auto-Kauf weiterer Bereiche).
+  - **Synergien** (Bonus für Strukturen im richtigen Verhältnis): noch unentschieden.
+  - **Erdzeitalter-Ereignisse:** je nach Ausführung gut (siehe Abschnitt „Events“).
+  - **Tag und Nacht in Echtzeit:** gut, zusammen mit der Photosynthese (Fahrplan 3b).
+  - **Arbeitsteilung** für den Zellverbund/Vielzeller; **Mutationslabor** ggf. als eigene Upgrade-Ebene.
 
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
