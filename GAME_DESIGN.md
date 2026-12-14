@@ -603,6 +603,13 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - Platz im Stammbaum passend zum Fortschritt (nicht alles früh); Generations-Tore (Punkt 156) wo sinnvoll.
     - **Simulation** mit beiden Profilen: Boni spürbar, aber kein einzelnes Gen trägt das Spiel; DNA-Ziel aus Punkt 171 (etwa ×2–4 je Generation) und Stufen-Tempo bleiben.
 
+189. **Ressourcenleiste: 4 Hauptressourcen je Stufe, aufklappbar (Tobi, 14.12.):** Mit jeder Stufe kommen Ressourcen dazu (im Zellverbund u. a. cAMP und Reichweite); eine zweite feste Reihe kostet zu viel Platz.
+    - **Eine Reihe mit den 4 wichtigsten Ressourcen der Stufe**, je Stufe **fest** festgelegt (kein Wechsel je nach Lage, damit nichts springt). Vorschlag: Prokaryot Biomasse · Aminosäuren · Proteine · Nukleotide; Proto-Eukaryot Biomasse · Proteine · Enzyme · Lipide; Eukaryot Biomasse · Proteine · Lipide · Sauerstoff; Zellverbund Biomasse · Proteine · cAMP · Reichweite (Feinauswahl beim Bau). ATP-Leiste bleibt darunter, Zahnrad rechts.
+    - **Antippen der Leiste klappt alle Ressourcen auf** (Übersicht mit Vorrat und Rate, negative Raten rot), erneutes Antippen bzw. Wischen schließt.
+    - **Warnpunkt** an der Leiste, wenn eine **nicht angezeigte** Ressource ins Minus läuft oder leer ist.
+    - Jeder Reiter zeigt zusätzlich seine eigenen Ressourcen (wie die Kampf-Kopfzeile; im Stoffwechsel-Fluss an den Gliedern).
+    - Gilt ab sofort für alle Stufen; Regeln aus Punkt 167/168 (feste Breiten) beachten.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
