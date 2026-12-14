@@ -604,6 +604,12 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - **Neu:** **getrennte Einstellungen** je Bereich: Strukturen (Zelle), Upgrades (Zelle → Upgrades und Ausbau im Stoffwechsel) und Kampf (Jägerzellen; Merkmale haben ihr „Alle +1“). Jede Auswahl wird für sich gespeichert; die Kaufauswahl in der Kopfzeile zeigt die des gerade sichtbaren Bereichs. Migration: alte Einstellung gilt zunächst für Strukturen und Kampf, Upgrades starten mit ×1.
     - **Leuchtende Punkte** (Reiter, Filter, Glieder, Karten) zeigen immer, ob **mindestens eine Stufe (×1)** bezahlbar ist, unabhängig von der gewählten Kaufmenge.
 
+191. **Biomasse nicht nur über das Zytoplasma (Tobi, 14.12.):** Biomasse ist die Kernressource, entsteht aber nur im Zytoplasma (`bioRate` in `tick.ts`: Anzahl Zytoplasma × Faktoren); andere Hebel gibt es kaum. Zudem ist Energie derzeit reichlich (Tobi: nur 26 % ATP-Auslastung).
+    - **Entschieden: Variante D.** Das Glied **„Wachstum“** im Stoffwechsel-Fluss bekommt eigene Upgrades (**Anabolismus-Enzyme**): mehr Glukose wird in Zellmasse umgesetzt, Biomasse steigt. **Jede Stufe verbraucht zusätzlich ATP** (Aufbau kostet Energie): kontrollierter Hebel für ungenutzte Energie, ohne dass ein Automatismus aus dem Ruder läuft. Bezahlt wie die übrigen Stoffwechsel-Upgrades; Vorschau zeigt Biomasse-Zuwachs und ATP-Mehrbedarf.
+    - Verworfen: A (Proteine/Lipide fließen anteilig in Biomasse, kaum spürbar, fühlt sich wie Verlust an), B (ATP-Überschuss automatisch als Wachstumsbonus, schwer zu bändigen). C (Biomasse-Pfad an anderen Strukturen) vorerst nicht.
+    - **(offen) Gene für Biomasse:** bisher gibt es keine direkten Biomasse-Gene mit Stufen (nur indirekt: Genom-Bonus, Nukleoid, zählende Gene *Zweikomponenten-Systeme* und *Stoffwechsel-Netzwerk*). Vorschlag siehe Gespräch 14.12.
+    - Simulation: Biomasse-Tempo und DNA-Ziel (Punkt 171) bleiben; ATP-Auslastung soll im Mittel höher liegen als heute.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
