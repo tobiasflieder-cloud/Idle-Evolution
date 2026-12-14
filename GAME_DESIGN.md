@@ -600,6 +600,10 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
+190. **Kaufmenge getrennt für Strukturen und Upgrades (v0.40.0, Tobi 14.12.):** Die Auswahl ×1 · ×5 · ×10 · Max ist eine einzige Einstellung (`settings.buyAmount`, `components/BuyAmount.svelte`) und gilt überall. Stellt man bei den Strukturen ×5 ein, gilt das auch für die Upgrades, deren ×5-Kosten noch weit weg sind; dann leuchtet kein Punkt am Reiter „Upgrades“, obwohl ×1 bezahlbar wäre.
+    - **Neu:** **getrennte Einstellungen** je Bereich: Strukturen (Zelle), Upgrades (Zelle → Upgrades und Ausbau im Stoffwechsel) und Kampf (Jägerzellen; Merkmale haben ihr „Alle +1“). Jede Auswahl wird für sich gespeichert; die Kaufauswahl in der Kopfzeile zeigt die des gerade sichtbaren Bereichs. Migration: alte Einstellung gilt zunächst für Strukturen und Kampf, Upgrades starten mit ×1.
+    - **Leuchtende Punkte** (Reiter, Filter, Glieder, Karten) zeigen immer, ob **mindestens eine Stufe (×1)** bezahlbar ist, unabhängig von der gewählten Kaufmenge.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
