@@ -555,9 +555,7 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 - **Premium-Währung „Goldene DNA“:** eigene seltene Währung, die man langsam auch im Spiel verdient (z. B. Erst-Siege über Bosse, Evolutionsschritte, Erfolge) und später **mit Echtgeld** kaufen kann. Ausgegeben in einem **eigenen Menü** für Boni.
   - Mögliche Boni (Vorschlag Claude): dauerhafte kleine Multiplikatoren, mehr Syntheseplätze, längere Offline-Zeit, früherer Auto-Kauf, Optik (Zell-Farben, Hintergründe).
   - Zu klären vor dem Bau: Kauf mit Echtgeld braucht eine App-Store-Version (Apple/Google kassieren 15–30 %) oder einen Web-Bezahldienst für die PWA; keine Zufallskäufe (Lootboxen, Jugendschutz); Balance so, dass man auch ohne Geld gut vorankommt (kein „Bezahlen, um zu gewinnen“).
-- **Zählende Boni im Stammbaum** (wie in vielen Idle-Spielen): Gene, deren Wirkung mit dem eigenen Fortschritt wächst, z. B. „+0,1 % Biomasse je abgeschlossener Generation“, „+0,05 % je gekaufter Biomasse-Upgrade-Stufe“, „+x % je besiegtem Boss“, „+x % je Stufe im Stammbaum“.
-  - Biologisch passend benennen (z. B. Codon-Optimierung, Genregulation, Kooperation im Biofilm).
-  - Balancing: Zuwachs begrenzen (additiv statt multiplikativ, Deckel oder abnehmender Zuwachs), damit sie das gedämpfte DNA-Wachstum (Punkt 171) nicht wieder aushebeln; mit beiden Simulationsprofilen prüfen.
+- **Zählende Boni im Stammbaum:** vorgezogen ins nächste Update, siehe Punkt 188.
 
 ## Feedback-Liste (offen)
 *Erledigtes steht ganz unten unter „Erledigt“.*
@@ -575,6 +573,16 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - **Neu:** **Eigenes Glied „Nukleotide“**, das vom Aufbau abzweigt: Aminosäuren → Nukleotide → DNA beim Wechsel. Zeigt Nukleotid-Rate, Quellen (Beute/Fremdgen-Abbau aus Punkt 160, Nukleotidsynthese) und den Abzug an Aminosäuren; enthält die Nukleotidsynthese (und später weitere Nukleotid-Upgrades). Pfeil bzw. kurzer Text macht sichtbar, dass dafür Aminosäuren abgehen.
     - **Aufbau-Glied** zeigt **immer** die Hebel für Aminosäuren (Zytoplasma, Aminosäure-Transporter, Gen *trpL*, als Knöpfe bzw. Sprünge), nicht nur im Engpass; dazu die Verbraucher (Ribosomen, Nukleotidsynthese) mit Anteil.
     - Inhaltszeile der Glieder (Punkt 181) entsprechend anpassen.
+
+188. **Zählende Boni im Stammbaum (Tobi, 14.12., nächstes Update):** Gene, deren Wirkung mit dem eigenen Fortschritt wächst (wie in CIFI). **Entschieden:** einfach „+x %“, **kein Deckel**; die Kopplung an Fortschritt begrenzt sie von selbst. Boni addieren sich untereinander (kein Multiplizieren der Zähl-Boni miteinander).
+    - **Startauswahl (Werte grob, per Simulation einstellen):**
+      - Stammbaum 1: **CRISPR-Spacer** +2 % Kampfkraft je besiegtem Gegnertyp (gesamt; biologisch: Bakterien speichern Stücke besiegter Phagen als Gedächtnis). **Stoffwechsel-Netzwerk** +0,05 % Biomasse je gekaufter Ertrag-Stufe aller Strukturen (laufende Generation). **Genregulation (lac-Operon)** +0,5 % Biomasse je abgeschlossener Generation (gesamt, Chronik).
+      - Stammbaum 2: **Spleißen (Introns)** +0,1 % Proteine je gekaufter Gen-Stufe im Stammbaum. **Endosymbionten-Integration** +1 % ATP je Mitochondrium-Upgrade-Stufe. **Boss-Erinnerung** +1 % Fremdgene je besiegtem Boss (gesamt).
+      - Stammbaum 3: zwei weitere, an Eukaryot-Inhalte gekoppelt (z. B. Synthese-Aufträge, besiegte Viren); Vorschlag beim Bau.
+    - **Anzeige:** jedes Gen zeigt seinen aktuellen Wert („derzeit +4,5 %“) und woran er hängt; Wirkung in den Aufschlüsselungen (Biomasse, Kampfkraft usw.) als eigene Zeile.
+    - **Zähler:** laufende Generation (startet beim Wechsel neu) bzw. gesamt (bleibt; Gegnertypen, Bosse, Generationen). Fehlende Gesamtzähler im Spielstand ergänzen und für alte Spielstände aus vorhandenen Daten (Chronik, Boss-Siege) so gut wie möglich füllen.
+    - Platz im Stammbaum passend zum Fortschritt (nicht alles früh); Generations-Tore (Punkt 156) wo sinnvoll.
+    - **Simulation** mit beiden Profilen: Boni spürbar, aber kein einzelnes Gen trägt das Spiel; DNA-Ziel aus Punkt 171 (etwa ×2–4 je Generation) und Stufen-Tempo bleiben.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
