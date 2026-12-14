@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.40.0': [
+    'Neue Gene im Stammbaum, die mit deinem Fortschritt wachsen: z. B. CRISPR-Spacer (stärker je besiegtem Gegnertyp) oder Epigenetik (mehr Fremdgene je Boss-Sieg). Ohne Obergrenze.',
+    'Ressourcenleiste: vier feste Ressourcen je Stufe. Antippen zeigt alle mit Vorrat und Rate; ein roter Punkt warnt, wenn eine andere knapp wird.',
+    'Stoffwechsel: Nukleotide sind jetzt ein eigenes Glied. Der Aufbau zeigt immer, was mehr Aminosäuren bringt.',
+  ],
   '0.39.0': [
     'Stoffwechsel: Im geöffneten Glied stehen die Upgrades jetzt ganz oben, Erklärungen darunter zum Aufklappen. Jedes Glied zeigt, was darin steckt.',
     'Ein Engpass zeigt jetzt „Was hilft“: alle Hebel, auch aus anderen Reitern, und wer die knappe Ressource verbraucht.',

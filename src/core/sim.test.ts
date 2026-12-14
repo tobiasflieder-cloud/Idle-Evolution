@@ -17,6 +17,7 @@ import {
   phagoOpen, quotePhago, buyPhago, hydroOpen, hydroGate, quoteHydro, buyHydro,
 } from './actions';
 import * as DATA from './data';
+import { countShare } from './counts';
 import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, ASGARD, ALPHA, MIMI, WIMPER, FREMD, HYDRO_UP, type StructureId } from './data';
 import { waveStrengthFor, toxinState, toxinStep, yieldFactor as proteinFactor } from './tick';
 import { stageOf } from './tick';
@@ -532,6 +533,8 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     `Zyto ${r.structures.zytoplasma.count}, Mem ${r.structures.membran.count}, Ribo ${r.structures.ribosom.count}, ` +
     `Geißel ${r.structures.geissel.count}, Plasm ${r.structures.plasmid.count}, Nuk ${r.structures.nukleoid.count}, ` +
     `Jäger ${r.creatures}, Spez ${STRUCTURES.filter((d) => r.structures[d.id].spec).map((d) => d.id).join('/') || '–'}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation}, Enzymstufen ${JSON.stringify(r.enzLvl)}, Stoffwechsel ${JSON.stringify(r.meta)}, Gärung ${r.ferment}, Chaperone ${r.structures.chaperon.count}, Enzyme ${Math.round(r.enzStock.toNumber())} (+${Math.round(s.live.enzymeRate)}/s) → DNA ${dnaGain(s)}`);
+  // Feedback 188: zählende Boni zum Zeitpunkt des Wechsels
+  log.push(`  Zähl-Boni: ${GENES.filter((g) => g.count).map((g) => `${g.id} ${s.prestige.genes[g.id] ? '' : '('}${Math.round(countShare(s, g.id) * 1000) / 10} %${s.prestige.genes[g.id] ? '' : ')'}`).join(' · ')}`);
   if (label.endsWith(' 1')) log.push('  Neues: ' + tr.news.filter((n) => active(n.t)).map((n) => `${fmtTime(n.t)} ${n.what}`).join(', '));
   return { seconds: r.time, dna: dnaGain(s), log };
 }

@@ -956,7 +956,9 @@ export type GeneId =
   | 'sec61' | 'fatp' | 'aktin' | 'histon' | 'copii' | 'seipin' | 'tubulin' | 'topo2' | 'srp' | 'dynein' | 'spliceo' | 'mito' | 'eukaryot' | 'cofaktor'
   // Stufe 3 (Eukaryot), Wurzel Aktomyosin
   | 'globine' | 'cox' | 'myosin' | 'telomer' | 'vatpase' | 'spektrin' | 'nup' | 'm6p' | 'tomtim' | 'arp23' | 'kohesin'
-  | 'rnai' | 'genomdup' | 'fas' | 'mitoteil' | 'p450' | 'zellverbund';
+  | 'rnai' | 'genomdup' | 'fas' | 'mitoteil' | 'p450' | 'zellverbund'
+  // Zählende Boni (Feedback 188)
+  | 'crispr' | 'zweikomp' | 'netzwerk' | 'altspleiss' | 'bossmem' | 'endogen' | 'eve' | 'metabolon';
 /** Äste des Stammbaums (Feedback 56) */
 export type BranchId = 'wachstum' | 'stoffwechsel' | 'kampf' | 'erbgut';
 export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
@@ -997,7 +999,26 @@ export interface GeneDef {
   gate?: Gate;
   /** Zusätzlich: frühestens ab dieser Generation der eigenen Stufe (Feedback 172, Kernhülle) */
   minGen?: number;
+  /** Zählender Bonus (Feedback 188): +per (Anteil, 0,02 = 2 %) auf `to` je Zählerstand von `on`, ohne Deckel */
+  count?: { per: number; on: CounterId; to: CountTarget };
 }
+/** Zähler der zählenden Boni (Feedback 188) */
+export type CounterId = 'foes' | 'gens' | 'yield' | 'geneLv' | 'cristae' | 'bosses' | 'viruses' | 'orders';
+/** Worauf ein zählender Bonus wirkt */
+export type CountTarget = 'kampf' | 'biomasse' | 'protein' | 'atp' | 'fremdgen' | 'enzym';
+export const COUNTERS: Record<CounterId, { text: string; many: string; scope: 'gesamt' | 'laufend' }> = {
+  foes: { text: 'besiegtem Gegnertyp', many: 'besiegte Gegnertypen', scope: 'gesamt' },
+  gens: { text: 'abgeschlossener Generation', many: 'abgeschlossene Generationen', scope: 'gesamt' },
+  yield: { text: 'gekaufter Ertrag-Stufe aller Strukturen', many: 'Ertrag-Stufen', scope: 'laufend' },
+  geneLv: { text: 'gekaufter Gen-Stufe in den Stammbäumen', many: 'Gen-Stufen', scope: 'gesamt' },
+  cristae: { text: 'Stufe Cristae (Mitochondrium)', many: 'Stufen Cristae', scope: 'laufend' },
+  bosses: { text: 'besiegtem Boss', many: 'Boss-Siege', scope: 'gesamt' },
+  viruses: { text: 'besiegter Virus-Welle', many: 'Siege über Virus-Wellen', scope: 'gesamt' },
+  orders: { text: 'fertigem Labor-Auftrag', many: 'fertige Labor-Aufträge', scope: 'gesamt' },
+};
+export const COUNT_TARGET: Record<CountTarget, string> = {
+  kampf: 'Kampfkraft', biomasse: 'Biomasse', protein: 'Proteine', atp: 'ATP', fremdgen: 'Fremdgene', enzym: 'Enzyme',
+};
 export const GENES: GeneDef[] = [
   // Ebene 1: direkt an der Wurzel
   { id: 'rrn', name: 'rrn-Operons', title: 'Ribosomale RNA', info: '×1,4 Proteinsynthese pro Stufe. E. coli hat 7 rrn-Operons.', baseCost: 15, ratio: 2.5, max: 7, mult: 1.4, branch: 'wachstum', tier: 1, col: 0, parents: [] },
@@ -1029,7 +1050,11 @@ export const GENES: GeneDef[] = [
   // Direkt vor der Kernhülle: Auto-Kauf der Strukturen (Feedback 117)
   { id: 'operon', name: 'lac-Operon', title: 'Genregulation', info: 'Operons wie das lac-Operon schalten ganze Gengruppen an, sobald ihr Substrat da ist: Die Zelle stellt ihre Ausstattung selbst ein. Schaltet den Auto-Kauf der Strukturen frei (Schalter an jeder Struktur, etwa alle 5 Sekunden eine Stufe, ohne Jägerzellen).', baseCost: 1500, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6, col: 1.5, parents: ['crp', 'quorum'] },
   // Spitze
-  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40), viel DNA und ist frühestens ab Generation 10 möglich. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 1e5, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' }, minGen: 10 },
+  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40), viel DNA und ist frühestens ab Generation 10 möglich. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 1e5, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 8, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' }, minGen: 10 },
+  // Zählende Boni (Feedback 188): wachsen mit dem Fortschritt, ohne Deckel
+  { id: 'crispr', name: 'CRISPR-Spacer', title: 'Gedächtnis gegen Feinde', info: 'Bakterien bauen kurze Stücke der DNA besiegter Phagen als Spacer in ihren CRISPR-Locus ein. Beim nächsten Angriff erkennt die Zelle den Feind daran wieder. Bei uns: Jeder besiegte Gegnertyp macht die Jägerzellen stärker.', baseCost: 400, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 5.5, col: 3, parents: ['gyrA'], gate: { type: 'generation', level: 4, stage: 1 }, count: { per: 0.01, on: 'foes', to: 'kampf' } },
+  { id: 'zweikomp', name: 'Zwei\u00ADkompo\u00ADnenten', title: 'Zweikomponenten-Systeme: Genregulation', info: 'Ein Sensor in der Membran meldet Veränderungen der Umgebung an einen Regulator, der passende Gene anschaltet. Mit jeder Generation ist die Regulation besser auf die Umgebung abgestimmt: Biomasse wächst mit jeder abgeschlossenen Generation.', baseCost: 1200, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 7, col: 0, parents: ['ilv'], gate: { type: 'generation', level: 6, stage: 1 }, count: { per: 0.005, on: 'gens', to: 'biomasse' } },
+  { id: 'netzwerk', name: 'Stoff\u00ADwechsel-Netz\u00ADwerk', title: 'Verknüpfte Stoffwechselwege', info: 'Stoffwechselwege hängen über gemeinsame Zwischenprodukte zusammen. Je stärker die Zelle ihre Strukturen ausbaut, desto besser greifen die Wege ineinander: Biomasse wächst mit jeder gekauften Ertrag-Stufe dieser Generation.', baseCost: 1500, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 7, col: 3, parents: ['operon'], count: { per: 0.0005, on: 'yield', to: 'biomasse' } },
 
   // ---------- Stammbaum Stufe 2 (Proto-Eukaryot), Wurzel „Kernhülle“ ----------
   { id: 'sec61', stage: 2, name: 'Sec61', title: 'Translokon', info: 'Der Kanal in der ER-Membran, durch den neue Proteine schon während der Synthese ins ER gleiten. Proteinsynthese ×1,4 pro Stufe.', baseCost: 1.5e7, ratio: 2.5, max: 7, mult: 1.4, branch: 'wachstum', tier: 1, col: 0, parents: [] },
@@ -1045,7 +1070,10 @@ export const GENES: GeneDef[] = [
   { id: 'dynein', stage: 2, name: 'Dynein', title: 'Geißelmotor', info: 'Dynein-Motoren lassen die Mikrotubuli der Geißel aneinander vorbeigleiten. Wirkung der Geißeln ×1,2 pro Stufe.', baseCost: 4e8, ratio: 3, max: 5, mult: 1.2, branch: 'kampf', tier: 3, col: 2, parents: ['tubulin'] },
   { id: 'spliceo', stage: 2, name: 'Spleiß\u00ADosom', title: 'Introns herausschneiden', info: 'Schneidet Introns aus der mRNA; aus einem Gen können so mehrere Proteinvarianten entstehen. Genom-Bonus ×1,1 pro Stufe.', baseCost: 6e8, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['topo2'] },
   { id: 'mito', stage: 2, name: 'Mitochondrium', title: 'Endosymbiose', info: 'Das besiegte Alphaproteobakterium wird aufgenommen, aber nicht verdaut: Es lebt in der Zelle weiter und wird zum Mitochondrium. Braucht einen Sieg über das Alphaproteobakterium und viel DNA. Wirkt sofort und dauerhaft: Zellatmung liefert rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5.', baseCost: 3e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1.5, parents: ['srp', 'dynein', 'spliceo'], gate: { type: 'alpha' } },
-  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 5e11, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] },
+  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 1.5e12, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] },
+  { id: 'altspleiss', stage: 2, name: 'Spleiß\u00ADvarianten', title: 'Alternatives Spleißen: mehr Proteine aus einem Gen', info: 'Werden die Exons eines Gens unterschiedlich zusammengesetzt, entstehen aus einem Gen mehrere Proteinvarianten. Je mehr Gene die Zelle besitzt, desto mehr Kombinationen gibt es: Proteine wachsen mit jeder gekauften Gen-Stufe der Stammbäume.', baseCost: 3e8, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 4, col: 0, parents: ['srp'], gate: { type: 'generation', level: 3, stage: 2 }, count: { per: 0.001, on: 'geneLv', to: 'protein' } },
+  { id: 'bossmem', stage: 2, name: 'Epi\u00ADgenetik', title: 'Epigenetisches Gedächtnis (Boss-Erinnerung)', info: 'Chemische Markierungen an DNA und Histonen merken sich, welche Gene in einer harten Lage gebraucht wurden, und geben das an die Tochterzellen weiter. Jeder besiegte Boss hinterlässt so eine Spur: mehr Fremdgene aus allen Wellen.', baseCost: 5e8, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 4, col: 3, parents: ['dynein', 'spliceo'], gate: { type: 'generation', level: 4, stage: 2 }, count: { per: 0.002, on: 'bosses', to: 'fremdgen' } },
+  { id: 'endogen', stage: 2, name: 'Gen\u00ADtransfer', title: 'Endosymbionten-Integration: Gene wandern in den Kern', info: 'Im Lauf der Evolution sind die meisten Gene des Mitochondriums in den Zellkern gewandert; die Zelle steuert ihr Organell so selbst. Jede Stufe Cristae liefert damit mehr ATP.', baseCost: 5e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 5, col: 0, parents: ['mito'], count: { per: 0.01, on: 'cristae', to: 'atp' } },
 
   // ---------- Stammbaum Stufe 3 (Eukaryot), Wurzel „Aktomyosin“ (Planung Tobi, 9.12.) ----------
   // Ebene 1
@@ -1070,6 +1098,9 @@ export const GENES: GeneDef[] = [
   { id: 'mitoteil', stage: 3, name: 'Mitochondriale Teilung', title: 'Dynamin-Ringe', info: 'Mitochondrien teilen sich wie Bakterien, mit einem Ring aus Dynamin-Proteinen. Ein wachsendes Netz aus Mitochondrien veratmet mehr: Kapazität der Zellatmung ×1,5 pro Stufe.', baseCost: 300 * G3, ratio: 3, max: 6, mult: 1.5, branch: 'stoffwechsel', tier: 5, col: 1.5, parents: ['tomtim', 'rnai'] },
   // Ebene 6
   { id: 'p450', stage: 3, name: 'Cytochrom P450', title: 'Entgiftung', info: 'Häm-Enzyme im glatten ER oxidieren Giftstoffe, damit die Zelle sie loswird. Die Zelle wagt sich in nährstoffreiche, aber giftige Lebensräume: erreichbarer Zucker ×2, dafür beginnt die Giftlast. Jede weitere Stufe: Entgiftung ×1,3.', baseCost: 600 * G3, ratio: 3, max: 8, mult: 1.3, branch: 'stoffwechsel', tier: 6, col: 1, parents: ['fas', 'mitoteil'], gate: { type: 'generation', level: 15, stage: 3 } },
+  // Zählende Boni der Stufe Eukaryot (Feedback 188, eigene Vorschläge)
+  { id: 'eve', stage: 3, name: 'Virus-Elemente', title: 'Endogene Virus-Elemente: Gedächtnis im Genom', info: 'Bruchstücke besiegter Viren bleiben im Genom liegen. Die Zelle bildet daraus kleine RNAs (piRNAs), die passende Viren beim nächsten Mal erkennen, wie in Stechmücken beobachtet. Jede besiegte Virus-Welle macht die Jägerzellen stärker.', baseCost: 500 * G3, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 5, col: 3, parents: ['rnai'], gate: { type: 'generation', level: 10, stage: 3 }, count: { per: 0.001, on: 'viruses', to: 'kampf' } },
+  { id: 'metabolon', stage: 3, name: 'Metabolon', title: 'Enzyme im Verbund', info: 'Enzyme aufeinanderfolgender Schritte lagern sich zu Komplexen zusammen und reichen ihre Zwischenprodukte direkt weiter. Die Zelle lernt aus jedem fertigen Labor-Auftrag: Enzyme wachsen mit jedem Auftrag.', baseCost: 400 * G3, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6, col: 3, parents: ['mitoteil'], gate: { type: 'generation', level: 12, stage: 3 }, count: { per: 0.0001, on: 'orders', to: 'enzym' } },
   // Spitze
   { id: 'zellverbund', stage: 3, name: 'Zellverbund', title: 'Nächste Stufe', info: 'Einzelne Zellen tun sich zusammen, teilen sich die Arbeit und senden Signalstoffe, wie die sozialen Amöben. Braucht einen Sieg über das Mimivirus. Kommt später.', baseCost: 1e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' }, soon: true },
 ];

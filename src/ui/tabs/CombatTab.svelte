@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { countParts, fmtShare } from '../../core/counts';
+  import { GENE } from '../../core/data';
   import { store, jumpTo } from '../game.svelte';
   import { sfx } from '../sound';
   import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, FREMD, PHAGO, HYDRO_UP, type TraitId, type EnemyKind } from '../../core/data';
@@ -314,6 +316,8 @@
       <h3>{r.creatures} × {CREATURE.name}</h3>
       <div class="small muted num">je {fmt(cs.hp)} LP · {fmt(cs.dps)} Schaden/s{cs.taken < 1 ? ` · erlittener Schaden ${fmtFactor(cs.taken)}` : ''} </div>
       <div class="small muted">im Kampf je <Amt res="atp" value="{fmt(CREATURE.atp)}/s" /></div>
+      <!-- Feedback 188: zählende Boni auf die Kampfkraft als eigene Zeile (in LP und Schaden enthalten) -->
+      {#each countParts(s, 'kampf') as c (c.id)}<div class="small muted num">darin {GENE[c.id].name}: Kampfkraft {fmtShare(c.share)}</div>{/each}
     </div>
   </div>
   <button class="btn green" disabled={!q.ok} onclick={() => buyCreature(s) && sfx('buy')}>+{q.n || 1} · <Amt res="biomasse" value={fmtMass(q.cost)} /></button>

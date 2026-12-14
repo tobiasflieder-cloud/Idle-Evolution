@@ -13,6 +13,8 @@
   import GateButton from './GateButton.svelte';
   import { ASGARD } from '../../core/data';
   import { sfx } from '../sound';
+  import { countShare, counterValue, countRule, fmtShare } from '../../core/counts';
+  import { COUNT_TARGET, COUNTERS } from '../../core/data';
 
   const s = $derived(store.s);
   const p = $derived(s.prestige);
@@ -32,6 +34,8 @@
   const yOf = (tier: number) => (MAX_TIER - tier) * ROW + ROW / 2;
   const ROOT = $derived({ x: 50, y: yOf(0) });
 
+  /** Gen-Symbole der Bakterien kursiv (ptsG, rpoS …), Namen von Systemen nicht */
+  const italic = (id: GeneId) => (GENE[id].stage ?? 1) === 1 && id !== 'kernhuelle' && !GENE[id].count;
   const owned = (id: GeneId) => (p.genes[id] ?? 0) > 0;
   type State = 'owned' | 'avail' | 'locked' | 'soon';
   function stateOf(id: GeneId): State {
@@ -64,6 +68,8 @@
     const x = (n: number) => `${fmtFactor(Math.pow(g.mult, Math.min(n, g.max)))}`;
     /** Gene, die mit Stufe 1 etwas freischalten: jede weitere Stufe verstärkt */
     const xe = (n: number) => (n <= 0 ? 'gesperrt' : `frei, ${fmtFactor(Math.pow(g.mult, Math.min(n, g.max) - 1))}`);
+    // Zählende Boni (Feedback 188): derzeitiger Wert, ohne Deckel
+    if (g.count) return { label: COUNT_TARGET[g.count.to], now: lvl > 0 ? `derzeit ${fmtShare(countShare(s, id))}` : '–', next: `derzeit ${fmtShare(countShare(s, id))}` };
     switch (id) {
       case 'ptsG': return { label: 'Zuckeraufnahme', now: x(lvl), next: x(lvl + 1) };
       case 'rrn': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
@@ -119,6 +125,7 @@
       case 'operon': return { label: 'Auto-Kauf der Strukturen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'rpoS': return { label: 'Spezialisierungen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'trpL': return { label: 'Aminosäure-Synthese bei Mangel', now: lvl > 0 ? `bis ×${1 + 2 * lvl}` : '–', next: `bis ×${1 + 2 * (lvl + 1)}` };
+      default: return { label: g.title, now: lvl > 0 ? 'frei' : 'gesperrt' };
     }
   }
 
@@ -190,8 +197,8 @@
     {@const lvl = p.genes[g.id] ?? 0}
     {@const afford = st === 'avail' || (st === 'owned' && lvl < g.max) ? p.dna.gte(geneCost(s, g.id)) : false}
     <button class="node {st}" class:top={g.id === 'kernhuelle' || g.id === 'mito' || g.id === 'eukaryot' || g.id === 'zellverbund'} class:afford class:flash={flash && afford} style:--c={COLOR[g.branch]} style:left="{xOf(g.col)}%" style:top="{yOf(g.tier)}px" onclick={() => (sel = g.id)}>
-      <span class="nm">{#if (g.stage ?? 1) >= 2 || g.id === 'kernhuelle'}{g.name}{:else}<i>{g.name}</i>{/if}</span>
-      <span class="lv num">{st === 'soon' ? 'bald' : g.max > 1 ? `${lvl}/${g.max}` : lvl > 0 ? '✓' : ''}</span>
+      <span class="nm">{#if !italic(g.id)}{g.name}{:else}<i>{g.name}</i>{/if}</span>
+      <span class="lv num">{st === 'soon' ? 'bald' : g.max > 1 ? `${lvl}/${g.max}` : lvl > 0 ? (g.count ? fmtShare(countShare(s, g.id)) : '✓') : ''}</span>
       {#if genWait(g.id) && lvl === 0}<span class="cost num wait">ab Gen. {genWait(g.id)}</span>
       {:else if st !== 'soon' && lvl < g.max}<span class="cost num" class:ok={p.dna.gte(geneCost(s, g.id))}><Icon id="dna" size={11} />{fmt(geneCost(s, g.id))}</span>{/if}
       {#if afford}<span class="dot" aria-label="erwerbbar"></span>{/if}
@@ -209,12 +216,19 @@
     <div class="vh" style:--c={COLOR[g.branch]}>
       <Icon id="gen" size={40} />
       <div>
-        <h2>{#if (g.stage ?? 1) >= 2 || g.id === 'kernhuelle'}{g.name}{:else}<i>{g.name}</i>{/if}</h2>
+        <h2>{#if !italic(g.id)}{g.name}{:else}<i>{g.name}</i>{/if}</h2>
         <div class="small muted">{g.title} · Ast {BRANCHES.find((b) => b.id === g.branch)?.name}{g.max > 1 ? ` · Stufe ${lvl}/${g.max}` : ''}</div>
       </div>
     </div>
     <p class="small">{g.info}</p>
-    <div class="small eff">{ef.label}: <b>{ef.now}</b>{#if ef.next && lvl < g.max} → <b class="gain">{ef.next}</b>{/if}</div>
+    {#if g.count}
+      {@const cv = counterValue(s, g.count.on)}
+      <div class="small eff">{ef.label}: <b class:gain={lvl > 0}>{fmtShare(countShare(s, g.id))}</b>{lvl > 0 ? '' : ' nach dem Kauf'}</div>
+      <div class="small muted">{countRule(g.id)} · ohne Obergrenze</div>
+      <div class="small muted">Stand: <b class="num">{cv.toLocaleString('de-DE')}</b> {COUNTERS[g.count.on].many}</div>
+    {:else}
+      <div class="small eff">{ef.label}: <b>{ef.now}</b>{#if ef.next && lvl < g.max} → <b class="gain">{ef.next}</b>{/if}</div>
+    {/if}
     {#if g.parents.length}<div class="small faint">Braucht: {g.parents.map((x) => GENE[x].name).join(' + ')}{g.parents.length > 1 ? ' (Kreuzung)' : ''}</div>{/if}
     <div class="acts">
       {#if g.soon}

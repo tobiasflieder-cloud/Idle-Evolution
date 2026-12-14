@@ -29,7 +29,7 @@ describe('v0.38.0', () => {
     // Sprungziele im Stoffwechsel öffnen das passende Glied des Flussbilds (179)
     expect(flowNodeFor('enz-amylase')).toBe('verdauung');
     expect(flowNodeFor('meta-aaTransport')).toBe('aufnahme');
-    expect(flowNodeFor('meta-denovo')).toBe('aufbau');
+    expect(flowNodeFor('meta-denovo')).toBe('nukleotide');
     expect(flowNodeFor('energy')).toBe('energie');
     expect(flowNodeFor('struct-membran')).toBeNull();
   });

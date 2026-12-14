@@ -94,7 +94,7 @@
 
   // ---------- Flussbild (Feedback 179) ----------
   /** Zu welchem Glied ein Stoffwechsel-Ausbau gehört */
-  const META_NODE: Record<MetaId, FlowNode> = { aaTransport: 'aufnahme', glykogen: 'energie', denovo: 'aufbau', qualitaet: 'vorrat', lipidtropfen: 'lipide', cristae: 'energie' };
+  const META_NODE: Record<MetaId, FlowNode> = { aaTransport: 'aufnahme', glykogen: 'energie', denovo: 'nukleotide', qualitaet: 'vorrat', lipidtropfen: 'lipide', cristae: 'energie' };
   const metaVisible = (m: (typeof METAS)[number]) => m.id === 'aaTransport' || (metaInStage(m) && (m.group !== 'mito' || s3));
   const metasOf = (n: FlowNode) => METAS.filter((m) => META_NODE[m.id] === n && metaVisible(m));
   const aminoIn = $derived(L.aminoProd + L.aminoImport);
@@ -130,11 +130,13 @@
     if (n === 'verdauung') return { parts: ['Enzyme'], nUp: ENZYMES.length };
     const parts = ms.map((m) => META_SHORT[m.id]);
     if (n === 'energie') parts.unshift(mito ? 'Zellatmung' : 'Gärungsweg');
+    // Feedback 187: Aufbau hat keine eigenen Upgrades mehr, zeigt aber immer Hebel und Verbraucher
+    if (n === 'aufbau' && hasRibo) return { parts: ['Hebel', 'Verbraucher'], nUp: 0 };
     return { parts, nUp: ms.length };
   }
   const contentLine = (n: FlowNode) => {
     const c = contentOf(n);
-    if (c.nUp === 0) return '';
+    if (c.nUp === 0) return c.parts.join(' · ');
     return [...c.parts.slice(0, 2), `${c.nUp} ${c.nUp === 1 ? 'Upgrade' : 'Upgrades'}`].join(' · ');
   };
   const nodes = $derived<Record<FlowNode, NodeInfo>>({
@@ -154,6 +156,11 @@
     aufbau: {
       label: 'Aufbau', value: `${fmt(aminoIn)} AS/s`, res: 'aminosaeure', sub: hasRibo ? `Bedarf ${fmt(L.riboMax)}/s` : 'Zytoplasma bildet Aminosäuren', show: true,
       afford: metasOf('aufbau').some(metaOk),
+    },
+    nukleotide: {
+      label: 'Nukleotide', value: `${fmt(L.nucleotideRate, 2)}/s`, res: 'nukleotid',
+      sub: L.nucDeNovo > 0 ? `kostet ${fmt(L.nucDeNovo, 2)} AS/s` : 'für die DNA beim Wechsel', show: true,
+      afford: metasOf('nukleotide').some(metaOk),
     },
     lipide: { label: 'Lipide', value: `${fmt(L.lipidRate)}/s`, res: 'lipid', sub: 'Baustoff der Membranen', show: s2, afford: metasOf('lipide').some(metaOk) },
     entgiftung: { label: 'Entgiftung', value: `${fmt((tox?.cover ?? 1) * 100, 0)} %`, res: 'sauerstoff', sub: 'glattes ER, P450', show: !!tox, afford: false },
@@ -190,9 +197,11 @@
     if (q.n === 0) return null;
     return { key: 'meta-' + id, label: `${m.name} +1`, fx: metaFx(id), ok: q.ok, cost: fmt(q.cost), buy: () => { if (buyMeta(s, id)) sfx('buy'); } };
   };
+  /** Hebel eines Glieds: am Engpass, beim Aufbau immer (Feedback 187) */
+  const helpNode = $derived<FlowNode | null>(bottleneck === open ? open : open === 'aufbau' && hasRibo ? 'aufbau' : null);
   const levers = $derived.by((): Lever[] => {
     const out: (Lever | null)[] = [];
-    if (bottleneck === 'aufbau') {
+    if (helpNode === 'aufbau') {
       const z = structDef(s, 'zytoplasma').name;
       out.push({ key: 'zyto', label: `Mehr ${z}`, note: 'bildet die Aminosäuren', go: () => jumpTo('zelle', 'struct-zytoplasma') });
       out.push(metaLever('aaTransport', 'holt Aminosäuren von außen'));
@@ -200,10 +209,11 @@
       out.push(geneLever('ilv', 'Aminosäure-Bildung ×1,25 je Stufe'));
       if (synthOpen(s)) out.push({ key: 'transam', label: 'Transaminasen', note: 'Labor: Aminosäure-Bildung +10 % je Stufe', go: () => jumpTo('labor', 'synth') });
       if (aminoPerProtein(s) > PROD.aminoPerProtein) out.push({ key: 'yield', label: `${structDef(s, 'ribosom').name}-Upgrades`, note: `sparsamer: mehr Protein je Aminosäure (jetzt ${fmtRatio(aminoPerProtein(s))})`, go: () => jumpTo('zelle', 'up-ribosom') });
-    } else if (bottleneck === 'entgiftung') {
+      if ((s.run.meta.denovo ?? 0) > 0) out.push({ key: 'nuc', label: 'Nukleotidsynthese', note: 'zieht Aminosäuren ab; im Glied Nukleotide', go: () => (store.metaOpen = 'nukleotide') });
+    } else if (helpNode === 'entgiftung') {
       out.push({ key: 'ser', label: structDef(s, 'ser').name, note: 'entgiftet (Cytochrom P450)', go: () => jumpTo('zelle', 'struct-ser') });
       out.push({ key: 'ser-up', label: `${structDef(s, 'ser').name}-Upgrades`, go: () => jumpTo('zelle', 'up-ser') });
-    } else if (bottleneck) {
+    } else if (helpNode) {
       for (const j of limit.jumps) {
         const m = j.focus.startsWith('meta-') ? metaLever(j.focus.slice(5) as MetaId, 'mehr Kapazität') : null;
         out.push(m ?? { key: j.focus, label: j.label, go: () => jumpTo(j.tab, j.focus) });
@@ -223,7 +233,7 @@
   });
   /** Verbraucher der knappen Ressource mit Anteil */
   const consumers = $derived.by((): { name: string; value: string; share: number }[] => {
-    if (bottleneck === 'aufbau') {
+    if (helpNode === 'aufbau') {
       const rows = [
         { name: `${structDef(s, 'ribosom').name} (Proteine)`, v: L.riboMax, note: 'Bedarf' },
         { name: 'De-novo-Nukleotidsynthese', v: L.nucDeNovo, note: '' },
@@ -232,7 +242,7 @@
       const tot = rows.reduce((a, x) => a + x.v, 0);
       return rows.map((x) => ({ name: x.name, value: `${x.note ? x.note + ' ' : ''}${fmt(x.v, 2)} AS/s`, share: tot > 0 ? x.v / tot : 0 }));
     }
-    if (bottleneck && bottleneck !== 'entgiftung') {
+    if (helpNode && helpNode !== 'entgiftung') {
       return SINKS.filter((x) => sinkVisible(x.id) && L.sinkDemand[x.id] > 0).sort((a, b) => L.sinkDemand[b.id] - L.sinkDemand[a.id])
         .map((k) => ({ name: k.name, value: `${fmt(L.sinkDemand[k.id])} ATP/s`, share: L.atpDemand > 0 ? L.sinkDemand[k.id] / L.atpDemand : 0 }));
     }
@@ -242,7 +252,7 @@
   const statusOf = (n: FlowNode) => `${nodes[n].value} · ${nodes[n].sub}`;
 
   /** Zeilen des Flussbilds (nur freigeschaltete Glieder) */
-  const ROWS: FlowNode[][] = [['umgebung', 'verdauung'], ['aufnahme', 'sauerstoff'], ['energie', 'aufbau'], ['lipide', 'entgiftung'], ['ribosomen'], ['wachstum', 'vorrat']];
+  const ROWS: FlowNode[][] = [['umgebung', 'verdauung'], ['aufnahme', 'sauerstoff'], ['energie', 'aufbau'], ['lipide', 'entgiftung'], ['ribosomen', 'nukleotide'], ['wachstum', 'vorrat']];
   const rows = $derived(ROWS.map((r) => r.filter((n) => nodes[n].show)).filter((r) => r.length > 0));
 
   /** Verbraucher mit der zugehörigen Struktur (für Sparsamkeit) */
@@ -349,7 +359,8 @@
   <p class="statl small" class:warn={bottleneck === open}>
     <b class="num">{statusOf(open)}</b> · {bottleneck === open ? 'Engpass' : soft === open ? 'begrenzt als Nächstes' : 'kein Engpass'}
   </p>
-  {#if bottleneck === open}{@render helpS()}{/if}
+  {#if helpNode}{@render helpS()}{/if}
+  {#if open === 'nukleotide'}{@render nukS()}{/if}
   {#if open === 'verdauung'}
     {@render enzS()}
   {:else if open === 'energie'}
@@ -389,7 +400,9 @@
     {:else if open === 'entgiftung'}
       {@render toxS()}
     {:else if open === 'aufbau'}
-      <p class="small muted lead">Die Zelle baut Bausteine selbst auf: Aminosäuren im Zytoplasma, auf Wunsch auch Nukleotide.</p>
+      <p class="small muted lead">Das Zytoplasma baut Aminosäuren auf; die Ribosomen verknüpfen sie zu Proteinen, die Nukleotidsynthese zweigt einen Teil ab.</p>
+      {@render baustoffeS()}
+    {:else if open === 'nukleotide'}
       {@render baustoffeS()}
     {:else if open === 'lipide' || open === 'ribosomen' || open === 'vorrat'}
       {@render baustoffeS()}
@@ -406,8 +419,8 @@
 {#snippet helpS()}
   <!-- Feedback 184: alle Hebel gegen den Engpass, auch aus anderen Reitern, dazu die Verbraucher -->
   <div class="help" data-focus="help">
-  <Membrane tint="rose">
-    <h3 class="hh">Was hilft</h3>
+  <Membrane tint={bottleneck === helpNode ? 'rose' : 'paper'}>
+    <h3 class="hh" class:calm={bottleneck !== helpNode}>{bottleneck === helpNode ? 'Was hilft' : 'Mehr Aminosäuren'}</h3>
     <div class="levers">
       {#each levers as l (l.key)}
         <div class="lever">
@@ -434,6 +447,19 @@
     {/if}
   </Membrane>
   </div>
+{/snippet}
+
+{#snippet nukS()}
+  <!-- Feedback 187: Aminosäuren → Nukleotide → DNA beim Wechsel -->
+  <Membrane tint="paper">
+    <p class="small flowtxt"><Amt res="aminosaeure" value="Aminosäuren" /> → <Amt res="nukleotid" value="Nukleotide" /> → <Amt res="dna" value="DNA" /> beim Wechsel</p>
+    <div class="erow small"><span>Vorrat</span><Amt res="nukleotid" value={fmt(s.run.nucleotides)} /></div>
+    <div class="erow small"><span>Aus verdauter Beute</span><span class="num">{fmt(Math.max(0, L.nucleotideRate - L.nucDeNovo - L.fremdNuc), 2)}/s</span></div>
+    <div class="erow small"><span>Aus abgebauten Fremdgenen</span><span class="num">{fmt(L.fremdNuc, 2)}/s</span></div>
+    <div class="erow small"><span>Nukleotidsynthese</span><span class="num">{fmt(L.nucDeNovo, 2)}/s</span></div>
+    <div class="erow small" class:warn={L.nucDeNovo > 0}><span>Abzug an Aminosäuren</span><span class="num">{L.nucDeNovo > 0 ? `−${fmt(L.nucDeNovo, 2)}/s` : '–'}</span></div>
+    <p class="tiny muted">Purine bauen Glycin ganz ein und holen Stickstoff aus Glutamin und Aspartat; Pyrimidine entstehen aus Aspartat und Glutamin. Darum kostet die Nukleotidsynthese Aminosäuren. Nukleotide lassen das Genom beim Generationswechsel wachsen.</p>
+  </Membrane>
 {/snippet}
 
 {#snippet metasS(n: FlowNode, label: string)}
@@ -830,6 +856,8 @@
   .more[open] > summary::before { content: '▾ '; }
   .help { margin-bottom: 10px; }
   .hh { margin: 0 0 6px; color: var(--bad); }
+  .hh.calm { color: var(--ink); }
+  .flowtxt { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .hh2 { margin: 10px 0 4px; color: var(--ink-2); }
   .levers { display: flex; flex-direction: column; gap: 6px; }
   .lever { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }

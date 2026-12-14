@@ -5,6 +5,7 @@ import {
   type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId, type Stage, type WaveDef,
 } from './data';
 import { noteEvent, type GameState } from './state';
+import { countBonus, noteWin } from './counts';
 
 export type GameEvent =
   | { type: 'bossWait'; wave: number }
@@ -242,7 +243,9 @@ export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>):
   const kat = Math.pow(CENZ.katalase.mult, ce.katalase) / Math.pow(TRAIT_BLOCK.mult, Math.floor(ce.katalase / TRAIT_BLOCK.size));
   dpsOut *= lys;
   const taken = kat / m('kapsel');
-  return { hp, dps: dpsOut, taken };
+  // Feedback 188: zählende Boni auf die Kampfkraft (Lebenspunkte und Schaden gleich)
+  const cb = countBonus(s, 'kampf');
+  return { hp: hp * cb, dps: dpsOut * cb, taken };
 }
 
 /** Merkmal-Wirkung: kleiner Bonus pro Stufe, alle 10 Stufen ein großer Meilenstein-Bonus. */
@@ -269,7 +272,7 @@ export function waveLoot(s: GameState, n: number): number {
 
 /** Fremdgene einer Welle (Feedback 136). Wellen geben keine Biomasse mehr (Feedback 135). */
 export function waveGenes(s: GameState, n: number): number {
-  return waveOf(s, n).genes;
+  return waveOf(s, n).genes * countBonus(s, 'fremdgen');
 }
 
 /**
@@ -518,11 +521,11 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     gly += glyFlow * dt;
   }
   r.glycogen = gly;
-  const supply = (uptake + Math.max(0, -glyFlow)) * apg;
+  const supply = (uptake + Math.max(0, -glyFlow)) * apg * countBonus(s, 'atp');
   const eff = allocate(supply, demand);
 
   // Produktion
-  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse'));
+  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * countBonus(s, 'biomasse'));
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
   let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;
@@ -534,7 +537,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   amino -= synthAa * dt;
   const aminoUse = Math.min(riboMax * riboLoad * eff.protein, amino / dt);
   amino -= aminoUse * dt;
-  const proteinRate = (aminoUse / aminoPerProtein(s)) * tox.eff;
+  const proteinRate = (aminoUse / aminoPerProtein(s)) * tox.eff * countBonus(s, 'protein');
 
   // Beutereste verdauen: nur noch Nukleotide (Nukleasen, Feedback 135)
   let lootDigest = 0;
@@ -563,7 +566,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Höchstens die Hälfte der neuen Proteine wird gefaltet, sonst blieben keine für Ertrag und Merkmale
   // (entspricht „ausgeglichen“ aus Feedback 77; ein Schalter folgt erst bei Bedarf)
   const foldUse = Math.min(foldMax * eff.faltung, proteinRate * PROD.foldShareMax);
-  const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * (meta.qualitaet ?? 0)) * golgiBonus(s).enz * geneMult(s, 'srp') * synthMult(s, 'ero1');
+  const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * (meta.qualitaet ?? 0)) * golgiBonus(s).enz * geneMult(s, 'srp') * synthMult(s, 'ero1') * countBonus(s, 'enzym');
   // Lysosomen (Stufe 3): bilden Hydrolasen aus einem Teil der neuen Proteine
   let lysoProt = 0, hydroRate = 0;
   if (lysoN > 0) {
@@ -724,6 +727,7 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
       // Erstsieg-Bonus nur für Welle 1: bezahlt das erste Merkmal (Feedback 141, 152)
       r.fremdgene = (r.fremdgene ?? D(0)).add(waveGenes(s, b.wave) * (first && b.wave === 1 ? FREMD.first : 1));
       if (first) r.highestWave = b.wave;
+      if (first) noteWin(s, stageOf(s), b.wave);
       if (stageOf(s) === 1 && b.wave === ASGARD.wave && !s.prestige.asgard) {
         s.prestige.asgard = true;
         noteEvent(s, `Sieg: ${ASGARD.name}`);

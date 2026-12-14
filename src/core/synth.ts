@@ -307,5 +307,7 @@ export function synthTick(s: GameState, dt: number): number {
     }
   }
   sy.done += finished;
+  // Feedback 188: Gesamtzähler der fertigen Aufträge (Metabolon)
+  if (finished > 0) s.prestige.orders = (s.prestige.orders ?? 0) + finished;
   return finished;
 }

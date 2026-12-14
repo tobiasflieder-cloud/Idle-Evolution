@@ -20,7 +20,7 @@ export function normTab(id: string, focus?: string | null): { tab: Tab; evo?: Ev
 }
 
 /** Glieder des Stoffwechsel-Flussbilds (Feedback 179) */
-export type FlowNode = 'umgebung' | 'verdauung' | 'aufnahme' | 'sauerstoff' | 'energie' | 'aufbau' | 'lipide' | 'entgiftung' | 'ribosomen' | 'wachstum' | 'vorrat';
+export type FlowNode = 'umgebung' | 'verdauung' | 'aufnahme' | 'sauerstoff' | 'energie' | 'aufbau' | 'lipide' | 'entgiftung' | 'ribosomen' | 'nukleotide' | 'wachstum' | 'vorrat';
 
 /** Sprungziel (data-focus) im Stoffwechsel → Glied, dessen Ausbau es enthält; null = unverändert */
 export function flowNodeFor(focus: string): FlowNode | null {
@@ -29,6 +29,8 @@ export function flowNodeFor(focus: string): FlowNode | null {
   if (focus === 'meta-glykogen' || focus === 'meta-cristae' || focus === 'energy' || focus === 'ferment') return 'energie';
   if (focus === 'meta-lipidtropfen') return 'lipide';
   if (focus === 'meta-qualitaet') return 'vorrat';
+  // Feedback 187: Nukleotidsynthese im eigenen Glied
+  if (focus === 'meta-denovo' || focus === 'nukleotide') return 'nukleotide';
   if (focus.startsWith('meta-')) return 'aufbau';
   if (focus === 'o2') return 'sauerstoff';
   if (focus === 'tox') return 'entgiftung';

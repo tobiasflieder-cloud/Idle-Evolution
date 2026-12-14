@@ -3,6 +3,7 @@ import { newGame, emptyLive, SAVE_VERSION, type GameState } from './state';
 import { PROD, STRUCT, STRUCTURES, GENE_SCALE } from './data';
 import { steep, stageDnaOf } from './actions';
 import { scaleOf, stageOf } from './tick';
+import { estimateCounters } from './counts';
 
 const KEY = 'idle-evolution-save';
 
@@ -180,7 +181,10 @@ export function fromJSON(json: string): GameState {
   }
   raw.version = SAVE_VERSION;
   const hadTimer = typeof (raw.run as Record<string, unknown> | undefined)?.started === 'number';
+  const hadCounters = Array.isArray((raw.prestige as Record<string, unknown> | undefined)?.foes);
   const s = fillDefaults(raw as unknown as GameState, newGame());
+  // Zählende Boni (v0.40.0): Gesamtzähler aus Chronik und Boss-Siegen schätzen
+  if (!hadCounters) estimateCounters(s);
   // Timer (v0.39.0): ältere Spielstände kennen den Beginn der Generation nicht; geschätzt aus der gespielten Zeit
   if (!hadTimer) {
     s.run.started = (s.lastSaved || Date.now()) - ((s.run.carry?.time ?? 0) + s.run.time) * 1000;

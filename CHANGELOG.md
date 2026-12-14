@@ -34,7 +34,16 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.36.0 | `3192e3c` |
 | v0.37.0 | `4523341` |
 | v0.38.0 | `abda601` |
-| v0.39.0 | Commit „v0.39.0: …“ |
+| v0.39.0 | `6947c0f` |
+| v0.40.0 | Commit „v0.40.0: …“ |
+
+## v0.40.0 – Nukleotide als Glied, zählende Boni im Stammbaum, aufklappbare Ressourcenleiste (Feedback 187–189)
+- **Nukleotide (187):** Neues Glied „Nukleotide“ im Stoffwechsel-Fluss: Aminosäuren → Nukleotide → DNA beim Wechsel, mit Quellen, Abzug an Aminosäuren und der Nukleotidsynthese als Upgrade. Das Glied Aufbau zeigt immer „Mehr Aminosäuren“ (Hebel) und die Verbraucher mit Anteil.
+- **Zählende Boni (188):** Acht neue Gene, deren „+x %“ mit dem Fortschritt wächst, ohne Obergrenze; Boni auf dieselbe Größe addieren sich. Stammbaum 1: CRISPR-Spacer (+1 % Kampfkraft je Gegnertyp), Zweikomponenten-Systeme (+0,5 % Biomasse je Generation), Stoffwechsel-Netzwerk (+0,05 % Biomasse je Ertrag-Stufe). Stammbaum 2: Alternatives Spleißen (+0,1 % Proteine je Gen-Stufe), Epigenetisches Gedächtnis (+0,2 % Fremdgene je Boss-Sieg), Endosymbionten-Integration (+1 % ATP je Stufe Cristae). Stammbaum 3: Endogene Virus-Elemente (+0,1 % Kampfkraft je Virus-Sieg), Metabolon (+0,01 % Enzyme je Labor-Auftrag). Im Baum stehen kurze Namen (z. B. Epigenetik, Gentransfer). Jedes Gen zeigt „derzeit +x %“, Regel und Stand; die Boni stehen als eigene Zeilen in den Aufschlüsselungen.
+- **Neue Zähler im Spielstand:** besiegte Gegnertypen, Boss-Siege, Virus-Siege, fertige Labor-Aufträge; alte Spielstände werden aus Chronik und Boss-Siegen geschätzt (keine neue Spielstand-Version).
+- **Balancing:** Gen Eukaryot ×3 teurer, damit das Stufen-Tempo trotz der Boni bleibt. Kernhülle im Stammbaum 1 eine Ebene höher (Platz für die neuen Gene).
+- **Ressourcenleiste (189):** Eine Reihe mit vier festen Ressourcen je Stufe (Prokaryot Biomasse · Aminosäuren · Proteine · Nukleotide; ab Proto-Eukaryot Biomasse · Proteine · Enzyme · Lipide), darunter ATP. Antippen klappt alle Ressourcen mit Vorrat und Rate auf; ein roter Punkt warnt, wenn eine nicht angezeigte Ressource ins Minus läuft oder leer ist.
+- **Tests:** `src/core/v040.test.ts` (Zähler, Boni, Migration, Platz im Baum, Warnpunkt, Spalten, Nukleotide-Glied).
 
 ## v0.39.0 – Stoffwechsel: Upgrades zuerst, „Was hilft“ am Engpass, eindeutiges „Alle +1“ (Feedback 181–185)
 - **Stoffwechsel-Fluss (181):** Im geöffneten Glied oben eine Statuszeile (Rate, Engpass ja/nein), direkt darunter alle Upgrades des Glieds (bezahlbare mit leuchtendem Punkt), Erklärungen und Aufschlüsselungen darunter zum Aufklappen. Auf dem Flussbild zeigt jedes Glied mit Upgrades eine Inhaltszeile („Zellatmung · Speicher · 2 Upgrades ›“); Glieder ohne Upgrades zeigen nur ihre Rate.
