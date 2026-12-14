@@ -1,18 +1,18 @@
 <script lang="ts">
   import { store } from '../game.svelte';
   import { log } from '../log';
-  import { buyAmountOf } from '../../core/actions';
+  import { buyAmountOf, setBuyAmount, type BuyArea } from '../../core/actions';
   const all = [1, 5, 10, 'max'] as const;
   // ×5, ×10 und Max erst ab Generation 3 (Feedback 112, ×5: Feedback 163)
   const opts = $derived(store.s.prestige.generation < 3 && (store.s.prestige.stage ?? 1) === 1 ? ([1] as const) : all);
-  const cur = $derived(buyAmountOf(store.s));
-  /** Schmale Variante für enge Kopfzeilen (Kampf, Feedback 151) */
-  let { compact = false }: { compact?: boolean } = $props();
+  /** Schmale Variante für enge Kopfzeilen (Kampf, Feedback 151); `area`: eigene Auswahl je Bereich (Feedback 190) */
+  let { compact = false, area = 'struct' }: { compact?: boolean; area?: BuyArea } = $props();
+  const cur = $derived(buyAmountOf(store.s, area));
 </script>
 
 <div class="seg" class:compact role="group" aria-label="Kaufmenge">
   {#each opts as o}
-    <button class:on={cur === o} onclick={() => { if (store.s.settings.buyAmount !== o) log('mode', { mode: String(o) }); store.s.settings.buyAmount = o; }}>
+    <button class:on={cur === o} onclick={() => { if (cur !== o) log('mode', { mode: String(o), area }); setBuyAmount(store.s, area, o); }}>
       {o === 'max' ? 'Max' : `×${o}`}
     </button>
   {/each}

@@ -98,7 +98,7 @@
   function filterAfford(fid: (typeof FILTERS)[number]['id']): boolean {
     if (fid === 'alle') return anyUpgrade;
     return visible.some((d) => structureUnlocked(s, d.id) && (
-      (fid !== 'special' || specialPathsActive(s)) && !!d[fid] && pathUnlocked(s, d.id, fid) && !pathGate(s, d.id, fid) && !!quotePath(s, d.id, fid)?.ok
+      (fid !== 'special' || specialPathsActive(s)) && !!d[fid] && pathUnlocked(s, d.id, fid) && !pathGate(s, d.id, fid) && !!quotePath(s, d.id, fid, 1)?.ok
       || (fid === 'special' && !!d.spec && canSpecialize(s, d.id).ok)));
   }
   /** Höhe der festen Zellansicht: darunter klebt die ×1/×10/Max-Auswahl (Feedback 112) */
@@ -124,7 +124,7 @@
   function hasUpgrade(d: StructureDef): boolean {
     for (const p of PATHS) {
       if (!d[p.id] || !pathUnlocked(s, d.id, p.id) || pathGate(s, d.id, p.id)) continue;
-      if (quotePath(s, d.id, p.id)?.ok) return true;
+      if (quotePath(s, d.id, p.id, 1)?.ok) return true;
     }
     return !!d.spec && canSpecialize(s, d.id).ok;
   }
@@ -166,7 +166,8 @@
     const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
     switch (d.id) {
       case 'zytoplasma': {
-        const full = st.count * PROD.zytoBiomass * em * structMult(s, 'zytoplasma', 'biomass') * L.globalMult * (1 + PROD.nukleoidBiomass * s.run.structures.nukleoid.count);
+        // Bei voller Energie: die Bildung geteilt durch den Anteil, den das Wachstum an ATP bekommt
+        const full = L.biomassRate.toNumber() / Math.max(0.01, L.sinkEff.wachstum);
         const short = L.sinkEff.wachstum < 0.99;
         return {
           segs: ['Bildet ', { res: 'biomasse', value: `${fmtMass(L.biomassRate)}/s` }, ' und ', { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }],
@@ -218,7 +219,7 @@
               : half > 0 ? { text: 'Mehr Enzyme gibt es nur mit mehr Ribosomen.', label: 'Falten die Hälfte aller neuen Proteine', value: 'Höchstwert', neutral: true } : undefined,
         };
       }
-      case 'nukleoid': return { segs: [`Biomasse ${fmtFactor(1 + st.count * PROD.nukleoidBiomass)}, DNA beim Generationswechsel ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`] };
+      case 'nukleoid': return { segs: [`DNA beim Generationswechsel ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`] };
       case 'fettsaeure': {
         return {
           segs: ['Nehmen auf: ', { res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }, ` · aus dem Zytoplasma ${fmt(L.lipidZyto)}/s`],
@@ -280,7 +281,7 @@
     <button class:on={view === 'struct'} role="tab" aria-selected={view === 'struct'} onclick={() => setView('struct')}>Strukturen</button>
     <button class:on={view === 'up'} role="tab" aria-selected={view === 'up'} onclick={() => setView('up')}>Upgrades{#if anyUpgrade}<span class="dot2" aria-label="etwas bezahlbar"></span>{/if}</button>
   </div>
-  <BuyAmount compact />
+  <BuyAmount compact area={view === 'up' ? 'up' : 'struct'} />
   </div>
   {#if view === 'up'}
     <!-- Filter (Feedback 131): eine Zeile, bleibt mit ×1/×10/Max beim Scrollen sichtbar -->

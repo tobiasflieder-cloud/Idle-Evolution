@@ -35,7 +35,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.37.0 | `4523341` |
 | v0.38.0 | `abda601` |
 | v0.39.0 | `6947c0f` |
-| v0.40.0 | Commit „v0.40.0: …“ |
+| v0.40.0 | `3f1f2c8` |
+| v0.41.0 | Commit „v0.41.0: …“ |
+
+## v0.41.0 – Getrennte Kaufmengen, Anabolismus im Wachstum, etwas langsameres Tempo (Feedback 190–192)
+- **Kaufmenge getrennt (190):** ×1 · ×5 · ×10 · Max wird für Strukturen, Upgrades (Zelle → Upgrades und Ausbau im Stoffwechsel) und Jägerzellen getrennt gespeichert; die Auswahl oben zeigt die des sichtbaren Bereichs. Leuchtende Punkte zeigen immer, ob ×1 bezahlbar ist. Alte Spielstände: bisherige Einstellung für Strukturen und Kampf, Upgrades starten mit ×1.
+- **Biomasse-Hebel (191):** Neues Upgrade **Anabolismus-Enzyme** im Glied Wachstum (+5 % Biomasse, +12 % ATP-Bedarf des Wachstums je Stufe, bis 40 Stufen); die Vorschau zeigt Biomasse-Zuwachs und ATP-Mehrbedarf. Neue Wachstums-Gene mit je 5 Stufen: *ftsZ* (Stammbaum 1, ab Generation 5, ×1,3), *TOR-Kinase* (Stammbaum 2, ×1,2), *Cycline/CDK* (Stammbaum 3, ×1,3). Das Nukleoid gibt nur noch DNA, keine Biomasse mehr. Im Baum rücken Zweikomponenten-Systeme (Ebene 8) und Gentransfer (Spalte 3) zur Seite.
+- **Pacing (192):** Biomasse je Zytoplasma ×0,65. Stufe 1 etwa 10–16 % langsamer (Bot Kernhülle Generation 22 statt 19, Tobi-Profil 12 statt 11), ATP-Auslastung in Stufe 1 höher (Bot 51 → 63 %, Tobi 55 → 58 %). Details im Balancing-Stand v0.41.0 (GAME_DESIGN.md). Neue Simulations-Spalte „ATP-Ausl.“.
+- **Tests:** `src/core/v041.test.ts` (getrennte Mengen, Migration, ×1-Punkte, ATP-Kosten des Anabolismus, Nukleoid ohne Biomasse, neue Gene).
 
 ## v0.40.0 – Nukleotide als Glied, zählende Boni im Stammbaum, aufklappbare Ressourcenleiste (Feedback 187–189)
 - **Nukleotide (187):** Neues Glied „Nukleotide“ im Stoffwechsel-Fluss: Aminosäuren → Nukleotide → DNA beim Wechsel, mit Quellen, Abzug an Aminosäuren und der Nukleotidsynthese als Upgrade. Das Glied Aufbau zeigt immer „Mehr Aminosäuren“ (Hebel) und die Verbraucher mit Anteil.

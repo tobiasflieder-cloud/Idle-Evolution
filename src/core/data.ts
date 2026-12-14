@@ -237,8 +237,8 @@ export const STRUCTURES: StructureDef[] = [
   {
     id: 'nukleoid',
     name: 'Nukleoid',
-    short: 'Biomasse und DNA beim Generationswechsel ×1,1 je Nukleoid (Boni addieren sich)',
-    info: 'Das ringförmige Chromosom liegt frei im Zytoplasma, verdichtet zum Nukleoid. Mehr Genkopien steigern die Genexpression und die DNA-Ausbeute beim Generationswechsel.',
+    short: 'DNA beim Generationswechsel ×1,1 je Nukleoid (Boni addieren sich)',
+    info: 'Das ringförmige Chromosom liegt frei im Zytoplasma, verdichtet zum Nukleoid. Mehr Chromosomenkopien (schnell wachsende Bakterien beginnen die nächste Replikation, bevor die letzte fertig ist) steigern die DNA-Ausbeute beim Generationswechsel.',
     baseCost: 10000,
     costRatio: 3.8,
     unlockCost: 20000,
@@ -393,7 +393,7 @@ export const STRUCT = Object.fromEntries(STRUCTURES.map((s) => [s.id, s])) as Re
 
 // Produktionswerte pro Stück (vor Multiplikatoren)
 export const PROD = {
-  zytoBiomass: 1, // pg/s
+  zytoBiomass: 0.65, // pg/s (v0.41.0, Feedback 192: ×0,65, Ausgleich für Anabolismus und etwas langsameres Tempo)
   zytoAmino: 1.2, // Aminosäuren/s (v0.37.0: Einheit ×10, damit die Protein-Ausbeute bei 50 : 1 beginnt)
   membranTransport: 3, // Glukose/s
   riboAmino: 6, // verbrauchte Aminosäuren/s
@@ -412,7 +412,6 @@ export const PROD = {
   envStarch: 60, // Glukose-Äquivalente/s nach Amylase
   geisselEnv: 0.5, // +50 % Nahrungsangebot pro Geißel (bei voller Energie)
   plasmidBonus: 0.05,
-  nukleoidBiomass: 0.1,
   nukleoidDna: 0.1,
   lootDigestRate: 0.03, // Anteil Beutereste pro Sekunde (Feedback 113: gleichmäßiger, keine ATP-Sprünge)
   nukleaseNuc: 0.5, // Nukleotide pro Beuterest
@@ -436,7 +435,7 @@ export const PROD = {
 };
 
 // ---------- Stoffwechsel-Upgrades (Feedback 53) ----------
-export type MetaId = 'glykogen' | 'denovo' | 'aaTransport' | 'qualitaet' | 'lipidtropfen' | 'cristae';
+export type MetaId = 'glykogen' | 'denovo' | 'aaTransport' | 'qualitaet' | 'lipidtropfen' | 'cristae' | 'anabol';
 export interface MetaDef {
   id: MetaId;
   name: string;
@@ -452,6 +451,12 @@ export interface MetaDef {
   group?: 'mito';
 }
 export const METAS: MetaDef[] = [
+  {
+    // Feedback 191 (Variante D): Biomasse-Hebel am Glied Wachstum, kostet zusätzlich ATP
+    id: 'anabol', name: 'Anabolismus-Enzyme', short: 'Mehr Glukose wird zu Zellmasse, kostet ATP',
+    info: 'Mehr Enzyme der Aufbauwege (Synthese von Zellwand, Membranlipiden und Speicherstoffen) setzen mehr Glukose in Zellmasse um. Aufbau kostet Energie: Jede Stufe bringt Biomasse +5 % und erhöht den ATP-Bedarf des Wachstums um 12 % (Stufen addieren sich). Lohnt sich, solange ATP übrig ist.',
+    baseCost: 50, ratio: 1.4, max: 40, gate: { type: 'enzyme', id: 'amylase', level: 2 },
+  },
   {
     id: 'aaTransport', name: 'Aminosäure-Transporter', short: 'Aminosäuren direkt aus der Umgebung aufnehmen',
     info: 'ABC-Transporter holen freie Aminosäuren aus der Umgebung (z. B. aus zerfallenen Zellen). Jede Stufe: Aminosäure-Bildung ×1,02 (Stufen addieren sich); der Transport kostet ATP (Wachstums-Bedarf ×1,01 je Stufe).',
@@ -496,6 +501,8 @@ export const META_VAL = {
   nucAtpShare: 0.01, // ATP-Kosten je Stufe: +1 % des ATP-Bedarfs fürs Wachstum (de novo ist teuer)
   lipidDrop: 1.1, // Lipide/s ×1,1 je Stufe Lipidtröpfchen (Feedback 124: kein Speicher-Limit mehr)
   cristae: 1.35, // Kapazität der Zellatmung je Stufe Cristae
+  anabBio: 0.05, // Biomasse +5 % je Stufe Anabolismus (addiert)
+  anabAtp: 0.12, // ATP-Bedarf des Wachstums +12 % je Stufe
 };
 
 /**
@@ -958,7 +965,9 @@ export type GeneId =
   | 'globine' | 'cox' | 'myosin' | 'telomer' | 'vatpase' | 'spektrin' | 'nup' | 'm6p' | 'tomtim' | 'arp23' | 'kohesin'
   | 'rnai' | 'genomdup' | 'fas' | 'mitoteil' | 'p450' | 'zellverbund'
   // Zählende Boni (Feedback 188)
-  | 'crispr' | 'zweikomp' | 'netzwerk' | 'altspleiss' | 'bossmem' | 'endogen' | 'eve' | 'metabolon';
+  | 'crispr' | 'zweikomp' | 'netzwerk' | 'altspleiss' | 'bossmem' | 'endogen' | 'eve' | 'metabolon'
+  // Biomasse-Gene (Feedback 191)
+  | 'ftsZ' | 'tor' | 'cdk';
 /** Äste des Stammbaums (Feedback 56) */
 export type BranchId = 'wachstum' | 'stoffwechsel' | 'kampf' | 'erbgut';
 export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
@@ -1053,7 +1062,8 @@ export const GENES: GeneDef[] = [
   { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40), viel DNA und ist frühestens ab Generation 10 möglich. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 1e5, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 8, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' }, minGen: 10 },
   // Zählende Boni (Feedback 188): wachsen mit dem Fortschritt, ohne Deckel
   { id: 'crispr', name: 'CRISPR-Spacer', title: 'Gedächtnis gegen Feinde', info: 'Bakterien bauen kurze Stücke der DNA besiegter Phagen als Spacer in ihren CRISPR-Locus ein. Beim nächsten Angriff erkennt die Zelle den Feind daran wieder. Bei uns: Jeder besiegte Gegnertyp macht die Jägerzellen stärker.', baseCost: 400, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 5.5, col: 3, parents: ['gyrA'], gate: { type: 'generation', level: 4, stage: 1 }, count: { per: 0.01, on: 'foes', to: 'kampf' } },
-  { id: 'zweikomp', name: 'Zwei\u00ADkompo\u00ADnenten', title: 'Zweikomponenten-Systeme: Genregulation', info: 'Ein Sensor in der Membran meldet Veränderungen der Umgebung an einen Regulator, der passende Gene anschaltet. Mit jeder Generation ist die Regulation besser auf die Umgebung abgestimmt: Biomasse wächst mit jeder abgeschlossenen Generation.', baseCost: 1200, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 7, col: 0, parents: ['ilv'], gate: { type: 'generation', level: 6, stage: 1 }, count: { per: 0.005, on: 'gens', to: 'biomasse' } },
+  { id: 'zweikomp', name: 'Zwei\u00ADkompo\u00ADnenten', title: 'Zweikomponenten-Systeme: Genregulation', info: 'Ein Sensor in der Membran meldet Veränderungen der Umgebung an einen Regulator, der passende Gene anschaltet. Mit jeder Generation ist die Regulation besser auf die Umgebung abgestimmt: Biomasse wächst mit jeder abgeschlossenen Generation.', baseCost: 1200, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 8, col: 0, parents: ['ftsZ'], gate: { type: 'generation', level: 6, stage: 1 }, count: { per: 0.005, on: 'gens', to: 'biomasse' } },
+  { id: 'ftsZ', name: 'ftsZ', title: 'Teilungsring', info: 'FtsZ ist ein Verwandter des Tubulins. Es bildet in der Zellmitte einen Ring, der sich zusammenzieht und die Zelle teilt. Mehr FtsZ heißt schnellere Teilung und schnelleres Wachstum: Biomasse ×1,3 pro Stufe.', baseCost: 2000, ratio: 3, max: 5, mult: 1.3, branch: 'wachstum', tier: 7, col: 0, parents: ['ilv'], gate: { type: 'generation', level: 5, stage: 1 } },
   { id: 'netzwerk', name: 'Stoff\u00ADwechsel-Netz\u00ADwerk', title: 'Verknüpfte Stoffwechselwege', info: 'Stoffwechselwege hängen über gemeinsame Zwischenprodukte zusammen. Je stärker die Zelle ihre Strukturen ausbaut, desto besser greifen die Wege ineinander: Biomasse wächst mit jeder gekauften Ertrag-Stufe dieser Generation.', baseCost: 1500, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 7, col: 3, parents: ['operon'], count: { per: 0.0005, on: 'yield', to: 'biomasse' } },
 
   // ---------- Stammbaum Stufe 2 (Proto-Eukaryot), Wurzel „Kernhülle“ ----------
@@ -1073,7 +1083,8 @@ export const GENES: GeneDef[] = [
   { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 1.5e12, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] },
   { id: 'altspleiss', stage: 2, name: 'Spleiß\u00ADvarianten', title: 'Alternatives Spleißen: mehr Proteine aus einem Gen', info: 'Werden die Exons eines Gens unterschiedlich zusammengesetzt, entstehen aus einem Gen mehrere Proteinvarianten. Je mehr Gene die Zelle besitzt, desto mehr Kombinationen gibt es: Proteine wachsen mit jeder gekauften Gen-Stufe der Stammbäume.', baseCost: 3e8, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 4, col: 0, parents: ['srp'], gate: { type: 'generation', level: 3, stage: 2 }, count: { per: 0.001, on: 'geneLv', to: 'protein' } },
   { id: 'bossmem', stage: 2, name: 'Epi\u00ADgenetik', title: 'Epigenetisches Gedächtnis (Boss-Erinnerung)', info: 'Chemische Markierungen an DNA und Histonen merken sich, welche Gene in einer harten Lage gebraucht wurden, und geben das an die Tochterzellen weiter. Jeder besiegte Boss hinterlässt so eine Spur: mehr Fremdgene aus allen Wellen.', baseCost: 5e8, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 4, col: 3, parents: ['dynein', 'spliceo'], gate: { type: 'generation', level: 4, stage: 2 }, count: { per: 0.002, on: 'bosses', to: 'fremdgen' } },
-  { id: 'endogen', stage: 2, name: 'Gen\u00ADtransfer', title: 'Endosymbionten-Integration: Gene wandern in den Kern', info: 'Im Lauf der Evolution sind die meisten Gene des Mitochondriums in den Zellkern gewandert; die Zelle steuert ihr Organell so selbst. Jede Stufe Cristae liefert damit mehr ATP.', baseCost: 5e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 5, col: 0, parents: ['mito'], count: { per: 0.01, on: 'cristae', to: 'atp' } },
+  { id: 'endogen', stage: 2, name: 'Gen\u00ADtransfer', title: 'Endosymbionten-Integration: Gene wandern in den Kern', info: 'Im Lauf der Evolution sind die meisten Gene des Mitochondriums in den Zellkern gewandert; die Zelle steuert ihr Organell so selbst. Jede Stufe Cristae liefert damit mehr ATP.', baseCost: 5e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 5, col: 3, parents: ['mito'], count: { per: 0.01, on: 'cristae', to: 'atp' } },
+  { id: 'tor', stage: 2, name: 'TOR-Kinase', title: 'Wachstumsschalter', info: 'Die Kinase TOR (target of rapamycin) misst Nährstoffe und Energie. Ist genug da, schaltet sie die Zelle auf Aufbau: mehr Ribosomen, mehr Proteine und Lipide, weniger Abbau. Biomasse ×1,2 pro Stufe.', baseCost: 2e9, ratio: 3, max: 5, mult: 1.2, branch: 'wachstum', tier: 5, col: 0, parents: ['altspleiss'], gate: { type: 'generation', level: 4, stage: 2 } },
 
   // ---------- Stammbaum Stufe 3 (Eukaryot), Wurzel „Aktomyosin“ (Planung Tobi, 9.12.) ----------
   // Ebene 1
@@ -1101,6 +1112,7 @@ export const GENES: GeneDef[] = [
   // Zählende Boni der Stufe Eukaryot (Feedback 188, eigene Vorschläge)
   { id: 'eve', stage: 3, name: 'Virus-Elemente', title: 'Endogene Virus-Elemente: Gedächtnis im Genom', info: 'Bruchstücke besiegter Viren bleiben im Genom liegen. Die Zelle bildet daraus kleine RNAs (piRNAs), die passende Viren beim nächsten Mal erkennen, wie in Stechmücken beobachtet. Jede besiegte Virus-Welle macht die Jägerzellen stärker.', baseCost: 500 * G3, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 5, col: 3, parents: ['rnai'], gate: { type: 'generation', level: 10, stage: 3 }, count: { per: 0.001, on: 'viruses', to: 'kampf' } },
   { id: 'metabolon', stage: 3, name: 'Metabolon', title: 'Enzyme im Verbund', info: 'Enzyme aufeinanderfolgender Schritte lagern sich zu Komplexen zusammen und reichen ihre Zwischenprodukte direkt weiter. Die Zelle lernt aus jedem fertigen Labor-Auftrag: Enzyme wachsen mit jedem Auftrag.', baseCost: 400 * G3, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6, col: 3, parents: ['mitoteil'], gate: { type: 'generation', level: 12, stage: 3 }, count: { per: 0.0001, on: 'orders', to: 'enzym' } },
+  { id: 'cdk', stage: 3, name: 'Cycline/CDK', title: 'Zellzyklus', info: 'Cycline und Cyclin-abhängige Kinasen (CDK) geben die Takte des Zellzyklus vor: Wachstum, Verdopplung der DNA, Teilung. Ein straffer Zyklus teilt die Zelle öfter: Biomasse ×1,3 pro Stufe.', baseCost: 300 * G3, ratio: 3, max: 5, mult: 1.3, branch: 'wachstum', tier: 6, col: 0, parents: ['fas'], gate: { type: 'generation', level: 12, stage: 3 } },
   // Spitze
   { id: 'zellverbund', stage: 3, name: 'Zellverbund', title: 'Nächste Stufe', info: 'Einzelne Zellen tun sich zusammen, teilen sich die Arbeit und senden Signalstoffe, wie die sozialen Amöben. Braucht einen Sieg über das Mimivirus. Kommt später.', baseCost: 1e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 7, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' }, soon: true },
 ];

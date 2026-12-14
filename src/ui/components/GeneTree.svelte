@@ -71,6 +71,7 @@
     // Zählende Boni (Feedback 188): derzeitiger Wert, ohne Deckel
     if (g.count) return { label: COUNT_TARGET[g.count.to], now: lvl > 0 ? `derzeit ${fmtShare(countShare(s, id))}` : '–', next: `derzeit ${fmtShare(countShare(s, id))}` };
     switch (id) {
+      case 'ftsZ': case 'tor': case 'cdk': return { label: 'Biomasse', now: x(lvl), next: x(lvl + 1) };
       case 'ptsG': return { label: 'Zuckeraufnahme', now: x(lvl), next: x(lvl + 1) };
       case 'rrn': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
       case 'bacteriocin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };

@@ -153,6 +153,9 @@ export interface Settings {
   fighting: boolean;
   /** Kaufmenge; ×5 seit v0.33.0 (Feedback 163) */
   buyAmount: 1 | 5 | 10 | 'max';
+  /** Feedback 190: eigene Kaufmenge für Upgrades (Ertrag, Sparsamkeit, Spezial) und für den Kampf (Jägerzellen); `buyAmount` gilt für Strukturen */
+  buyUp: 1 | 5 | 10 | 'max';
+  buyFight: 1 | 5 | 10 | 'max';
   /** Mini-Tutorial */
   tips: boolean;
   tipsSeen: string[];
@@ -339,6 +342,8 @@ export function newGame(now = Date.now()): GameState {
       autoAdvance: true,
       fighting: true,
       buyAmount: 1,
+      buyUp: 1,
+      buyFight: 1,
       tips: true,
       tipsSeen: [],
       theme: 'dark',

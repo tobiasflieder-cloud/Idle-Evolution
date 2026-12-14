@@ -444,7 +444,9 @@ export function energyBudget(s: GameState, dt: number) {
   // Bedarf: wächst mit der Arbeit pro Stück (Feedback 51)
   const W = PROD.atpWorkExp;
   const zytoMult = effMult(s, 'zytoplasma');
-  const nukBio = 1 + PROD.nukleoidBiomass * st.nukleoid.count;
+  // Feedback 191: Das Nukleoid gibt keine Biomasse mehr (nur DNA). Anabolismus-Enzyme: mehr Biomasse, mehr ATP fürs Wachstum.
+  const nukBio = 1;
+  const anabLvl = r.meta.anabol ?? 0;
   // Globale Boni (Genom, Plasmide) gelten für Angebot und Bedarf gleichermaßen
   const zytoWork = zytoMult * structMult(s, 'zytoplasma', 'biomass') * nukBio;
   const aminoBase = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * geneMult(s, 'ilv') * gm;
@@ -485,7 +487,7 @@ export function energyBudget(s: GameState, dt: number) {
   const s2Atp = fatAtp + golgiAtp + globinAtp + lysoAtp + serAtp;
   const fightingNow = r.battle.active && r.battle.cooldown <= 0;
   const demand: Record<SinkId, number> = {
-    wachstum: zytoGrowthAtp,
+    wachstum: zytoGrowthAtp * (1 + META_VAL.anabAtp * anabLvl),
     protein: st.ribosom.count * atpPerUnit(s, 'ribosom') * riboLoad * Math.pow(riboWork, W) * gen,
     bewegung: st.geissel.count * atpPerUnit(s, 'geissel') * Math.pow(geisselWork, W),
     kampf: fightingNow ? r.creatures * CREATURE.atp : 0,
@@ -525,7 +527,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const eff = allocate(supply, demand);
 
   // Produktion
-  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * countBonus(s, 'biomasse'));
+  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * countBonus(s, 'biomasse') * (1 + META_VAL.anabBio * (r.meta.anabol ?? 0)) * geneMult(s, 'ftsZ') * geneMult(s, 'tor') * geneMult(s, 'cdk'));
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
   let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;

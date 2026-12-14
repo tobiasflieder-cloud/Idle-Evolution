@@ -94,7 +94,7 @@
 
   // ---------- Flussbild (Feedback 179) ----------
   /** Zu welchem Glied ein Stoffwechsel-Ausbau gehört */
-  const META_NODE: Record<MetaId, FlowNode> = { aaTransport: 'aufnahme', glykogen: 'energie', denovo: 'nukleotide', qualitaet: 'vorrat', lipidtropfen: 'lipide', cristae: 'energie' };
+  const META_NODE: Record<MetaId, FlowNode> = { aaTransport: 'aufnahme', glykogen: 'energie', denovo: 'nukleotide', qualitaet: 'vorrat', lipidtropfen: 'lipide', cristae: 'energie', anabol: 'wachstum' };
   const metaVisible = (m: (typeof METAS)[number]) => m.id === 'aaTransport' || (metaInStage(m) && (m.group !== 'mito' || s3));
   const metasOf = (n: FlowNode) => METAS.filter((m) => META_NODE[m.id] === n && metaVisible(m));
   const aminoIn = $derived(L.aminoProd + L.aminoImport);
@@ -123,7 +123,7 @@
   );
   type NodeInfo = { label: string; value: string; res: ResId; sub: string; show: boolean; afford: boolean };
   /** Feedback 181: Kurzname der Upgrades eines Glieds für die Inhaltszeile im Flussbild */
-  const META_SHORT: Record<MetaId, string> = { aaTransport: 'Transporter', glykogen: 'Speicher', denovo: 'Nukleotidsynthese', qualitaet: 'Qualitätskontrolle', lipidtropfen: 'Lipidtröpfchen', cristae: 'Cristae' };
+  const META_SHORT: Record<MetaId, string> = { aaTransport: 'Transporter', glykogen: 'Speicher', denovo: 'Nukleotidsynthese', qualitaet: 'Qualitätskontrolle', lipidtropfen: 'Lipidtröpfchen', cristae: 'Cristae', anabol: 'Anabolismus' };
   /** Was in einem Glied steckt: Teile und Zahl der Upgrades (0 = Glied ohne Upgrades, zeigt nur seine Rate) */
   function contentOf(n: FlowNode): { parts: string[]; nUp: number } {
     const ms = metasOf(n);
@@ -168,7 +168,7 @@
       label: 'Ribosomen', value: hasRibo ? `${fmt(L.proteinRate)} Proteine/s` : 'noch keine', res: 'protein',
       sub: `Ausbeute ${fmtRatio(aminoPerProtein(s))} (bestenfalls ${fmtRatio(PROD.aminoPerProtein)})`, show: true, afford: false,
     },
-    wachstum: { label: 'Wachstum', value: `${fmtMass(L.biomassRate)}/s`, res: 'biomasse', sub: 'Biomasse', show: true, afford: false },
+    wachstum: { label: 'Wachstum', value: `${fmtMass(L.biomassRate)}/s`, res: 'biomasse', sub: 'Biomasse', show: true, afford: metasOf('wachstum').some(metaOk) },
     vorrat: {
       label: 'Kampf & Upgrades', value: fmt(s.run.proteins), res: 'protein',
       sub: s.run.enzymeEra ? `Proteine · Enzyme +${fmt(L.enzymeRate)}/s` : 'Proteine verfügbar', show: true, afford: metasOf('vorrat').some(metaOk),
@@ -269,6 +269,9 @@
     return { text: `Sparsamkeit ${lvl}/${ECO_MAX} möglich`, open: true, sid };
   }
 
+  /** Anabolismus: eine Stufe mehr bringt so viel Biomasse/s (bei gleicher Energie) bzw. kostet so viel ATP/s */
+  const anabBioStep = () => (L.biomassRate.toNumber() / (1 + META_VAL.anabBio * (s.run.meta.anabol ?? 0))) * META_VAL.anabBio;
+  const anabAtpStep = () => (L.sinkDemand.wachstum / (1 + META_VAL.anabAtp * (s.run.meta.anabol ?? 0))) * META_VAL.anabAtp;
   /** Wirkung der nächsten Stufe (prozentual, wächst mit, Feedback 67) */
   function metaFx(id: MetaId): string {
     switch (id) {
@@ -278,6 +281,8 @@
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel)}`;
       case 'lipidtropfen': return `Lipide ${fmtFactor(META_VAL.lipidDrop)}`;
       case 'cristae': return `Kapazität ${fmtFactor(META_VAL.cristae)}`;
+      // Feedback 191: Vorschau Biomasse-Zuwachs und ATP-Mehrbedarf
+      case 'anabol': return `Biomasse +${fmtMass(anabBioStep())}/s · ATP +${fmt(anabAtpStep())}/s`;
     }
   }
   /** Jetziger Zustand */
@@ -291,6 +296,7 @@
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel * l)}: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} Enzyme/s`;
       case 'lipidtropfen': return `Lipide ${fmtFactor(Math.pow(META_VAL.lipidDrop, l))}: ${fmt(L.lipidRate)} Lipide/s`;
       case 'cristae': return `Kapazität ${fmt(L.mitoCap)} Glukose/s · veratmet ${fmt(L.respired)}/s`;
+      case 'anabol': return `Biomasse ${fmtFactor(1 + META_VAL.anabBio * l)} · kostet ${fmt(anabAtpStep() * l)} ATP/s mehr`;
     }
   }
 
@@ -372,6 +378,8 @@
       <button class="btn ghost small" onclick={() => jumpTo('zelle', 'up-ribosom')}>{structDef(s, 'ribosom').name}-Upgrades ›</button>
     </div>
   {:else if open === 'wachstum'}
+    <!-- Feedback 191: Anabolismus-Enzyme als Upgrade des Wachstums -->
+    {@render metasS('wachstum', 'Wachstum')}
     <div class="jumps">
       <button class="btn ghost small" onclick={() => jumpTo('zelle', 'struct-zytoplasma')}>{structDef(s, 'zytoplasma').name} ›</button>
       <button class="btn ghost small" onclick={() => jumpTo('zelle', 'up-zytoplasma')}>{structDef(s, 'zytoplasma').name}-Upgrades ›</button>
@@ -408,7 +416,7 @@
       {@render baustoffeS()}
     {:else if open === 'wachstum'}
       <Membrane>
-        <p class="small">Das Zytoplasma setzt Zucker und ATP in Biomasse um: <Amt res="biomasse" value="{fmtMass(L.biomassRate)}/s" strong />. Mehr Zytoplasma, seine Upgrades und genug ATP lassen die Zelle schneller wachsen.</p>
+        <p class="small">Das Zytoplasma setzt Zucker und ATP in Biomasse um: <Amt res="biomasse" value="{fmtMass(L.biomassRate)}/s" strong />. Mehr Zytoplasma, seine Upgrades, Anabolismus-Enzyme und genug ATP lassen die Zelle schneller wachsen.</p>
       </Membrane>
       {@render verbrauchS()}
     {/if}

@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.41.0': [
+    'Kaufmenge getrennt: Strukturen, Upgrades und Jägerzellen merken sich ×1 · ×5 · ×10 · Max jeweils für sich. Leuchtende Punkte zeigen immer, ob eine Stufe bezahlbar ist.',
+    'Stoffwechsel → Wachstum: neue Anabolismus-Enzyme bringen mehr Biomasse, kosten aber ATP. Lohnt sich, wenn Energie übrig ist.',
+    'Neue Wachstums-Gene im Stammbaum: ftsZ, TOR-Kinase und Cycline/CDK. Das Nukleoid gibt dafür nur noch DNA.',
+    'Fortschritt etwas langsamer: das Zytoplasma bildet weniger Biomasse, die neuen Hebel gleichen einen Teil aus.',
+  ],
   '0.40.0': [
     'Neue Gene im Stammbaum, die mit deinem Fortschritt wachsen: z. B. CRISPR-Spacer (stärker je besiegtem Gegnertyp) oder Epigenetik (mehr Fremdgene je Boss-Sieg). Ohne Obergrenze.',
     'Ressourcenleiste: vier feste Ressourcen je Stufe. Antippen zeigt alle mit Vorrat und Rate; ein roter Punkt warnt, wenn eine andere knapp wird.',

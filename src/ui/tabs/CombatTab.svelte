@@ -301,7 +301,7 @@
     </div>
   {/if}
   <div class="kk">
-    <div class="ktop"><h2>{CREATURE.name}n</h2><BuyAmount compact /></div>
+    <div class="ktop"><h2>{CREATURE.name}n</h2><BuyAmount compact area="fight" /></div>
     <!-- Vorräte als Kapseln in den Ressourcenfarben (Feedback 146, 151): roter Rand, wenn für kein nächstes Upgrade genug da ist -->
     <div class="stocks tiny num">
       {#each stocks as st (st.res)}<span class="sk" class:short={st.short} style:--c={RES[st.res].color} style:--cs={RES[st.res].soft} title={RES[st.res].name + (st.short ? ': reicht für kein nächstes Upgrade' : '') + (st.res === 'fremdgen' && s.live.fremdDecay > 0 ? `: Restriktionsenzyme bauen ab, was über ${fmt(s.live.fremdCap)} liegt` : '')}><Icon id={RES[st.res].icon} size={13} />{fmt(st.v)}</span>{/each}

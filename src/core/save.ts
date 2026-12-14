@@ -181,6 +181,9 @@ export function fromJSON(json: string): GameState {
   }
   raw.version = SAVE_VERSION;
   const hadTimer = typeof (raw.run as Record<string, unknown> | undefined)?.started === 'number';
+  // Feedback 190: alte Kaufmenge gilt für Strukturen und Kampf, Upgrades starten mit ×1
+  const rs = raw.settings as Record<string, unknown> | undefined;
+  if (rs && rs.buyFight === undefined && rs.buyAmount !== undefined) rs.buyFight = rs.buyAmount;
   const hadCounters = Array.isArray((raw.prestige as Record<string, unknown> | undefined)?.foes);
   const s = fillDefaults(raw as unknown as GameState, newGame());
   // Zählende Boni (v0.40.0): Gesamtzähler aus Chronik und Boss-Siegen schätzen

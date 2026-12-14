@@ -155,9 +155,19 @@ export interface Quote {
   genes?: Num;
 }
 
+export type BuyAmount = 1 | 5 | 10 | 'max';
+/** Bereich mit eigener Kaufmenge (Feedback 190): Strukturen, Upgrades (Ertrag/Sparsamkeit/Spezial), Kampf (Jägerzellen) */
+export type BuyArea = 'struct' | 'up' | 'fight';
 /** ×10 und Max erst ab Generation 3 (Feedback 112), in Stufe 2 immer */
-export function buyAmountOf(s: GameState): 1 | 5 | 10 | 'max' {
-  return s.prestige.generation < 3 && stageOf(s) === 1 ? 1 : s.settings.buyAmount;
+export function buyAmountOf(s: GameState, area: BuyArea = 'struct'): BuyAmount {
+  if (s.prestige.generation < 3 && stageOf(s) === 1) return 1;
+  const st = s.settings;
+  return area === 'up' ? st.buyUp ?? 1 : area === 'fight' ? st.buyFight ?? st.buyAmount : st.buyAmount;
+}
+export function setBuyAmount(s: GameState, area: BuyArea, v: BuyAmount): void {
+  if (area === 'up') s.settings.buyUp = v;
+  else if (area === 'fight') s.settings.buyFight = v;
+  else s.settings.buyAmount = v;
 }
 
 function quote(budget: Num, base: number, ratio: number, owned: number, want: 1 | 5 | 10 | 'max', max = Infinity): Quote {
@@ -198,7 +208,7 @@ export function lipidCostFor(s: GameState, id: StructureId, owned: number, n: nu
   return D(sum);
 }
 
-export function quoteStructure(s: GameState, id: StructureId): Quote {
+export function quoteStructure(s: GameState, id: StructureId, want: BuyAmount = buyAmountOf(s, 'struct')): Quote {
   const d = STRUCT[id];
   if (!structureUnlocked(s, id)) return { n: 0, cost: D(0), ok: false };
   const owned = s.run.structures[id].count;
@@ -207,12 +217,12 @@ export function quoteStructure(s: GameState, id: StructureId): Quote {
     const cost = D(d.firstCost * sc);
     return { n: 1, cost, ok: s.run.biomass.gte(cost) };
   }
-  const q = quote(s.run.biomass, d.baseCost * sc, steep(s, d.costRatio), owned, buyAmountOf(s));
+  const q = quote(s.run.biomass, d.baseCost * sc, steep(s, d.costRatio), owned, want);
   if (stageOf(s) < 2 || !d.lipid) return q;
   // Lipide begrenzen „Max“ zusätzlich
   let n = q.n;
   let lip = lipidCostFor(s, id, owned, n);
-  if (buyAmountOf(s) === 'max') {
+  if (want === 'max') {
     while (n > 1 && lip.gt(s.run.lipids)) { n--; lip = lipidCostFor(s, id, owned, n); }
   }
   const cost = n === q.n ? q.cost : costSeries(d.baseCost * sc, steep(s, d.costRatio), owned, n);
@@ -354,12 +364,12 @@ export function pathRes(s: GameState, p: PathId): UpRes {
   return p === 'eff' ? 'protein' : upgradeRes(s);
 }
 
-export function quotePath(s: GameState, id: StructureId, p: PathId): Quote | null {
+export function quotePath(s: GameState, id: StructureId, p: PathId, want: BuyAmount = buyAmountOf(s, 'up')): Quote | null {
   const e = STRUCT[id][p];
   if (!e) return null;
-  // ×1/×10/Max gilt auch für die Upgrades (Feedback 115)
-  if (p === 'eff') return quote(s.run.proteins, e.baseCost * scaleOf(s, 'prot'), steep(s, e.ratio), pathLevel(s, id, p), buyAmountOf(s));
-  return quote(upBudget(s), upBase(s, e.baseCost), steep(s, e.ratio), pathLevel(s, id, p), buyAmountOf(s), p === 'eco' ? ECO_MAX : Infinity);
+  // Eigene Kaufmenge der Upgrades (Feedback 115, 190)
+  if (p === 'eff') return quote(s.run.proteins, e.baseCost * scaleOf(s, 'prot'), steep(s, e.ratio), pathLevel(s, id, p), want);
+  return quote(upBudget(s), upBase(s, e.baseCost), steep(s, e.ratio), pathLevel(s, id, p), want, p === 'eco' ? ECO_MAX : Infinity);
 }
 
 /** Tor eines Pfads für die nächste Stufe (nur Ertrag hat Tore) */
@@ -557,9 +567,9 @@ export function chooseFerment(s: GameState, id: FermentId): boolean {
 
 // ---------- Kampf ----------
 
-export function quoteCreature(s: GameState): Quote {
+export function quoteCreature(s: GameState, want: BuyAmount = buyAmountOf(s, 'fight')): Quote {
   if (!combatUnlocked(s)) return { n: 0, cost: D(0), ok: false };
-  return quote(s.run.biomass, CREATURE.baseCost * geneMult(s, 'quorum') * scaleOf(s, 'bio'), steep(s, CREATURE.costRatio), s.run.creatures, buyAmountOf(s));
+  return quote(s.run.biomass, CREATURE.baseCost * geneMult(s, 'quorum') * scaleOf(s, 'bio'), steep(s, CREATURE.costRatio), s.run.creatures, want);
 }
 
 export function buyCreature(s: GameState): boolean {
@@ -567,7 +577,7 @@ export function buyCreature(s: GameState): boolean {
   if (!q.ok) return false;
   s.run.biomass = s.run.biomass.sub(q.cost);
   s.run.creatures += q.n;
-  emit({ a: 'creature', lvl: s.run.creatures, n: q.n, cost: q.cost.toString(), res: 'biomasse', mode: String(buyAmountOf(s)) });
+  emit({ a: 'creature', lvl: s.run.creatures, n: q.n, cost: q.cost.toString(), res: 'biomasse', mode: String(buyAmountOf(s, 'fight')) });
   return true;
 }
 

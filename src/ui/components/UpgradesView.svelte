@@ -26,7 +26,7 @@
   function afford(id: StructureId): boolean {
     const d = all.find((x) => x.id === id)!;
     const paths = f === 'alle' ? PATHS : [f];
-    if (paths.some((p) => d[p] && pathUnlocked(s, id, p) && !pathGate(s, id, p) && quotePath(s, id, p)?.ok)) return true;
+    if (paths.some((p) => d[p] && pathUnlocked(s, id, p) && !pathGate(s, id, p) && quotePath(s, id, p, 1)?.ok)) return true;
     return (f === 'alle' || f === 'special') && !!d.spec && canSpecialize(s, id).ok;
   }
   /** Spezialisierung: Effekt in der Zelle (oben sichtbar) sofort zeigen (Feedback 47) */

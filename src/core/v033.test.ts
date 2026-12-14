@@ -57,7 +57,7 @@ describe('v0.33.0', () => {
     expect(q5.cost.toNumber()).toBeGreaterThan(5 * one * 0.999);
     s.settings.buyAmount = 10;
     expect(quoteStructure(s, 'zytoplasma').cost.toNumber()).toBeGreaterThan(q5.cost.toNumber() * 2);
-    s.settings.buyAmount = 5;
+    s.settings.buyFight = 5;
     expect(quoteCreature(s).n).toBe(5);
     // ältere Spielstände behalten ihre Auswahl
     const j = JSON.parse(serialize(s));
