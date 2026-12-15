@@ -12,6 +12,7 @@ Dieser Auftrag ist so geschrieben, dass eine **neue Claude-Code-Sitzung ohne Vor
 - **Werkzeuge:** `npm run check`, `npm test`, `npm run sim` (beide Profile: Bot und „Tobi-Profil“).
 - **Spielstände:** Tobi spielt ein laufendes Spiel; es muss weiterlaufen. **Keine neue Umrechnung** der Zyklen: Die bereits abgeschlossenen Zyklen der laufenden Generation bleiben, die neuen Werte gelten ab dem nächsten Zyklus.
 - **Aktueller Stand:** v0.42.0.
+- **Abgebrochener Bauversuch:** Ein früherer Stand dieses Auftrags (nur Zyklen-Werte, ohne neue Ziele) wurde in Claude Code schon begonnen und von Tobi gestoppt; im Repo ist davon nichts angekommen. Prüfe zuerst `git status`, `git stash list` und lokale Branches/Commits: Was zu diesem Auftrag passt (z. B. die neuen `CYCLE`-Werte), übernehmen; alles, was den neuen Zielen widerspricht (z. B. Balancing auf 4–14-h-Generationen), verwerfen. Im Zweifel sauber vom Stand `origin/claude/confident-bohr-844pwg` neu beginnen.
 
 ## 1. Umfang (Punkt 195)
 
@@ -38,7 +39,9 @@ Tobi hat die Balancing-Ziele neu gefasst (GAME_DESIGN.md, „Neue Ziele (Tobi, 1
 - DNA je Wechsel etwa ×2–4, vor allem: **jeder Wechsel schaltet etwas frei, wodurch die Zahlen merklich steigen**.
 - Kauftempo darf etwas seltener werden (etwa alle 3–8 min aktiv); keine langen Phasen ohne Kauf, weiche Wand am Ende, Bosse halten spürbar auf.
 
-**Simulation umstellen:** Das Tobi-Profil spielt bisher feste 4–14-h-Generationen mit 3 h aktiver Phase. Neu: Kalendertage simulieren, je Tag etwa 3 h aktiv (verteilt auf einige Sitzungen), dazwischen offline **mit der echten Offline-Grenze** (`PRESTIGE.offlineBaseHours` + *spo0A*); Generationen 12–24 h am Anfang, später mehrere Tage (Wechsel z. B., wenn der nächste Zyklus deutlich länger als ein Tag dauert oder die DNA-Ausbeute je Tag kaum noch steigt). Den Bot sinnvoll anpassen. Ausgabe zusätzlich in **Tagen** (Tag des Erreichens von Proto-Eukaryot, Eukaryot, Asgard, Mitochondrium). Bewerten, ob die Offline-Grenze zu den neuen Zielen passt; ggf. Vorschlag notieren (nicht ohne Not ändern).
+**Simulation umstellen:** Das Tobi-Profil spielt bisher feste 4–14-h-Generationen mit 3 h aktiver Phase. Neu: Kalendertage simulieren, je Tag **etwa 1 h aktiv in etwa 6 Sitzungen à 10 min** (über den Tag verteilt, inkl. einer Nacht von etwa 8–10 h), dazwischen offline **mit der echten Offline-Grenze**; Generationen 12–24 h am Anfang, später mehrere Tage (Wechsel z. B., wenn der nächste Zyklus deutlich länger als ein Tag dauert oder die DNA-Ausbeute je Tag kaum noch steigt). In jeder Sitzung kauft das Profil, was sinnvoll ist (wie bisher), auch mit „Alle +1“. Den Bot sinnvoll anpassen. Ausgabe zusätzlich in **Tagen** (Tag des Erreichens von Proto-Eukaryot, Eukaryot, Asgard, Mitochondrium).
+
+**Offline-Grenze:** `PRESTIGE.offlineBaseHours` **12 statt 8** (Tobi 15.12.), weiter +4 h je *spo0A*. Texte, die 8 h nennen, anpassen.
 
 **Nachjustieren:** Tobi (15.12.): **Wenn dir etwas auffällt, darfst du es anpassen** (Preise, Faktoren, Kurven, Schwellen), um die neuen Ziele zu treffen. Leitplanken:
 - Die Zyklen-Werte aus Abschnitt 1 bleiben fest (Tobis Entscheidung).
@@ -52,4 +55,4 @@ Im Balancing-Stand von GAME_DESIGN.md vorher (v0.42.0) und nachher (v0.43.0) ein
 
 ## 3. Abschluss
 
-`npm run check` und `npm test` grün (Tests auf die neuen Werte anpassen; ein Test, dass beim Laden eines v0.42-Spielstands die Zyklen erhalten bleiben). Auf 360 px und ≈ 412 px prüfen. `package.json` 0.43.0, CHANGELOG.md (Commit v0.42.0 in der Tabelle nachtragen), „Was ist neu“ (kurz, für Tobi verständlich: Zyklen dauern länger, erster nach 10 min, jeder 32 % länger, brauchen mehr Nukleotide; dazu: das Spiel ist auf längere Generationen ausgelegt, und jede weitere Balancing-Änderung in einem Satz). Punkt 195 abhaken und nach „Erledigt“. Commit „v0.43.0: …“, Tag `v0.43.0`, **diese Datei löschen**, committen und auf `claude/confident-bohr-844pwg` pushen inkl. Tags.
+`npm run check` und `npm test` grün (Tests auf die neuen Werte anpassen; ein Test, dass beim Laden eines v0.42-Spielstands die Zyklen erhalten bleiben). Auf 360 px und ≈ 412 px prüfen. `package.json` 0.43.0, CHANGELOG.md (Commit v0.42.0 in der Tabelle nachtragen), „Was ist neu“ (kurz, für Tobi verständlich: Offline-Zeit jetzt 12 h, Zyklen dauern länger, erster nach 10 min, jeder 32 % länger, brauchen mehr Nukleotide; dazu: das Spiel ist auf längere Generationen ausgelegt, und jede weitere Balancing-Änderung in einem Satz). Punkt 195 abhaken und nach „Erledigt“. Commit „v0.43.0: …“, Tag `v0.43.0`, **diese Datei löschen**, committen und auf `claude/confident-bohr-844pwg` pushen inkl. Tags.

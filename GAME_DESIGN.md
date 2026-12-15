@@ -415,7 +415,8 @@ Das Spiel soll deutlich länger tragen. Zeiten sind **Kalendertage** (echte Zeit
 - **Replikationszyklen (Punkt 195):** erster nach 10 min, +32 % Wartezeit je Zyklus → nach 24 h höchstens ×2,95, nach 48 h etwa ×3,4. Sie sind der Takt, an dem sich die Generationsdauer orientiert.
 - **Kauftempo:** wie bisher (Kauf alle 2–5 min aktiv) ist ok, **darf auch etwas seltener** sein (etwa alle 3–8 min). „Etwas Neues alle 15–30 min“ bezieht sich auf aktive Spielzeit.
 - **Weiter gültig:** keine langen Phasen aktiv ohne Kauf, jedes Upgrade spürbar, weiche Wand am Ende einer Generation, Rückkehr nach einer Pause mit einigen sinnvollen Käufen, Bosse halten spürbar auf.
-- **Offline:** Bei Generationen über einen Tag wird die Offline-Grenze (8 h + 4 h je *spo0A*) wichtig; in der Simulation mit abbilden und bewerten, ob sie zu den neuen Zielen passt.
+- **Spielweise (Simulation, Tobi-Profil):** etwa **1 h aktiv pro Tag**, verteilt auf **etwa 6 Sitzungen à 10 min**; dazwischen offline.
+- **Offline-Grenze: Start bei 12 h** statt 8 h (`PRESTIGE.offlineBaseHours` 12, weiter +4 h je *spo0A*), damit eine Nacht durchläuft.
 
 **Tempo**
 - Alle 2–5 Minuten ist ein Kauf möglich.
