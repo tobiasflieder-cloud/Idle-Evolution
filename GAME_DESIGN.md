@@ -612,6 +612,14 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
     - **Neu:** Anabolismus ist ein **langfristiger Hebel**, der über mehrere Generationen bzw. die ganze Laufzeit wächst: deutlich steilere Kostenkurve (z. B. ×2 bis ×2,5 je Stufe) und/oder höherer Grundpreis, ggf. weniger Stufen pro Stufe (Generations-Tore oder Stufen-Deckel, die mit Generation/Genen steigen). Ziel per Simulation (Tobi-Profil), getrennt für die Protein-Phase und die Enzym-Phase: in einer Generation werden einige Stufen gekauft, ATP wird zum spürbaren Gegengewicht; nicht alles sofort.
     - Bei der Gelegenheit prüfen, ob andere Stoffwechsel-Upgrades (Aminosäure-Transporter, Nukleotidsynthese, Qualitätskontrolle) in Tobis Lauf ebenso schnell durchgekauft werden; Kennzahl „Anteil gekaufter Stufen je Upgrade nach 1 h / Ende der Generation“ in der Simulation ergänzen.
 
+194. **Replikationszyklen als Baustein der DNA beim Wechsel; Faktor „Besiegte Wellen“ entfällt (Tobi, 15.12.):** Wie in CIFI soll die Prestige-Währung in **sichtbaren Schritten** wachsen, deren Abstände zunehmen; man sieht, wann der nächste Schritt kommt, und entscheidet, ob man wartet.
+    - **Replikationszyklen (entschieden):** Ein Zyklus ist abgeschlossen, wenn **beide** Bedingungen erfüllt sind: **Biomasse X** (verdoppelt sich je Zyklus, z. B. Schwelle × 2ⁿ seit Generationsbeginn) **und Zeit Y** seit dem vorigen Zyklus (steigt je Zyklus an, z. B. wenige Minuten am Anfang, später länger). Keine reine Bremse, sondern zweite Komponente. Biologie: Bei jeder Teilung kopiert die Zelle ihr Genom.
+    - **Wirkung:** zusätzlicher **Faktor** in der DNA-Aufschlüsselung (`dnaBreakdown` in `actions.ts`), z. B. „+x % je Replikationszyklus“ (addiert); **ersetzt den Faktor „Besiegte Wellen“** (`PRESTIGE.dnaPerWave`, heute +9 % je Welle, einer der größten Hebel, biologisch wenig sinnvoll). Die jetzige Formel (Biomasse-Basis, Nukleoide, DNA-Investitionen, Gene, Dämpfung über dem Rekord) bleibt sonst bestehen.
+    - **Anzeige** im Evolution-Reiter (Karte Generation): „Replikationszyklus 23 abgeschlossen, Zyklus 24 bei 1,2 mg und frühestens in 14 min“, zwei Fortschrittsbalken (Biomasse, Zeit); DNA-Vorschau zeigt, was der nächste Zyklus bringt.
+    - Kampf behält seine Rolle über Fremdgene, Beute → Nukleotide, Boss-Tore der Stufen und zählende Boni (Bosse, Gegnertypen).
+    - **(offen, Idee Claude)** Replikation verbraucht biologisch Nukleotide (dNTPs): ein Zyklus könnte zusätzlich Nukleotide kosten. Nur wenn Tobi das will.
+    - **Simulation** mit beiden Profilen: DNA-Ziel ×2–4 je Wechsel (Punkt 171) und Pacing aus Punkt 192 halten; Zyklus-Abstände so, dass in einer Generation von 4–14 h etwa 10–30 Zyklen zusammenkommen (Richtwert), lange Läufe lohnen weiter, aber ohne Sprünge.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
