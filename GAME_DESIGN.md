@@ -648,6 +648,13 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
    - **Generations-Hürde der Kernhülle entfällt** (`minGen: 10` streichen, Feedback 172 damit aufgehoben). Es bleiben: Sieg über das Asgard-Archaeon (Welle 40) und 100 k DNA. Gen-Text anpassen („frühestens ab Generation 10“ raus).
    - Simulation prüfen: Proto-Eukaryot weiter im Ziel Tag 10–14 (Tobi-Profil). Kommt er deutlich zu früh, nicht die Generations-Hürde zurück, sondern DNA-Preis der Kernhülle anheben.
 
+*Protokoll-Auswertung 15.12. (v0.45.0, neuer Spielstand seit 13.12. 13 Uhr, Tag 2, Generation 5):* Gen. 1: 16,4 h, Welle 24, +218 DNA · Gen. 2: 8,7 h, Welle 28, +539 · Gen. 3: 7,5 h, Welle 29, +1.174 · Gen. 4: 13,6 h, Welle 28, +2.114 · Gen. 5 (erste mit groEL): nach 3,2 h Welle 25, Zyklus 6 nach ~2,2 h (wie geplant).
+
+202. **Kampf-Wand bei Welle 28–29 vor groEL:** In Generation 2–4 nie über Welle 28–29, auch nicht in 13,6 h; Gen. 4 hing ab Stunde 10 an Welle 27–28, obwohl 137–198 Mio. Proteine und 1,3–1,8 Mio. Fremdgene auf Vorrat lagen (Merkmale Stufe 25, Preis 17–22 Mio. Proteine, ×1,6 je Stufe). Mit groEL (Kampf-Enzyme Lysozym/Katalase bis Stufe 11 mit Enzymen) ging es in 1 h von Welle 15 auf 25. Vorschlag Claude: Merkmale flacher bepreisen (Anstieg ×1,6 → etwa ×1,45 je Stufe), damit überschüssige Proteine in den Kampf fließen und die Wand allmählich statt erst mit groEL fällt; Asgard-Zeitpunkt per Simulation prüfen.
+203. **Proteine und Enzyme stapeln sich (Gen. 5):** 151 Mio. Proteine (+134 k/s) und 11 Mio. Enzyme (+8,5 k/s) ungenutzt, Aminosäuren leer. Engpass Aufbau ist gewollt, aber es fehlen Ausgaben. Hängt mit 202 zusammen (flachere Merkmale als Protein-Senke).
+204. **Energie-Überschuss nach amyE:** ATP-Auslastung Gen. 5 nur 22–27 % (Gen. 4: 86–91 %); wahrscheinlich durch *amyE* (Stärke ab Start). Beobachten; Senke ist Anabolismus (Biomasse gegen ATP).
+205. **Zu viele Käufe nach Pausen:** erster Kaufschub nach 5–30 min Pause Median 17, nach 30 min–2 h 30, nach über 2 h 70 (Ziel 5–10, Punkt 170); dazu 5.469 Tipps auf die Zelle. Beobachten, kein eigener Bau.
+
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 ## Offene Punkte
