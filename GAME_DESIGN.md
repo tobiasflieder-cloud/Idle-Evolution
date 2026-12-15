@@ -635,6 +635,12 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
+196. **Zyklen ab Nummer 17 langsamer verlängern (v0.43.0, Tobi 15.12.):** Mit +32 % je Zyklus wird es bei mehrtägigen Generationen zu zäh (Zyklus 17 wartet 14 h, Zyklus 18 fast 19 h, Zyklus 20 über einen Tag). Spätere Zyklen sollen schneller kommen.
+   - **Entschieden:** Bis Zyklus 16 bleibt alles (10 min Start, +32 % je Zyklus). **Ab Zyklus 17 wächst die Wartezeit nur noch um 10 % je Zyklus** (Zyklus 17 = Wartezeit von Zyklus 16 × 1,1). Umsetzung z. B. als `CYCLE.slowFrom` 17 und `timeRatioLate` 1,1.
+   - Ergebnis bei reiner Zeitbremse: Zyklus 16 nach 43,7 h (Abstand 10 h 44 min), Zyklus 17 nach 2 Tagen 7 h (11 h 48 min), Zyklus 18 nach 2 Tagen 20 h (13 h), Zyklus 20 nach 4 Tagen 2 h (15 h 42 min), Zyklus 24 nach 7 Tagen 10 h (23 h), Zyklus 30 nach 15 Tagen 13 h (40 h 44 min). Bis 24 h unverändert (13 Zyklen, ×2,95); nach 3 Tagen etwa 18 Zyklen (×3,7), nach 1 Woche 23 (×4,45).
+   - Prüfen: Ab Zyklus 17 wird die Biomasse-Schwelle (×2 je Zyklus) oder die Nukleotid-Bedingung womöglich die eigentliche Bremse; in der Simulation (Tobi-Profil, mehrtägige Generationen) ausgeben, welche Bedingung zuletzt erfüllt wird, und ob die DNA je Wechsel im Ziel bleibt (×2–4, Proto-Eukaryot Tag 10–14, Eukaryot Tag 21–28).
+   - Laufende Generation: keine Umrechnung, die neue Kurve gilt ab dem nächsten Zyklus.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
