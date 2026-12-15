@@ -39,7 +39,16 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.41.0 | `f517d41` |
 | v0.42.0 | `246fc55` |
 | v0.43.0 | `651845d` |
-| v0.44.0 | Commit „v0.44.0: …“ |
+| v0.44.0 | `e1b0f4d` |
+| v0.45.0 | Commit „v0.45.0: …“ |
+
+## v0.45.0 – Feste Währung je Upgrade, Enzym-Upgrades erst ab groEL (Punkt 200)
+
+- **Währung:** Jedes Upgrade kostet immer dieselbe Ressource (`upRes` in `actions.ts`), *groEL* wechselt nichts mehr. Proteine: Ertrag, Enzym-Stufen, Anabolismus, Aminosäure-Transporter, Glykogen, De-novo-Nukleotide, Lipidtröpfchen. Enzyme: Sparsamkeit, Spezial-Pfade, Proteinqualitätskontrolle, Cristae.
+- **Sperre:** Sparsamkeit und Spezial-Pfade erst mit Enzymen; vorher Enzym-Symbol und „Braucht Enzyme (Gen groEL)“. Gen-Text von *groEL* und Hinweise der Ressourcenleiste angepasst. Sammelkauf im Stoffwechsel getrennt nach Proteinen und Enzymen.
+- **Balancing:** Proteinpreise der Upgrades (außer Ertrag) nach *groEL* ×1,6 (`PROD.upProtGroel`), in Stufe 2/3 ×0,01 (`scale.upProt`); Gen Eukaryot 3e12 statt 1,5e12 DNA. Tobi-Profil: Proto-Eukaryot Tag 11,0, Eukaryot Tag 22,0 (vorher 23,0), DNA je Wechsel ×2,1–2,7. Der Bot erreicht den Eukaryoten später (Tag 18,1 statt 11,8). Balancing-Stand v0.45.0 in GAME_DESIGN.md.
+- Spielstände: gekaufte Stufen bleiben, Vorräte werden nicht umgerechnet.
+- Tests: `v045.test.ts`; `core.test.ts` (Sparsamkeit braucht Enzyme).
 
 ## v0.44.0 – Enzyme in der Leiste, kürzere Hinweise, trpL-Hinweis, Zyklen ab 17 (Feedback 196–199)
 

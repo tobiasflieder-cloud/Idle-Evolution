@@ -325,11 +325,15 @@ export function pathUnlocked(s: GameState, id: StructureId, p: PathId): boolean 
 export function specialPathsActive(s: GameState): boolean {
   return stageOf(s) >= 3 && (s.prestige.genes.genomdup ?? 0) > 0;
 }
+/** Sperrtext für Enzym-Upgrades vor groEL (Punkt 200) */
+export const GROEL_LOCK = 'Braucht Enzyme (Gen groEL)';
 /** Warum ein Pfad noch gesperrt ist (null = frei) */
 export function pathLock(s: GameState, id: StructureId, p: PathId): string | null {
   const d = STRUCT[id];
   if (!d[p]) return 'Kein solcher Pfad';
   const st = s.run.structures[id];
+  // Punkt 200: Sparsamkeit und Spezial kosten Enzyme, erst mit groEL
+  if ((p === 'eco' || p === 'special') && !s.run.enzymeEra) return GROEL_LOCK;
   if (p === 'eco') {
     if (!(s.prestige.genes.relA > 0)) return 'Gen relA nötig';
     if (st.eff < PATH_STAGGER.ecoFromEff) return `ab Ertrag-Stufe ${PATH_STAGGER.ecoFromEff}`;
@@ -344,33 +348,56 @@ export function pathLock(s: GameState, id: StructureId, p: PathId): string | nul
   return null;
 }
 
-// ---------- Währung der höheren Upgrades (Feedback 70) ----------
-/** In der Enzym-Ära kosten Sparsamkeit, Spezial, Enzym-Stufen und Stoffwechsel-Upgrades Enzyme statt Proteine. */
+// ---------- Währung der Upgrades (Feedback 70, ab v0.44.0 Punkt 200) ----------
+/**
+ * Punkt 200 (v0.45.0): feste Währung je Upgrade statt eines Wechsels mit groEL. Immer Proteine: Ertrag, Enzym-Stufen,
+ * Stoffwechsel-Upgrades außer Qualitätskontrolle und Cristae. Immer Enzyme (erst ab groEL kaufbar): Sparsamkeit,
+ * Spezial, Proteinqualitätskontrolle, Cristae.
+ */
 export type UpRes = 'protein' | 'enzym';
+/** Art eines Upgrades für die Währung: Pfad, Enzym-Stufe oder Stoffwechsel-Upgrade */
+export type UpKind = PathId | 'enzLvl' | MetaId;
+export function upRes(kind: UpKind): UpRes {
+  if (kind === 'eco' || kind === 'special' || kind === 'qualitaet') return 'enzym';
+  if (kind in META && META[kind as MetaId].group === 'mito') return 'enzym';
+  return 'protein';
+}
+/** Phase der Generation (nur noch zur Anzeige und Auswertung): Enzyme freigeschaltet oder nicht */
 export function upgradeRes(s: GameState): UpRes {
   return s.run.enzymeEra ? 'enzym' : 'protein';
 }
-function upBudget(s: GameState): Num {
-  return s.run.enzymeEra ? (s.run.enzStock ?? D(0)) : s.run.proteins;
+function upBudget(s: GameState, res: UpRes): Num {
+  return res === 'enzym' ? (s.run.enzStock ?? D(0)) : s.run.proteins;
 }
-function upBase(s: GameState, base: number): number {
-  return s.run.enzymeEra ? base * PROD.enzymeCostFactor * scaleOf(s, 'enz') : base * scaleOf(s, 'prot');
+/**
+ * Grundpreis in der Währung. Enzyme: × `PROD.enzymeCostFactor` × Enzym-Maßstab der Stufe. Proteine: × Protein-Maßstab;
+ * Enzym-Stufen und Stoffwechsel-Upgrades (vorher nach groEL in Enzymen) zusätzlich × `PROD.upProtGroel`, sobald
+ * groEL die Proteine ×1,6 macht (Punkt 200 c), damit sie nicht relativ billiger werden.
+ */
+function upBase(s: GameState, kind: UpKind, base: number): number {
+  if (upRes(kind) === 'enzym') return base * PROD.enzymeCostFactor * scaleOf(s, 'enz');
+  // Enzym-Stufen und Stoffwechsel-Upgrades: Ausgleich für groEL (c) und Protein-Skala der Stufen 2 und 3 (b)
+  const g = kind !== 'eff' && s.run.enzymeEra ? PROD.upProtGroel * scaleOf(s, 'upProt') : 1;
+  return base * scaleOf(s, 'prot') * g;
 }
-function upPay(s: GameState, cost: Num) {
-  if (s.run.enzymeEra) s.run.enzStock = s.run.enzStock.sub(cost);
+function upPay(s: GameState, res: UpRes, cost: Num) {
+  if (res === 'enzym') s.run.enzStock = s.run.enzStock.sub(cost);
   else s.run.proteins = s.run.proteins.sub(cost);
 }
-/** Welche Währung ein Pfad kostet (Ertrag immer Proteine) */
-export function pathRes(s: GameState, p: PathId): UpRes {
-  return p === 'eff' ? 'protein' : upgradeRes(s);
+/** Welche Währung ein Pfad kostet */
+export function pathRes(_s: GameState, p: PathId): UpRes {
+  return upRes(p);
+}
+/** Welche Währung ein Stoffwechsel-Upgrade kostet */
+export function metaRes(id: MetaId): UpRes {
+  return upRes(id);
 }
 
 export function quotePath(s: GameState, id: StructureId, p: PathId, want: BuyAmount = buyAmountOf(s, 'up')): Quote | null {
   const e = STRUCT[id][p];
   if (!e) return null;
   // Eigene Kaufmenge der Upgrades (Feedback 115, 190)
-  if (p === 'eff') return quote(s.run.proteins, e.baseCost * scaleOf(s, 'prot'), steep(s, e.ratio), pathLevel(s, id, p), want);
-  return quote(upBudget(s), upBase(s, e.baseCost), steep(s, e.ratio), pathLevel(s, id, p), want, p === 'eco' ? ECO_MAX : Infinity);
+  return quote(upBudget(s, upRes(p)), upBase(s, p, e.baseCost), steep(s, e.ratio), pathLevel(s, id, p), want, p === 'eco' ? ECO_MAX : Infinity);
 }
 
 /** Tor eines Pfads für die nächste Stufe (nur Ertrag hat Tore) */
@@ -387,8 +414,7 @@ export function buyPath(s: GameState, id: StructureId, p: PathId): boolean {
   if (!pathUnlocked(s, id, p) || pathGate(s, id, p)) return false;
   const q = quotePath(s, id, p);
   if (!q || !q.ok) return false;
-  if (p === 'eff') s.run.proteins = s.run.proteins.sub(q.cost);
-  else upPay(s, q.cost);
+  upPay(s, upRes(p), q.cost);
   s.run.structures[id][pathField(p)] = pathLevel(s, id, p) + q.n;
   emit({ a: 'path-' + p, id, lvl: pathLevel(s, id, p), cost: q.cost.toString(), res: pathRes(s, p) });
   return true;
@@ -502,7 +528,7 @@ export function buyEnzyme(s: GameState, id: EnzymeId): boolean {
 export function quoteEnzymeLevel(s: GameState, id: EnzymeId): Quote | null {
   if (!s.run.enzymes[id]) return null;
   const l = ENZ[id].lvl;
-  return quote(upBudget(s), upBase(s, l.baseCost), steep(s, l.ratio), s.run.enzLvl[id], 1);
+  return quote(upBudget(s, 'protein'), upBase(s, 'enzLvl', l.baseCost), steep(s, l.ratio), s.run.enzLvl[id], 1);
 }
 
 export function enzymeLevelGateObj(s: GameState, id: EnzymeId): Gate | null {
@@ -516,15 +542,15 @@ export function enzymeLevelGate(s: GameState, id: EnzymeId): string | null {
 export function buyEnzymeLevel(s: GameState, id: EnzymeId): boolean {
   const q = quoteEnzymeLevel(s, id);
   if (!q || !q.ok || enzymeLevelGate(s, id)) return false;
-  upPay(s, q.cost);
+  upPay(s, 'protein', q.cost);
   s.run.enzLvl[id] += 1;
-  emit({ a: 'enzLvl', id, lvl: s.run.enzLvl[id] + 1, cost: q.cost.toString(), res: upgradeRes(s) });
+  emit({ a: 'enzLvl', id, lvl: s.run.enzLvl[id] + 1, cost: q.cost.toString(), res: 'protein' });
   return true;
 }
 
 export function quoteMeta(s: GameState, id: MetaId): Quote {
   const d = META[id];
-  return quote(upBudget(s), upBase(s, d.baseCost) * scaleOf(s, 'meta'), steep(s, d.ratio), s.run.meta[id], 1, d.max);
+  return quote(upBudget(s, upRes(id)), upBase(s, id, d.baseCost) * scaleOf(s, 'meta'), steep(s, d.ratio), s.run.meta[id], 1, d.max);
 }
 
 /** Stoffwechsel-Upgrade in dieser Stufe vorhanden und Tor offen */
@@ -537,9 +563,9 @@ export function metaVisible(s: GameState, id: MetaId): boolean {
 export function buyMeta(s: GameState, id: MetaId): boolean {
   const q = quoteMeta(s, id);
   if (!q.ok || !metaVisible(s, id)) return false;
-  upPay(s, q.cost);
+  upPay(s, upRes(id), q.cost);
   s.run.meta[id] += 1;
-  emit({ a: 'meta', id, lvl: s.run.meta[id], cost: q.cost.toString(), res: upgradeRes(s) });
+  emit({ a: 'meta', id, lvl: s.run.meta[id], cost: q.cost.toString(), res: upRes(id) });
   return true;
 }
 
@@ -1007,7 +1033,7 @@ function fmtPer(x: number): string {
  * am Knopf stehen die Gesamtkosten. Gekauft wird nur, wenn das ganze +1 bezahlbar ist (kein Teilkauf).
  * Nicht dabei: was gesperrt ist (Gen fehlt, Tor offen, Höchststufe erreicht). Gene haben keinen solchen Knopf.
  */
-export type BulkId = 'struct' | 'eff' | 'eco' | 'special' | 'trait' | 'enzLvl' | 'meta' | 'cenz';
+export type BulkId = 'struct' | 'eff' | 'eco' | 'special' | 'trait' | 'enzLvl' | 'meta' | 'metaE' | 'cenz';
 export type BulkRes = 'biomasse' | 'protein' | 'enzym';
 export interface BulkPlan {
   /** Wie viele Dinge um +1 steigen */
@@ -1024,7 +1050,7 @@ export interface BulkPlan {
 }
 /** Was „Alle … +1“ kauft (Feedback 183: die Beschriftung nennt es) */
 export const BULK_LABEL: Record<BulkId, string> = {
-  struct: 'Strukturen', eff: 'Ertrags-Stufen', eco: 'Sparsamkeits-Stufen', special: 'Spezial-Stufen', trait: 'Merkmale', enzLvl: 'Enzym-Stufen', meta: 'Stoffwechsel-Upgrades', cenz: 'Kampf-Enzyme',
+  struct: 'Strukturen', eff: 'Ertrags-Stufen', eco: 'Sparsamkeits-Stufen', special: 'Spezial-Stufen', trait: 'Merkmale', enzLvl: 'Enzym-Stufen', meta: 'Stoffwechsel-Upgrades', metaE: 'Stoffwechsel-Upgrades', cenz: 'Kampf-Enzyme',
 };
 
 interface BulkItem { cost: Num; buy: () => boolean; lipids?: Num; genes?: Num }
@@ -1032,7 +1058,6 @@ interface BulkItem { cost: Num; buy: () => boolean; lipids?: Num; genes?: Num }
 function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: BulkRes; items: BulkItem[] } {
   const r = s.run;
   const items: BulkItem[] = [];
-  const ur: BulkRes = upgradeRes(s) === 'enzym' ? 'enzym' : 'protein';
   switch (id) {
     case 'struct':
       for (const d of Object.values(STRUCT)) {
@@ -1054,7 +1079,7 @@ function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: B
         if (!q || q.n <= 0) continue;
         items.push({ cost: q.cost, buy: () => buyPath(s, d.id, id) });
       }
-      return { res: id === 'eff' ? 'protein' : ur, items };
+      return { res: upRes(id), items };
     case 'trait':
       if (traitGate(s)) return { res: 'protein', items };
       for (const t of Object.values(TRAIT)) { const q = quoteTrait(s, t.id); items.push({ cost: q.cost, genes: q.genes, buy: () => buyTrait(s, t.id) }); }
@@ -1065,15 +1090,16 @@ function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: B
         if (!q || q.n <= 0 || enzymeLevelGate(s, e.id)) continue;
         items.push({ cost: q.cost, buy: () => buyEnzymeLevel(s, e.id) });
       }
-      return { res: ur, items };
-    case 'meta':
+      return { res: 'protein', items };
+    case 'meta': case 'metaE':
+      // Punkt 200: „meta“ = Stoffwechsel-Upgrades in Proteinen, „metaE“ = die in Enzymen
       for (const m of Object.values(META)) {
-        if (!metaVisible(s, m.id) || (only && !only.includes(m.id))) continue;
+        if (!metaVisible(s, m.id) || (only && !only.includes(m.id)) || upRes(m.id) !== (id === 'meta' ? 'protein' : 'enzym')) continue;
         const q = quoteMeta(s, m.id);
         if (q.n <= 0) continue;
         items.push({ cost: q.cost, buy: () => buyMeta(s, m.id) });
       }
-      return { res: ur, items };
+      return { res: id === 'meta' ? 'protein' : 'enzym', items };
     case 'cenz':
       if (!r.enzymeEra || r.creatures <= 0) return { res: 'enzym', items };
       for (const c of Object.values(CENZ)) { const q = quoteCombatEnz(s, c.id); items.push({ cost: q.cost, genes: q.genes, buy: () => buyCombatEnz(s, c.id) }); }

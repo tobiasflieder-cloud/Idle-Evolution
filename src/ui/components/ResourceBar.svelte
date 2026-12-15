@@ -111,13 +111,13 @@
         ...(stage2 ? [{ label: 'Aminosäuren gebildet', value: per(aminoIn) }, { label: 'Bedarf der Ribosomen', value: per(L.riboMax) }] : []),
       ],
       balance: stage2 && aminoShort ? { label: 'Aminosäuren fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Aminosäuren. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL.', bad: true } : undefined,
-      hint: s.run.enzymeEra ? 'Für Ertrag-Pfade, Merkmale und das Bilden der Verdauungsenzyme. Chaperone falten einen Teil zu Enzymen.' : 'Für Effizienz-Level, Enzyme und Merkmale.',
+      hint: s.run.enzymeEra ? 'Für Ertrag-Pfade, Enzym-Stufen, die meisten Stoffwechsel-Upgrades und Merkmale. Chaperone falten einen Teil zu Enzymen.' : 'Für Ertrag-Pfade, Enzyme, Enzym-Stufen, Stoffwechsel-Upgrades und Merkmale.',
       show: hasRibo || s.run.proteins.gt(0),
     },
     {
       id: 'enzym', short: fmt(s.run.enzStock), amount: fmt(s.run.enzStock), rate: signed(L.enzymeRate),
       rows: [{ label: 'Gefaltet von Chaperonen', value: per(L.enzymeRate) }, ...cnt('enzym')],
-      hint: 'Gefaltete, aktive Proteine. Damit bezahlst du die höheren Upgrades: Sparsamkeit, Spezial, Enzym-Stufen und Stoffwechsel-Upgrades.',
+      hint: 'Gefaltete, aktive Proteine. Damit bezahlst du Sparsamkeit, Spezial-Pfade, die Proteinqualitätskontrolle, Cristae und die Kampf-Enzyme.',
       show: s.run.enzymeEra,
     },
     {

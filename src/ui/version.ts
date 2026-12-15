@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.45.0': [
+    'Jedes Upgrade kostet jetzt immer dieselbe Währung, auch nach groEL: Ertrag, Enzym-Stufen und die meisten Stoffwechsel-Upgrades Proteine; Sparsamkeit, Spezial-Pfade, Proteinqualitätskontrolle und Cristae Enzyme.',
+    'Sparsamkeit und Spezial-Pfade gibt es erst mit Enzymen (Gen groEL). Vorher zeigen sie „Braucht Enzyme (Gen groEL)“.',
+    'Neue Preise: Ab Proto-Eukaryot kosten Enzym-Stufen und Stoffwechsel-Upgrades Proteine zu passenden Preisen. Das Gen Eukaryot kostet doppelt so viel DNA, damit das Tempo gleich bleibt.',
+    'Bereits gekaufte Stufen bleiben erhalten.',
+  ],
   '0.44.0': [
     'Enzyme stehen als Prokaryot jetzt oben in der Leiste, sobald du sie freigeschaltet hast. Die Nukleotide findest du in der Übersicht; ein Punkt meldet, wenn der nächste Zyklus nur noch auf sie wartet.',
     'Späte Replikationszyklen kommen schneller: ab Zyklus 17 wird die Wartezeit nur noch 10 % länger statt 32 %.',

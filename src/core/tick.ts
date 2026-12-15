@@ -25,7 +25,7 @@ export function stageOf(s: GameState): Stage {
 }
 
 /** Preis-Maßstab der Stufe (Stufe 1 = 1): Stufe 2 fühlt sich wie ein frischer Start an */
-export function scaleOf(s: GameState, res: 'bio' | 'prot' | 'enz' | 'meta'): number {
+export function scaleOf(s: GameState, res: 'bio' | 'prot' | 'enz' | 'meta' | 'upProt'): number {
   const st = stageOf(s);
   return st === 3 ? STAGE3.scale[res] : st === 2 ? STAGE2.scale[res] : 1;
 }

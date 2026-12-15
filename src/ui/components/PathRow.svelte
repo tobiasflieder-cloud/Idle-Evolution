@@ -3,7 +3,8 @@
   // Wird im Upgrade-Fenster und im Reiter „Upgrades“ der Zellübersicht benutzt (Feedback 115).
   import { store } from '../game.svelte';
   import { BOOST_LABEL, type StructureId } from '../../core/data';
-  import { quotePath, buyPath, pathLevel, pathLock, pathGateObj, pathRes, structDef, type PathId } from '../../core/actions';
+  import { quotePath, buyPath, pathLevel, pathLock, pathGateObj, pathRes, structDef, GROEL_LOCK, type PathId } from '../../core/actions';
+  import Icon from './Icon.svelte';
   import { atpPerUnit, ecoFactor } from '../../core/tick';
   import { fmt, fmtFactor } from '../../core/num';
   import GateButton from './GateButton.svelte';
@@ -36,7 +37,10 @@
     <b>{NAME[p]}</b> <span class="small muted">· {e.label} · Stufe {lvl}</span>
     {#if p === 'eco'}<div class="small faint">jetzt {fmt(atpPerUnit(s, id))} ATP/s pro Stück</div>{/if}
   </div>
-  {#if lock}
+  {#if lock === GROEL_LOCK}
+    <!-- Punkt 200: vor groEL Enzym-Symbol und Hinweis statt eines Preises -->
+    <button class="btn blocked" disabled><Icon id="enzym" size={16} /> <span class="need">{lock}</span></button>
+  {:else if lock}
     <button class="btn blocked" disabled><span class="need">{lock}</span>{#if q}<span class="pc">dann <Amt res={pathRes(s, p)} value={fmt(q.cost)} /></span>{/if}</button>
   {:else if !q || q.n === 0}
     <span class="small ok">✓ voll ausgebaut</span>

@@ -12,7 +12,7 @@ import {
   structureVisible, structureUnlocked, unlockStructure, combatUnlocked, tap,
   quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, chooseFerment, fermentAvailable,
-  geneMissingParents, upgradeRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
+  geneMissingParents, upgradeRes, upRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
   unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, autoUnlocked, metaVisible, offlineCapHours,
   phagoOpen, quotePhago, buyPhago, hydroOpen, hydroGate, quoteHydro, buyHydro,
 } from './actions';
@@ -272,7 +272,7 @@ function bot(s: GameState, tr: Tracker): void {
       for (const p of ['eco', 'special'] as const) {
         if (!pathUnlocked(s, d.id, p)) continue;
         const q = quotePath(s, d.id, p);
-        if (q && q.n > 0) opts.push({ res: upgradeRes(s), cost: q.cost.toNumber() * (p === 'special' && d.id === 'zytoplasma' && L.riboLimit === 'amino' ? 0.7 : 1.2), buy: () => buyPath(s, d.id, p) });
+        if (q && q.n > 0) opts.push({ res: upRes(p), cost: q.cost.toNumber() * (p === 'special' && d.id === 'zytoplasma' && L.riboLimit === 'amino' ? 0.7 : 1.2), buy: () => buyPath(s, d.id, p) });
       }
     }
     // Kampf-Upgrades: ohne genug Fremdgene nicht kaufbar (Feedback 136); gezählt wird, welche Kostenart bremst
@@ -287,7 +287,7 @@ function bot(s: GameState, tr: Tracker): void {
     // Enzym-Stufen und Stoffwechsel-Upgrades
     for (const e of ENZYMES) {
       const q = quoteEnzymeLevel(s, e.id);
-      if (q && !enzymeLevelGate(s, e.id)) opts.push({ res: upgradeRes(s), cost: q.cost.toNumber() * 1.3, buy: () => buyEnzymeLevel(s, e.id), what: r.enzLvl[e.id] === 0 ? `${e.name} Stufe 2` : undefined });
+      if (q && !enzymeLevelGate(s, e.id)) opts.push({ res: 'protein', cost: q.cost.toNumber() * 1.3, buy: () => buyEnzymeLevel(s, e.id), what: r.enzLvl[e.id] === 0 ? `${e.name} Stufe 2` : undefined });
     }
     if (r.enzymeEra && r.creatures > 0) for (const ce of COMBAT_ENZ) {
       const q = quoteCombatEnz(s, ce.id);
@@ -307,7 +307,7 @@ function bot(s: GameState, tr: Tracker): void {
         if (L.atpDemand + step > L.atpSupply * 0.95) continue;
       }
       const q = quoteMeta(s, m.id);
-      if (q.n > 0) opts.push({ res: upgradeRes(s), cost: q.cost.toNumber() * (m.id === 'aaTransport' && L.riboLimit === 'amino' ? 0.8 : 1.5), buy: () => buyMeta(s, m.id), what: r.meta[m.id] === 0 ? m.name : undefined });
+      if (q.n > 0) opts.push({ res: upRes(m.id), cost: q.cost.toNumber() * (m.id === 'aaTransport' && L.riboLimit === 'amino' ? 0.8 : 1.5), buy: () => buyMeta(s, m.id), what: r.meta[m.id] === 0 ? m.name : undefined });
     }
     opts.sort((a, b) => a.cost - b.cost);
     // Je Kasse (Proteine, Enzyme) wie bisher: die billigste Option kaufen, sonst darauf sparen

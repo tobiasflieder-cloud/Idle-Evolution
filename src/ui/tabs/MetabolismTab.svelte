@@ -5,7 +5,7 @@
   import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, MITO, OXY, TOX, GENE, type GeneId, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
   import {
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
-    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, upgradeRes, enzymeCost, structDef, pathLock, structureUnlocked,
+    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, metaRes, enzymeCost, structDef, pathLock, structureUnlocked,
   } from '../../core/actions';
   import { enzymeLevel, enzymePower, stageOf, ECO_MAX, hasMito, toxinActive, toxinState, toxinStep, aminoPerProtein } from '../../core/tick';
   import type { StructureId } from '../../core/data';
@@ -183,7 +183,7 @@
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   // ---------- Feedback 184: „Was hilft“ am Engpass-Glied, dazu die Verbraucher der knappen Ressource ----------
-  type Lever = { key: string; label: string; note?: string; go?: () => void; buy?: () => void; ok?: boolean; cost?: string; fx?: string };
+  type Lever = { key: string; label: string; note?: string; go?: () => void; buy?: () => void; ok?: boolean; cost?: string; fx?: string; res?: 'protein' | 'enzym' };
   const geneLever = (id: GeneId, what: string): Lever | null => {
     const g = GENE[id];
     const lv = s.prestige.genes[id] ?? 0;
@@ -196,7 +196,7 @@
     if (m.gate && gateMissing(s, m.gate)) return { key: 'meta-' + id, label: m.name, note: `${fx} · ${/^braucht/i.test(gateMissing(s, m.gate) ?? '') ? gateMissing(s, m.gate) : `braucht ${gateMissing(s, m.gate)}`}`, go: () => (store.metaOpen = META_NODE[id]) };
     const q = quoteMeta(s, id);
     if (q.n === 0) return null;
-    return { key: 'meta-' + id, label: `${m.name} +1`, fx: metaFx(id), ok: q.ok, cost: fmt(q.cost), buy: () => { if (buyMeta(s, id)) sfx('buy'); } };
+    return { key: 'meta-' + id, label: `${m.name} +1`, fx: metaFx(id), ok: q.ok, cost: fmt(q.cost), res: metaRes(id), buy: () => { if (buyMeta(s, id)) sfx('buy'); } };
   };
   /** Hebel eines Glieds: am Engpass, beim Aufbau immer (Feedback 187) */
   const helpNode = $derived<FlowNode | null>(bottleneck === open ? open : open === 'aufbau' && hasRibo ? 'aufbau' : null);
@@ -437,7 +437,7 @@
           {#if l.buy}
             <button class="btn rose pbtn" disabled={!l.ok} onclick={l.buy}>
               <span class="pl"><b>{l.label}</b>{#if l.fx} · <span class="gain">{l.fx}</span>{/if}</span>
-              <span class="pc"><Amt res={upgradeRes(s)} value={l.cost ?? ''} /></span>
+              <span class="pc"><Amt res={l.res ?? 'protein'} value={l.cost ?? ''} /></span>
             </button>
           {:else}
             <button class="btn ghost small" onclick={l.go}>{l.label} ›</button>
@@ -479,7 +479,7 @@
 {#snippet metasS(n: FlowNode, label: string)}
   {@const ms = metasOf(n)}
   {#if ms.length > 0}
-    <BulkBar kinds={['meta']} only={ms.map((m) => m.id)} label="{label}-Upgrades" />
+    <BulkBar kinds={['meta', 'metaE']} only={ms.map((m) => m.id)} label="{label}-Upgrades" />
     {#each ms as m (m.id)}{@render meta(m)}{/each}
   {/if}
 {/snippet}
@@ -683,11 +683,11 @@
         {@const q = quoteEnzymeLevel(s, e.id)}
         {@const gate = enzymeLevelGateObj(s, e.id)}
         {#if q && gate}
-          <GateButton {gate}><Amt res={upgradeRes(s)} value={fmt(q.cost)} /></GateButton>
+          <GateButton {gate}><Amt res="protein" value={fmt(q.cost)} /></GateButton>
         {:else if q}
           <button class="btn rose pbtn" disabled={!q.ok} onclick={() => buyEnzymeLevel(s, e.id) && sfx('buy')}>
             <span class="pl"><b class="gain">{fmtFactor(e.lvl.mult)}</b> {e.lvl.label}</span>
-            <span class="pc"><Amt res={upgradeRes(s)} value={fmt(q.cost)} /><span class="lvl">Stufe {lv} → {lv + 1}{#if enzymePower(s, e.id) > 1} · jetzt {fmtFactor(enzymePower(s, e.id))}{/if}</span></span>
+            <span class="pc"><Amt res="protein" value={fmt(q.cost)} /><span class="lvl">Stufe {lv} → {lv + 1}{#if enzymePower(s, e.id) > 1} · jetzt {fmtFactor(enzymePower(s, e.id))}{/if}</span></span>
           </button>
         {/if}
       {:else if avail}
@@ -765,13 +765,13 @@
       </div>
     </div>
     {#if gate}
-      <GateButton {gate}><Amt res={upgradeRes(s)} value={fmt(q.cost)} /></GateButton>
+      <GateButton {gate}><Amt res={metaRes(m.id)} value={fmt(q.cost)} /></GateButton>
     {:else if q.n === 0}
       <span class="small ok">✓ voll ausgebaut</span>
     {:else}
       <button class="btn rose pbtn" disabled={!q.ok} onclick={() => buyMeta(s, m.id) && sfx('buy')}>
         <span class="pl"><b class="gain">{metaFx(m.id)}</b></span>
-        <span class="pc"><Amt res={upgradeRes(s)} value={fmt(q.cost)} /><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
+        <span class="pc"><Amt res={metaRes(m.id)} value={fmt(q.cost)} /><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
       </button>
     {/if}
   </Membrane>

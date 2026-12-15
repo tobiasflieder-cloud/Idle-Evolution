@@ -99,6 +99,9 @@ describe('Strukturen freischalten', () => {
     s.prestige.genes.relA = 1;
     expect(buyPath(s, 'zytoplasma', 'eco')).toBe(false); // erst ab Ertrag-Stufe 5
     s.run.structures.zytoplasma.eff = 5;
+    expect(buyPath(s, 'zytoplasma', 'eco')).toBe(false); // Punkt 200: kostet Enzyme, erst mit groEL
+    s.run.enzymeEra = true;
+    s.run.enzStock = D(1e6);
     expect(buyPath(s, 'zytoplasma', 'eco')).toBe(true);
     expect(atpPerUnit(s, 'zytoplasma')).toBeCloseTo(0.85);
     // Feedback 147: Spezialpfad gibt es als Bakterium und Proto-Eukaryot nicht mehr
