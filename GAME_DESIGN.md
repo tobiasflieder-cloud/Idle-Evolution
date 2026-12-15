@@ -643,6 +643,11 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 *Feedback v0.35.0 aus Tobis Protokoll-Auswertung (10.–13.12., Generationen 1–9), Datei `Feedback-v0.35.md`:* Insgesamt läuft der Fortschritt zu schnell. Positiv: eine Generation dauert 4–14 h (passt), Offline-Gewinne stimmen mit den Raten überein.
 
+201. **Kernhülle: falscher Titel und Generations-Hürde (v0.45.0, Tobi 15.12.):** Im Reiter Evolution → Generation heißt die nächste Evolution als Prokaryot „Schritt zum Eukaryoten“, es kommt aber erst der **Proto-Eukaryot** (Knopf sagt richtig „Evolution: Proto-Eukaryot“). Außerdem steht dort „✗ ab Generation 10 (jetzt 5)“.
+   - **Entschieden:** Titel „Schritt zum Proto-Eukaryoten“ (`GenerationTab.svelte`, Fall `stage === 1`, und `title` des Gens `kernhuelle` in `data.ts`). Der Titel „Schritt zum Eukaryoten“ bleibt nur für den Übergang Proto-Eukaryot → Eukaryot (Gen `eukaryot`).
+   - **Generations-Hürde der Kernhülle entfällt** (`minGen: 10` streichen, Feedback 172 damit aufgehoben). Es bleiben: Sieg über das Asgard-Archaeon (Welle 40) und 100 k DNA. Gen-Text anpassen („frühestens ab Generation 10“ raus).
+   - Simulation prüfen: Proto-Eukaryot weiter im Ziel Tag 10–14 (Tobi-Profil). Kommt er deutlich zu früh, nicht die Generations-Hürde zurück, sondern DNA-Preis der Kernhülle anheben.
+
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 ## Offene Punkte
