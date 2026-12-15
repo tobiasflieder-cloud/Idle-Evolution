@@ -13,7 +13,7 @@ import {
   quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, chooseFerment, fermentAvailable,
   geneMissingParents, upgradeRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
-  unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, autoUnlocked, metaVisible,
+  unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, autoUnlocked, metaVisible, offlineCapHours,
   phagoOpen, quotePhago, buyPhago, hydroOpen, hydroGate, quoteHydro, buyHydro,
 } from './actions';
 import * as DATA from './data';
@@ -162,13 +162,45 @@ for (const kv of (ENV0().SIM_SET ?? '').split(';').filter(Boolean)) {
 }
 if (ENV0().SIM_FREMD_NUC !== undefined) FREMD.nucPer = Number(ENV0().SIM_FREMD_NUC);
 /**
- * Profil „tobi“ (v0.37.0, Auswertung v0.35.0): lange Generationen (4–14 h, feste Folge), 3 h aktive Phase,
- * „Alle +1“ bei Merkmalen, vor dem Wechsel alle Proteine in die DNA-Polymerase. Standard: bisheriger Bot.
+ * Profil „tobi“ (v0.43.0, Punkt 195, neue Ziele Tobi 15.12.): Kalendertage. Je Tag 6 Sitzungen à 10 min
+ * (7:00, 9:45, 12:30, 15:15, 18:00, 20:45; die allererste dauert 1 h), dazwischen und nachts (gut 10 h) offline mit der
+ * echten Offline-Grenze. In den Sitzungen kauft das Profil wie der Bot, dazu „Alle +1“ bei Merkmalen; vor dem Wechsel
+ * alle Proteine in die DNA-Polymerase. Standard („bot“): durchgehend online, 2 h aktiv, danach alle 30 min ein Zug.
  */
 const PROFILE = ENV0().SIM_PROFILE ?? 'bot';
 const TOBI = PROFILE === 'tobi';
-const TOBI_HOURS = [10, 6, 12, 5, 14, 8, 4, 11, 7, 13];
-const ACTIVE_H = TOBI ? 3 : 2;
+const ACTIVE_H = 2;
+const DAY = 86400;
+const TOBI_MIN_H = Number(ENV0().SIM_TOBI_MIN_H ?? 12);
+const TOBI_DAMP = Number(ENV0().SIM_TOBI_DAMP ?? 0.85);
+const SESS = [0, 2.75, 5.5, 8.25, 11, 13.75].map((h) => h * 3600);
+const SESS_LEN = 600;
+/** Uhr seit Spielbeginn (Tag 1, 7:00) in Sekunden; Bot: Summe der Spielzeit */
+let wall = 0;
+/** Offline verlorene Zeit (über der Offline-Grenze) */
+let lostOffline = 0;
+function sessionAt(w: number): { in: boolean; end: number; next: number } {
+  const d = Math.floor(w / DAY), o = w - d * DAY;
+  for (const st of SESS) {
+    const len = d === 0 && st === 0 ? 3600 : SESS_LEN;
+    if (o >= st && o < st + len) return { in: true, end: d * DAY + st + len, next: 0 };
+    if (o < st) return { in: false, end: 0, next: d * DAY + st };
+  }
+  return { in: false, end: 0, next: (d + 1) * DAY };
+}
+/** Tag (ab 1,0) und Generation beim Erreichen von Stufen und Bossen */
+const reached = new Map<string, string>();
+let curGen = 1;
+function reach(k: string, cond: boolean) { if (cond && !reached.has(k)) reached.set(k, `Tag ${(1 + wall / DAY).toFixed(1)} (Gen. ${curGen})`); }
+function milestones(s: GameState) {
+  reach('Asgard besiegt', !!s.prestige.asgard);
+  reach('Proto-Eukaryot', stageOf(s) >= 2);
+  reach('Alphaproteobakterium besiegt', !!s.prestige.alpha);
+  reach('Mitochondrium', s.prestige.genes.mito > 0);
+  reach('Eukaryot', stageOf(s) >= 3);
+  reach('Wimpertierchen besiegt', !!s.prestige.wimper);
+  reach('Mimivirus besiegt', !!s.prestige.mimi);
+}
 const NO_SYNTH = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_NO_SYNTH;
 
 function bot(s: GameState, tr: Tracker): void {
@@ -426,7 +458,7 @@ function upgradeShare(s: GameState): { meta: string; up: number; atpLoad?: numbe
   return { meta: mx > 0 ? `${lv}/${mx}=${Math.round((100 * lv) / mx)}%` : '–', up };
 }
 /** Kennzahlen je Generation für die Übersicht am Ende */
-const stats: { g: number; stage: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number; meta: string; up: number; atpLoad?: number; anab: string; cyc?: string }[] = [];
+const stats: { g: number; stage: number; day: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number; meta: string; up: number; atpLoad?: number; anab: string; cyc?: string }[] = [];
 /** Punkt 193: Stufen je sichtbarem Stoffwechsel-Upgrade (Anteil an der Höchststufe) */
 function metaLevels(s: GameState): Record<string, number> {
   return Object.fromEntries(METAS.filter((m) => metaVisible(s, m.id)).map((m) => [m.id, s.run.meta[m.id]]));
@@ -440,32 +472,11 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   let checkT = 0;
   const gainHist: number[] = [];
   let lastWave = 0;
-  const maxSec = TOBI ? TOBI_HOURS[(g - 1) % TOBI_HOURS.length] * 3600 : Math.max(12 * 3600, minTime + 3600);
+  const maxSec = 4 * DAY;
+  const sessions: [number, number][] = [];
   let returnLog = '';
-  let meta1h: Record<string, number> | null = null;
-  while (s.run.time < maxSec) {
-    if (!meta1h && s.run.time >= 3600) meta1h = metaLevels(s);
-    if (!returnLog && s.run.time >= 3600) {
-      returnLog = '  Rückkehr nach Pause (ab 1 h): ' + [900, 3600, 14400].map((p) => {
-        const x = returnTest(s, p);
-        return `${fmtTime(p)}: ${x.buys} Stück in ${x.items} Kaufhandlungen (${x.specs} Spezialisierungen), dann ${fmtTime(x.wait)} bis zum nächsten`;
-      }).join(' · ') + '\n  Rückkehr nur mit „Alle +1“: ' + [900, 3600, 14400].map((p) => {
-        const x = returnBulk(s, p);
-        return `${fmtTime(p)}: ${x.clicks} Tipps für ${x.buys} Stück`;
-      }).join(' · ');
-    }
-    const active = s.run.time < ACTIVE_H * 3600;
-    const step = active ? 1 : 1800;
-    // Grobe Schritte außerhalb der aktiven Phase (wie Offline-Fortschritt)
-    const dt = active ? 0.5 : 2;
-    // v0.42.0: Auto-Kauf pausieren, solange auf eine Spezialisierung gespart wird (nur die Biomasse fehlt),
-    // sonst hält der Auto-Kauf die Biomasse dauerhaft unter der Schwelle (wie ein Spieler, der kurz abschaltet)
-    const saving = STRUCTURES.some((d) => d.spec && canSpecialize(s, d.id).reason === 'Zu wenig Biomasse oder Proteine' && s.run.proteins.gte(specProteins(s, d.id)));
-    if (autoUnlocked(s)) for (const d of STRUCTURES) s.settings.auto[d.id] = !saving;
-    for (let i = 0; i < step / dt; i++) { simTick(s, dt, bio); autoBuy(s, dt); }
-    if (s.run.structures.zytoplasma.count === 0) { tap(s); if (Math.round(s.run.time) % 2 === 0) tap(s); }
-    else if (s.run.time < 1800) tap(s);
-    bot(s, tr);
+  let meta1h = null as Record<string, number> | null;
+  const mark2 = () => {
     const r = s.run;
     if (r.highestWave > lastWave) { tr.news.push({ t: r.time, what: `Welle ${r.highestWave}` }); lastWave = r.highestWave; }
     mark('1. Zytoplasma', r.structures.zytoplasma.count > 0);
@@ -476,34 +487,93 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     mark('Welle 10', r.highestWave >= 10);
     mark('1. Chaperon', r.structures.chaperon.count > 0);
     mark('Wechsel möglich', dnaGain(s) > 0);
-    for (const h of [1, 2, 3, 4, 11]) if (Math.abs(r.time - h * 3600) < 1 && !snaps.has(h)) snaps.set(h, snapOf(s));
-    // Wechsel, wenn die DNA-Ausbeute in einer Stunde um weniger als 40 % gestiegen ist (v0.37.0: Stunde statt 30 min,
-    // damit der Bot nicht vor einer Boss-Welle aufgibt, die er kurz darauf schafft)
+    for (const h of [1, 2, 4, 11, 24]) if (r.time >= h * 3600 && !snaps.has(h)) snaps.set(h, snapOf(s));
+    milestones(s);
+  };
+  const pre1h = () => {
+    if (!meta1h && s.run.time >= 3600) meta1h = metaLevels(s);
+    if (!returnLog && s.run.time >= 3600) {
+      returnLog = '  Rückkehr nach Pause (ab 1 h): ' + [900, 3600, 14400].map((p) => {
+        const x = returnTest(s, p);
+        return `${fmtTime(p)}: ${x.buys} Stück in ${x.items} Kaufhandlungen (${x.specs} Spezialisierungen), dann ${fmtTime(x.wait)} bis zum nächsten`;
+      }).join(' · ') + '\n  Rückkehr nur mit „Alle +1“: ' + [900, 3600, 14400].map((p) => {
+        const x = returnBulk(s, p);
+        return `${fmtTime(p)}: ${x.clicks} Tipps für ${x.buys} Stück`;
+      }).join(' · ');
+    }
+  };
+  /** Eine aktive Sekunde: Ticks, Auto-Kauf, Tippen, Bot-Zug */
+  const activeSecond = () => {
+    // v0.42.0: Auto-Kauf pausieren, solange auf eine Spezialisierung gespart wird (nur die Biomasse fehlt),
+    // sonst hält der Auto-Kauf die Biomasse dauerhaft unter der Schwelle (wie ein Spieler, der kurz abschaltet)
+    const saving = STRUCTURES.some((d) => d.spec && canSpecialize(s, d.id).reason === 'Zu wenig Biomasse oder Proteine' && s.run.proteins.gte(specProteins(s, d.id)));
+    if (autoUnlocked(s)) for (const d of STRUCTURES) s.settings.auto[d.id] = !saving;
+    for (let i = 0; i < 2; i++) { simTick(s, 0.5, bio); autoBuy(s, 0.5); }
+    if (s.run.structures.zytoplasma.count === 0) { tap(s); if (Math.round(s.run.time) % 2 === 0) tap(s); }
+    else if (s.run.time < 1800) tap(s);
+    bot(s, tr);
+    mark2();
+  };
+  const genWall0 = wall;
+  if (TOBI) {
+    // v0.43.0 (Punkt 195): Kalendertage. Sitzungen à 10 min (am ersten Tag die erste 1 h), dazwischen offline
+    // wie im Spiel (grobe Schritte, Auto-Kauf, echte Offline-Grenze). Wechsel zu Beginn einer Sitzung, frühestens
+    // nach 12 h, wenn die DNA-Ausbeute in den letzten 12 h um weniger als 25 % gestiegen ist (höchstens 5 Tage).
+    const hist: { t: number; g: number }[] = [];
+    for (;;) {
+      pre1h();
+      const ss = sessionAt(wall);
+      if (!ss.in) {
+        const gap = ss.next - wall;
+        const capped = Math.min(gap, offlineCapHours(s) * 3600);
+        const dt = Math.max(0.5, capped / 6000);
+        for (let t = 0; t < capped; ) { const st = Math.min(dt, capped - t); simTick(s, st, bio); autoBuy(s, st); t += st; }
+        s.run.away = (s.run.away ?? 0) + gap;
+        lostOffline += gap - capped;
+        wall += gap;
+        mark2();
+        continue;
+      }
+      const gw = wall - genWall0;
+      const gNow = dnaGain(s);
+      if (gw >= TOBI_MIN_H * 3600 && gNow > 0) {
+        const ref = [...hist].reverse().find((h) => h.t <= gw - 12 * 3600);
+        // oder sobald die Anzeige „Über dem Rekord“ merklich dämpft (der Spieler sieht: mehr lohnt kaum)
+        const damp = dnaBreakdown(s).factors.find((f) => f.id === 'rekord')?.value ?? 1;
+        if ((ref && gNow < ref.g * 1.25) || damp <= TOBI_DAMP || gw >= 5 * DAY) break;
+      }
+      hist.push({ t: gw, g: gNow });
+      const t0 = s.run.time;
+      while (wall < ss.end) { activeSecond(); wall += 1; }
+      sessions.push([t0, s.run.time]);
+    }
+  } else while (s.run.time < maxSec) {
+    pre1h();
+    const active = s.run.time < ACTIVE_H * 3600;
+    if (active) activeSecond();
+    else {
+      // Grobe Schritte außerhalb der aktiven Phase (wie Offline-Fortschritt), Bot schaut alle 30 min rein
+      for (let i = 0; i < 900; i++) { simTick(s, 2, bio); autoBuy(s, 2); }
+      bot(s, tr);
+      mark2();
+    }
+    const r = s.run;
+    // v0.43.0: Bot wechselt frühestens nach 12 h, wenn die DNA-Ausbeute in den letzten 4 h um weniger als 20 % gestiegen ist
     if (r.time - checkT >= 1800) {
       const g = dnaGain(s);
-      const ref = gainHist.length >= 2 ? gainHist[gainHist.length - 2] : 0;
       gainHist.push(g);
-      if (!TOBI && g > 0 && ref > 0 && g < ref * 1.4 && r.time >= minTime) {
-        // Lohnt sich ein längerer Lauf? Eine Kopie bis 4 h weiterspielen (Bot schaut alle 30 min rein)
-        // und bis 11 h (Nachtlauf, Tobis Messwerte), Bot schaut alle 30 min rein
-        if (!snaps.has(11) && s.run.time < 11 * 3600) {
-          const c = fromJSON(serialize(s));
-          const tc: Tracker = { buys: [], news: [], cover: [], amino: [], o2: [] };
-          for (const h of [2, 4, 11]) {
-            if (snaps.has(h) || c.run.time > h * 3600) continue;
-            while (c.run.time < h * 3600 - 1) { for (let i = 0; i < 900; i++) tick(c, 2); bot(c, tc); }
-            snaps.set(h, snapOf(c));
-          }
-        }
-        break;
-      }
+      const ref = gainHist.length > 8 ? gainHist[gainHist.length - 9] : 0;
+      if (g > 0 && ref > 0 && g < ref * 1.2 && r.time >= minTime) break;
       checkT = r.time;
     }
   }
+  if (!TOBI) wall += s.run.time;
 
   // Auswertung der Balancing-Ziele (nur die aktive Phase der ersten 2 h)
-  const active = (x: number) => x <= ACTIVE_H * 3600;
-  const gaps = (ts: number[]) => ts.slice(1).map((x, i) => x - ts[i]);
+  const active = (x: number) => (TOBI ? sessions.some(([a, b]) => x >= a && x <= b) : x <= ACTIVE_H * 3600);
+  // Tobi-Profil: nur Abstände innerhalb einer Sitzung (offline wird nicht gekauft)
+  const sid = (x: number) => (TOBI ? sessions.findIndex(([a, b]) => x >= a && x <= b) : 0);
+  const gaps = (ts: number[]) => ts.slice(1).map((x, i) => (sid(x) === sid(ts[i]) ? x - ts[i] : -1)).filter((x) => x >= 0);
   const startBuy = marks.get('1. Zytoplasma') ?? 0;
   const buyTimes = [...new Set(tr.buys)].filter((x) => active(x) && x >= startBuy).sort((a, b) => a - b);
   const buyGaps = gaps(buyTimes);
@@ -519,7 +589,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   log.push(`--- ${label}${stageOf(s) === 2 ? ' [Proto-Eukaryot]' : stageOf(s) === 3 ? ' [Eukaryot]' : ''} (Genom ${s.prestige.genome.toNumber()} kbp) ---`);
   log.push('  ' + [...marks].map(([k, t]) => `${k} ${fmtTime(t)}`).join(' · '));
   const sh = (h: number, f: (x: Snap) => string) => (snaps.has(h) ? f(snaps.get(h)!) : '–');
-  log.push(`  DNA bei 1 / 2 / 4 / 11 h: ${[1, 2, 4, 11].map((h) => sh(h, (x) => fmtNum(x.dna))).join(' / ')} · Kampfkraft: ${[1, 2, 4, 11].map((h) => sh(h, (x) => fmtNum(x.str))).join(' / ')} · Welle: ${[1, 2, 4, 11].map((h) => sh(h, (x) => String(x.wave))).join(' / ')}`);
+  log.push(`  DNA bei 1 / 2 / 4 / 11 / 24 h: ${[1, 2, 4, 11, 24].map((h) => sh(h, (x) => fmtNum(x.dna))).join(' / ')} · Kampfkraft: ${[1, 2, 4, 11, 24].map((h) => sh(h, (x) => fmtNum(x.str))).join(' / ')} · Welle: ${[1, 2, 4, 11, 24].map((h) => sh(h, (x) => String(x.wave))).join(' / ')}`);
   const med = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : 0);
   log.push(`  Kampfdauer (Median): normale Wellen ${med(bio.durN).toFixed(1)} s, Bosse ${med(bio.durB).toFixed(1)} s · Kämpfe ${bio.durN.length + bio.durB.length}`);
   log.push(`  Zucker: erreichbar/Aufnahmekapazität ${(s.live.envSupply / Math.max(1e-9, s.live.transportCap)).toFixed(2)} (über 1: Membran ist der Engpass) · Gärung ${s.run.ferment}`);
@@ -532,12 +602,12 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   log.push(`  Kampfkraft am Ende ${fmtNum(r.creatures > 0 ? squadStrength(s) : 0)} · ${cellVsUpgrade(s)}`);
   log.push(`  Käufe (aktive Phase): ${buyTimes.length}, Abstand Ø ${fmtTime(avg(buyGaps))}, max ${fmtTime(max(buyGaps))}, Lücken > 5 min: ${longBuyGaps}`);
   {
-    const activeH = Math.max(0.1, (Math.min(r.time, ACTIVE_H * 3600) - startBuy) / 3600);
+    const activeH = Math.max(0.1, (TOBI ? sessions.reduce((a, [x, y]) => a + Math.max(0, y - Math.max(x, startBuy)), 0) : Math.min(r.time, ACTIVE_H * 3600) - startBuy) / 3600);
     // Wartezeit bis zum nächsten größeren Kauf (Feedback 170): nur Upgrades, ab 30 min nach dem ersten Kauf, bis Ende der aktiven Phase
     const bigTimes = [...new Set(tr.big ?? [])].filter((x) => active(x) && x >= startBuy).sort((a, b) => a - b);
-    const late = gaps(bigTimes).filter((_, i) => bigTimes[i] > startBuy + 1800);
+    const late = gaps(bigTimes.filter((x) => x > startBuy + 1800));
     const bt = bio.bossTime ?? [];
-    stats.push({ g, stage: stageOf(s), hours: r.time / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s), ...upgradeShare(s), anab: `${upgradeRes(s) === 'enzym' ? 'E' : 'P'} ${metaEnd.anabol === undefined ? '–' : `${meta1h?.anabol ?? '–'}→${metaEnd.anabol}`}`, cyc: `${r.cycles} (B${bio.cyc?.last.bio ?? 0}/Z${bio.cyc?.last.time ?? 0}/N${bio.cyc?.last.nuc ?? 0})`, atpLoad: (() => { const l = tr.cover.map((c) => 1 / c).sort((a, b) => a - b); return l[Math.floor(l.length / 2)] ?? 0; })() });
+    stats.push({ g, stage: stageOf(s), day: 1 + wall / DAY, hours: (TOBI ? wall - genWall0 : r.time) / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s), ...upgradeShare(s), anab: `${upgradeRes(s) === 'enzym' ? 'E' : 'P'} ${metaEnd.anabol === undefined ? '–' : `${meta1h?.anabol ?? '–'}→${metaEnd.anabol}`}`, cyc: `${r.cycles} (B${bio.cyc?.last.bio ?? 0}/Z${bio.cyc?.last.time ?? 0}/N${bio.cyc?.last.nuc ?? 0})`, atpLoad: (() => { const l = tr.cover.map((c) => 1 / c).sort((a, b) => a - b); return l[Math.floor(l.length / 2)] ?? 0; })() });
     log.push(`  Käufe je aktiver Stunde ${(buyTimes.length / activeH).toFixed(0)} · Median-Wartezeit bis zum nächsten Upgrade (ab 30 min) ${fmtTime(med(late))} · 90-%-Wert ${fmtTime(stats[stats.length - 1].p90Gap)} · Bosse: ${bt.length}, davon < 1 min nach dem Stopp ${bt.filter((x) => x < 60).length}, Median ${fmtTime(med(bt))} · Proteinausbeute-Faktor ${proteinFactor(s).toFixed(1)}`);
   }
   log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
@@ -546,8 +616,9 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     const cy = bio.cyc;
     const at = cy?.at ?? [];
     const by = (h: number) => at.filter((x) => x <= h * 3600).length;
+    const hs = [1, 2, 4, 11, 24, 48];
     const gapsC = at.map((x, i) => x - (i ? at[i - 1] : 0));
-    log.push(`  Replikationszyklen: ${r.cycles} (bei 1 / 2 / 4 / 11 h: ${[1, 2, 4, 11].map(by).join(' / ')}) · zuletzt erfüllt: Biomasse ${cy?.last.bio ?? 0} · Zeit ${cy?.last.time ?? 0} · Nukleotide ${cy?.last.nuc ?? 0} · Abstände ${gapsC.length ? `${fmtTime(gapsC[0])} … ${fmtTime(gapsC[gapsC.length - 1])}` : '–'} · Nukleotide verbraucht ${fmtNum(cy?.nucUsed ?? 0)}, Vorrat ${fmtNum(r.nucleotides)} · nächster bei ${fmtMass(cycleNeed(s).bio)}, ${fmtNum(cycleNeed(s).nuc)} Nukl., ${fmtTime(cycleNeed(s).time)}`);
+    log.push(`  Replikationszyklen: ${r.cycles} (bei ${hs.join(' / ')} h: ${hs.map(by).join(' / ')}) · zuletzt erfüllt: Biomasse ${cy?.last.bio ?? 0} · Zeit ${cy?.last.time ?? 0} · Nukleotide ${cy?.last.nuc ?? 0} · Abstände ${gapsC.length ? `${fmtTime(gapsC[0])} … ${fmtTime(gapsC[gapsC.length - 1])}` : '–'} · Nukleotide verbraucht ${fmtNum(cy?.nucUsed ?? 0)}, Vorrat ${fmtNum(r.nucleotides)} · nächster bei ${fmtMass(cycleNeed(s).bio)}, ${fmtNum(cycleNeed(s).nuc)} Nukl., ${fmtTime(cycleNeed(s).time)}`);
   }
   // Punkt 193: Anteil gekaufter Stufen je Stoffwechsel-Upgrade nach 1 h und am Ende (Währung der Generation)
   const pctOf = (id: string, v?: number) => (v === undefined ? '–' : `${Math.round((100 * v) / DATA.META[id as DATA.MetaId].max)} %`);
@@ -570,14 +641,14 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   const am = [...tr.amino].sort((a, b) => a - b);
   log.push(`  Aminosäure-Deckung der Ribosomen: Median ${Math.round(100 * (am[Math.floor(am.length / 2)] ?? 0))} %, schlechteste 10 % ${Math.round(100 * (am[Math.floor(am.length / 10)] ?? 0))} %, am Ende ${Math.round((100 * (s.live.aminoProd + s.live.aminoImport)) / Math.max(1e-9, s.live.riboMax))} % (Bildung ${Math.round(s.live.aminoProd)} · Transport ${Math.round(s.live.aminoImport)} · Bedarf ${Math.round(s.live.riboMax)}/s · Zyto-Spezial ${s.run.structures.zytoplasma.eff2}) · Merkmal-Stufen bei 1. Jägerzelle: ${tr.traitsAtFirst ?? '–'}`);
   log.push(`  ATP-Deckung (aktive Phase): Median ${Math.round(100 * (cv[Math.floor(cv.length / 2)] ?? 0))} %, unter 80 %: ${pct((x) => x < 0.8)} %, 80–150 %: ${pct((x) => x >= 0.8 && x <= 1.5)} %, über 150 %: ${pct((x) => x > 1.5)} %; am Ende ${Math.round((100 * s.live.atpSupply) / Math.max(1e-9, s.live.atpDemand))} %`);
-  log.push(`  Wechsel nach ${fmtTime(r.time)}: max ${fmtMass(r.maxBiomass)}, Welle ${r.highestWave}, ` +
+  log.push(`  Wechsel nach ${fmtTime(r.time)} Spielzeit${TOBI ? ` (${fmtTime(wall - genWall0)} Kalenderzeit, Tag ${(1 + wall / DAY).toFixed(1)}, ${sessions.length} Sitzungen)` : ''}: max ${fmtMass(r.maxBiomass)}, Welle ${r.highestWave}, ` +
     `Zyto ${r.structures.zytoplasma.count}, Mem ${r.structures.membran.count}, Ribo ${r.structures.ribosom.count}, ` +
     `Geißel ${r.structures.geissel.count}, Plasm ${r.structures.plasmid.count}, Nuk ${r.structures.nukleoid.count}, ` +
     `Jäger ${r.creatures}, Spez ${STRUCTURES.filter((d) => r.structures[d.id].spec).map((d) => d.id).join('/') || '–'}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation}, Enzymstufen ${JSON.stringify(r.enzLvl)}, Stoffwechsel ${JSON.stringify(r.meta)}, Gärung ${r.ferment}, Chaperone ${r.structures.chaperon.count}, Enzyme ${Math.round(r.enzStock.toNumber())} (+${Math.round(s.live.enzymeRate)}/s) → DNA ${dnaGain(s)}`);
   // Feedback 188: zählende Boni zum Zeitpunkt des Wechsels
   log.push(`  Zähl-Boni: ${GENES.filter((g) => g.count).map((g) => `${g.id} ${s.prestige.genes[g.id] ? '' : '('}${Math.round(countShare(s, g.id) * 1000) / 10} %${s.prestige.genes[g.id] ? '' : ')'}`).join(' · ')}`);
   if (label.endsWith(' 1')) log.push('  Neues: ' + tr.news.filter((n) => active(n.t)).map((n) => `${fmtTime(n.t)} ${n.what}`).join(', '));
-  return { seconds: r.time, dna: dnaGain(s), log };
+  return { seconds: TOBI ? wall - genWall0 : r.time, dna: dnaGain(s), log };
 }
 
 const ENV = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -596,8 +667,9 @@ it('Balancing: fünf Generationen', async () => {
   let total = 0;
   const GENS = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_GENS ?? 5);
   for (let g = g0; g < g0 + GENS; g++) {
-    // v0.37.0: Generationen dauern mindestens 4 h (Ziel 4–14 h, Feedback 171), außer SIM_MIN_HOURS sagt anderes
-    minTime = (g === 1 && ENV.SIM_G1_HOURS ? Number(ENV.SIM_G1_HOURS) : Number(ENV.SIM_MIN_HOURS ?? 4)) * 3600;
+    curGen = g;
+    // v0.43.0: Generationen dauern mindestens 12 h (neue Ziele Tobi 15.12.), außer SIM_MIN_HOURS sagt anderes
+    minTime = (g === 1 && ENV.SIM_G1_HOURS ? Number(ENV.SIM_G1_HOURS) : Number(ENV.SIM_MIN_HOURS ?? 12)) * 3600;
     const res = playGeneration(s, `Generation ${g}`, g);
     total += res.seconds;
     // Spielstand am Ende jeder Generation (vor dem Wechsel) für Bildschirm-Prüfungen
@@ -606,6 +678,7 @@ it('Balancing: fünf Generationen', async () => {
     // Schwelle muss im Moment des Wechsels vorhanden sein: ggf. ohne Kaufen warten
     let wait = 0;
     while (!canPrestige(s) && wait < 3 * 3600) { tick(s, 2); wait += 2; }
+    wall += wait;
     if (wait > 0) log.push(`  Gewartet auf Wechsel-Schwelle: ${fmtTime(wait)}`);
     if (synthOpen(s)) log.push(`  Synthese: Stufen ${JSON.stringify(Object.fromEntries(Object.entries(s.run.synth.up).filter(([, v]) => v > 0)))} · Vorrat ${JSON.stringify(s.run.synth.cof)} · Aufträge fertig ${s.run.synth.done}`);
     // Tobi-Profil: kurz vor dem Wechsel alle Proteine in die DNA-Polymerase (Auswertung v0.35.0)
@@ -640,16 +713,18 @@ it('Balancing: fünf Generationen', async () => {
       const c = GENES.filter((x) => geneOpen(s, x.id) && x.id !== 'kernhuelle' && x.id !== 'mito' && x.id !== 'eukaryot').sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
       if (!c || !buyGene(s, c.id)) break;
     }
+    milestones(s);
     const bought = Object.values(s.prestige.genes).reduce((a, b) => a + b, 0) - before;
-    log.push(`  Gene nach Wechsel ${g}: ${bought} Käufe mit ${Math.round(dnaHad)} DNA (neu ${gain}) · ${JSON.stringify(Object.fromEntries(Object.entries(s.prestige.genes).filter(([, v]) => v > 0)))} · Spielzeit gesamt ${fmtTime(total)}`);
+    log.push(`  Gene nach Wechsel ${g}: ${bought} Käufe mit ${Math.round(dnaHad)} DNA (neu ${gain}) · ${JSON.stringify(Object.fromEntries(Object.entries(s.prestige.genes).filter(([, v]) => v > 0)))} · Spielzeit gesamt ${fmtTime(total)} · Tag ${(1 + wall / DAY).toFixed(1)}`);
   }
   // Übersicht (v0.37.0): DNA-Zuwachs je Wechsel, Käufe je Stunde, Wartezeit, Bosse
   log.push(`=== Übersicht Profil ${PROFILE} ===`);
-  log.push('Gen Stufe   Dauer   DNA        ×vorher  Welle  Käufe/h  Median-Warten  90%     Bosse(<1min)  Boss-Median  Ausbeute  Stoffw.-Ausbau  Upgr.-Stufen  ATP-Ausl.  Anabol 1h→Ende  Zyklen (zuletzt B/Z/N)');
+  log.push(`Erreicht: ${[...reached].map(([k, v]) => `${k} ${v}`).join(' · ') || '–'}${lostOffline > 0 ? ` · offline verloren ${fmtTime(lostOffline)}` : ''}`);
+  log.push('Gen Stufe  Tag(Ende)   Dauer   DNA        ×vorher  Welle  Käufe/h  Median-Warten  90%     Bosse(<1min)  Boss-Median  Ausbeute  Stoffw.-Ausbau  Upgr.-Stufen  ATP-Ausl.  Anabol 1h→Ende  Zyklen (zuletzt B/Z/N)');
   stats.forEach((x, i) => {
     const prev = i > 0 ? stats[i - 1].dna ?? 0 : 0;
     const ratio = prev > 0 && x.dna ? (x.dna / prev).toFixed(1) : '–';
-    log.push(`${String(x.g).padStart(3)} ${String(x.stage).padStart(5)} ${fmtTime(x.hours * 3600).padStart(9)} ${fmtNum(x.dna ?? 0).padStart(9)} ${ratio.padStart(8)} ${String(x.wave).padStart(6)} ${x.perH.toFixed(0).padStart(8)} ${fmtTime(x.medGap).padStart(14)} ${fmtTime(x.p90Gap).padStart(7)} ${`${x.bossN}(${x.bossFast})`.padStart(13)} ${fmtTime(x.bossMed).padStart(12)} ${x.yieldF.toFixed(1).padStart(9)} ${x.meta.padStart(15)} ${String(x.up).padStart(13)} ${`${Math.round(100 * (x.atpLoad ?? 0))} %`.padStart(10)} ${x.anab.padStart(15)}${x.cyc ? '  ' + x.cyc : ''}`);
+    log.push(`${String(x.g).padStart(3)} ${String(x.stage).padStart(5)} ${x.day.toFixed(1).padStart(10)} ${fmtTime(x.hours * 3600).padStart(9)} ${fmtNum(x.dna ?? 0).padStart(9)} ${ratio.padStart(8)} ${String(x.wave).padStart(6)} ${x.perH.toFixed(0).padStart(8)} ${fmtTime(x.medGap).padStart(14)} ${fmtTime(x.p90Gap).padStart(7)} ${`${x.bossN}(${x.bossFast})`.padStart(13)} ${fmtTime(x.bossMed).padStart(12)} ${x.yieldF.toFixed(1).padStart(9)} ${x.meta.padStart(15)} ${String(x.up).padStart(13)} ${`${Math.round(100 * (x.atpLoad ?? 0))} %`.padStart(10)} ${x.anab.padStart(15)}${x.cyc ? '  ' + x.cyc : ''}`);
   });
   console.log(log.join('\n'));
   expect(log.some((l) => l.includes('!!!'))).toBe(false);

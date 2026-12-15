@@ -37,7 +37,16 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.39.0 | `6947c0f` |
 | v0.40.0 | `3f1f2c8` |
 | v0.41.0 | `f517d41` |
-| v0.42.0 | Commit „v0.42.0: …“ |
+| v0.42.0 | `246fc55` |
+| v0.43.0 | Commit „v0.43.0: …“ |
+
+## v0.43.0 – Längere Replikationszyklen, Offline 12 h, Simulation in Kalendertagen (Punkt 195, neue Ziele 15.12.)
+
+- **Replikationszyklen:** erster Zyklus nach 10 min (vorher 3 min), Wartezeit +32 % je Zyklus (vorher +10 %), Nukleotide 1 % statt 0,5 % der Biomasse-Schwelle. Nach 24 h sind höchstens 13 Zyklen möglich (DNA ×2,95). Laufende Generationen behalten ihre Zyklen (keine Umrechnung).
+- **Offline-Grenze** 12 h statt 8 h (weiter +4 h je *spo0A*).
+- **Start-Rekord für Generation 1** (`DNA_DAMP.first` 100): Die DNA der ersten Generation wird ab 200 gedämpft wie in späteren Generationen über dem doppelten Rekord. Anzeige „Start-Rekord 100“.
+- **Simulation:** Tobi-Profil in Kalendertagen (6 Sitzungen à 10 min je Tag, offline mit echter Grenze, Wechsel bei merklicher Dämpfung oder kaum noch steigender DNA), Bot mit Generationen ab 12 h; Ausgabe „Erreicht“ mit Tag und Generation der Stufen und Bosse. Tobi-Profil vorher → nachher: Proto-Eukaryot Tag 10,6 → 11,0, Eukaryot Tag 15,1 → 23,0 (Ziele 10–14 und 21–28; Balancing-Stand v0.43.0 in GAME_DESIGN.md).
+- Tests: `v043.test.ts` (Zyklen-Werte, v0.42-Spielstand behält seine Zyklen, Offline 12 h, Start-Rekord).
 
 ## v0.42.0 – Replikationszyklen statt Wellen-Bonus, teurere Anabolismus-Enzyme (Feedback 193, 194)
 - **Replikationszyklen (194):** Die DNA beim Wechsel wächst in sichtbaren Schritten. Ein Zyklus ist abgeschlossen, wenn Höchststand der Biomasse (10 ng × 2ⁿ, × Maßstab der Stufe), Zeit seit dem vorigen Zyklus (3 min × 1,1ⁿ) und Nukleotide (0,5 % der Biomasse-Schwelle, ab Zyklus 4; werden verbraucht) erreicht sind. Neuer DNA-Faktor „Replikationszyklen“ +15 % je Zyklus (addiert); der Faktor „Besiegte Wellen“ (`PRESTIGE.dnaPerWave`) entfällt. Neue Datei `src/core/cycles.ts`, Werte in `CYCLE` (`data.ts`). Karte Generation: Satz „Zyklus n bei … und frühestens in …“, drei Balken (Biomasse, Zeit, Nukleotide), Vorschau des nächsten Zyklus; Abzeichen am Reiter Evolution; Stoffwechsel-Glied Nukleotide zeigt den Verbrauch der Zyklen. Protokoll: Eintrag `cycle` je Zyklus (auch offline), Schnappschuss mit `cyc`.

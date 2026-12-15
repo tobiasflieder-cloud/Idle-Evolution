@@ -1147,8 +1147,13 @@ export const DNA_BOOST = {
  */
 export const TEMPO = { step: 0.03, max: 1.2 };
 
-/** Feedback 171: DNA über dem Rekord dämpfen (bis ×free voll, darüber hoch exp) */
-export const DNA_DAMP = { free: 2, exp: 0.3 };
+/**
+ * Feedback 171: DNA über dem Rekord dämpfen (bis ×free voll, darüber hoch exp).
+ * Punkt 195 (v0.43.0): `first` = Rekord, solange noch kein Wechsel stattfand (Generation 1). Ohne ihn wuchs die
+ * DNA der ersten Generation ungedämpft weiter; im Tobi-Profil (1 h aktiv am Tag) dauerte sie 4 Tage, und ihr hoher
+ * Rekord zog alle weiteren Generationen auf 2 Tage. Mit 100 dämpft sie ab 200 DNA (Tobi-Profil: nach gut einem Tag).
+ */
+export const DNA_DAMP = { free: 2, exp: 0.3, first: 100 };
 export type DnaBoostId = keyof typeof DNA_BOOST;
 
 export const PRESTIGE = {
@@ -1159,7 +1164,8 @@ export const PRESTIGE = {
   /** DNA-Basis = dnaBase × (max. Biomasse / minBiomass)^dnaExp */
   dnaBase: 2,
   dnaExp: 1 / 3,
-  offlineBaseHours: 8,
+  /** Punkt 195 (v0.43.0, Tobi 15.12.): 12 h statt 8 h, damit eine Nacht durchläuft */
+  offlineBaseHours: 12,
   offlinePerSpo0A: 4,
 };
 
@@ -1172,13 +1178,18 @@ export const PRESTIGE = {
  * `nucPerBio ×` Biomasse-Schwelle (die Genomkopie wächst mit der Zelle), erst ab Zyklus `nucFrom + 1`.
  * Die Nukleotid-Produktion folgt in allen Stufen grob der Biomasse (Simulation: 4–500 % der Höchst-Biomasse
  * je Generation), darum dieser Bezug statt einer festen Kurve.
+ * Punkt 195 (v0.43.0, Tobi 15.12.): Zyklen langsamer und teurer, sie geben den Takt längerer Generationen vor.
+ * Erster Zyklus nach 10 min (vorher 3 min), Wartezeit stufenlos +32 % je Zyklus (vorher +10 %): Bei reiner
+ * Zeitbremse Zyklus 8 nach 4,3 h, 10 nach 7,8 h, 12 nach 14,1 h, 14 erst nach 24,9 h, also nach 24 h höchstens
+ * DNA ×2,95 (Tobis Ziel „nach 24 h im besten Fall ×3“). Nukleotide 1 % statt 0,5 % der Biomasse-Schwelle.
+ * `dnaPer` bleibt; die Zeiten sind die Stellschraube.
  */
 export const CYCLE = {
   dnaPer: 0.15,
   bio: 1e4,
-  time: 180,
-  timeRatio: 1.1,
-  nucPerBio: 0.005,
+  time: 600,
+  timeRatio: 1.32,
+  nucPerBio: 0.01,
   nucFrom: 3,
 };
 

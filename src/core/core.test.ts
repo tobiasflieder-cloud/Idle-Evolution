@@ -162,11 +162,11 @@ describe('Speicherstand', () => {
 });
 
 describe('Offline', () => {
-  it('rechnet Zeit nach, begrenzt auf 8 h', () => {
+  it('rechnet Zeit nach, begrenzt auf 12 h (v0.43.0)', () => {
     const s = newGame(0);
     s.run.structures.zytoplasma.count = 1;
     const r = simulateOffline(s, 24 * 3600)!;
-    expect(r.seconds).toBe(8 * 3600);
+    expect(r.seconds).toBe(12 * 3600);
     expect(r.biomass.gt(0)).toBe(true);
   });
 });

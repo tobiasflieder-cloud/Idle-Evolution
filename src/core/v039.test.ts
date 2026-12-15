@@ -77,7 +77,7 @@ describe('v0.39.0', () => {
     const t0 = Date.now();
     s.run.started = t0 - 30 * 3600 * 1000; // vor 30 h begonnen
     s.run.time = 2 * 3600;
-    simulateOffline(s, 20 * 3600); // 20 h weg, nachgerechnet werden höchstens 8 h
+    simulateOffline(s, 20 * 3600); // 20 h weg, nachgerechnet werden höchstens 12 h (v0.43.0)
     expect(s.run.away).toBe(20 * 3600);
     expect(runRealTime(s, t0)).toBeCloseTo(30 * 3600, 0);
     expect(chronicleNow(s, 0).away).toBe(20 * 3600);

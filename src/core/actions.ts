@@ -712,7 +712,7 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
   // Feedback 171: über dem Doppelten des Rekords wächst die Ausbeute nur noch langsam
   const damp = dnaDamping(s, raw);
   if (damp < 1) {
-    factors.push({ id: 'rekord', label: 'Über dem Rekord', value: damp, detail: `Rekord ${fmtNum(Math.floor(dnaRecordOf(s)))}, ab ×${DNA_DAMP.free} gedämpft` });
+    factors.push({ id: 'rekord', label: 'Über dem Rekord', value: damp, detail: `${(s.prestige.dnaRecord ?? 0) > 0 ? 'Rekord' : 'Start-Rekord'} ${fmtNum(Math.floor(dnaRecordOf(s)))}, ab ×${DNA_DAMP.free} gedämpft` });
   }
   // Vorschau unter der Schwelle (Feedback 177): so viel DNA gäbe es mit genau der Schwellen-Biomasse
   const pRaw = below ? factors.slice(1).reduce((a, f) => (f.id === 'rekord' ? a : a * f.value), baseFor(D(minBiomassOf(s)))) : raw;
@@ -745,9 +745,9 @@ export function stageDnaOf(s: GameState): number {
   return st === 3 ? STAGE3.dna : st === 2 ? STAGE2.dna : 1;
 }
 
-/** Rekord-Ausbeute im Maßstab der aktuellen Stufe (0 = noch kein Wechsel) */
+/** Rekord-Ausbeute im Maßstab der aktuellen Stufe (vor dem ersten Wechsel: Start-Rekord DNA_DAMP.first, Punkt 195) */
 export function dnaRecordOf(s: GameState): number {
-  return (s.prestige.dnaRecord ?? 0) * stageDnaOf(s);
+  return Math.max(s.prestige.dnaRecord ?? 0, DNA_DAMP.first) * stageDnaOf(s);
 }
 
 /**

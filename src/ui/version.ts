@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.43.0': [
+    'Offline-Fortschritt jetzt bis 12 h (vorher 8 h), damit eine Nacht ganz durchläuft. Mit spo0A weiter +4 h je Stufe.',
+    'Replikationszyklen dauern länger: der erste nach 10 min, jeder weitere 32 % länger als der vorige, und sie brauchen mehr Nukleotide. Bereits abgeschlossene Zyklen bleiben.',
+    'Das Spiel ist jetzt auf längere Generationen ausgelegt: anfangs etwa ein Tag, später mehrere Tage.',
+    'In der ersten Generation zählt die DNA über 200 nur noch gedämpft (Start-Rekord 100), wie später über dem doppelten Rekord.',
+  ],
   '0.42.0': [
     'Neu: Replikationszyklen. Bei jeder Teilung kopiert die Zelle ihr Genom: Ein Zyklus ist fertig, wenn genug Biomasse, genug Zeit und genug Nukleotide da sind. Jeder Zyklus bringt +15 % DNA beim Wechsel.',
     'Im Reiter Evolution siehst du, wann der nächste Zyklus kommt (drei Balken), und was er an DNA bringt. Ein Punkt am Reiter meldet einen neuen Zyklus.',
