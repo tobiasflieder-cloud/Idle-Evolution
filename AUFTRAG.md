@@ -29,13 +29,18 @@ Erwartung bei reiner Zeitbremse: Zyklus 8 nach 4,3 h, Zyklus 10 nach 7,8 h, Zykl
 
 Kommentar zu `CYCLE` in `data.ts` aktualisieren (Werte und Begründung). Texte in der Oberfläche, die Zeiten oder Prozente nennen, prüfen.
 
-## 2. Simulation (nur messen, Preise nicht anpassen)
+## 2. Simulation und Nachjustieren
 
-Tobi will selbst testen, ob die übrigen Parameter noch passen oder ob Preise steigen müssen. Darum **keine weiteren Balancing-Änderungen**, auch wenn das DNA-Ziel ×2–4 je Wechsel (Punkt 171) jetzt verfehlt wird. Stattdessen `npm run sim` mit beiden Profilen ab Spielstart und im Balancing-Stand von GAME_DESIGN.md vorher (v0.42.0) und nachher (v0.43.0) eintragen:
-- Zyklen je Generation und welche Bedingung zuletzt erfüllt wird (Biomasse, Zeit oder Nukleotide); die Nukleotide sollen nicht dauerhaft die alleinige Bremse sein, sonst kurz notieren.
+Tobi (15.12.): **Wenn dir in der Simulation etwas auffällt, darfst du es anpassen** (Preise, Faktoren, Kurven). Leitplanken:
+- Die Zyklen-Werte aus Abschnitt 1 bleiben fest; sie sind Tobis Entscheidung. Weniger DNA aus den Zyklen also nicht über `CYCLE` ausgleichen.
+- Ziele halten: DNA ×2–4 je Wechsel (Punkt 171), Pacing aus Punkt 192 (eher etwas langsamer), Generation 4–14 h, Asgard etwa Generation 11–13, Eukaryot lang. Wird die DNA jetzt zu knapp, sind eher die Preise (Gene, Stoffwechsel, Strukturen) oder andere DNA-Faktoren der Hebel.
+- Lieber wenige, gezielte Änderungen mit klarer Begründung als ein großes Umbauen; jede Änderung mit Kommentar im Code (Punkt 195) und kurz unter Punkt 195 in GAME_DESIGN.md (was, warum, Sim-Wert vorher/nachher).
+
+`npm run sim` mit beiden Profilen ab Spielstart; im Balancing-Stand von GAME_DESIGN.md vorher (v0.42.0) und nachher (v0.43.0) eintragen:
+- Zyklen je Generation und welche Bedingung zuletzt erfüllt wird (Biomasse, Zeit oder Nukleotide); die Nukleotide sollen nicht dauerhaft die alleinige Bremse sein.
 - DNA beim Wechsel und Faktor gegenüber der vorigen Generation, Dauer je Generation, Generation beim Erreichen von Proto-Eukaryot, Eukaryot, Asgard.
-- Kurze Einschätzung (2–3 Sätze): wo die DNA jetzt zu knapp wird und welche Preise oder Faktoren dann die naheliegenden Hebel wären. Als Hinweis unter Punkt 195 notieren, **nicht umsetzen**.
+- Was du zusätzlich angepasst hast und was dir auffiel, aber offen bleibt (für Tobis Test).
 
 ## 3. Abschluss
 
-`npm run check` und `npm test` grün (Tests auf die neuen Werte anpassen; ein Test, dass beim Laden eines v0.42-Spielstands die Zyklen erhalten bleiben). Auf 360 px und ≈ 412 px prüfen. `package.json` 0.43.0, CHANGELOG.md (Commit v0.42.0 in der Tabelle nachtragen), „Was ist neu“ (kurz, für Tobi verständlich: Zyklen dauern länger, erster nach 10 min, jeder 32 % länger, brauchen mehr Nukleotide). Punkt 195 abhaken und nach „Erledigt“. Commit „v0.43.0: …“, Tag `v0.43.0`, **diese Datei löschen**, committen und auf `claude/confident-bohr-844pwg` pushen inkl. Tags.
+`npm run check` und `npm test` grün (Tests auf die neuen Werte anpassen; ein Test, dass beim Laden eines v0.42-Spielstands die Zyklen erhalten bleiben). Auf 360 px und ≈ 412 px prüfen. `package.json` 0.43.0, CHANGELOG.md (Commit v0.42.0 in der Tabelle nachtragen), „Was ist neu“ (kurz, für Tobi verständlich: Zyklen dauern länger, erster nach 10 min, jeder 32 % länger, brauchen mehr Nukleotide; dazu jede weitere Balancing-Änderung in einem Satz). Punkt 195 abhaken und nach „Erledigt“. Commit „v0.43.0: …“, Tag `v0.43.0`, **diese Datei löschen**, committen und auf `claude/confident-bohr-844pwg` pushen inkl. Tags.
