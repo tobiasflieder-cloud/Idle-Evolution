@@ -634,6 +634,14 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 *Feedback v0.35.0 aus Tobis Protokoll-Auswertung (10.–13.12., Generationen 1–9), Datei `Feedback-v0.35.md`:* Insgesamt läuft der Fortschritt zu schnell. Positiv: eine Generation dauert 4–14 h (passt), Offline-Gewinne stimmen mit den Raten überein.
 
+200. **Kein Währungswechsel mehr bei groEL (v0.44.0, Tobi 15.12.):** Bisher wechseln mit groEL (Enzym-Ära, `upgradeRes` in `actions.ts`) Sparsamkeit, Spezial, Enzym-Stufen und Stoffwechsel-Upgrades von Proteinen auf Enzyme (×1,5, `PROD.enzymeCostFactor`). Derselbe Knopf kostet plötzlich etwas anderes: verwirrend. Enzyme schon ab Generation 1 lehnt Tobi ab (zu viel am Anfang).
+   - **Entschieden: feste Währung je Upgrade, Enzym-Upgrades erst ab groEL.**
+     - **Immer Proteine (ab Generation 1, in allen Stufen):** Ertrag-Pfade (`eff`), Enzym-Stufen (Amylase, Nuklease: `enzLvl`), Stoffwechsel-Upgrades Anabolismus, Aminosäure-Transporter, Glykogen, De-novo-Nukleotide, Lipidtröpfchen.
+     - **Immer Enzyme, gesperrt bis groEL (`run.enzymeEra`):** Sparsamkeit (`eco`), Spezial-Pfade (`special`), Proteinqualitätskontrolle (`qualitaet`), Cristae (`group: 'mito'`, wie bisher). Die Spezialisierungen der Strukturen (`SPEC_LVL`, Proteine + Biomasse) bleiben unverändert.
+     - Vor groEL zeigen Sparsamkeit- und Spezial-Zeilen das Enzym-Symbol und „Braucht Enzyme (Gen groEL)“ statt eines Preises. Gen-Text von groEL: schaltet Chaperone, Enzyme, Sparsamkeit und Spezial-Pfade frei (kein „kosten dann Enzyme statt Proteine“ mehr).
+   - **Balancing (per Simulation, Tobi-Profil):** (a) Generation 1–4 ohne Sparsamkeit/Spezial: Tempo prüfen; falls zu dünn, groEL-Tor von Generation 5 auf 3. (b) Ab Stufe 2 die Stoffwechsel- und Enzym-Stufen-Preise von der Enzym- auf die Protein-Skala umrechnen (`STAGE2/3.scale`). (c) Nach groEL sind Proteine ×1,6 (`groelProtein`): Protein-Upgrades würden relativ billiger, ausgleichen. (d) Sparsamkeit/Spezial in Enzymen so bepreisen, dass sie beim Freischalten weder Rabatt noch Wand sind. Ziele: Proto-Eukaryot Tag 10–14, Eukaryot Tag 21–28, DNA je Wechsel ×2–4.
+   - **Spielstand:** bereits gekaufte Stufen bleiben; Vorräte werden nicht umgerechnet.
+
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 ## Offene Punkte
