@@ -1,3 +1,4 @@
+import { cycleStep } from './cycles';
 import { D } from './num';
 import { synthMult, synthTick, freeSlots, synthAminoDraw } from './synth';
 import {
@@ -13,7 +14,9 @@ export type GameEvent =
   | { type: 'o2Event' }
   | { type: 'loss'; wave: number; name: string; dur: number }
   | { type: 'unlock'; text: string }
-  | { type: 'synth' };
+  | { type: 'synth' }
+  /** Replikationszyklus n abgeschlossen (Punkt 194) */
+  | { type: 'cycle'; n: number };
 
 // ---------- Stufe ----------
 
@@ -599,6 +602,8 @@ export function tick(s: GameState, dt: number): GameEvent[] {
 
   if (r.biomass.gt(r.maxBiomass)) r.maxBiomass = r.biomass;
   r.time += dt;
+  // Replikationszyklen (Punkt 194): nach der Produktion prüfen, Nukleotide werden beim Abschluss verbraucht
+  for (const n of cycleStep(s)) ev.push({ type: 'cycle', n });
 
   if (prevMax.lt(UNLOCK.generation) && r.maxBiomass.gte(UNLOCK.generation) && s.prestige.generation === 1) ev.push({ type: 'unlock', text: 'Neu: Generationswechsel' });
 

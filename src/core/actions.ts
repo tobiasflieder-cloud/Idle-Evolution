@@ -1,7 +1,8 @@
+import { cycleDnaMult } from './cycles';
 import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
 import { synthMult } from './synth';
 import {
-  STRUCT, STRUCTURES, STAGE2_STRUCT, STAGE2, STAGE3, STAGE3_SPECIAL, PHAGO, HYDRO, type HydroUpId, MIMI, WIMPER, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, PROD, TAP, DNA_BOOST, DNA_DAMP, GENE_SCALE, TEMPO, type DnaBoostId,
+  STRUCT, STRUCTURES, STAGE2_STRUCT, STAGE2, STAGE3, STAGE3_SPECIAL, PHAGO, HYDRO, type HydroUpId, MIMI, WIMPER, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, CYCLE, PROD, TAP, DNA_BOOST, DNA_DAMP, GENE_SCALE, TEMPO, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId, type StructureDef, type Stage,
 } from './data';
 import { MILESTONES2 } from './milestones';
@@ -684,7 +685,7 @@ export interface DnaFactor {
 }
 
 /** Aufschlüsselung der DNA-Ausbeute: Basis aus der Biomasse × Faktoren. */
-export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: number; factors: DnaFactor[]; below: boolean; preview: number } {
+export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: number; factors: DnaFactor[]; below: boolean; preview: number; previewRaw: number } {
   const r = s.run;
   const mb = maxBio ?? r.maxBiomass;
   // Potenzgesetz: 100 ng → 2 DNA, 100 µg → 20 DNA, 100 mg → 200 DNA. Länger spielen lohnt sich.
@@ -694,8 +695,8 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
   const base = below ? 0 : baseFor(mb);
   const factors: DnaFactor[] = [
     { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: below ? `zählt erst ab ${fmtMassShort(D(minBiomassOf(s)))}` : `Basis aus ${fmtMassShort(mb)}` },
-    // Feedback 135: Wellen geben keine Biomasse mehr; dafür zählt jede besiegte Welle mehr für die DNA (+9 % statt +5 %)
-    { id: 'wellen', label: 'Besiegte Wellen', value: 1 + PRESTIGE.dnaPerWave * r.highestWave, detail: `Welle ${r.highestWave}: +${Math.round(PRESTIGE.dnaPerWave * 100)} % je Welle` },
+    // Punkt 194 (v0.42.0): Replikationszyklen statt „Besiegte Wellen“
+    { id: 'zyklen', label: 'Replikationszyklen', value: cycleDnaMult(r.cycles ?? 0), detail: `${r.cycles ?? 0} × +${Math.round(CYCLE.dnaPer * 100)} %` },
     { id: 'nukleoid', label: stageOf(s) >= 2 ? 'Zellkern' : 'Nukleoide', value: 1 + nukDnaPer(s) * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(nukDnaPer(s) * 100)} %` },
     { id: 'polymerase', label: DNA_BOOST.polymerase.name, value: dnaBoostMult('polymerase', r.dnaBoost.polymerase), detail: `Stufe ${r.dnaBoost.polymerase}` },
     { id: 'replikation', label: DNA_BOOST.replikation.name, value: dnaBoostMult('replikation', r.dnaBoost.replikation), detail: `Stufe ${r.dnaBoost.replikation}` },
@@ -716,7 +717,21 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
   // Vorschau unter der Schwelle (Feedback 177): so viel DNA gäbe es mit genau der Schwellen-Biomasse
   const pRaw = below ? factors.slice(1).reduce((a, f) => (f.id === 'rekord' ? a : a * f.value), baseFor(D(minBiomassOf(s)))) : raw;
   const preview = Math.floor(pRaw * dnaDamping(s, pRaw));
-  return { total: Math.floor(raw * damp), raw, factors, below, preview };
+  return { total: Math.floor(raw * damp), raw, factors, below, preview, previewRaw: pRaw };
+}
+
+/**
+ * Punkt 194: DNA beim Wechsel jetzt und nach dem nächsten Replikationszyklus (gleiche Biomasse, gedämpft wie beim
+ * Wechsel). Unter der Schwelle die Vorschau an der Schwelle.
+ */
+export function dnaNextCycle(s: GameState): { now: number; next: number } {
+  const b = dnaBreakdown(s);
+  const n = s.run.cycles ?? 0;
+  const k = cycleDnaMult(n + 1) / cycleDnaMult(n);
+  const rawNow = b.below ? b.previewRaw : b.raw;
+  const now = b.below ? b.preview : b.total;
+  const raw = rawNow * k;
+  return { now, next: Math.floor(raw * dnaDamping(s, raw)) };
 }
 
 /** Faktor einer DNA-Investition (Feedback 171: linear statt exponentiell) */

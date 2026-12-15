@@ -11,6 +11,8 @@ export interface OfflineReport {
   wins: number;
   losses: number;
   newHighest: number;
+  /** Replikationszyklen, die offline abgeschlossen wurden (Nummern) */
+  cycles: number[];
 }
 
 const MAX_STEPS = 6000;
@@ -27,12 +29,14 @@ export function simulateOffline(s: GameState, awaySec: number): OfflineReport | 
   const h0 = s.run.highestWave;
   let wins = 0;
   let losses = 0;
+  const cycles: number[] = [];
   let t = 0;
   while (t < capped) {
     const step = Math.min(dt, capped - t);
     for (const e of tick(s, step)) {
       if (e.type === 'win') wins++;
       else if (e.type === 'loss') losses++;
+      else if (e.type === 'cycle') cycles.push(e.n);
     }
     autoBuy(s, step);
     t += step;
@@ -45,5 +49,6 @@ export function simulateOffline(s: GameState, awaySec: number): OfflineReport | 
     wins,
     losses,
     newHighest: s.run.highestWave > h0 ? s.run.highestWave : 0,
+    cycles,
   };
 }

@@ -5,8 +5,8 @@ import {
   type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId,
 } from './data';
 
-/** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) */
-export const SAVE_VERSION = 7;
+/** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) · 8: Replikationszyklen (v0.42.0) */
+export const SAVE_VERSION = 8;
 
 export interface StructureState {
   count: number;
@@ -80,6 +80,9 @@ export interface RunState {
   /** Stufen der DNA-Investitionen in dieser Generation */
   dnaBoost: { polymerase: number; replikation: number };
   highestWave: number;
+  /** Replikationszyklen (Punkt 194): abgeschlossene Zyklen dieser Generation und Laufzeit (s) beim letzten Abschluss */
+  cycles: number;
+  cycleAt: number;
   battle: BattleState;
   /** Zeit seit dem letzten Auto-Kauf (s) */
   autoT?: number;
@@ -320,6 +323,8 @@ export function newRun(prestige?: PrestigeState): RunState {
     cEnz: rec(COMBAT_ENZ, () => 0),
     dnaBoost: { polymerase: 0, replikation: 0 },
     highestWave: 0,
+    cycles: 0,
+    cycleAt: 0,
     battle: { active: false, wave: 1, enemyHp: 0, enemyMaxHp: 0, squadHp: 0, squadMaxHp: 0, cooldown: 0, farm: 0, bossWait: 0, lastBoss: { wave: 0, hp: 0 } },
     maxBiomass: D(0),
     time: 0,

@@ -1,6 +1,7 @@
 import { D, isNum, costSeries } from './num';
 import { newGame, emptyLive, SAVE_VERSION, type GameState } from './state';
-import { PROD, STRUCT, STRUCTURES, GENE_SCALE } from './data';
+import { PROD, STRUCT, STRUCTURES, GENE_SCALE, CYCLE } from './data';
+import { cycleNeed } from './cycles';
 import { steep, stageDnaOf } from './actions';
 import { scaleOf, stageOf } from './tick';
 import { estimateCounters } from './counts';
@@ -166,10 +167,34 @@ function rebalance037(s: GameState) {
   if (s.prestige.generation > 1 && !(s.prestige.dnaRecord > 0)) s.prestige.dnaRecord = s.prestige.genome.toNumber() * 0.5 / stageDnaOf(s);
 }
 
+/** Bis v0.41.0: DNA-Faktor je besiegter Welle (nur für die Umrechnung beim Laden) */
+export const OLD_DNA_PER_WAVE = 0.09;
+
+/**
+ * Version 7 → 8 (v0.42.0, Punkt 194): Replikationszyklen ersetzen den DNA-Faktor „Besiegte Wellen“. Für die laufende
+ * Generation werden die Zyklen nachgerechnet: so viele, wie Höchststand der Biomasse und gespielte Zeit schon
+ * erlaubt hätten (die Nukleotide werden für diese vergangenen Zyklen erlassen). Damit die DNA-Vorschau nicht
+ * einbricht, mindestens so viele Zyklen, wie dem bisherigen Wellen-Faktor entsprechen. Die Zeit für den nächsten
+ * Zyklus zählt ab dem Laden.
+ */
+export function estimateCycles(s: GameState): void {
+  const r = s.run;
+  let n = 0;
+  let t = 0;
+  for (; n < 200; n++) {
+    const need = cycleNeed(s, n);
+    if (r.maxBiomass.lt(need.bio) || t + need.time > r.time) break;
+    t += need.time;
+  }
+  const fromWaves = Math.ceil((OLD_DNA_PER_WAVE * (r.highestWave ?? 0)) / CYCLE.dnaPer - 1e-9);
+  r.cycles = Math.max(n, fromWaves);
+  r.cycleAt = r.time;
+}
+
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1 (roh, vor dem Auffüllen),
 // LATE[n] läuft danach auf dem vollständigen Spielstand.
 const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = { 4: carnitinToTomTim, 5: dropPhaC };
-const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx, 6: rebalance037 };
+const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx, 6: rebalance037, 7: estimateCycles };
 
 export function fromJSON(json: string): GameState {
   const raw = JSON.parse(json, revive) as Record<string, unknown>;

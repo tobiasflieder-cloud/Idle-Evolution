@@ -47,7 +47,7 @@ export const TIPS: TipDef[] = [
   },
   {
     id: 'kampf',
-    text: 'Die Stärkequelle lockt Konkurrenten an. Jägerzellen kämpfen automatisch gegen Wellen. Ihre Beute liefert Nukleotide für mehr DNA und Fremdgene, mit denen du die Jägerzellen verbesserst.',
+    text: 'Die Stärkequelle lockt Konkurrenten an. Jägerzellen kämpfen automatisch gegen Wellen. Ihre Beute liefert Nukleotide für die Replikation und Fremdgene, mit denen du die Jägerzellen verbesserst.',
     target: '[data-tab="kampf"]',
     when: combatUnlocked,
   },

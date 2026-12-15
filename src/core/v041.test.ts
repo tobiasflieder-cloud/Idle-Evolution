@@ -76,7 +76,7 @@ describe('v0.41.0', () => {
     for (let i = 0; i < 4; i++) expect(buyMeta(s, 'anabol')).toBe(true);
     tick(s, 1);
     expect(s.live.sinkDemand.wachstum / atp0).toBeCloseTo(1 + 4 * META_VAL.anabAtp, 5);
-    // Biomasse bei gleicher Energieversorgung des Wachstums: +5 % je Stufe
+    // Biomasse bei gleicher Energieversorgung des Wachstums: +anabBio je Stufe
     const bioPerEff = s.live.biomassRate.toNumber() / s.live.sinkEff.wachstum;
     expect(bioPerEff / (bio0 / eff0)).toBeCloseTo(1 + 4 * META_VAL.anabBio, 5);
   });

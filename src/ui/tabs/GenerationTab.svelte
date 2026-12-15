@@ -1,7 +1,8 @@
 <script lang="ts">
   import { store, toast, saveNow, jumpTo } from '../game.svelte';
-  import { DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
-  import { dnaBoostMult, dnaDamping, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime } from '../../core/actions';
+  import { CYCLE, DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
+  import { dnaBoostMult, dnaDamping, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle } from '../../core/actions';
+  import { cycleStatus, cycleDnaMult } from '../../core/cycles';
   import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';
   import Bar from '../components/Bar.svelte';
   import GateButton from '../components/GateButton.svelte';
@@ -73,6 +74,9 @@
   const genTime = $derived(runRealTime(s, now));
   const awayTime = $derived(s.run.away ?? 0);
   const inHour = $derived(dnaGainIn(s, 3600));
+  // Punkt 194: Replikationszyklen (Zeit läuft im Spiel, `now` sorgt für die sekündliche Anzeige)
+  const cyc = $derived.by(() => { void now; return cycleStatus(s); });
+  const cycDna = $derived(dnaNextCycle(s));
   type GoalItem = { key: string; name: string; value: string; ok: boolean; wait: boolean; go: () => void; below?: boolean };
   const goals = $derived.by((): GoalItem[] => {
     const toTree = () => { store.evoTab = 'stammbaum'; };
@@ -135,6 +139,17 @@
   <Bar value={below ? Math.min(1, s.run.maxBiomass.div(minBio).toNumber()) : 1} color="var(--r-dna)" height={7} />
   <div class="small muted nw">{below ? `Ab ${fmtMass(minBio)} Biomasse; Höchststand ${fmtMass(s.run.maxBiomass)}` : 'Schwelle erreicht'}</div>
   <div class="small nw hour">{inHour > 0 ? `In 1 Stunde wären es etwa ${fmt(inHour)} DNA.` : 'In 1 Stunde: noch unter der Schwelle.'}</div>
+  <!-- Punkt 194: Replikationszyklen. Feste Zeilen, damit die Karte nicht springt (Feedback 167) -->
+  <div class="cyc" data-focus="cycles">
+    <div class="cyhead nw"><b>{cyc.done > 0 ? `Replikationszyklus ${cyc.done} abgeschlossen` : 'Noch kein Replikationszyklus'}</b></div>
+    <p class="small muted cytxt">Zyklus {cyc.done + 1} bei {fmtMass(cyc.need.bio)}{cyc.need.nuc.gt(0) ? `, ${fmt(cyc.need.nuc)} Nukleotiden` : ''} und {cyc.wait > 0 ? `frühestens in ${fmtTime(cyc.wait)}` : 'sobald der Rest erfüllt ist'}.</p>
+    <div class="cyrows small">
+      <span class="cyl">Biomasse</span><Bar value={cyc.bio} color="var(--r-biomasse)" height={7} /><span class="cyv num" class:ok={cyc.bio >= 1}>{cyc.bio >= 1 ? '✓' : `${Math.floor(cyc.bio * 100)} %`}</span>
+      <span class="cyl">Zeit</span><Bar value={cyc.time} color="var(--ochre)" height={7} /><span class="cyv num" class:ok={cyc.time >= 1}>{cyc.time >= 1 ? '✓' : fmtTime(cyc.wait)}</span>
+      <span class="cyl">Nukleotide</span><Bar value={cyc.nuc} color="var(--r-nukleotid)" height={7} /><span class="cyv num" class:ok={cyc.nuc >= 1}>{cyc.need.nuc.lte(0) ? 'keine nötig' : cyc.nuc >= 1 ? '✓' : `${Math.floor(cyc.nuc * 100)} %`}</span>
+    </div>
+    <div class="small nw cynext">DNA {fmtFactor(cycleDnaMult(cyc.done))} · nächster Zyklus +{Math.round(CYCLE.dnaPer * 100)} %{cycDna.now > 0 ? `: ${fmt(cycDna.now)} → ${fmt(cycDna.next)}` : ''}</div>
+  </div>
   {#if canPrestige(s)}
     <button class="btn violet big pbtn gen" onclick={() => (confirm = true)}><span class="pl">Neue Generation beginnen</span><span class="pc"><Amt res="dna" value="+{fmt(gain)}" /></span></button>
   {:else}
@@ -217,7 +232,7 @@
 <Membrane>
   <p class="small muted">
     Die Zelle teilt sich, eine neue Generation beginnt. <b>Alles wird zurückgesetzt außer der DNA.</b>
-    Möglich, sobald du <Amt res="biomasse" value={fmtMass(minBio)} /> Biomasse <b>besitzt</b>. Die DNA richtet sich nach dem Höchststand dieser Generation. Dauer: <b>{fmtTime(s.run.time)}</b>.
+    Möglich, sobald du <Amt res="biomasse" value={fmtMass(minBio)} /> Biomasse <b>besitzt</b>. Die DNA richtet sich nach dem Höchststand dieser Generation und den abgeschlossenen Replikationszyklen. Dauer: <b>{fmtTime(s.run.time)}</b>.
   </p>
   <div class="small factors">
     {#each breakdown.factors as f, i}
@@ -301,6 +316,15 @@
   .dnarow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 4px 0 6px; }
   .bigdna { font-family: var(--serif); font-size: 1.9rem; color: var(--r-dna); white-space: nowrap; }
   .hour { margin: 6px 0 10px; color: var(--ink-2); }
+  .cyc { margin: 0 0 12px; padding: 8px 0 0; border-top: 1px dashed var(--line-soft); }
+  .cyhead { min-width: 0; }
+  /* zwei feste Zeilen, auch wenn der Satz kürzer ist */
+  .cytxt { margin: 2px 0 6px; min-height: 2.9em; line-height: 1.45; }
+  .cyrows { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 6.2em; align-items: center; gap: 5px 8px; }
+  .cyl { color: var(--ink-2); white-space: nowrap; }
+  .cyv { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+  .cyv.ok { color: var(--good); font-weight: 600; }
+  .cynext { margin-top: 6px; color: var(--ink-2); }
   .genome { margin: 10px 0 0; }
   .timer { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
   .clock { font-size: 1.05rem; color: var(--ink); white-space: nowrap; }

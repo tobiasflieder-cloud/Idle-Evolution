@@ -12,14 +12,21 @@ import { log, flush as flushLog, snapshot, startLog, SNAP_EVERY_MS } from './log
 import { normTab, flowNodeFor, type Tab, type EvoTab, type FlowNode } from './nav';
 export type { Tab, EvoTab };
 
-function boot(): { s: GameState; report: OfflineReport | null } {
+function boot(): { s: GameState; report: OfflineReport | null; first: GameEvent[] } {
   startLog();
   const s = load() ?? newGame();
   const away = (Date.now() - s.lastSaved) / 1000;
   log('open', { away: Math.round(away), gen: s.prestige.generation, stage: s.prestige.stage ?? 1 });
   const report = simulateOffline(s, away);
-  if (!report) tick(s, 0.01); // Live-Werte füllen
-  return { s, report };
+  const first = report ? [] : tick(s, 0.01); // Live-Werte füllen
+  logCycles(report, s);
+  for (const e of first) if (e.type === 'cycle') log('cycle', { n: e.n, gen: s.prestige.generation });
+  return { s, report, first };
+}
+
+/** Punkt 194: offline abgeschlossene Replikationszyklen ins Protokoll */
+function logCycles(report: OfflineReport | null, s: GameState) {
+  for (const n of report?.cycles ?? []) log('cycle', { n, gen: s.prestige.generation, offline: true });
 }
 
 const start = boot();
@@ -51,6 +58,8 @@ export const store = $state({
   /** Stufe 3: Zwischenboss und Finale erreicht */
   wimperReached: false,
   mimiReached: false,
+  /** Punkt 194: Replikationszyklus abgeschlossen, Reiter Evolution noch nicht angesehen (Abzeichen) */
+  cycleNew: (start.report?.cycles.length ?? 0) > 0 || start.first.some((e) => e.type === 'cycle'),
   /** Großes Ereignis: Evolution zum Proto-Eukaryoten läuft gerade */
   evolving: false,
   /** Ereignis: Endosymbiose (Gen Mitochondrium gekauft) */
@@ -120,6 +129,10 @@ function handle(events: GameEvent[]) {
     if ((e.type === 'loss' || e.type === 'win') && e.wave === MIMI.wave && store.s.prestige.stage === 3) store.mimiReached = true;
     if (e.type === 'o2Event') { toast('Sauerstoffkatastrophe: Cyanobakterien reichern die Umgebung mit O₂ an. Mehr Sauerstoff für die Zellatmung!', 'good'); sfx('milestone'); }
     if (e.type === 'synth' && store.tab !== 'labor') toast('Labor: Ein Auftrag ist fertig, ein Platz ist frei.', 'good');
+    if (e.type === 'cycle') {
+      log('cycle', { n: e.n, gen: store.s.prestige.generation });
+      if (store.tab !== 'evolution') store.cycleNew = true;
+    }
     if (e.type === 'unlock') toast(e.text, 'info');
     else if (e.type === 'loss' && store.tab === 'kampf') { toast(`Niederlage gegen Welle ${e.wave}`, 'bad'); sfx('loss'); }
     else if (e.type === 'win' && store.tab === 'kampf') sfx('win');
@@ -138,6 +151,8 @@ function catchUp(sec: number) {
   const raw = fromJSON(serialize(store.s));
   raw.lastSaved = Date.now() - sec * 1000;
   const report = simulateOffline(raw, sec);
+  logCycles(report, raw);
+  if (report?.cycles.length && store.tab !== 'evolution') store.cycleNew = true;
   store.s = raw;
   if (report && sec > 60) store.offline = report;
   snapshot(store.s);

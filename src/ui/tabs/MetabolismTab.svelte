@@ -19,6 +19,7 @@
   import { sfx } from '../sound';
   import { RES, type ResId } from '../resources';
   import { synthOpen } from '../../core/synth';
+  import { cycleStatus } from '../../core/cycles';
 
   const unitRes: Record<string, ResId> = { 'Glukose/s': 'glukose', 'ATP/s': 'atp', 'Aminosäuren/s': 'aminosaeure', 'Nukleotide/s': 'nukleotid' };
 
@@ -159,7 +160,7 @@
     },
     nukleotide: {
       label: 'Nukleotide', value: `${fmt(L.nucleotideRate, 2)}/s`, res: 'nukleotid',
-      sub: L.nucDeNovo > 0 ? `kostet ${fmt(L.nucDeNovo, 2)} AS/s` : 'für die DNA beim Wechsel', show: true,
+      sub: L.nucDeNovo > 0 ? `kostet ${fmt(L.nucDeNovo, 2)} AS/s` : 'für Replikation und DNA', show: true,
       afford: metasOf('nukleotide').some(metaOk),
     },
     lipide: { label: 'Lipide', value: `${fmt(L.lipidRate)}/s`, res: 'lipid', sub: 'Baustoff der Membranen', show: s2, afford: metasOf('lipide').some(metaOk) },
@@ -232,6 +233,7 @@
     return out.filter((x): x is Lever => !!x);
   });
   /** Verbraucher der knappen Ressource mit Anteil */
+  const cyc = $derived(cycleStatus(s));
   const consumers = $derived.by((): { name: string; value: string; share: number }[] => {
     if (helpNode === 'aufbau') {
       const rows = [
@@ -466,7 +468,11 @@
     <div class="erow small"><span>Aus abgebauten Fremdgenen</span><span class="num">{fmt(L.fremdNuc, 2)}/s</span></div>
     <div class="erow small"><span>Nukleotidsynthese</span><span class="num">{fmt(L.nucDeNovo, 2)}/s</span></div>
     <div class="erow small" class:warn={L.nucDeNovo > 0}><span>Abzug an Aminosäuren</span><span class="num">{L.nucDeNovo > 0 ? `−${fmt(L.nucDeNovo, 2)}/s` : '–'}</span></div>
-    <p class="tiny muted">Purine bauen Glycin ganz ein und holen Stickstoff aus Glutamin und Aspartat; Pyrimidine entstehen aus Aspartat und Glutamin. Darum kostet die Nukleotidsynthese Aminosäuren. Nukleotide lassen das Genom beim Generationswechsel wachsen.</p>
+    <!-- Punkt 194: Replikationszyklen verbrauchen Nukleotide beim Abschluss -->
+    <h4 class="hh2 small">Verbraucher</h4>
+    <div class="cons small"><span class="cn">Replikationszyklus {cyc.done + 1}</span><span class="num cv">{cyc.need.nuc.gt(0) ? `${fmt(cyc.need.nuc)} beim Abschluss` : 'braucht noch keine'}</span></div>
+    <Bar value={cyc.nuc} color="var(--r-nukleotid)" height={5} />
+    <p class="tiny muted">Purine bauen Glycin ganz ein und holen Stickstoff aus Glutamin und Aspartat; Pyrimidine entstehen aus Aspartat und Glutamin. Darum kostet die Nukleotidsynthese Aminosäuren. Jeder Replikationszyklus kopiert das Genom und verbraucht dabei Nukleotide; der Rest kann im Reiter Evolution in „Replikation vorbereiten“ fließen.</p>
   </Membrane>
 {/snippet}
 

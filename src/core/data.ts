@@ -454,13 +454,13 @@ export const METAS: MetaDef[] = [
   {
     // Feedback 191 (Variante D): Biomasse-Hebel am Glied Wachstum, kostet zusätzlich ATP
     id: 'anabol', name: 'Anabolismus-Enzyme', short: 'Mehr Glukose wird zu Zellmasse, kostet ATP',
-    info: 'Mehr Enzyme der Aufbauwege (Synthese von Zellwand, Membranlipiden und Speicherstoffen) setzen mehr Glukose in Zellmasse um. Aufbau kostet Energie: Jede Stufe bringt Biomasse +5 % und erhöht den ATP-Bedarf des Wachstums um 12 % (Stufen addieren sich). Lohnt sich, solange ATP übrig ist.',
-    baseCost: 50, ratio: 1.4, max: 40, gate: { type: 'enzyme', id: 'amylase', level: 2 },
+    info: 'Mehr Enzyme der Aufbauwege (Synthese von Zellwand, Membranlipiden und Speicherstoffen) setzen mehr Glukose in Zellmasse um. Aufbau kostet Energie: Jede Stufe bringt Biomasse +10 % und erhöht den ATP-Bedarf des Wachstums um 20 % (Stufen addieren sich). Ein langfristiger Hebel: Jede Stufe kostet mehr als das Doppelte der vorigen. Lohnt sich, solange ATP übrig ist.',
+    baseCost: 100, ratio: 2.2, max: 40, gate: { type: 'enzyme', id: 'amylase', level: 2 }, // v0.42.0: 50 × 1,4 → 100 × 2,2 (Punkt 193)
   },
   {
     id: 'aaTransport', name: 'Aminosäure-Transporter', short: 'Aminosäuren direkt aus der Umgebung aufnehmen',
     info: 'ABC-Transporter holen freie Aminosäuren aus der Umgebung (z. B. aus zerfallenen Zellen). Jede Stufe: Aminosäure-Bildung ×1,02 (Stufen addieren sich); der Transport kostet ATP (Wachstums-Bedarf ×1,01 je Stufe).',
-    baseCost: 60, ratio: 1.55, max: 25, gate: { type: 'enzyme', id: 'amylase', level: 3 }, // billig, flacher Anstieg; nacheinander (Feedback 122)
+    baseCost: 60, ratio: 1.75, max: 25, gate: { type: 'enzyme', id: 'amylase', level: 3 }, // billig; nacheinander (Feedback 122); v0.42.0 steiler (1,55 → 1,75, Punkt 193)
   },
   {
     id: 'glykogen', name: 'Glykogenspeicher', short: 'Puffert Phasen mit knapper Nahrung',
@@ -475,7 +475,7 @@ export const METAS: MetaDef[] = [
   {
     id: 'qualitaet', name: 'Proteinqualitätskontrolle', short: 'Mehr Enzyme pro gefaltetem Protein',
     info: 'Proteasen wie Lon und ClpXP bauen fehlgefaltete Proteine ab, bevor sie verklumpen; ihre Bausteine gehen in neue Faltungsversuche. Jede Stufe: Enzyme pro gefaltetem Protein ×1,02 (Stufen addieren sich).',
-    baseCost: 600, ratio: 1.6, max: 25, gate: { type: 'structure', id: 'chaperon', level: 1 },
+    baseCost: 600, ratio: 1.8, max: 25, gate: { type: 'structure', id: 'chaperon', level: 1 }, // v0.42.0: 1,6 → 1,8 (Punkt 193)
   },
   {
     id: 'lipidtropfen', name: 'Lipidtröpfchen', short: 'Mehr Lipide pro Sekunde',
@@ -501,8 +501,8 @@ export const META_VAL = {
   nucAtpShare: 0.01, // ATP-Kosten je Stufe: +1 % des ATP-Bedarfs fürs Wachstum (de novo ist teuer)
   lipidDrop: 1.1, // Lipide/s ×1,1 je Stufe Lipidtröpfchen (Feedback 124: kein Speicher-Limit mehr)
   cristae: 1.35, // Kapazität der Zellatmung je Stufe Cristae
-  anabBio: 0.05, // Biomasse +5 % je Stufe Anabolismus (addiert)
-  anabAtp: 0.12, // ATP-Bedarf des Wachstums +12 % je Stufe
+  anabBio: 0.1, // Biomasse +10 % je Stufe Anabolismus (addiert; v0.42.0: weniger, dafür größere Stufen, Punkt 193)
+  anabAtp: 0.2, // ATP-Bedarf des Wachstums +20 % je Stufe
 };
 
 /**
@@ -1159,10 +1159,27 @@ export const PRESTIGE = {
   /** DNA-Basis = dnaBase × (max. Biomasse / minBiomass)^dnaExp */
   dnaBase: 2,
   dnaExp: 1 / 3,
-  /** DNA-Faktor je besiegter Welle (v0.23.0: 0,09 statt 0,05, Ersatz für die entfallene Wellen-Biomasse) */
-  dnaPerWave: 0.09,
   offlineBaseHours: 8,
   offlinePerSpo0A: 4,
+};
+
+/**
+ * Replikationszyklen (Punkt 194, v0.42.0): Bei jeder Teilung kopiert die Zelle ihr Genom. Ein Zyklus ist
+ * abgeschlossen, wenn alle drei Bedingungen erfüllt sind (Höchststand der Biomasse, Zeit seit dem vorigen Zyklus,
+ * Nukleotide; diese werden verbraucht). Jeder Zyklus bringt `dnaPer` auf die DNA beim Wechsel (addiert) und
+ * ersetzt den früheren Faktor „Besiegte Wellen“ (+9 % je Welle).
+ * Zyklus n (ab 0): Biomasse `bio × 2ⁿ` (× Maßstab der Stufe), Zeit `time × timeRatio ⁿ` s, Nukleotide
+ * `nucPerBio ×` Biomasse-Schwelle (die Genomkopie wächst mit der Zelle), erst ab Zyklus `nucFrom + 1`.
+ * Die Nukleotid-Produktion folgt in allen Stufen grob der Biomasse (Simulation: 4–500 % der Höchst-Biomasse
+ * je Generation), darum dieser Bezug statt einer festen Kurve.
+ */
+export const CYCLE = {
+  dnaPer: 0.15,
+  bio: 1e4,
+  time: 180,
+  timeRatio: 1.1,
+  nucPerBio: 0.005,
+  nucFrom: 3,
 };
 
 /**

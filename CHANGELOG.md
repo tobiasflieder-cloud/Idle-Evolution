@@ -36,7 +36,15 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.38.0 | `abda601` |
 | v0.39.0 | `6947c0f` |
 | v0.40.0 | `3f1f2c8` |
-| v0.41.0 | Commit „v0.41.0: …“ |
+| v0.41.0 | `f517d41` |
+| v0.42.0 | Commit „v0.42.0: …“ |
+
+## v0.42.0 – Replikationszyklen statt Wellen-Bonus, teurere Anabolismus-Enzyme (Feedback 193, 194)
+- **Replikationszyklen (194):** Die DNA beim Wechsel wächst in sichtbaren Schritten. Ein Zyklus ist abgeschlossen, wenn Höchststand der Biomasse (10 ng × 2ⁿ, × Maßstab der Stufe), Zeit seit dem vorigen Zyklus (3 min × 1,1ⁿ) und Nukleotide (0,5 % der Biomasse-Schwelle, ab Zyklus 4; werden verbraucht) erreicht sind. Neuer DNA-Faktor „Replikationszyklen“ +15 % je Zyklus (addiert); der Faktor „Besiegte Wellen“ (`PRESTIGE.dnaPerWave`) entfällt. Neue Datei `src/core/cycles.ts`, Werte in `CYCLE` (`data.ts`). Karte Generation: Satz „Zyklus n bei … und frühestens in …“, drei Balken (Biomasse, Zeit, Nukleotide), Vorschau des nächsten Zyklus; Abzeichen am Reiter Evolution; Stoffwechsel-Glied Nukleotide zeigt den Verbrauch der Zyklen. Protokoll: Eintrag `cycle` je Zyklus (auch offline), Schnappschuss mit `cyc`.
+- **Anabolismus-Enzyme teurer (193):** 100 × 2,2 je Stufe statt 50 × 1,4, dafür +10 % Biomasse / +20 % ATP je Stufe (vorher +5 % / +12 %). Aminosäure-Transporter ×1,75 (vorher 1,55), Proteinqualitätskontrolle ×1,8 (vorher 1,6) je Stufe.
+- **Spielstand-Version 8:** Die laufende Generation bekommt nachgerechnete Zyklen (Biomasse und Laufzeit, Nukleotide erlassen; mindestens so viele, wie dem alten Wellen-Faktor entsprechen).
+- **Simulation:** neue Kennzahlen (Zyklen je Generation und bei 1 / 2 / 4 / 11 h, zuletzt erfüllte Bedingung, Stoffwechsel-Stufen nach 1 h und am Ende); der Bot hält Nukleotide für zwei Zyklen zurück und pausiert den Auto-Kauf, solange er auf eine Spezialisierung spart. Tempo vorher → nachher: Kernhülle / Mitochondrium / Eukaryot Bot 21 / 24 / 28 → 21 / 24 / 28, Tobi-Profil 11 / 16 / 24 → 12 / 16 / 23 (Balancing-Stand v0.42.0 in GAME_DESIGN.md).
+- **Tests:** `src/core/v042.test.ts` (Zyklus nur bei allen drei Bedingungen, Nukleotid-Verbrauch, Ereignis im Tick, DNA-Faktor ohne Wellen, Reset bei Wechsel und Evolution, Migration, Anabolismus-Kosten).
 
 ## v0.41.0 – Getrennte Kaufmengen, Anabolismus im Wachstum, etwas langsameres Tempo (Feedback 190–192)
 - **Kaufmenge getrennt (190):** ×1 · ×5 · ×10 · Max wird für Strukturen, Upgrades (Zelle → Upgrades und Ausbau im Stoffwechsel) und Jägerzellen getrennt gespeichert; die Auswahl oben zeigt die des sichtbaren Bereichs. Leuchtende Punkte zeigen immer, ob ×1 bezahlbar ist. Alte Spielstände: bisherige Einstellung für Strukturen und Kampf, Upgrades starten mit ×1.

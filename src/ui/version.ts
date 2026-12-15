@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.42.0': [
+    'Neu: Replikationszyklen. Bei jeder Teilung kopiert die Zelle ihr Genom: Ein Zyklus ist fertig, wenn genug Biomasse, genug Zeit und genug Nukleotide da sind. Jeder Zyklus bringt +15 % DNA beim Wechsel.',
+    'Im Reiter Evolution siehst du, wann der nächste Zyklus kommt (drei Balken), und was er an DNA bringt. Ein Punkt am Reiter meldet einen neuen Zyklus.',
+    'Besiegte Wellen zählen nicht mehr für die DNA. Der Kampf bringt weiter Fremdgene, Nukleotide und die Bosse der Stufen.',
+    'Anabolismus-Enzyme sind ein langfristiger Hebel: jede Stufe deutlich teurer, wirkt dafür doppelt so stark. Aminosäure-Transporter und Qualitätskontrolle sind etwas teurer.',
+  ],
   '0.41.0': [
     'Kaufmenge getrennt: Strukturen, Upgrades und Jägerzellen merken sich ×1 · ×5 · ×10 · Max jeweils für sich. Leuchtende Punkte zeigen immer, ob eine Stufe bezahlbar ist.',
     'Stoffwechsel → Wachstum: neue Anabolismus-Enzyme bringen mehr Biomasse, kosten aber ATP. Lohnt sich, wenn Energie übrig ist.',
