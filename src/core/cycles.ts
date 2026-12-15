@@ -24,11 +24,20 @@ export function cycleBioScale(s: GameState): number {
 }
 
 /** Bedingungen für Zyklus Nummer n + 1 (n = bereits abgeschlossene Zyklen) */
+/**
+ * Wartezeit von Zyklus n (ab 0, also Zyklus Nummer n + 1). Feedback 196 (v0.44.0): bis Zyklus `slowFrom − 1` (16)
+ * +32 % je Zyklus, ab Zyklus `slowFrom` (17) nur noch `timeRatioLate` (+10 %) je Zyklus.
+ */
+export function cycleTime(n: number): number {
+  const k = CYCLE.slowFrom - 2; // n des letzten Zyklus mit dem steilen Anstieg
+  return CYCLE.time * Math.pow(CYCLE.timeRatio, Math.min(n, k)) * Math.pow(CYCLE.timeRatioLate, Math.max(0, n - k));
+}
+
 export function cycleNeed(s: GameState, n = s.run.cycles ?? 0): CycleNeed {
   const bio = D(CYCLE.bio * cycleBioScale(s)).mul(D(2).pow(n));
   return {
     bio,
-    time: CYCLE.time * Math.pow(CYCLE.timeRatio, n),
+    time: cycleTime(n),
     nuc: n < CYCLE.nucFrom ? D(0) : bio.mul(CYCLE.nucPerBio).floor(),
   };
 }

@@ -761,6 +761,23 @@ export function dnaDamping(s: GameState, raw: number): number {
   return (lim * Math.pow(raw / lim, DNA_DAMP.exp)) / raw;
 }
 
+/**
+ * Feedback 197 (v0.44.0): Grenzertrag eines weiteren Ribosoms bei Aminosäure-Mangel mit trpL. Die Attenuation hebt
+ * die Bildung mit dem Bedarf (Verhältnis hoch 0,85), darum steigt die Proteinbildung um ((n+1)/n)^0,85, solange die
+ * Obergrenze ×(1 + 2·Stufe) nicht erreicht ist. null: kein trpL, kein Mangel oder Obergrenze erreicht.
+ */
+export function trpLRiboGain(s: GameState): { gain: number; att: number; max: number } | null {
+  const lvl = Math.min(s.prestige.genes.trpL ?? 0, GENE.trpL.max);
+  const n = s.run.structures.ribosom.count;
+  const L = s.live;
+  if (lvl <= 0 || n <= 0 || L.riboLimit !== 'amino') return null;
+  const max = 1 + 2 * lvl;
+  const att = L.aminoAtt ?? 1;
+  if (att >= max - 1e-9) return null;
+  const next = Math.min(max, att * Math.pow((n + 1) / n, 0.85));
+  return { gain: next / att - 1, att, max };
+}
+
 /** DNA-Bonus pro Nukleoid (Meilensteine und Gen gyrA) */
 export function nukDnaPer(s: GameState): number {
   return PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna') * geneMult(s, 'topo2') * geneMult(s, 'nup');

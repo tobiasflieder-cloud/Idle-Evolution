@@ -38,7 +38,16 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.40.0 | `3f1f2c8` |
 | v0.41.0 | `f517d41` |
 | v0.42.0 | `246fc55` |
-| v0.43.0 | Commit „v0.43.0: …“ |
+| v0.43.0 | `651845d` |
+| v0.44.0 | Commit „v0.44.0: …“ |
+
+## v0.44.0 – Enzyme in der Leiste, kürzere Hinweise, trpL-Hinweis, Zyklen ab 17 (Feedback 196–199)
+
+- **Leiste (198):** In Stufe 1 stehen mit freigeschalteten Enzymen (*groEL*) die Enzyme auf Platz 4, die Nukleotide in der Übersicht. Neuer Warnpunkt der Nukleotide, wenn der nächste Replikationszyklus nur noch auf sie wartet.
+- **Chaperon- und Globin-Hinweis (199):** Zielwert und aktueller Wert stehen vorn („Ausbau möglich: bis 308/s (jetzt 92,4/s)“), auch bei 360 px sichtbar.
+- **Ribosomen mit trpL (197):** Bei Aminosäure-Mangel nennt der Hinweis den Grenzertrag eines weiteren Ribosoms (`trpLRiboGain`), solange die Attenuation unter ihrer Obergrenze liegt; sonst roter Hinweis.
+- **Zyklen (196):** Bis Zyklus 16 +32 % Wartezeit je Zyklus, ab Zyklus 17 nur +10 % (`CYCLE.slowFrom`, `timeRatioLate`). Simulation: Stufen-Tage unverändert (Proto-Eukaryot Tag 11, Eukaryot Tag 23), Balancing-Stand v0.44.0 in GAME_DESIGN.md.
+- Tests: `v044.test.ts`.
 
 ## v0.43.0 – Längere Replikationszyklen, Offline 12 h, Simulation in Kalendertagen (Punkt 195, neue Ziele 15.12.)
 

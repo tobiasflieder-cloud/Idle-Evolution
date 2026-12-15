@@ -107,7 +107,8 @@ describe('v0.40.0', () => {
     s.run.enzymeEra = true;
     s.run.enzStock = D(0);
     s.live.enzymeRate = -2;
-    expect(hiddenWarn(s)).toContain('enzym');
+    // v0.44.0 (Feedback 198): mit Enzymen stehen sie auch in Stufe 1 in der Leiste, kein Warnpunkt
+    expect(hiddenWarn(s)).not.toContain('enzym');
     // Stufe 2: Enzyme stehen in der Leiste, kein Warnpunkt
     s.prestige.stage = 2;
     expect(hiddenWarn(s)).not.toContain('enzym');

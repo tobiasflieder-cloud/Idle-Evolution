@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.44.0': [
+    'Enzyme stehen als Prokaryot jetzt oben in der Leiste, sobald du sie freigeschaltet hast. Die Nukleotide findest du in der Übersicht; ein Punkt meldet, wenn der nächste Zyklus nur noch auf sie wartet.',
+    'Späte Replikationszyklen kommen schneller: ab Zyklus 17 wird die Wartezeit nur noch 10 % länger statt 32 %.',
+    'Ribosomen mit trpL: Fehlen Aminosäuren, zeigt der Hinweis, wie viel ein weiteres Ribosom noch bringt.',
+    'Kürzere Hinweise bei Chaperonen und Globinen: Die wichtigen Zahlen sind jetzt auch auf kleinen Bildschirmen zu sehen.',
+  ],
   '0.43.0': [
     'Offline-Fortschritt jetzt bis 12 h (vorher 8 h), damit eine Nacht ganz durchläuft. Mit spo0A weiter +4 h je Stufe.',
     'Replikationszyklen dauern länger: der erste nach 10 min, jeder weitere 32 % länger als der vorige, und sie brauchen mehr Nukleotide. Bereits abgeschlossene Zyklen bleiben.',

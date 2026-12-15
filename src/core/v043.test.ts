@@ -42,7 +42,7 @@ describe('v0.43.0: Zyklen langsamer, Offline 12 h (Punkt 195)', () => {
     expect(t.run.cycles).toBe(27);
     expect(t.run.cycleAt).toBe(13 * 3600);
     // der nächste Zyklus folgt den neuen Werten
-    expect(cycleNeed(t).time).toBeCloseTo(600 * 1.32 ** 27, 3);
+    expect(cycleNeed(t).time).toBeCloseTo(600 * 1.32 ** 15 * 1.1 ** 12, 3); // ab Zyklus 17 nur +10 % (v0.44.0)
   });
 
   it('Offline-Grenze 12 h (+4 h je spo0A): eine Nacht von 10 h wird ganz nachgerechnet', () => {

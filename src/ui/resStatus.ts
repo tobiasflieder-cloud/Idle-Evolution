@@ -2,6 +2,7 @@
 // Reine Funktionen, damit Warnpunkt und Spaltenwahl testbar sind.
 import type { GameState } from '../core/state';
 import { stageOf } from '../core/tick';
+import { cycleStatus } from '../core/cycles';
 import type { Num } from '../core/num';
 import type { ResId } from './resources';
 
@@ -20,8 +21,10 @@ export interface ResStat {
 }
 
 /** Die vier festen Ressourcen der Leiste je Stufe (Feedback 189). ATP steht immer als Balken darunter. */
-export function barCols(stage: number): ResId[] {
+export function barCols(stage: number, enzymeEra = false): ResId[] {
   if (stage >= 2) return ['biomasse', 'protein', 'enzym', 'lipid'];
+  // Feedback 198 (v0.44.0): mit freigeschalteten Enzymen (groEL) stehen sie auf Platz 4, die Nukleotide in der Übersicht
+  if (enzymeEra) return ['biomasse', 'aminosaeure', 'protein', 'enzym'];
   return ['biomasse', 'aminosaeure', 'protein', 'nukleotid'];
 }
 
@@ -34,6 +37,8 @@ export function resStatus(s: GameState): ResStat[] {
   const aminoIn = L.aminoProd + L.aminoImport;
   const aminoShort = hasRibo && aminoIn < L.riboMax * 0.995;
   const o2Short = st >= 3 && L.o2Want > L.o2Supply * 1.02;
+  const cyc = cycleStatus(s);
+  const nucShort = cyc.nuc < 1 && cyc.bio >= 1 && cyc.time >= 1;
   return [
     { id: 'biomasse', show: true, stock: r.biomass, rate: L.biomassRate.toNumber(), bad: false, empty: false },
     {
@@ -47,7 +52,8 @@ export function resStatus(s: GameState): ResStat[] {
     { id: 'lipid', show: st >= 2, stock: r.lipids, rate: L.lipidRate, bad: L.lipidRate < -1e-9, empty: false },
     {
       id: 'nukleotid', show: !!r.enzymes.nuklease || (r.meta.denovo ?? 0) > 0 || L.fremdNuc > 0 || r.creatures > 0 || r.nucleotides.gt(0),
-      stock: r.nucleotides, rate: L.nucleotideRate, bad: false, empty: false,
+      // Feedback 198: Mangel = der nächste Replikationszyklus wartet nur noch auf Nukleotide
+      stock: r.nucleotides, rate: L.nucleotideRate, bad: nucShort, empty: nucShort,
     },
     { id: 'sauerstoff', show: st >= 3, stock: null, rate: L.o2Supply - L.o2Want, bad: o2Short, empty: false },
     // Fremdgene und Beutereste nehmen gewollt ab (Abbau, Verdauung): kein Warnpunkt
@@ -59,6 +65,6 @@ export function resStatus(s: GameState): ResStat[] {
 
 /** Warnpunkt (Feedback 189): eine nicht in der Leiste stehende Ressource läuft ins Minus oder ist leer */
 export function hiddenWarn(s: GameState): ResId[] {
-  const cols = barCols(stageOf(s));
+  const cols = barCols(stageOf(s), s.run.enzymeEra);
   return resStatus(s).filter((x) => x.show && !cols.includes(x.id) && (x.bad || x.empty)).map((x) => x.id);
 }

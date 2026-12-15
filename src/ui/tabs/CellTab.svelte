@@ -20,7 +20,7 @@
   import type { ResId } from '../resources';
   import UpgradesView from '../components/UpgradesView.svelte';
   import ImpactLine from '../components/ImpactLine.svelte';
-  import { autoUnlocked, AUTO, specialPathsActive } from '../../core/actions';
+  import { autoUnlocked, AUTO, specialPathsActive, trpLRiboGain } from '../../core/actions';
   import { log } from '../log';
 
   const ALL_PATHS: { id: PathId; name: string }[] = [
@@ -186,10 +186,18 @@
       case 'ribosom': {
         const cap = { res: 'aminosaeure' as ResId, value: `${fmt(L.riboMax)}/s` };
         const got = { res: 'aminosaeure' as ResId, value: `${fmt(L.aminoUse)}/s` };
-        if (L.riboLimit === 'amino') return {
-          segs: ['Könnten ', cap, ' verarbeiten, bekommen aber nur ', got, ' Aminosäuren.'],
-          hint: 'Mehr Ribosomen bringen gerade nichts. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL.',
-        };
+        if (L.riboLimit === 'amino') {
+          // Feedback 197: Mit trpL unter der Obergrenze zieht die Bildung mit, ein Ribosom mehr bringt noch etwas
+          const tg = trpLRiboGain(s);
+          return {
+            segs: ['Könnten ', cap, ' verarbeiten, bekommen aber nur ', got, ' Aminosäuren.'],
+            hint: tg
+              ? { text: `trpL gleicht den Mangel teilweise aus (Attenuation jetzt ${fmtFactor(tg.att)}, bis ×${fmt(tg.max, 0)}).`, label: 'Ein Ribosom mehr', value: `+${fmt(tg.gain * 100, 1)} % Proteine`, neutral: true }
+              : (s.prestige.genes.trpL ?? 0) > 0
+                ? 'Mehr Ribosomen bringen gerade nichts, trpL ist am Limit. Hilft: mehr Zytoplasma oder Aminosäure-Transporter.'
+                : 'Mehr Ribosomen bringen gerade nichts. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL.',
+          };
+        }
         if (L.riboLimit === 'atp') return {
           segs: ['Könnten ', cap, ' verarbeiten, schaffen wegen ATP-Mangel nur ', got, '.'],
           hint: 'Hilft: mehr ATP erzeugen (Details im Stoffwechsel).',
@@ -215,7 +223,7 @@
           hint: L.sinkEff.faltung < 0.99 && can < half * 0.98
             ? 'Es fehlt ATP: Die Chaperone arbeiten langsamer.'
             : L.foldMax < half * 0.98
-              ? { text: `Mehr Chaperone könnten bis zu ${fmt(half)} Proteine/s falten (jetzt ${fmt(L.foldUse)}/s).`, label: 'Ausbau möglich', value: '↗', tip: true }
+              ? { text: 'So viele Proteine könnten Chaperone falten (höchstens die Hälfte der neuen). Mehr Chaperone bringen mehr Enzyme.', label: 'Ausbau möglich', value: `bis ${fmt(half)}/s (jetzt ${fmt(L.foldUse)}/s)`, tip: true }
               : half > 0 ? { text: 'Mehr Enzyme gibt es nur mit mehr Ribosomen.', label: 'Falten die Hälfte aller neuen Proteine', value: 'Höchstwert', neutral: true } : undefined,
         };
       }
@@ -234,7 +242,7 @@
         const short = L.o2Want > L.o2Supply * 1.02;
         return {
           segs: ['Binden ', { res: 'sauerstoff', value: `${fmt(L.o2Globin)}/s` }, ' Sauerstoff · Membran dazu ', { res: 'sauerstoff', value: `${fmt(L.o2Mem)}/s` }],
-          hint: short ? { text: `Die Mitochondrien könnten ${fmt(L.o2Want)} O₂/s veratmen. Mehr Globine bringen mehr ATP.`, label: 'Ausbau möglich', value: '↗', tip: true } : undefined,
+          hint: short ? { text: 'So viel Sauerstoff könnten die Mitochondrien veratmen. Mehr Globine bringen mehr ATP.', label: 'Ausbau möglich', value: `bis ${fmt(L.o2Want)}/s (jetzt ${fmt(L.o2Supply)}/s)`, tip: true } : undefined,
         };
       }
       case 'lysosom':

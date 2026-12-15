@@ -168,7 +168,7 @@
   const visible = $derived(chips.filter((c) => c.show));
   const atp = $derived(visible.find((c) => c.id === 'atp'));
   /** Vier feste Spalten je Stufe (Feedback 189). Noch nicht freie Stoffe lassen ihre Spalte leer. */
-  const COLS = $derived<ResId[]>(barCols(stageOf(s)));
+  const COLS = $derived<ResId[]>(barCols(stageOf(s), s.run.enzymeEra));
   /** Warnpunkt: nicht angezeigte Ressource im Minus oder leer */
   const warnIds = $derived(hiddenWarn(s));
   const stat = $derived(Object.fromEntries(resStatus(s).map((x) => [x.id, x])));

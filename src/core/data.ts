@@ -1189,6 +1189,13 @@ export const CYCLE = {
   bio: 1e4,
   time: 600,
   timeRatio: 1.32,
+  /**
+   * Feedback 196 (v0.44.0, Tobi 15.12.): Ab Zyklus 17 wächst die Wartezeit nur noch um 10 % (Zyklus 17 = Zyklus 16 × 1,1).
+   * Mit +32 % wurde es bei mehrtägigen Generationen zu zäh (Zyklus 17 nach 14 h, 20 nach über einem Tag). Bei reiner
+   * Zeitbremse: Zyklus 16 nach 43,7 h, 17 nach 2 d 7 h, 20 nach 4 d 2 h, 24 nach 7 d 10 h; bis 24 h unverändert.
+   */
+  slowFrom: 17,
+  timeRatioLate: 1.1,
   nucPerBio: 0.01,
   nucFrom: 3,
 };
