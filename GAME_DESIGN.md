@@ -641,6 +641,11 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
    - Prüfen: Ab Zyklus 17 wird die Biomasse-Schwelle (×2 je Zyklus) oder die Nukleotid-Bedingung womöglich die eigentliche Bremse; in der Simulation (Tobi-Profil, mehrtägige Generationen) ausgeben, welche Bedingung zuletzt erfüllt wird, und ob die DNA je Wechsel im Ziel bleibt (×2–4, Proto-Eukaryot Tag 10–14, Eukaryot Tag 21–28).
    - Laufende Generation: keine Umrechnung, die neue Kurve gilt ab dem nächsten Zyklus.
 
+197. **Ribosomen-Hinweis bei Aminosäure-Mangel falsch, solange trpL nachzieht (v0.43.0, Tobi 15.12.):** Bei leeren Aminosäuren steht unter den Ribosomen rot „Mehr Ribosomen bringen gerade nichts. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL.“ (`tabs/CellTab.svelte`). Mit *trpL* stimmt das nicht: Die Attenuation hebt die Aminosäure-Bildung mit dem Bedarf (Verhältnis hoch 0,85, höchstens ×(1 + 2·Stufe)); Tobi kaufte 3 Ribosomen (20 → 23, +15 % Bedarf), die Proteine stiegen von 552/s auf 621/s (+12,6 %).
+   - **Entschieden:** Der Hinweis unterscheidet zwei Fälle. (a) *trpL* vorhanden und Obergrenze noch nicht erreicht (`live.aminoAtt` < 1 + 2·Stufe): neutraler bzw. gelber Hinweis, z. B. „trpL gleicht den Mangel teilweise aus: ein weiteres Ribosom bringt noch etwa +x % Proteine (Attenuation jetzt ×a, bis ×7)“; x aus der Formel berechnen (Grenzertrag eines Ribosoms). (b) ohne *trpL* oder an der Obergrenze: der rote Hinweis wie bisher.
+   - Die Anzeige „leer −x/s“ bei den Aminosäuren (fehlende Menge je Sekunde) bleibt so (Tobi: „das mit dem Minus ist schon ok“).
+   - Auch Bot/Kauflogik prüfen, falls sie den Hinweis bzw. `riboLimit === 'amino'` als „Ribosomen lohnen nicht“ deutet.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
