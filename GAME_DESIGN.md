@@ -615,9 +615,9 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 195. **Replikationszyklen langsamer und teurer (v0.42.0, Tobi 15.12.):** Die Zyklen kommen zu schnell (Stand v0.42.0: erster Zyklus nach 3 min, ×1,1 je Zyklus; nur durch die Zeit gebremst wären in 14 h etwa 35 Zyklen ≈ DNA ×6 möglich, Ziel war 10–30 Zyklen und ×2–4). Nach dem Update lag Tobis DNA-Faktor sofort höher als vorher (die Umrechnung zählt Zyklen nach Biomasse und Zeit, Nukleotide erlassen, +15 % statt +9 % je Welle; einmalig, kein Fehler im Ablauf).
-   - **Startzeit 5 min** statt 3 min (`CYCLE.time` 300 s). Die Wartezeit wächst weiter **stufenlos von Zyklus zu Zyklus** (×1,1 je Zyklus, keine Sprünge in Blöcken). Ergebnis bei reiner Zeitbremse: Zyklus 10 nach 1,3 h (Abstand 12 min), Zyklus 20 nach 4,8 h (31 min), Zyklus 25 nach 8,2 h (49 min), Zyklus 30 nach 13,7 h (79 min) → in einer Generation von 4–14 h etwa 20–30 Zyklen (×4–5,5).
+   - **Startzeit 10 min** (`CYCLE.time` 600 s; Tobi 15.12., erst 5 min, dann „zu viel“). Die Wartezeit wächst weiter **stufenlos um 10 % je Zyklus** (`timeRatio` 1,1, keine Sprünge in Blöcken). Ergebnis bei reiner Zeitbremse: Zyklus 5 nach 1 h, Zyklus 10 nach 2,7 h (Abstand 24 min), Zyklus 15 nach 5,3 h (38 min), Zyklus 20 nach 9,6 h (61 min), Zyklus 23 nach 13,3 h (81 min) → nach 14 h höchstens 23 Zyklen = DNA ×4,45 (mit +15 % je Zyklus); in 4–14 h etwa 10–23 Zyklen (×2,5–4,45).
    - **Nukleotide etwas teurer:** Vorschlag 1 % statt 0,5 % der Biomasse-Schwelle (`CYCLE.nucPerBio` 0,01), weiter ab Zyklus 4. In der Simulation prüfen, dass die Nukleotide nicht dauerhaft die alleinige Bremse werden.
-   - Simulation: Zyklen je Generation und DNA-Faktor in beiden Profilen ausgeben; liegt der Faktor über ×4, `dnaPer` auf etwa 0,12 senken statt die Zeiten weiter zu strecken.
+   - Simulation: Zyklen je Generation und DNA-Faktor in beiden Profilen ausgeben; `dnaPer` bleibt 0,15; die Zeiten sind die Stellschraube (Tobi).
    - Laufende Generation: keine neue Umrechnung (Tobis Zyklen bleiben); die neuen Werte gelten ab dem nächsten Zyklus.
 
 ## Offene Punkte
