@@ -646,6 +646,12 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
    - Die Anzeige „leer −x/s“ bei den Aminosäuren (fehlende Menge je Sekunde) bleibt so (Tobi: „das mit dem Minus ist schon ok“).
    - Auch Bot/Kauflogik prüfen, falls sie den Hinweis bzw. `riboLimit === 'amino'` als „Ribosomen lohnen nicht“ deutet.
 
+198. **Enzyme fehlen in der Ressourcenleiste als Prokaryot (v0.43.0, Tobi 15.12.):** Tobi hat in Stufe 1 die Enzyme freigeschaltet (Gen *groEL*, `run.enzymeEra`), oben erscheinen sie aber nicht, auch nicht nach einem Neustart. Ursache: `barCols(stage)` in `src/ui/resStatus.ts` (Feedback 189) legt für Stufe 1 fest Biomasse · Aminosäuren · Proteine · **Nukleotide** fest; Enzyme stehen nur ab Stufe 2 in der Leiste. Der gestrichelte vierte Platz ist der noch gesperrte Nukleotid-Platz. Die Enzyme stehen nur in der aufgeklappten Übersicht.
+   - **Entschieden (Variante 1):** In Stufe 1 gilt, sobald `run.enzymeEra` wahr ist: Biomasse · Aminosäuren · Proteine · **Enzyme**. Die Nukleotide wandern dann in die Übersicht (Warnpunkt bei Mangel wie bei allen nicht angezeigten Ressourcen). Ohne Enzyme bleibt es bei den Nukleotiden auf Platz 4. Ab Stufe 2 unverändert.
+   - Kein Springen innerhalb einer Generation: Der Wechsel passiert genau einmal, beim Freischalten der Enzyme (bzw. ab Generationsstart, wenn *groEL* schon vorhanden ist).
+
+199. **Chaperon-Hinweis „Ausbau möglich“ zu lang (v0.43.0, Tobi 15.12.):** Auf dem Handy steht nur „Ausbau möglich: ↗. Mehr Chaperone könnten bis zu 308 Prot…“; die Zahlen, um die es geht, sind abgeschnitten. Der Hinweis bleibt einzeilig mit Antippen zum Aufklappen (v0.31.0), aber der Text wird so kurz, dass das Wesentliche bei 360 px sichtbar ist, z. B. „Ausbau möglich: bis 308/s falten (jetzt 92,4/s)“. Gleiches Muster für den Globin-Hinweis prüfen.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
