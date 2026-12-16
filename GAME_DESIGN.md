@@ -664,6 +664,11 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
    - Ausgabegrenze: dieselbe Einstellung wie bei den Strukturen („Limit 50 %“ Standard, „Ohne Limit“), gilt je Ressource (Proteine, Enzyme), damit Kampf und Rest etwas übrig behalten.
    - Gesperrte Einträge (z. B. Sparsamkeit/Spezial vor groEL, Maximum erreicht) werden übersprungen. Gen-Text von *lac-Operon* entsprechend erweitern. Simulation: Bot nutzt das neue Auto; Kennzahl „Käufe nach Pause“ (Punkt 205) vorher/nachher.
 
+207. **„Willkommen zurück“ zeigt +0 pg Biomasse bei Auto-Kauf (v0.45.0, Tobi 16.12.):** Nach 1 h 14 min weg stand „+0 pg Biomasse“, weil `offline.ts` nur Endstand − Anfangsstand rechnet (unten bei 0 abgeschnitten) und der Auto-Kauf die Biomasse ausgegeben hat. Ab 206 träfe das auch Proteine/Enzyme.
+   - **Entschieden:** Je Ressource „+X gebildet, davon Y automatisch ausgegeben“ (Y nur, wenn > 0), darunter „Gekauft:“ mit den Auto-Käufen der Abwesenheit, zusammengefasst je Eintrag (z. B. „Zellmembran +4, Ribosomen +2, Ertrag Ribosomen +3“). Bei vielen Einträgen die ersten 4 und „+ n weitere“.
+208. **Auto-Kauf kauft Strukturen, die gerade nichts bringen (v0.45.0, Tobi 16.12.):** Zellmembran mit Auto an, Hinweis „Mehr Membran bringt gerade nichts, es fehlt erreichbarer Zucker“, trotzdem kauft Auto weiter (`autoBuy` prüft nur den Preis).
+   - **Entschieden:** Auto überspringt einen Eintrag, solange sein Hinweis „bringt gerade nichts“ gilt (Membran: `envSupply < transportCap`; Ribosomen: `riboLimit === 'amino'` ohne trpL-Gewinn; weitere Strukturen mit gleichartigem Hinweis ebenso). Die Bedingung als gemeinsame Funktion im Kern, die Hinweis (CellTab) und Auto-Kauf nutzen. Gilt auch für das neue Auto bei Upgrades/Stoffwechsel (206), wo es solche Hinweise gibt. Am Auto-Schalter klein „pausiert: bringt gerade nichts“ anzeigen.
+
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 ## Offene Punkte

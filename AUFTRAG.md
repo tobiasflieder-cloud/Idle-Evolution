@@ -1,12 +1,12 @@
 # Bauauftrag v0.46.0 (Tobi, 15.12.2026)
 
-Punkte **201, 202, 203, 206** aus `GAME_DESIGN.md` → „Feedback-Liste (offen)“ (dazu die Protokoll-Auswertung vom 15.12. direkt darüber). Alle Details und Entscheidungen stehen dort.
+Punkte **201, 202, 203, 206, 207, 208** aus `GAME_DESIGN.md` → „Feedback-Liste (offen)“ (dazu die Protokoll-Auswertung vom 15.12. direkt darüber). Alle Details und Entscheidungen stehen dort.
 
 ## Einstieg (für eine neue Sitzung ohne Vorwissen)
 
 - **Projekt:** „Idle Evolution“, biologisches Idle Game fürs Handy (Hochformat, Touch). Svelte 5 + TypeScript + Vite, Tests mit Vitest.
 - **Branch:** `claude/confident-bohr-844pwg` (vorher `git pull`).
-- **Zuerst lesen:** `CLAUDE.md`, dann `GAME_DESIGN.md` (Punkte 201–203 und 206, Punkt 117 zum bisherigen Auto-Knopf, „Balancing-Ziele“).
+- **Zuerst lesen:** `CLAUDE.md`, dann `GAME_DESIGN.md` (Punkte 201–203 und 206–208, Punkt 117 zum bisherigen Auto-Knopf, „Balancing-Ziele“).
 - **Wichtige Dateien:** `src/core/data.ts` (Gen `kernhuelle`, `minGen`, `FREMD`, `CENZ`), `src/core/actions.ts` (`quoteCombatEnz`, `buyCombatEnz`, `genesFor`, Bulk-Kauf `cenz`, `geneGenWait`), `src/core/tick.ts` (Preislisten mit `FREMD.cenz`, um Zeile 340), `src/ui/tabs/CombatTab.svelte`, `src/ui/tabs/GenerationTab.svelte`, `src/ui/components/GeneTree.svelte`, Auto-Kauf (`AUTO`, `autoUnlocked`, `autoBuy` in `actions.ts`, Schalter in `tabs/CellTab.svelte`, Gen `operon` in `data.ts`), Upgrades- und Stoffwechsel-Ansicht (`tabs/MetabolismTab.svelte` u. a.), Bot/Kauflogik der Simulation.
 - **Werkzeuge:** `npm run check`, `npm test`, `npm run sim`.
 - **Spielstand:** keine Migration nötig; gekaufte Stufen bleiben.
@@ -24,7 +24,9 @@ Punkte **201, 202, 203, 206** aus `GAME_DESIGN.md` → „Feedback-Liste (offen)
    - Ausgabegrenze `settings.autoLimit` gilt auch hier, je Ressource getrennt (Biomasse, Proteine, Enzyme).
    - Gesperrte Einträge überspringen (Sparsamkeit/Spezial vor groEL, Stufen-Staffelung, Maximum).
    - Gen-Text von `operon` erweitern: Auto-Kauf für Strukturen, Upgrades und Stoffwechsel (ohne Kampf).
-4. **Balancing per Simulation** (Tobi-Profil und Bot, vorher/nachher):
+4. **207 – „Willkommen zurück“ ehrlich:** `src/core/offline.ts` merkt sich je Ressource Gebildetes und automatisch Ausgegebenes sowie die Auto-Käufe je Eintrag während der Abwesenheit; `App.svelte` zeigt „+X gebildet, davon Y automatisch ausgegeben“ und „Gekauft: …“ (erste 4, dann „+ n weitere“). Gilt für Biomasse, Proteine, Enzyme.
+5. **208 – Auto überspringt Nutzloses:** Gemeinsame Kernfunktion (z. B. `autoPointless(s, id)`) mit den Bedingungen der „bringt gerade nichts“-Hinweise aus `tabs/CellTab.svelte` (Membran `envSupply < transportCap`, Ribosomen `riboLimit === 'amino'` ohne trpL-Gewinn, weitere gleichartige). `autoBuy` und CellTab nutzen sie; ebenso das neue Auto aus Punkt 3, wo es solche Hinweise gibt. Am Auto-Schalter klein „pausiert: bringt gerade nichts“.
+6. **Balancing per Simulation** (Tobi-Profil und Bot, vorher/nachher):
    - Kampf wird stärker: Welle und Generation des Asgard-Siegs ausgeben.
    - Ohne Generations-Hürde: Tag, an dem die Kernhülle erreicht wird. Ziel Proto-Eukaryot **Tag 10–14**. Liegt er deutlich früher, den **DNA-Preis der Kernhülle** anheben (nicht die Generations-Hürde zurück). Falls nötig zusätzlich den Enzym-Preis der Kampf-Enzyme (`CENZ` Grundpreis/Anstieg) nachziehen.
    - Prüfen, ob die Fremdgene danach noch der Engpass der Merkmale sind und ob Proteine/Enzyme sich weiter stauen.
@@ -33,10 +35,10 @@ Punkte **201, 202, 203, 206** aus `GAME_DESIGN.md` → „Feedback-Liste (offen)
 
 ## Abschluss
 
-- `npm run check` und `npm test` grün; Tests in `src/core/v046.test.ts` (Kernhülle in Generation 5 erwerbbar mit Asgard-Sieg und genug DNA; Titel; Kampf-Enzym kaufbar ohne Fremdgene, Fremdgene-Vorrat unverändert; Auto kauft Upgrades/Stoffwechsel nur mit lac-Operon, günstigster zuerst, respektiert 50 %-Grenze und Sperren, nie Kampf).
+- `npm run check` und `npm test` grün; Tests in `src/core/v046.test.ts` (Kernhülle in Generation 5 erwerbbar mit Asgard-Sieg und genug DNA; Titel; Kampf-Enzym kaufbar ohne Fremdgene, Fremdgene-Vorrat unverändert; Auto kauft Upgrades/Stoffwechsel nur mit lac-Operon, günstigster zuerst, respektiert 50 %-Grenze und Sperren, nie Kampf; Auto überspringt Membran bei Zuckermangel; Offline-Bilanz zeigt Gebildetes und Ausgegebenes).
 - Version in `package.json` auf **0.46.0**.
 - `CHANGELOG.md`: neuer Abschnitt v0.46.0 (Commit-Zeile in der Tabelle ergänzen).
 - „Was ist neu“ in `src/ui/version.ts` (Spielersprache, kurz).
-- Punkte 201–203 und 206 in GAME_DESIGN.md abhaken (✅) und nach „Erledigt“ verschieben.
+- Punkte 201–203 und 206–208 in GAME_DESIGN.md abhaken (✅) und nach „Erledigt“ verschieben.
 - Tag `v0.46.0` setzen.
 - **AUFTRAG.md löschen**, committen, pushen (Branch und Tag).
