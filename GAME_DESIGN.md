@@ -657,6 +657,13 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 204. **Energie-Überschuss nach amyE:** ATP-Auslastung Gen. 5 nur 22–27 % (Gen. 4: 86–91 %); wahrscheinlich durch *amyE* (Stärke ab Start). Beobachten; Senke ist Anabolismus (Biomasse gegen ATP).
 205. **Zu viele Käufe nach Pausen:** erster Kaufschub nach 5–30 min Pause Median 17, nach 30 min–2 h 30, nach über 2 h 70 (Ziel 5–10, Punkt 170); dazu 5.469 Tipps auf die Zelle. Beobachten, kein eigener Bau.
 
+206. **Auto-Knopf auch für Upgrades und Stoffwechsel (Tobi, 16.12.):** Ändert Punkt 117 (dort: Protein-/Enzym-Upgrades erst in einer späteren Stufe).
+   - **Entschieden:** Freischaltung zusammen mit dem Struktur-Auto über das Gen *lac-Operon* (`autoUnlocked`). Umfang: Reiter **Upgrades** (Ertrag, Sparsamkeit, Spezial) und Reiter **Stoffwechsel** (Enzym-Stufen, Stoffwechsel-Upgrades inkl. Cristae). Kampf (Jägerzellen, Merkmale, Kampf-Enzyme) bleibt Handarbeit.
+   - Schalter je Zeile wie bei den Strukturen, dazu oben in beiden Reitern „Alle Auto an/aus“.
+   - Takt wie bisher (alle 5 s eine Stufe je Eintrag, auch offline). Wollen mehrere Einträge dieselbe Ressource, zuerst der günstigste (gleichmäßiges Wachstum, kein Pfad frisst den Vorrat).
+   - Ausgabegrenze: dieselbe Einstellung wie bei den Strukturen („Limit 50 %“ Standard, „Ohne Limit“), gilt je Ressource (Proteine, Enzyme), damit Kampf und Rest etwas übrig behalten.
+   - Gesperrte Einträge (z. B. Sparsamkeit/Spezial vor groEL, Maximum erreicht) werden übersprungen. Gen-Text von *lac-Operon* entsprechend erweitern. Simulation: Bot nutzt das neue Auto; Kennzahl „Käufe nach Pause“ (Punkt 205) vorher/nachher.
+
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 ## Offene Punkte
