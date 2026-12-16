@@ -669,6 +669,8 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 208. **Auto-Kauf kauft Strukturen, die gerade nichts bringen (v0.45.0, Tobi 16.12.):** Zellmembran mit Auto an, Hinweis „Mehr Membran bringt gerade nichts, es fehlt erreichbarer Zucker“, trotzdem kauft Auto weiter (`autoBuy` prüft nur den Preis).
    - **Entschieden:** Auto überspringt einen Eintrag, solange sein Hinweis „bringt gerade nichts“ gilt (Membran: `envSupply < transportCap`; Ribosomen: `riboLimit === 'amino'` ohne trpL-Gewinn; weitere Strukturen mit gleichartigem Hinweis ebenso). Die Bedingung als gemeinsame Funktion im Kern, die Hinweis (CellTab) und Auto-Kauf nutzen. Gilt auch für das neue Auto bei Upgrades/Stoffwechsel (206), wo es solche Hinweise gibt. Am Auto-Schalter klein „pausiert: bringt gerade nichts“ anzeigen.
 
+209. **Stammbaum aufräumen (Tobi, 16.12.):** Durch die vielen zusätzlichen Gene wirkt der Stammbaum (`GeneTree.svelte`, Positionen über `tier`/`col` in `data.ts`) chaotisch. Ziel: hübscher und übersichtlicher. Noch offen, was genau stört; Ideen (Vorschlag Claude, noch nicht entschieden): gleichmäßiges Raster je Ast, weniger sich kreuzende Linien (Spalten so legen, dass Eltern direkt über Kindern stehen), Äste farblich und mit Überschrift klar getrennt, gekaufte und gesperrte Gene deutlicher unterscheiden.
+
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 ## Offene Punkte
