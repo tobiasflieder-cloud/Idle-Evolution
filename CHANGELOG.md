@@ -41,7 +41,20 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.43.0 | `651845d` |
 | v0.44.0 | `e1b0f4d` |
 | v0.45.0 | `a3f9244` |
-| v0.46.0 | Commit „v0.46.0: …“ |
+| v0.46.0 | `006574d` |
+| v0.47.0 | Commit „v0.47.0: …“ |
+
+## v0.47.0 – Kampf mit Fähigkeiten und Gegnertypen (Punkt 210)
+
+- **Gegnertypen (Stufe 1):** Gram-negativ (G−), Gram-positiv (G+), Biofilm (Bf), Archaeon (Ar). Welle 1–10 abwechselnd G−/G+, 11–20 G−, 21–30 G+, 31–39 Biofilm, 40 Asgard-Archaeon, ab 41 reihum. Bosse neu benannt (Bdellovibrio, Bacillus-Kolonie, Myxobakterien-Schwarm, Pseudomonas, Streptomyces, Staphylokokken-Haufen, Biofilm-Konsortium), normale Gegner je Typ (`foeTypeOf`, `foeSectionOf`, `ENEMY_BY_TYPE`, `BOSS_BIO`). Stufe 2/3 ohne Typ (neutral).
+- **Fähigkeiten:** Colicine (Proteine, von Anfang an), Lysozym und Dispersin (Enzyme, groEL), antimikrobielle Peptide (Proteine, nach dem Boss von Welle 30 je Generation). Bonus aus der Stufe ×1,12 je Stufe und ×2 alle 10 Stufen; Matchup stark ×3, schwach ×0,5, wirkungslos ×0 nur auf den Bonus (`1 + Faktor × (Bonus − 1)`), also nie schlechter als ein leerer Platz.
+- **2 Plätze** (`settings.abSlots`, bleiben über Generationswechsel): nur belegte Fähigkeiten wirken; Tausch jederzeit außer im laufenden Bosskampf. Neue Spielstände: Colicine auf Platz 1.
+- **Kampf-Enzyme:** Lysozym ist jetzt eine Fähigkeit (Sonder-Bonus gegen Bosse entfällt). Katalase & SOD bleibt als allgemeiner Schutz.
+- **Spielstand v9:** `cEnz.lysozym` → `abil.lysozym`, Lysozym mit Stufen kommt auf Platz 2.
+- **Anzeige (Kampf):** Typ-Symbol am Gegner, in der Arena und in der Fähigkeiten-Liste; Abschnitt und nächster Boss mit Typ und einem Satz Biologie; zwei Platz-Kacheln mit Auswahl (Stufe, Wirkung gegen den aktuellen Gegner); Fähigkeiten-Liste mit Kauf wie die Merkmale; Kampfkraft und Empfehlung rechnen den Matchup ein. Zwei kurze Hinweise (erste Fähigkeit, erster Abschnittswechsel).
+- **Balancing:** Kernhülle 3,5e6 statt 3e5 DNA, Eukaryot 6e13 statt 1e13. Tobi-Profil: Asgard Tag 7,2 (Gen. 8), Proto-Eukaryot Tag 10,1 (Gen. 12), Eukaryot Tag 22,6 (Gen. 19). Bot belegt falsch: Asgard Tag 8,0, Bosse 2–4× länger. Balancing-Stand v0.47.0 in GAME_DESIGN.md.
+- **Simulation:** Bot belegt die Plätze passend zum aktuellen Gegner bzw. wartenden Boss und kauft belegte Fähigkeiten; `SIM_SLOTS=wrong` (schlechteste Wahl) und `SIM_SLOTS=never` (Colicine bleibt) zum Vergleich.
+- **Tests:** `src/core/v047.test.ts`.
 
 ## v0.46.0 – Kernhülle ohne Generations-Hürde, Kampf-Enzyme ohne Fremdgene, Auto für Upgrades und Stoffwechsel (Punkte 201–203, 206–208)
 

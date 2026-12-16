@@ -45,11 +45,11 @@ describe('v0.46.0: Kampf-Enzyme ohne Fremdgene (202)', () => {
     s.run.creatures = 3;
     s.run.enzStock = D(1e9);
     s.run.fremdgene = D(0);
-    const q = quoteCombatEnz(s, 'lysozym');
+    const q = quoteCombatEnz(s, 'katalase');
     expect(q.genes).toBeUndefined();
     expect(q.ok).toBe(true);
-    expect(buyCombatEnz(s, 'lysozym')).toBe(true);
-    expect(s.run.cEnz.lysozym).toBe(1);
+    expect(buyCombatEnz(s, 'katalase')).toBe(true);
+    expect(s.run.cEnz.katalase).toBe(1);
     expect(s.run.fremdgene.toNumber()).toBe(0);
     expect(s.run.enzStock.lt(1e9)).toBe(true);
   });
@@ -117,14 +117,14 @@ describe('v0.46.0: Auto-Kauf für Upgrades und Stoffwechsel (206, 208)', () => {
     s.run.enzStock = D(1e15);
     s.run.creatures = 5;
     s.run.fremdgene = D(1e15);
-    s.settings.auto = { 'eco:ribosom': true, geissel: false, 'trait:geissel': true, 'cenz:lysozym': true };
+    s.settings.auto = { 'eco:ribosom': true, geissel: false, 'trait:geissel': true, 'cenz:katalase': true };
     expect(autoTick(s)).toBe(0);
     expect(s.run.structures.ribosom.eco ?? 0).toBe(0);
     expect(s.run.traits.geissel).toBe(0);
     s.run.enzymeEra = true;
     expect(autoTick(s)).toBe(1);
     expect(s.run.structures.ribosom.eco).toBe(1);
-    expect(s.run.cEnz.lysozym).toBe(0);
+    expect(s.run.cEnz.katalase).toBe(0);
   });
 
   it('Enzym-Stufen und Stoffwechsel-Upgrades', () => {

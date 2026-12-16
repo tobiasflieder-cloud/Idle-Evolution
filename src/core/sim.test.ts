@@ -13,14 +13,14 @@ import {
   quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, chooseFerment, fermentAvailable,
   geneMissingParents, upgradeRes, upRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
-  unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, autoUnlocked, autoKey, metaVisible, offlineCapHours,
+  unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, quoteAbility, buyAbility, abilityLock, setAbilitySlot, autoUnlocked, autoKey, metaVisible, offlineCapHours,
   phagoOpen, quotePhago, buyPhago, hydroOpen, hydroGate, quoteHydro, buyHydro,
 } from './actions';
 import * as DATA from './data';
 import { countShare } from './counts';
 import { META_VAL } from './data';
-import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, ASGARD, ALPHA, MIMI, WIMPER, FREMD, HYDRO_UP, type StructureId } from './data';
-import { waveStrengthFor, toxinState, toxinStep, yieldFactor as proteinFactor } from './tick';
+import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, ABILITIES, ABILITY_SLOTS, matchOf, type AbilityId, ASGARD, ALPHA, MIMI, WIMPER, FREMD, HYDRO_UP, type StructureId } from './data';
+import { waveStrengthFor, toxinState, toxinStep, abilitySlots, abilityBonus, yieldFactor as proteinFactor } from './tick';
 import { stageOf } from './tick';
 import { fmtMass, fmtTime, fmt as fmtNum } from './num';
 import { serialize, fromJSON } from './save';
@@ -216,6 +216,33 @@ function setAutos(s: GameState, on: boolean) {
 }
 const NO_SYNTH = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_NO_SYNTH;
 
+/**
+ * v0.47.0 (Punkt 210): Plätze belegen. SIM_SLOTS=smart (Standard): passend zum aktuellen Gegner bzw. wartenden
+ * Boss; wrong: absichtlich die schlechteste Wahl; never: nie umbelegen (Colicine bleibt auf Platz 1).
+ */
+const SLOTS = ENV0().SIM_SLOTS ?? 'smart';
+function slotBot(s: GameState) {
+  if (SLOTS === 'never') return;
+  const t = waveOf(s, s.run.battle.bossWait || s.run.battle.wave).type;
+  if (!t) return;
+  const val = (id: AbilityId) => matchOf(id, t) * (abilityBonus(id, s.run.abil[id] ?? 0) - 1) + matchOf(id, t) * 1e-6;
+  const open = ABILITIES.map((a) => a.id).filter((id) => !abilityLock(s, id));
+  open.sort((a, b) => (SLOTS === 'wrong' ? val(a) - val(b) : val(b) - val(a)));
+  const want = open.slice(0, ABILITY_SLOTS);
+  want.forEach((id, i) => { if ((s.settings.abSlots ?? [])[i] !== id) setAbilitySlot(s, i, id); });
+}
+/** Fähigkeiten, die der Bot aufwertet: belegte und (smart) die starke gegen den nächsten Boss */
+function abilWanted(s: GameState): AbilityId[] {
+  const out = new Set(abilitySlots(s));
+  if (SLOTS === 'smart') {
+    const b = s.run.battle;
+    const nb = [5, 10, 15, 20, 25, 30, 35, 40].find((k) => k >= (b.bossWait || b.wave));
+    const t = nb ? waveOf(s, nb).type : null;
+    for (const a of ABILITIES) if (!abilityLock(s, a.id) && matchOf(a.id, t) > 1) out.add(a.id);
+  }
+  return [...out].filter((id) => !abilityLock(s, id));
+}
+
 function bot(s: GameState, tr: Tracker): void {
   if (synthOpen(s) && !NO_SYNTH) synthBot(s);
   const r = s.run;
@@ -263,6 +290,7 @@ function bot(s: GameState, tr: Tracker): void {
     if (!bought) break;
   }
   // Boss-Pause (Feedback 107): starten, sobald der Schwarm etwa gleich stark ist
+  if (stageOf(s) === 1) slotBot(s);
   if (r.battle.bossWait && squadStrength(s) >= 0.8 * waveStrengthFor(s, r.battle.bossWait)) startBoss(s);
   const qc = quoteCreature(s);
   if (combatUnlocked(s) && qc.cost.lt(r.biomass.mul(0.3))) {
@@ -295,6 +323,10 @@ function bot(s: GameState, tr: Tracker): void {
       if (!fgOk(q)) { if (r.proteins.gte(q.cost)) tr.fgBlock = (tr.fgBlock ?? 0) + 1; continue; }
       if (r.proteins.lt(q.cost)) tr.protBlock = (tr.protBlock ?? 0) + 1;
       opts.push({ cost: q.cost.toNumber() * 0.8, buy: () => buyTrait(s, tr2.id), what: r.traits[tr2.id] === 0 ? tr2.name : undefined });
+    }
+    if (r.creatures > 0) for (const id of abilWanted(s)) {
+      const q = quoteAbility(s, id);
+      opts.push({ res: ABILITIES.find((a) => a.id === id)!.res, cost: q.cost.toNumber() * (ABILITIES.find((a) => a.id === id)!.res === 'enzym' ? 1.2 : 0.8), buy: () => buyAbility(s, id) });
     }
     if (dnaGain(s) > 0) opts.push({ cost: quoteDnaBoost(s, 'polymerase').cost.toNumber() * 1.5, buy: () => buyDnaBoost(s, 'polymerase') });
     // Enzym-Stufen und Stoffwechsel-Upgrades
@@ -612,6 +644,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     log.push(`  Fremdgen-Vorrat in Upgrade-Preisen (Ziel Median ≤ 3): Median ${f1(fg[Math.floor(fg.length / 2)])}, Maximum ${f1(fg[fg.length - 1])} · bei 1 / 2 / 4 h: ${[1, 2, 4].map((h) => (snaps.has(h) ? f1(snaps.get(h)!.fg) : '–')).join(' / ')}`);
   }
   log.push(`  Kampfkraft am Ende ${fmtNum(r.creatures > 0 ? squadStrength(s) : 0)} · ${cellVsUpgrade(s)}`);
+  if (stageOf(s) === 1) log.push(`  Fähigkeiten (Punkt 210): ${ABILITIES.map((a) => `${a.id} ${r.abil[a.id] ?? 0}`).join(", ")} · Plätze ${abilitySlots(s).join("+") || "leer"} · Traits ${JSON.stringify(r.traits)}`);
   log.push(`  Käufe (aktive Phase): ${buyTimes.length}, Abstand Ø ${fmtTime(avg(buyGaps))}, max ${fmtTime(max(buyGaps))}, Lücken > 5 min: ${longBuyGaps}`);
   {
     const activeH = Math.max(0.1, (TOBI ? sessions.reduce((a, [x, y]) => a + Math.max(0, y - Math.max(x, startBuy)), 0) : Math.min(r.time, ACTIVE_H * 3600) - startBuy) / 3600);

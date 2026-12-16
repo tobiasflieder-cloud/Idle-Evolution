@@ -2,8 +2,8 @@ import { cycleStep } from './cycles';
 import { D } from './num';
 import { synthMult, synthTick, freeSlots, synthAminoDraw } from './synth';
 import {
-  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, ALPHA, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, MITO, GOLGI, STAGE2, STAGE3, FREMD, OXY, TOX, LYSO, SER, HYDRO, PHAGO, WIMPER, MIMI, wave,
-  type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId, type Stage, type WaveDef,
+  PROD, STRUCTURES, STRUCT, SINKS, CREATURE, TRAIT, TRAIT_BLOCK, CENZ, ASGARD, ALPHA, PRESTIGE, UNLOCK, GENE, ENZ, META_VAL, FERMENT, MITO, GOLGI, STAGE2, STAGE3, FREMD, OXY, TOX, LYSO, SER, HYDRO, PHAGO, WIMPER, MIMI, wave, ABILITY, matchOf,
+  type SinkId, type TraitId, type StructureId, type BoostKind, type GeneId, type EnzymeId, type Stage, type WaveDef, type AbilityId, type FoeType,
 } from './data';
 import { noteEvent, type GameState } from './state';
 import { countBonus, noteWin } from './counts';
@@ -235,16 +235,40 @@ export interface CreatureStats {
   taken: number;
 }
 
-/** Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche). */
-export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>): CreatureStats {
+// ---------- Fähigkeiten (Punkt 210) ----------
+/** Belegte Plätze (ohne leere), höchstens ABILITY_SLOTS */
+export function abilitySlots(s: GameState): AbilityId[] {
+  return (s.settings.abSlots ?? []).filter((x): x is AbilityId => !!x && x in ABILITY);
+}
+/** Bonus einer Fähigkeit aus ihrer Stufe: mult je Stufe, alle 10 Stufen ×2 (wie Merkmale) */
+export function abilityBonus(id: AbilityId, level: number): number {
+  return Math.pow(ABILITY[id].mult, level) * Math.pow(TRAIT_BLOCK.mult, Math.floor(level / TRAIT_BLOCK.size));
+}
+/** Schaden-Faktor aller belegten Fähigkeiten gegen einen Gegnertyp: 1 + Σ Matchup × (Bonus − 1), nie unter 1 */
+export function abilityMult(s: GameState, t: FoeType | null | undefined, levels: Partial<Record<AbilityId, number>> = s.run.abil ?? {}, slots: AbilityId[] = abilitySlots(s)): number {
+  let m = 1;
+  for (const id of slots) m += matchOf(id, t) * (abilityBonus(id, levels[id] ?? 0) - 1);
+  return m;
+}
+/** Welle, gegen die gerade gekämpft wird bzw. die als Nächstes wartet (Boss-Pause) */
+export function targetWave(s: GameState): number {
+  const b = s.run.battle;
+  return b.bossWait || b.wave || 1;
+}
+
+/**
+ * Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche).
+ * `vs`: Welle, gegen die die Fähigkeiten gerechnet werden (Standard: der aktuelle Gegner).
+ */
+export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>, vs: number = targetWave(s), abil?: Partial<Record<AbilityId, number>>, slots?: AbilityId[]): CreatureStats {
   const m = (t: TraitId) => traitMult(t, traits[t]);
   const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur') * geneMult(s, 'rpoH') * geneMult(s, 'tubulin') * geneMult(s, 'spektrin') * energyPath(s).hp * synthMult(s, 'cytochrom');
   let dpsOut = CREATURE.dps * m('geissel') * m('toxin') * geneMult(s, 'bacteriocin') * geneMult(s, 'aktin') * geneMult(s, 'myosin') * golgiBonus(s).dmg * energyPath(s).damage;
-  // Kampf-Enzyme: Stufenwirkung mit dem Meilenstein-System der Merkmale (alle 10 Stufen ×2)
-  const ce = s.run.cEnz ?? { lysozym: 0, katalase: 0 };
-  const lys = Math.pow(CENZ.lysozym.mult, ce.lysozym) * Math.pow(TRAIT_BLOCK.mult, Math.floor(ce.lysozym / TRAIT_BLOCK.size));
-  const kat = Math.pow(CENZ.katalase.mult, ce.katalase) / Math.pow(TRAIT_BLOCK.mult, Math.floor(ce.katalase / TRAIT_BLOCK.size));
-  dpsOut *= lys;
+  // Fähigkeiten (Punkt 210): nur belegte, Wirkung je nach Gegnertyp
+  dpsOut *= abilityMult(s, waveOf(s, vs).type, abil, slots);
+  // Kampf-Enzym Katalase: Stufenwirkung mit dem Meilenstein-System der Merkmale (alle 10 Stufen ×2)
+  const kl = s.run.cEnz?.katalase ?? 0;
+  const kat = Math.pow(CENZ.katalase.mult, kl) / Math.pow(TRAIT_BLOCK.mult, Math.floor(kl / TRAIT_BLOCK.size));
   const taken = kat / m('kapsel');
   // Feedback 188: zählende Boni auf die Kampfkraft (Lebenspunkte und Schaden gleich)
   const cb = countBonus(s, 'kampf');
@@ -256,8 +280,8 @@ export function traitMult(t: TraitId, level: number): number {
   return Math.pow(TRAIT[t].mult, level) * Math.pow(TRAIT_BLOCK.mult, Math.floor(level / TRAIT_BLOCK.size));
 }
 
-export function creatureStats(s: GameState): CreatureStats {
-  return creatureStatsFor(s, s.run.traits);
+export function creatureStats(s: GameState, vs?: number): CreatureStats {
+  return creatureStatsFor(s, s.run.traits, vs);
 }
 
 /**
@@ -280,7 +304,7 @@ export function waveGenes(s: GameState, n: number): number {
 
 /**
  * Kampf-Vorhersage für eine Welle (Feedback 141, 145), mit denselben Größen wie `combat`: Schaden und
- * Lebenspunkte der Jägerzellen (Merkmale, Kampf-Enzyme, Gene, Gärungsweg), Lysozym gegen Bosse, ATP im Kampf.
+ * Lebenspunkte der Jägerzellen (Merkmale, Fähigkeiten gegen den Gegnertyp, Katalase, Gene, Gärungsweg), ATP im Kampf.
  * `kill`: so lange bräuchten die Zellen, um den Gegner aufzulösen; `hold`: so lange halten sie durch
  * (jeweils bei voller Stärke beider Seiten). Weil im Kampf beide Seiten mit ihren Lebenspunkten schwächer
  * werden (Lanchester), gilt genau: Sieg, wenn `hold` > `kill`.
@@ -314,12 +338,11 @@ export function phagoNeed(s: GameState, lvl = s.run.phago ?? 0): number {
   return PHAGO.need * Math.pow(PHAGO.step, Math.max(0, lvl - 1));
 }
 
-export function battleForecast(s: GameState, n: number, energy?: number, cs: CreatureStats = creatureStats(s), creatures = s.run.creatures): { kill: number; hold: number; win: boolean } {
+export function battleForecast(s: GameState, n: number, energy?: number, cs: CreatureStats = creatureStats(s, n), creatures = s.run.creatures): { kill: number; hold: number; win: boolean } {
   const w = effectiveWave(s, n);
   const e = energy ?? (s.live.sinkEff?.kampf ?? 1);
-  const bossBonus = w.boss ? Math.pow(CENZ.lysozym.boss ?? 1, s.run.cEnz?.lysozym ?? 0) : 1;
   const pace = w.boss ? CREATURE.bossPace : CREATURE.pace;
-  const ourDps = creatures * cs.dps * bossBonus * e * pace;
+  const ourDps = creatures * cs.dps * e * pace;
   const theirDps = w.dps * cs.taken * pace;
   const kill = ourDps > 0 ? w.hp / ourDps : Infinity;
   const hold = theirDps > 0 ? (creatures * cs.hp) / theirDps : Infinity;
@@ -668,13 +691,13 @@ export const BOSS_PAUSE = { clear: 3 };
 export function bossPauseFor(s: GameState, n: number): boolean {
   const w = waveOf(s, n);
   if (!w.boss || n <= s.run.highestWave) return false;
-  return squadStrength(s) < BOSS_PAUSE.clear * waveStrengthFor(s, n);
+  return squadStrength(s, creatureStats(s, n)) < BOSS_PAUSE.clear * waveStrengthFor(s, n);
 }
 
 function startWave(s: GameState) {
   const b = s.run.battle;
   const w = effectiveWave(s, b.wave);
-  const cs = creatureStats(s);
+  const cs = creatureStats(s, b.wave);
   b.active = true;
   b.enemyMaxHp = w.hp;
   b.enemyHp = w.hp;
@@ -706,7 +729,7 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
     const h = Math.min(0.25, t);
     t -= h;
     const w = effectiveWave(s, b.wave);
-    const cs = creatureStats(s);
+    const cs = creatureStats(s, b.wave);
     // Phagozytose (Stufe 3): kleine Gegner werden sofort verschlungen
     const engulfed = b.enemyHp > 0 && engulfs(s, b.wave, squadStrength(s, cs));
     // Neue Kreaturen oder Merkmale während des Kampfes übernehmen
@@ -715,10 +738,8 @@ function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
     b.squadMaxHp = max;
     b.squadHp = Math.min(b.squadHp, max);
 
-    // Lysozym wirkt gegen gepanzerte Bosse zusätzlich
-    const bossBonus = w.boss ? Math.pow(CENZ.lysozym.boss ?? 1, r.cEnz?.lysozym ?? 0) : 1;
     const pace = w.boss ? CREATURE.bossPace : CREATURE.pace;
-    const ourDps = r.creatures * cs.dps * bossBonus * energy * (b.squadHp / b.squadMaxHp) * pace;
+    const ourDps = r.creatures * cs.dps * energy * (b.squadHp / b.squadMaxHp) * pace;
     const theirDps = w.dps * (b.enemyHp / b.enemyMaxHp) * cs.taken * pace;
     b.t = (b.t ?? 0) + h;
     if (engulfed) b.enemyHp = 0;

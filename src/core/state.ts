@@ -1,12 +1,12 @@
 import { D, type Num } from './num';
 import { newSynth, type SynthState } from './synth';
 import {
-  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, HYDRO_UP, type Stage, type HydroUpId,
-  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId,
+  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, ABILITIES, HYDRO_UP, type Stage, type HydroUpId,
+  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId, type AbilityId,
 } from './data';
 
 /** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) · 8: Replikationszyklen (v0.42.0) */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface StructureState {
   count: number;
@@ -77,6 +77,8 @@ export interface RunState {
   traits: Record<TraitId, number>;
   /** Kampf-Enzyme (Stufen) */
   cEnz: Record<CombatEnzId, number>;
+  /** Fähigkeiten (Stufen, Punkt 210); wirken nur auf einem Platz (`settings.abSlots`) */
+  abil: Record<AbilityId, number>;
   /** Stufen der DNA-Investitionen in dieser Generation */
   dnaBoost: { polymerase: number; replikation: number };
   highestWave: number;
@@ -184,6 +186,8 @@ export interface Settings {
   auto: Record<string, boolean>;
   /** Ausgabegrenze des Auto-Kaufs: ohne Limit oder höchstens die Hälfte des Vorrats */
   autoLimit: 'none' | 'half';
+  /** Fähigkeiten auf den 2 Plätzen (Punkt 210); bleibt beim Generationswechsel */
+  abSlots: (AbilityId | null)[];
   /** Restriktionsenzyme bauen überzählige Fremdgene ab (Feedback 153, abschaltbar seit Feedback 154) */
   restriction: boolean;
   /** Bewegung in der Zellansicht (Feedback 166): an, reduziert (wenige, langsame Partikel) oder aus (ruhiges Bild) */
@@ -321,6 +325,7 @@ export function newRun(prestige?: PrestigeState): RunState {
     creatures: 0,
     traits: rec(TRAITS, () => 0),
     cEnz: rec(COMBAT_ENZ, () => 0),
+    abil: rec(ABILITIES, () => 0),
     dnaBoost: { polymerase: 0, replikation: 0 },
     highestWave: 0,
     cycles: 0,
@@ -364,6 +369,7 @@ export function newGame(now = Date.now()): GameState {
       seenMimi: false,
       auto: {},
       autoLimit: 'half',
+      abSlots: ['colicin', null],
       restriction: true,
       anim: 'an',
     },

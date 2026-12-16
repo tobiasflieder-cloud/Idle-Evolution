@@ -3,6 +3,7 @@
 import type { GameState } from '../core/state';
 import { ENZ } from '../core/data';
 import { combatUnlocked, structureUnlocked, dnaGain } from '../core/actions';
+import { stageOf } from '../core/tick';
 
 export interface TipDef {
   id: string;
@@ -50,6 +51,19 @@ export const TIPS: TipDef[] = [
     text: 'Die Stärkequelle lockt Konkurrenten an. Jägerzellen kämpfen automatisch gegen Wellen. Ihre Beute liefert Nukleotide für die Replikation und Fremdgene, mit denen du die Jägerzellen verbesserst.',
     target: '[data-tab="kampf"]',
     when: combatUnlocked,
+  },
+  // Punkt 210 (v0.47.0): Fähigkeiten und Gegnertypen kurz erklären
+  {
+    id: 'faehigkeiten',
+    text: 'Fähigkeiten wirken je nach Gegnertyp: stark ×3, schwach ×0,5 oder gar nicht. Das Symbol am Gegner (G− Gram-negativ, G+ Gram-positiv) zeigt den Typ. Nur die 2 belegten Plätze wirken: Colicine treffen Gram-negative Bakterien.',
+    target: '[data-focus="abilities"]',
+    when: (s) => s.run.creatures > 0 && s.run.highestWave >= 2 && stageOf(s) === 1,
+  },
+  {
+    id: 'abschnitt',
+    text: 'Neuer Abschnitt: Ab Welle 11 kommen nur noch Gram-negative Bakterien, danach Gram-positive, Biofilme und das Asgard-Archaeon. Belege die Plätze passend, bevor du den nächsten Boss startest.',
+    target: '[data-focus="abilities"]',
+    when: (s) => s.run.highestWave >= 11 && stageOf(s) === 1,
   },
   {
     id: 'generation',

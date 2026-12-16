@@ -5,6 +5,14 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.47.0': [
+    'Gegnertypen wie Elemente: Jeder Gegner der Bakterienzeit hat ein Symbol, G− (Gram-negativ), G+ (Gram-positiv), Bf (Biofilm) oder Ar (Archaeon). Ab Welle 11 kommen die Typen in Abschnitten.',
+    'Neu im Kampf: Fähigkeiten. Colicine (von Anfang an), Lysozym und Dispersin (mit groEL), antimikrobielle Peptide (nach dem Boss von Welle 30). Jede wirkt gegen einen Typ stark (×3), gegen andere schwach oder gar nicht.',
+    'Zwei Plätze: Nur belegte Fähigkeiten wirken. Antippen und tauschen geht jederzeit, nur nicht mitten im Bosskampf. Eine schwache Fähigkeit macht dich nie schwächer als ein leerer Platz.',
+    'Oben im Kampf steht der nächste Boss mit Typ und einem Satz Biologie. So kannst du vorher passend belegen.',
+    'Lysozym ist jetzt eine Fähigkeit: Deine bisherigen Stufen bleiben und liegen auf Platz 2. Katalase bleibt ein allgemeiner Schutz.',
+    'Die Kernhülle und der Schritt zum Eukaryoten kosten mehr DNA, weil der Kampf mit Fähigkeiten mehr Beute bringt.',
+  ],
   '0.46.0': [
     'Die Kernhülle (Schritt zum Proto-Eukaryoten) geht ohne Mindest-Generation: Sieg über das Asgard-Archaeon und genug DNA reichen. Dafür kostet sie mehr DNA.',
     'Kampf-Enzyme kosten nur noch Enzyme. Die Fremdgene bleiben ganz für die Merkmale.',

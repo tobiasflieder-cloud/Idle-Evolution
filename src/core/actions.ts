@@ -2,12 +2,12 @@ import { cycleDnaMult } from './cycles';
 import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
 import { synthMult } from './synth';
 import {
-  STRUCT, STRUCTURES, STAGE2_STRUCT, STAGE2, STAGE3, STAGE3_SPECIAL, PHAGO, HYDRO, type HydroUpId, MIMI, WIMPER, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, CYCLE, PROD, TAP, DNA_BOOST, DNA_DAMP, GENE_SCALE, TEMPO, type DnaBoostId,
+  ABILITY, ABILITY_SLOTS, type AbilityId, STRUCT, STRUCTURES, STAGE2_STRUCT, STAGE2, STAGE3, STAGE3_SPECIAL, PHAGO, HYDRO, type HydroUpId, MIMI, WIMPER, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, CYCLE, PROD, TAP, DNA_BOOST, DNA_DAMP, GENE_SCALE, TEMPO, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId, type StructureDef, type Stage,
 } from './data';
 import { MILESTONES2 } from './milestones';
 import { newRun, noteEvent, CHRONICLE_MAX, type GameState, type ChronEntry } from './state';
-import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget, energyPath, hasMito, RESPIRATION, fremdPrice } from './tick';
+import { waveOf, genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget, energyPath, hasMito, RESPIRATION, fremdPrice } from './tick';
 
 // ---------- Spielprotokoll (Feedback 118): jede Spieleraktion als Ereignis ----------
 /** Ereignis einer Spieleraktion: a = Art, id, neue Stufe, Anzahl, Kosten (als Text) und Währung */
@@ -635,6 +635,51 @@ export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
   s.run.enzStock = s.run.enzStock.sub(q.cost);
   s.run.cEnz[id] += 1;
   emit({ a: 'cenz', id, lvl: s.run.cEnz[id], cost: q.cost.toString(), res: 'enzym' });
+  return true;
+}
+
+// ---------- Fähigkeiten (Punkt 210): Stufen kaufen, 2 Plätze belegen ----------
+/** Warum eine Fähigkeit noch gesperrt ist (null = frei) */
+export function abilityLock(s: GameState, id: AbilityId): string | null {
+  const a = ABILITY[id];
+  if (a.unlock === 'groel' && !s.run.enzymeEra) return GROEL_LOCK;
+  if (a.unlock === 'boss30' && (s.run.highestWave ?? 0) < 30) return 'Sieg über den Boss von Welle 30';
+  return null;
+}
+export function quoteAbility(s: GameState, id: AbilityId): Quote {
+  const a = ABILITY[id];
+  const budget = a.res === 'protein' ? s.run.proteins : (s.run.enzStock ?? D(0));
+  return quote(budget, a.baseCost * scaleOf(s, a.res === 'protein' ? 'prot' : 'enz'), steep(s, a.ratio), s.run.abil?.[id] ?? 0, 1);
+}
+export function buyAbility(s: GameState, id: AbilityId): boolean {
+  if (abilityLock(s, id) || s.run.creatures <= 0) return false;
+  const q = quoteAbility(s, id);
+  if (!q.ok) return false;
+  if (ABILITY[id].res === 'protein') s.run.proteins = s.run.proteins.sub(q.cost);
+  else s.run.enzStock = s.run.enzStock.sub(q.cost);
+  s.run.abil[id] = (s.run.abil[id] ?? 0) + 1;
+  emit({ a: 'abil', id, lvl: s.run.abil[id], cost: q.cost.toString(), res: ABILITY[id].res });
+  return true;
+}
+/** Läuft gerade ein Bosskampf? Dann bleiben die Plätze fest. */
+export function bossFightActive(s: GameState): boolean {
+  const b = s.run.battle;
+  return !!b.active && b.enemyHp > 0 && waveOf(s, b.wave).boss;
+}
+/**
+ * Platz belegen (Punkt 210): jederzeit außer im laufenden Bosskampf. Steht die Fähigkeit schon auf dem anderen
+ * Platz, tauschen die beiden. `null` leert den Platz.
+ */
+export function setAbilitySlot(s: GameState, slot: number, id: AbilityId | null): boolean {
+  if (slot < 0 || slot >= ABILITY_SLOTS || bossFightActive(s)) return false;
+  if (id && abilityLock(s, id)) return false;
+  const sl = [...(s.settings.abSlots ?? [])];
+  while (sl.length < ABILITY_SLOTS) sl.push(null);
+  const other = id ? sl.indexOf(id) : -1;
+  if (other >= 0 && other !== slot) sl[other] = sl[slot];
+  sl[slot] = id;
+  s.settings.abSlots = sl;
+  emit({ a: 'slot', id: id ?? '-', lvl: slot + 1 });
   return true;
 }
 
