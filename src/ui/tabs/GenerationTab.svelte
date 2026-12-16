@@ -37,7 +37,7 @@
           ? 'Als Nächstes tun sich Zellen zusammen und teilen sich die Arbeit. Diese Stufe kommt bald. Das Finale des Eukaryoten hast du geschafft; bis dahin kannst du weiter DNA sammeln und den Stammbaum ausbauen.'
           : `Als Nächstes tun sich Zellen zusammen und teilen sich die Arbeit. Diese Stufe kommt bald. Bis dahin: Das ${WIMPER.name} (Welle ${WIMPER.wave}) und das ${MIMI.name} (Welle ${MIMI.wave}) besiegen${p.wimper ? ' (Wimpertierchen ✓)' : ''}.` }
     : stage === 1
-    ? { id: 'kernhuelle' as const, title: 'Schritt zum Eukaryoten', won: p.asgard, boss: `${ASGARD.name} (Welle ${ASGARD.wave})`, gate: { type: 'boss' as const }, btn: 'Evolution: Proto-Eukaryot',
+    ? { id: 'kernhuelle' as const, title: 'Schritt zum Proto-Eukaryoten', won: p.asgard, boss: `${ASGARD.name} (Welle ${ASGARD.wave})`, gate: { type: 'boss' as const }, btn: 'Evolution: Proto-Eukaryot',
         preview: 'Zellkern und raues ER, eine viel größere Zelle ohne Wand, Lipide als neues Baumaterial, der Golgi-Apparat, ein neuer Stammbaum und neue Gegner. DNA und alle Gene bleiben.' }
     : p.genes.mito > 0
     ? { id: 'eukaryot', title: 'Schritt zum Eukaryoten', won: true, boss: null, gate: null, btn: 'Evolution: Eukaryot',

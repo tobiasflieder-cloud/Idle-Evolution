@@ -332,12 +332,11 @@ export function fremdPrice(s: GameState, c: { base: number; ratio: number }, lev
   return Math.ceil(c.base * g * Math.pow(c.ratio, level));
 }
 
-/** Fremdgen-Preise aller nächsten Kampf-Upgrades (Merkmale, Kampf-Enzyme, Phagozytose) */
+/** Fremdgen-Preise aller nächsten Kampf-Upgrades (Merkmale, Phagozytose; Kampf-Enzyme ohne Fremdgene seit v0.46.0) */
 export function fremdNextPrices(s: GameState): number[] {
   const r = s.run;
   if (r.creatures <= 0) return [];
   const out = Object.values(r.traits).map((lvl) => fremdPrice(s, FREMD.trait, lvl));
-  if (r.enzymeEra) for (const lvl of Object.values(r.cEnz ?? {})) out.push(fremdPrice(s, FREMD.cenz, lvl));
   const ph = r.phago ?? 0;
   if (stageOf(s) === 3 && (s.prestige.genes.arp23 ?? 0) > 0 && ph < PHAGO.max) out.push(fremdPrice(s, PHAGO.fremd, ph));
   return out;

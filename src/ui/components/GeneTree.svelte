@@ -123,7 +123,7 @@
       case 'mitoteil': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };
       case 'p450': return { label: 'Entgiftung', now: xe(lvl), next: xe(lvl + 1) };
       case 'zellverbund': return { label: 'Nächste Stufe', now: 'noch nicht', next: 'kommt später' };
-      case 'operon': return { label: 'Auto-Kauf der Strukturen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
+      case 'operon': return { label: 'Auto-Kauf (Zelle und Stoffwechsel)', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'rpoS': return { label: 'Spezialisierungen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'trpL': return { label: 'Aminosäure-Synthese bei Mangel', now: lvl > 0 ? `bis ×${1 + 2 * lvl}` : '–', next: `bis ×${1 + 2 * (lvl + 1)}` };
       default: return { label: g.title, now: lvl > 0 ? 'frei' : 'gesperrt' };

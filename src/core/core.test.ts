@@ -361,7 +361,6 @@ describe('Stufe 2: Proto-Eukaryot', () => {
     const s = newGame(0);
     for (const id of ['ilv', 'quorum', 'gyrA'] as const) s.prestige.genes[id] = 1;
     s.prestige.dna = D(1e9);
-    s.prestige.generation = 10; // v0.37.0: frühestens ab Generation 10 (Feedback 172)
     s.run.structures.zytoplasma.count = 30;
     expect(geneOpen(s, 'kernhuelle')).toBe(false); // Asgard fehlt
     s.prestige.asgard = true;

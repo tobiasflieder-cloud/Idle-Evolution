@@ -40,7 +40,18 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.42.0 | `246fc55` |
 | v0.43.0 | `651845d` |
 | v0.44.0 | `e1b0f4d` |
-| v0.45.0 | Commit „v0.45.0: …“ |
+| v0.45.0 | `a3f9244` |
+| v0.46.0 | Commit „v0.46.0: …“ |
+
+## v0.46.0 – Kernhülle ohne Generations-Hürde, Kampf-Enzyme ohne Fremdgene, Auto für Upgrades und Stoffwechsel (Punkte 201–203, 206–208)
+
+- **Kernhülle (201):** Titel „Schritt zum Proto-Eukaryoten“; keine Hürde „ab Generation 10“ mehr, dafür 300 k statt 100 k DNA. Gen Eukaryot 1e13 statt 3e12 DNA.
+- **Kampf-Enzyme (202, 203):** Lysozym und Katalase kosten nur noch Enzyme, keine Fremdgene (`FREMD.cenz` entfällt). Fremdgene bezahlen nur noch Merkmale (und in Stufe 3 die Phagozytose).
+- **Auto-Kauf (206):** Mit *lac-Operon* auch für Ertrag, Sparsamkeit, Spezial, Enzym-Stufen und Stoffwechsel-Upgrades (Kampf bleibt Handarbeit). Schalter je Zeile, oben „Alle Auto an/aus“ und die Ausgabegrenze (je Ressource). Alle 5 s höchstens eine Stufe je Eintrag, die günstigste zuerst; gesperrte Einträge werden übersprungen. Auto-Käufe stehen nicht als Spieleraktion im Protokoll.
+- **Nutzlose Käufe (208):** `autoPointless`: Membran ohne erreichbaren Zucker, Ribosomen bei Aminosäure-Mangel ohne trpL-Gewinn, Chaperone am Höchstwert (auch deren Ertrag-Pfad) werden übersprungen; am Schalter „pausiert: bringt gerade nichts“.
+- **Willkommen zurück (207):** „+X gebildet, davon Y automatisch ausgegeben“ für Biomasse, Proteine und Enzyme, dazu „Gekauft: …“ (erste 4, dann „+ n weitere“).
+- **Simulation:** Bot und Tobi-Profil nutzen das neue Auto (`SIM_AUTOUP=0` zum Vergleich), die Pause von „Rückkehr nach Pause“ rechnet mit Auto-Kauf. Tobi-Profil: Asgard Tag 8,5 (Gen. 8 statt 10), Proto-Eukaryot Tag 10,0, Eukaryot Tag 22,0; Kaufhandlungen nach einer Pause 22 → 10. Balancing-Stand v0.46.0 in GAME_DESIGN.md.
+- Tests: `v046.test.ts`; `v037.test.ts` und `core.test.ts` (Kernhülle ohne Generation 10).
 
 ## v0.45.0 – Feste Währung je Upgrade, Enzym-Upgrades erst ab groEL (Punkt 200)
 

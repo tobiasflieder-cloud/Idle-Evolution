@@ -5,6 +5,13 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.46.0': [
+    'Die Kernhülle (Schritt zum Proto-Eukaryoten) geht ohne Mindest-Generation: Sieg über das Asgard-Archaeon und genug DNA reichen. Dafür kostet sie mehr DNA.',
+    'Kampf-Enzyme kosten nur noch Enzyme. Die Fremdgene bleiben ganz für die Merkmale.',
+    'Auto-Kauf (lac-Operon) jetzt auch für Upgrades und den Stoffwechsel: Schalter an jeder Zeile, oben „Alle Auto an/aus“. Die günstigste Stufe kommt zuerst, der Kampf bleibt Handarbeit.',
+    'Auto überspringt Käufe, die gerade nichts bringen (z. B. Membran ohne erreichbaren Zucker), und zeigt dann „pausiert“.',
+    '„Willkommen zurück“ zeigt, wie viel gebildet und wie viel davon automatisch ausgegeben wurde, und was gekauft wurde.',
+  ],
   '0.45.0': [
     'Jedes Upgrade kostet jetzt immer dieselbe Währung, auch nach groEL: Ertrag, Enzym-Stufen und die meisten Stoffwechsel-Upgrades Proteine; Sparsamkeit, Spezial-Pfade, Proteinqualitätskontrolle und Cristae Enzyme.',
     'Sparsamkeit und Spezial-Pfade gibt es erst mit Enzymen (Gen groEL). Vorher zeigen sie „Braucht Enzyme (Gen groEL)“.',

@@ -13,7 +13,7 @@ import {
   quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, chooseFerment, fermentAvailable,
   geneMissingParents, upgradeRes, upRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
-  unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, autoUnlocked, metaVisible, offlineCapHours,
+  unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, autoUnlocked, autoKey, metaVisible, offlineCapHours,
   phagoOpen, quotePhago, buyPhago, hydroOpen, hydroGate, quoteHydro, buyHydro,
 } from './actions';
 import * as DATA from './data';
@@ -57,7 +57,8 @@ function levels(s: GameState): Map<string, number> {
 
 function returnTest(s0: GameState, pause: number): { buys: number; items: number; wait: number; specs: number } {
   const s = fromJSON(serialize(s0));
-  for (let t = 0; t < pause; t += 2) tick(s, 2);
+  setAutos(s, true);
+  for (let t = 0; t < pause; t += 2) { tick(s, 2); autoBuy(s, 2); }
   const tr: Tracker = { buys: [], news: [], cover: [], amino: [], o2: [] };
   const u0 = units(s);
   const lv0 = levels(s);
@@ -200,6 +201,18 @@ function milestones(s: GameState) {
   reach('Eukaryot', stageOf(s) >= 3);
   reach('Wimpertierchen besiegt', !!s.prestige.wimper);
   reach('Mimivirus besiegt', !!s.prestige.mimi);
+}
+/** v0.46.0 (Punkt 206): SIM_AUTOUP=0 schaltet den Auto-Kauf für Upgrades und Stoffwechsel ab (Vergleich vorher) */
+const AUTO_UP = ENV0().SIM_AUTOUP !== '0';
+/** Auto-Schalter wie ein Spieler: alles an, außer beim Sparen auf eine Spezialisierung */
+function setAutos(s: GameState, on: boolean) {
+  if (!autoUnlocked(s)) return;
+  for (const d of STRUCTURES) {
+    s.settings.auto[autoKey.struct(d.id)] = on;
+    for (const p of ['eff', 'eco', 'special'] as const) s.settings.auto[autoKey.path(p, d.id)] = on && AUTO_UP;
+  }
+  for (const e of ENZYMES) s.settings.auto[autoKey.enz(e.id)] = on && AUTO_UP;
+  for (const m of METAS) s.settings.auto[autoKey.meta(m.id)] = on && AUTO_UP;
 }
 const NO_SYNTH = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_NO_SYNTH;
 
@@ -395,7 +408,6 @@ function fgRatio(s: GameState): number | undefined {
   const r = s.run;
   if (r.creatures <= 0) return undefined;
   const prices: number[] = TRAITS.map((x) => quoteTrait(s, x.id)).filter((q) => q.n > 0).map((q) => q.genes!.toNumber());
-  if (r.enzymeEra) for (const ce of COMBAT_ENZ) { const q = quoteCombatEnz(s, ce.id); if (q.n > 0) prices.push(q.genes!.toNumber()); }
   if (phagoOpen(s)) { const q = quotePhago(s); if (q.n > 0) prices.push(q.genes!.toNumber()); }
   if (!prices.length) return undefined;
   return r.fremdgene.toNumber() / Math.max(1, Math.min(...prices));
@@ -507,7 +519,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     // v0.42.0: Auto-Kauf pausieren, solange auf eine Spezialisierung gespart wird (nur die Biomasse fehlt),
     // sonst hält der Auto-Kauf die Biomasse dauerhaft unter der Schwelle (wie ein Spieler, der kurz abschaltet)
     const saving = STRUCTURES.some((d) => d.spec && canSpecialize(s, d.id).reason === 'Zu wenig Biomasse oder Proteine' && s.run.proteins.gte(specProteins(s, d.id)));
-    if (autoUnlocked(s)) for (const d of STRUCTURES) s.settings.auto[d.id] = !saving;
+    setAutos(s, !saving);
     for (let i = 0; i < 2; i++) { simTick(s, 0.5, bio); autoBuy(s, 0.5); }
     if (s.run.structures.zytoplasma.count === 0) { tap(s); if (Math.round(s.run.time) % 2 === 0) tap(s); }
     else if (s.run.time < 1800) tap(s);

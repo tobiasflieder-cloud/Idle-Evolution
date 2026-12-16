@@ -16,7 +16,9 @@ let actionHook: ((e: ActionEvent) => void) | null = null;
 let bulkCtx: string | null = null;
 /** Die Oberfläche hängt hier das Protokoll an; der Kern bleibt ohne Abhängigkeit (Simulation: kein Haken). */
 export function setActionHook(fn: ((e: ActionEvent) => void) | null) { actionHook = fn; }
-function emit(e: ActionEvent) { if (actionHook) actionHook(bulkCtx ? { ...e, bulk: bulkCtx } : e); }
+/** Während des Auto-Kaufs keine Spieleraktionen ins Protokoll (wie bisher bei den Strukturen, Punkt 206) */
+let autoCtx = false;
+function emit(e: ActionEvent) { if (actionHook && !autoCtx) actionHook(bulkCtx ? { ...e, bulk: bulkCtx } : e); }
 
 // ---------- Stufe 2: Umbau der Strukturen (gleiche Zahlen, eukaryotische Texte) ----------
 
@@ -410,9 +412,9 @@ export function pathGate(s: GameState, id: StructureId, p: PathId): string | nul
   return gateFor(s, STRUCT[id].eff?.gates, pathLevel(s, id, p) + 1);
 }
 
-export function buyPath(s: GameState, id: StructureId, p: PathId): boolean {
+export function buyPath(s: GameState, id: StructureId, p: PathId, want?: BuyAmount): boolean {
   if (!pathUnlocked(s, id, p) || pathGate(s, id, p)) return false;
-  const q = quotePath(s, id, p);
+  const q = quotePath(s, id, p, want);
   if (!q || !q.ok) return false;
   upPay(s, upRes(p), q.cost);
   s.run.structures[id][pathField(p)] = pathLevel(s, id, p) + q.n;
@@ -608,9 +610,8 @@ export function buyCreature(s: GameState): boolean {
   return true;
 }
 
-/** Fremdgene für die nächste Stufe eines Kampf-Upgrades (Feedback 136, ohne Maßstab der Stufe) */
-/** Fremdgen-Kosten einer Stufe (Feedback 136, 142) */
-export function genesFor(s: GameState, kind: 'trait' | 'cenz', level: number): Num {
+/** Fremdgen-Kosten einer Merkmal-Stufe (Feedback 136, 142; Kampf-Enzyme seit v0.46.0 ohne Fremdgene, Punkt 202) */
+export function genesFor(s: GameState, kind: 'trait', level: number): Num {
   return D(fremdPrice(s, FREMD[kind], level));
 }
 
@@ -621,12 +622,10 @@ export function quoteTrait(s: GameState, id: TraitId): Quote {
   return { ...q, genes, ok: q.ok && (s.run.fremdgene ?? D(0)).gte(genes) };
 }
 
-// ---------- Kampf-Enzyme (Feedback 78): nur in der Enzym-Ära, bezahlt mit Enzymen ----------
+// ---------- Kampf-Enzyme (Feedback 78): nur in der Enzym-Ära, bezahlt nur mit Enzymen (Punkt 202) ----------
 export function quoteCombatEnz(s: GameState, id: CombatEnzId): Quote {
   const d = CENZ[id];
-  const q = quote(s.run.enzStock ?? D(0), d.baseCost * scaleOf(s, 'enz'), steep(s, d.ratio), s.run.cEnz?.[id] ?? 0, 1);
-  const genes = genesFor(s, 'cenz', s.run.cEnz?.[id] ?? 0);
-  return { ...q, genes, ok: q.ok && (s.run.fremdgene ?? D(0)).gte(genes) };
+  return quote(s.run.enzStock ?? D(0), d.baseCost * scaleOf(s, 'enz'), steep(s, d.ratio), s.run.cEnz?.[id] ?? 0, 1);
 }
 
 export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
@@ -634,9 +633,8 @@ export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
   const q = quoteCombatEnz(s, id);
   if (!q.ok) return false;
   s.run.enzStock = s.run.enzStock.sub(q.cost);
-  s.run.fremdgene = s.run.fremdgene.sub(q.genes!);
   s.run.cEnz[id] += 1;
-  emit({ a: 'cenz', id, lvl: s.run.cEnz[id], cost: q.cost.toString(), res: 'enzym', fg: q.genes!.toString() });
+  emit({ a: 'cenz', id, lvl: s.run.cEnz[id], cost: q.cost.toString(), res: 'enzym' });
   return true;
 }
 
@@ -1102,7 +1100,7 @@ function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: B
       return { res: id === 'meta' ? 'protein' : 'enzym', items };
     case 'cenz':
       if (!r.enzymeEra || r.creatures <= 0) return { res: 'enzym', items };
-      for (const c of Object.values(CENZ)) { const q = quoteCombatEnz(s, c.id); items.push({ cost: q.cost, genes: q.genes, buy: () => buyCombatEnz(s, c.id) }); }
+      for (const c of Object.values(CENZ)) { const q = quoteCombatEnz(s, c.id); items.push({ cost: q.cost, buy: () => buyCombatEnz(s, c.id) }); }
       return { res: 'enzym', items };
   }
 }
@@ -1189,38 +1187,131 @@ export function impactOf(s: GameState, id: StructureId, what: 'struct' | PathId,
   return out;
 }
 
-// ---------- Auto-Kauf (Feedback 117) ----------
+// ---------- Auto-Kauf (Feedback 117, 206, 208) ----------
 export const AUTO = { every: 5 };
 /** Auto-Kauf freigeschaltet (Gen lac-Operon)? */
 export function autoUnlocked(s: GameState): boolean {
   return (s.prestige.genes.operon ?? 0) > 0;
 }
 /**
- * Etwa alle 5 Sekunden je eingeschalteter Struktur eine Stufe kaufen, wenn bezahlbar; mit „Limit 50 %“ nur,
- * wenn das Stück höchstens die Hälfte des Vorrats kostet. Nur Strukturen (Biomasse), keine Jägerzellen.
+ * Schlüssel im Spielstand (`settings.auto`): Strukturen mit ihrer Kennung (wie bisher), Pfade `eff:ribosom`,
+ * Enzym-Stufen `enz:amylase`, Stoffwechsel-Upgrades `meta:anabol` (Punkt 206).
  */
-export function autoBuy(s: GameState, dt: number): number {
+export const autoKey = {
+  struct: (id: StructureId) => id as string,
+  path: (p: PathId, id: StructureId) => `${p}:${id}`,
+  enz: (id: EnzymeId) => `enz:${id}`,
+  meta: (id: MetaId) => `meta:${id}`,
+};
+export function autoOn(s: GameState, key: string): boolean { return !!s.settings.auto?.[key]; }
+export function setAuto(s: GameState, key: string, on: boolean): void {
+  if (!s.settings.auto) s.settings.auto = {};
+  s.settings.auto[key] = on;
+}
+/** Anzeigename eines Auto-Eintrags (Willkommen zurück, Punkt 207) */
+export function autoLabel(s: GameState, key: string): string {
+  const [a, b] = key.includes(':') ? key.split(':') : ['struct', key];
+  const PN: Record<string, string> = { eff: 'Ertrag', eco: 'Sparsamkeit', special: 'Spezial' };
+  if (a === 'struct') return STRUCT[b as StructureId] ? structDef(s, b as StructureId).name : b;
+  if (a in PN) return `${PN[a]} ${STRUCT[b as StructureId] ? structDef(s, b as StructureId).name : b}`;
+  if (a === 'enz') return ENZ[b as EnzymeId]?.name ?? b;
+  if (a === 'meta') return META[b as MetaId]?.name ?? b;
+  return key;
+}
+/**
+ * Punkt 208: Ein Kauf bringt gerade nichts (gleiche Bedingung wie der Hinweis an der Struktur). Gilt für die
+ * Struktur und ihren Ertrag-Pfad (der dieselbe Kapazität hebt). Membran: es fehlt erreichbarer Zucker;
+ * Ribosomen: es fehlen Aminosäuren und trpL zieht nicht mehr nach; Chaperone: falten schon die Hälfte aller
+ * neuen Proteine (Höchstwert).
+ */
+export function autoPointless(s: GameState, key: string): boolean {
+  const [a, id] = key.includes(':') ? key.split(':') : ['struct', key];
+  if (a !== 'struct' && a !== 'eff') return false;
+  const L = s.live;
+  switch (id) {
+    case 'membran': return L.envSupply < L.transportCap;
+    case 'ribosom': return L.riboLimit === 'amino' && !trpLRiboGain(s);
+    case 'chaperon': {
+      const half = L.proteinRate * PROD.foldShareMax;
+      return half > 0 && L.foldMax >= half * 0.98;
+    }
+  }
+  return false;
+}
+/** Was der Auto-Kauf ausgegeben und gekauft hat (Willkommen zurück, Punkt 207) */
+export interface AutoStats { spent: Record<BulkRes, Num>; bought: Record<string, number> }
+export function newAutoStats(): AutoStats { return { spent: { biomasse: D(0), protein: D(0), enzym: D(0) }, bought: {} }; }
+
+interface AutoCand { key: string; res: BulkRes; cost: Num; lipids: Num; buy: () => boolean }
+/** Alle eingeschalteten, kaufbaren Auto-Einträge mit dem Preis einer Stufe (gesperrte und nutzlose übersprungen) */
+function autoCands(s: GameState): AutoCand[] {
+  const r = s.run;
+  const out: AutoCand[] = [];
+  const on = (k: string) => autoOn(s, k) && !autoPointless(s, k);
+  for (const d of Object.values(STRUCT)) {
+    if (!structureVisible(s, d.id) || !structureUnlocked(s, d.id)) continue;
+    if (on(autoKey.struct(d.id))) {
+      const owned = r.structures[d.id].count;
+      const sc = scaleOf(s, 'bio');
+      const cost = owned === 0 && d.firstCost ? D(d.firstCost * sc) : costSeries(d.baseCost * sc, steep(s, d.costRatio), owned, 1);
+      out.push({ key: d.id, res: 'biomasse', cost, lipids: lipidCostFor(s, d.id, owned, 1), buy: () => {
+        r.biomass = r.biomass.sub(cost); r.lipids = r.lipids.sub(lipidCostFor(s, d.id, owned, 1)); r.structures[d.id].count += 1; return true;
+      } });
+    }
+    if (r.structures[d.id].count <= 0) continue;
+    for (const p of ['eff', 'eco', 'special'] as const) {
+      const k = autoKey.path(p, d.id);
+      if (!d[p] || !on(k) || !pathUnlocked(s, d.id, p) || pathGate(s, d.id, p)) continue;
+      const q = quotePath(s, d.id, p, 1);
+      if (!q || q.n <= 0) continue;
+      out.push({ key: k, res: upRes(p), cost: q.cost, lipids: D(0), buy: () => buyPath(s, d.id, p, 1) });
+    }
+  }
+  for (const e of Object.values(ENZ)) {
+    const k = autoKey.enz(e.id);
+    if (!on(k) || enzymeLevelGate(s, e.id)) continue;
+    const q = quoteEnzymeLevel(s, e.id);
+    if (!q || q.n <= 0) continue;
+    out.push({ key: k, res: 'protein', cost: q.cost, lipids: D(0), buy: () => buyEnzymeLevel(s, e.id) });
+  }
+  for (const m of Object.values(META)) {
+    const k = autoKey.meta(m.id);
+    if (!on(k) || !metaVisible(s, m.id)) continue;
+    const q = quoteMeta(s, m.id);
+    if (q.n <= 0) continue;
+    out.push({ key: k, res: upRes(m.id), cost: q.cost, lipids: D(0), buy: () => buyMeta(s, m.id) });
+  }
+  return out;
+}
+/**
+ * Etwa alle 5 Sekunden je eingeschaltetem Eintrag höchstens eine Stufe (Strukturen, Upgrades, Stoffwechsel;
+ * nie Kampf). Zuerst der günstigste (Punkt 206). Mit „Limit 50 %“ nur, wenn die Stufe höchstens die Hälfte des
+ * Vorrats ihrer Ressource kostet (Biomasse, Proteine, Enzyme getrennt; Lipide ebenso).
+ */
+export function autoBuy(s: GameState, dt: number, stats?: AutoStats): number {
   if (!autoUnlocked(s)) return 0;
   const r = s.run;
   r.autoT = (r.autoT ?? 0) + dt;
   if (r.autoT < AUTO.every) return 0;
   r.autoT = 0;
   const half = s.settings.autoLimit !== 'none';
+  const cands = autoCands(s).sort((a, b) => a.cost.cmp(b.cost));
   let n = 0;
-  for (const d of Object.values(STRUCT)) {
-    if (!s.settings.auto?.[d.id] || !structureVisible(s, d.id) || !structureUnlocked(s, d.id)) continue;
-    const owned = r.structures[d.id].count;
-    const sc = scaleOf(s, 'bio');
-    const cost = owned === 0 && d.firstCost ? D(d.firstCost * sc) : costSeries(d.baseCost * sc, steep(s, d.costRatio), owned, 1);
-    const lip = lipidCostFor(s, d.id, owned, 1);
-    const budget = half ? r.biomass.mul(0.5) : r.biomass;
-    const lipBudget = half ? r.lipids.mul(0.5) : r.lipids;
-    if (budget.lt(cost) || lipBudget.lt(lip)) continue;
-    r.biomass = r.biomass.sub(cost);
-    r.lipids = r.lipids.sub(lip);
-    r.structures[d.id].count += 1;
-    n++;
-  }
+  autoCtx = true;
+  try {
+    for (const c of cands) {
+      const have = bulkBudget(s, c.res);
+      const budget = half ? have.mul(0.5) : have;
+      const lipBudget = half ? r.lipids.mul(0.5) : r.lipids;
+      if (budget.lt(c.cost) || lipBudget.lt(c.lipids)) continue;
+      if (!c.buy()) continue;
+      n++;
+      if (stats) {
+        stats.spent[c.res] = stats.spent[c.res].add(c.cost);
+        stats.bought[c.key] = (stats.bought[c.key] ?? 0) + 1;
+      }
+    }
+  } finally { autoCtx = false; }
   return n;
 }
 

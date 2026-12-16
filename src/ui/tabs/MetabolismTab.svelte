@@ -16,6 +16,9 @@
   import Amt from '../components/Amt.svelte';
   import GateButton from '../components/GateButton.svelte';
   import BulkBar from '../components/BulkBar.svelte';
+  import AutoAll from '../components/AutoAll.svelte';
+  import AutoToggle from '../components/AutoToggle.svelte';
+  import { autoKey } from '../../core/actions';
   import { sfx } from '../sound';
   import { RES, type ResId } from '../resources';
   import { synthOpen } from '../../core/synth';
@@ -98,6 +101,8 @@
   const META_NODE: Record<MetaId, FlowNode> = { aaTransport: 'aufnahme', glykogen: 'energie', denovo: 'nukleotide', qualitaet: 'vorrat', lipidtropfen: 'lipide', cristae: 'energie', anabol: 'wachstum' };
   const metaVisible = (m: (typeof METAS)[number]) => m.id === 'aaTransport' || (metaInStage(m) && (m.group !== 'mito' || s3));
   const metasOf = (n: FlowNode) => METAS.filter((m) => META_NODE[m.id] === n && metaVisible(m));
+  /** Punkt 206: „Alle Auto“ im Stoffwechsel = Enzym-Stufen der gebildeten Enzyme und alle sichtbaren Stoffwechsel-Upgrades */
+  const autoKeys = $derived([...ENZYMES.filter((e) => s.run.enzymes[e.id]).map((e) => autoKey.enz(e.id)), ...METAS.filter(metaVisible).map((m) => autoKey.meta(m.id))]);
   const aminoIn = $derived(L.aminoProd + L.aminoImport);
   const hasRibo = $derived(s.run.structures.ribosom.count > 0);
   const aminoShort = $derived(hasRibo && aminoIn < L.riboMax * 0.995);
@@ -339,6 +344,8 @@
     return { arrows, note };
   }
 </script>
+
+<AutoAll keys={autoKeys} />
 
 <!-- Flussbild (Feedback 179): jedes Glied mit Rate, Engpass rot; Antippen öffnet darunter den Ausbau -->
 <div class="flowmap">
@@ -685,10 +692,13 @@
         {#if q && gate}
           <GateButton {gate}><Amt res="protein" value={fmt(q.cost)} /></GateButton>
         {:else if q}
+          <div class="brow">
           <button class="btn rose pbtn" disabled={!q.ok} onclick={() => buyEnzymeLevel(s, e.id) && sfx('buy')}>
             <span class="pl"><b class="gain">{fmtFactor(e.lvl.mult)}</b> {e.lvl.label}</span>
             <span class="pc"><Amt res="protein" value={fmt(q.cost)} /><span class="lvl">Stufe {lv} → {lv + 1}{#if enzymePower(s, e.id) > 1} · jetzt {fmtFactor(enzymePower(s, e.id))}{/if}</span></span>
           </button>
+          <AutoToggle k={autoKey.enz(e.id)} />
+          </div>
         {/if}
       {:else if avail}
         <button class="btn rose" disabled={s.run.proteins.lt(enzymeCost(s, e.id))} onclick={() => enzyme(e.id)}>
@@ -769,16 +779,22 @@
     {:else if q.n === 0}
       <span class="small ok">✓ voll ausgebaut</span>
     {:else}
+      <div class="brow">
       <button class="btn rose pbtn" disabled={!q.ok} onclick={() => buyMeta(s, m.id) && sfx('buy')}>
         <span class="pl"><b class="gain">{metaFx(m.id)}</b></span>
         <span class="pc"><Amt res={metaRes(m.id)} value={fmt(q.cost)} /><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
       </button>
+      <AutoToggle k={autoKey.meta(m.id)} />
+      </div>
     {/if}
   </Membrane>
   </div>
 {/snippet}
 
 <style>
+  /* Kaufknopf und Auto-Schalter nebeneinander (Punkt 206) */
+  .brow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brow > :global(.btn) { flex: 1 1 auto; min-width: 0; }
   /* Flussbild (Feedback 179) */
   .flowmap { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px; }
   .frow { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }

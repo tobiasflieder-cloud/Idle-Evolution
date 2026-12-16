@@ -20,7 +20,9 @@
   import type { ResId } from '../resources';
   import UpgradesView from '../components/UpgradesView.svelte';
   import ImpactLine from '../components/ImpactLine.svelte';
-  import { autoUnlocked, AUTO, specialPathsActive, trpLRiboGain } from '../../core/actions';
+  import { autoUnlocked, autoPointless, specialPathsActive, trpLRiboGain } from '../../core/actions';
+  import AutoToggle from '../components/AutoToggle.svelte';
+  import AutoAll from '../components/AutoAll.svelte';
   import { log } from '../log';
 
   const ALL_PATHS: { id: PathId; name: string }[] = [
@@ -175,7 +177,7 @@
         };
       }
       case 'membran': {
-        const foodShort = L.envSupply < L.transportCap;
+        const foodShort = autoPointless(s, 'membran'); // Punkt 208: dieselbe Bedingung wie der Auto-Kauf
         return {
           segs: ['Aufgenommen: ', { res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }, ` · Kapazität: ${fmt(L.transportCap)}/s`],
           hint: foodShort
@@ -303,16 +305,8 @@
 {#if view === 'up'}
   <UpgradesView onjump={() => setView('struct')} />
 {:else}
-{#if autoUnlocked(s)}
-  <!-- Auto-Kauf (Feedback 117): Schalter an jeder Struktur, Ausgabegrenze für alle -->
-  <div class="auto small">
-    <span>Auto-Kauf (etwa alle {AUTO.every} s eine Stufe):</span>
-    <div class="seg2 mini" role="group" aria-label="Ausgabegrenze">
-      <button class:on={s.settings.autoLimit === 'none'} onclick={() => (s.settings.autoLimit = 'none')}>Ohne Limit</button>
-      <button class:on={s.settings.autoLimit !== 'none'} onclick={() => (s.settings.autoLimit = 'half')}>Limit 50 %</button>
-    </div>
-  </div>
-{/if}
+<!-- Auto-Kauf (Feedback 117, 206): Schalter an jeder Struktur, Ausgabegrenze und „Alle Auto“ oben -->
+<AutoAll keys={visible.filter((d) => structureUnlocked(s, d.id)).map((d) => d.id)} />
 
 {#each visible as d (d.id)}
   {@const st = s.run.structures[d.id]}
@@ -355,9 +349,7 @@
         </span>
         </div>
         {#if autoUnlocked(s)}
-          <div class="acts">
-            <label class="autot small"><input type="checkbox" bind:checked={s.settings.auto[d.id]} onchange={() => log('auto', { id: d.id, on: s.settings.auto[d.id] })} /> Auto</label>
-          </div>
+          <div class="acts"><AutoToggle k={d.id} /></div>
         {/if}
       </div>
       <!-- Feste Höhe (Feedback 158): Vorschau-, Meilenstein- und Hinweiszeile sind immer da, einzeilig -->
@@ -399,17 +391,13 @@
   .row-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin: 8px 2px 8px; }
   .seg2 { display: inline-flex; border: 1.4px solid var(--line); border-radius: 999px; overflow: hidden; }
   .seg2 button { border: none; background: transparent; padding: 6px 12px; min-height: 36px; font-weight: 700; font-family: var(--serif); font-size: 1rem; position: relative; }
-  .seg2.mini button { font-family: var(--sans); font-size: 0.78rem; font-weight: 600; min-height: 30px; padding: 3px 10px; }
   .seg2 button + button { border-left: 1px solid var(--ink-3); }
   .seg2 .on { background: var(--ochre-soft); }
   .hl { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 6px; width: 100%; min-width: 0; }
   .seg2.head { flex: none; }
   .seg2.head button { font-size: 0.9rem; padding: 4px 8px; min-height: 32px; }
   .dot2 { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--r-atp); }
-  .auto { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 0 2px 8px; color: var(--ink-2); }
   .acts { display: flex; align-items: center; gap: 8px; }
-  .autot { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
-  .autot input { width: 18px; height: 18px; accent-color: var(--sage); }
   .imp { padding-left: 34px; min-height: 1.45em; overflow: hidden; }
   .imp :global(.imp) { flex-wrap: nowrap; overflow: hidden; }
   .imp.two { min-height: 2.9em; max-height: 2.9em; }

@@ -25,16 +25,13 @@ describe('v0.37.0', () => {
     }
   });
 
-  it('172: Kernhülle erst ab Generation 10, auch mit Asgard-Sieg und genug DNA', () => {
+  it('172 (aufgehoben in v0.46.0, Punkt 201): Kernhülle ohne Generations-Hürde', () => {
     const s = newGame(0);
     for (const p of GENE.kernhuelle.parents) s.prestige.genes[p] = 1;
     s.prestige.asgard = true;
     s.prestige.dna = D(1e9);
-    s.prestige.generation = 9;
-    expect(geneGenWait(s, 'kernhuelle')).toBe('ab Generation 10');
-    expect(geneOpen(s, 'kernhuelle')).toBe(false);
-    expect(buyGene(s, 'kernhuelle')).toBe(false);
-    s.prestige.generation = 10;
+    s.prestige.generation = 5;
+    expect(geneGenWait(s, 'kernhuelle')).toBeNull();
     expect(geneOpen(s, 'kernhuelle')).toBe(true);
     expect(buyGene(s, 'kernhuelle')).toBe(true);
     expect(s.prestige.stage).toBe(2);

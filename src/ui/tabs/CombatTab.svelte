@@ -146,7 +146,7 @@
     const tq = TRAITS.map((x) => quoteTrait(s, x.id));
     const cq = r.enzymeEra ? COMBAT_ENZ.map((x) => quoteCombatEnz(s, x.id)) : [];
     const minOf = (a: { toNumber(): number }[]) => (a.length ? Math.min(...a.map((x) => x.toNumber())) : 0);
-    const needFg = minOf([...tq, ...cq].map((q) => q.genes ?? D(0)));
+    const needFg = minOf(tq.map((q) => q.genes ?? D(0)));
     const needProt = minOf(tq.map((q) => q.cost));
     const needEnz = minOf(cq.map((q) => q.cost));
     const out: { res: 'fremdgen' | 'protein' | 'enzym' | 'beutereste' | 'hydrolase'; v: Num; short: boolean }[] = [
@@ -194,7 +194,7 @@
   <div class="tile" style:--c={RES.fremdgen.color} style:--cs={RES.fremdgen.soft} data-focus="fremdgene">
     <Icon id="fremdgen" size={30} />
     <div><b class="tv num">{fmt(fg)}</b><div class="tiny tl">Fremdgene <button class="qm" aria-label="Was sind Fremdgene?" aria-expanded={fgInfo} onclick={() => (fgInfo = !fgInfo)}>?</button></div>
-      <div class="tiny faint sub">für Merkmale, Kampf-Enzyme</div>
+      <div class="tiny faint sub">für Merkmale{#if s3}, Phagozytose{/if}</div>
       <!-- Restriktionsenzyme (Feedback 153/157): Schalter immer sichtbar, daneben der Abbau -->
       <div class="abbau">
         <button class="sw" class:on={s.settings.restriction} role="switch" aria-checked={s.settings.restriction} aria-label="Restriktionsenzyme: Abbau überzähliger Fremdgene" onclick={() => (store.s.settings.restriction = !store.s.settings.restriction)}>
@@ -402,11 +402,11 @@
       </div>
       <div class="actions">
         {#if r.creatures <= 0}
-          <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> ›<span class="pc">danach <Amt res="enzym" value={fmt(q.cost)} /> <Amt res="fremdgen" value={fmt(q.genes ?? 0)} /></span></button>
+          <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> ›<span class="pc">danach <Amt res="enzym" value={fmt(q.cost)} /></span></button>
         {:else}
           <button class="btn blue pbtn" class:milestone={ms} disabled={!q.ok} onclick={() => { const m = ms; if (buyCombatEnz(s, ce.id)) sfx(m ? 'milestone' : 'buy'); }}>
             <span class="pl">{#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(ce.mult)}` : `Schaden ${fmtFactor(ce.mult)}`}</b>{#if ms} (Meilenstein){/if}</span>
-            <span class="pc"><Amt res="enzym" value={fmt(q.cost)} /><span class:short={q.genes && fg.lt(q.genes)}><Amt res="fremdgen" value={fmt(q.genes ?? 0)} /></span><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
+            <span class="pc"><Amt res="enzym" value={fmt(q.cost)} /><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
           </button>
         {/if}
       </div>

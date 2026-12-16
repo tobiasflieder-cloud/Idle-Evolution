@@ -3,7 +3,8 @@
   // Wird im Upgrade-Fenster und im Reiter „Upgrades“ der Zellübersicht benutzt (Feedback 115).
   import { store } from '../game.svelte';
   import { BOOST_LABEL, type StructureId } from '../../core/data';
-  import { quotePath, buyPath, pathLevel, pathLock, pathGateObj, pathRes, structDef, GROEL_LOCK, type PathId } from '../../core/actions';
+  import { quotePath, buyPath, pathLevel, pathLock, pathGateObj, pathRes, structDef, GROEL_LOCK, autoKey, type PathId } from '../../core/actions';
+  import AutoToggle from './AutoToggle.svelte';
   import Icon from './Icon.svelte';
   import { atpPerUnit, ecoFactor } from '../../core/tick';
   import { fmt, fmtFactor } from '../../core/num';
@@ -33,9 +34,12 @@
 </script>
 
 <div class="prow">
-  <div class="pinfo">
-    <b>{NAME[p]}</b> <span class="small muted">· {e.label} · Stufe {lvl}</span>
-    {#if p === 'eco'}<div class="small faint">jetzt {fmt(atpPerUnit(s, id))} ATP/s pro Stück</div>{/if}
+  <div class="ptop">
+    <div class="pinfo">
+      <b>{NAME[p]}</b> <span class="small muted">· {e.label} · Stufe {lvl}</span>
+      {#if p === 'eco'}<div class="small faint">jetzt {fmt(atpPerUnit(s, id))} ATP/s pro Stück</div>{/if}
+    </div>
+    {#if !lock && q && q.n > 0}<AutoToggle k={autoKey.path(p, id)} />{/if}
   </div>
   {#if lock === GROEL_LOCK}
     <!-- Punkt 200: vor groEL Enzym-Symbol und Hinweis statt eines Preises -->
@@ -58,6 +62,7 @@
 <style>
   .prow { display: grid; gap: 4px; padding: 6px 0; border-top: 1px dashed var(--line-soft); }
   .prow:first-of-type { border-top: none; }
+  .ptop { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
   .btn { justify-self: start; min-width: 12em; }
   /* Vorschau einzeilig, damit Knöpfe darunter beim schnellen Kaufen nicht wandern (Feedback 158) */
   .imp1 { min-height: 1.45em; overflow: hidden; }
