@@ -7,7 +7,6 @@
   import { fmt } from '../../core/num';
   import { hunter, hunter2, hunter3, foe, boss, foeColor, asgard, alpha, wimper, mimi } from '../combatArt';
   import { ASGARD, ALPHA, WIMPER, MIMI } from '../../core/data';
-  import TypeBadge from './TypeBadge.svelte';
 
   const s = $derived(store.s);
   const r = $derived(s.run);
@@ -15,7 +14,7 @@
   const w = $derived(waveOf(s, b.wave));
   const stage = $derived(stageOf(s));
   const color = $derived(foeColor(b.wave, w.boss));
-  const look = $derived({ ...r.traits, lysozym: r.abil?.lysozym ?? 0, katalase: r.cEnz?.katalase ?? 0 });
+  const look = $derived({ ...r.traits, lysozym: r.cEnz?.lysozym ?? 0, katalase: r.cEnz?.katalase ?? 0 });
   const hunterSvg = $derived(stage >= 3 ? hunter3(look) : stage === 2 ? hunter2(look) : hunter(look));
   const foeSvg = $derived(w.boss ? boss(w.name, color) : foe(w.name, color));
   /** Bosse mit Porträt: Asgard-Archaeon (Stufe 1), Alphaproteobakterium (Stufe 2), Wimpertierchen und Mimivirus (Stufe 3) */
@@ -53,8 +52,6 @@
   });
 </script>
 
-<div class="awrap">
-{#if w.type}<span class="atype"><TypeBadge t={w.type} /></span>{/if}
 <svg viewBox="0 0 300 110" class="arena" class:fighting class:won class:lost aria-hidden="true">
   <defs>
     <radialGradient id="softfade" cx="50%" cy="50%" r="50%">
@@ -119,11 +116,8 @@
     <text class="dmg" x={f.x} y={f.y} text-anchor="middle">{f.text}</text>
   {/each}
 </svg>
-</div>
 
 <style>
-  .awrap { position: relative; }
-  .atype { position: absolute; right: 2px; top: 2px; z-index: 1; }
   .arena { width: 100%; height: auto; display: block; margin: 4px 0; overflow: visible; }
   /* Weiche Daueranimationen (Feedback 94): nur transform/opacity, laufen auf dem Grafikchip; im Energiesparmodus ganz aus */
   .swim { animation: swim 3.2s ease-in-out infinite; }

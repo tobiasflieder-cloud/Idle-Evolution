@@ -42,7 +42,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.44.0 | `e1b0f4d` |
 | v0.45.0 | `a3f9244` |
 | v0.46.0 | `006574d` |
-| v0.47.0 | Commit „v0.47.0: …“ |
+| v0.47.0 | `de436be` |
+| v0.48.0 | Commit „v0.48.0: …“ |
+
+## v0.48.0 – Kampf zurück auf v0.46.0, Auto-Kauf für den Kampf (Punkt 211)
+
+- **Fähigkeiten zurückgebaut:** Fähigkeiten, Plätze, Gegnertypen und Matchups aus v0.47.0 samt Anzeige und Hinweisen entfernt (`AbilitySlots.svelte`, `TypeBadge.svelte`, `v047.test.ts`). Kampf-Enzyme Lysozym (mit Boss-Bonus) und Katalase & SOD wieder wie in v0.46.0: nur Enzyme, ab groEL. Die Bossnamen in der Reihenfolge aus v0.47.0 bleiben (ohne Typ), Welle 35 heißt Biofilm-Konsortium.
+- **Spielstand v10:** Fähigkeitsstufe Lysozym → `cEnz.lysozym`; Colicine, Dispersin, AMP und Plätze entfallen ohne Erstattung. v0.46-Spielstände laden unverändert.
+- **Auto-Kauf im Kampf** (lac-Operon): Jägerzellen (`kampf:jaeger`), Merkmale (`trait:…`), Kampf-Enzyme (`cenz:…`, erst ab groEL). Schalter je Zeile und „Alle Auto an/aus“ im Kampf-Reiter; günstigster zuerst je Ressource, „Limit 50 %“ gilt auch für Fremdgene. „Willkommen zurück“ listet die Kampf-Käufe. Gen-Text lac-Operon: Auto für alles.
+- **Balancing:** Kernhülle 8e5 statt 3e5 DNA, Eukaryot bleibt 1e13. Tobi-Profil: Asgard Tag 8,5 (Gen. 8), Proto-Eukaryot Tag 10,0 (Gen. 10), Eukaryot Tag 21,6 (Gen. 17). Balancing-Stand v0.48.0 in GAME_DESIGN.md.
+- **Simulation:** Kampf-Auto im Tobi-Profil und Bot an (`SIM_AUTOFIGHT=0` zum Vergleich).
+- **Tests:** `src/core/v048.test.ts`.
 
 ## v0.47.0 – Kampf mit Fähigkeiten und Gegnertypen (Punkt 210)
 

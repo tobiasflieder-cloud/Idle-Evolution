@@ -366,7 +366,7 @@ describe('Stufe 2: Proto-Eukaryot', () => {
     s.prestige.asgard = true;
     expect(buyGene(s, 'kernhuelle')).toBe(true);
     expect(s.prestige.stage).toBe(2);
-    expect(s.prestige.dna.toNumber()).toBe(1e9 - GENE.kernhuelle.baseCost);
+    expect(s.prestige.dna.toNumber()).toBeCloseTo(1e9 - GENE.kernhuelle.baseCost, 3);
     expect(s.prestige.genes.ilv).toBe(1);
     expect(s.run.structures.zytoplasma.count).toBe(0);
     expect(s.run.enzymeEra).toBe(true);

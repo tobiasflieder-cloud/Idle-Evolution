@@ -2,12 +2,12 @@ import { cycleDnaMult } from './cycles';
 import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
 import { synthMult } from './synth';
 import {
-  ABILITY, ABILITY_SLOTS, type AbilityId, STRUCT, STRUCTURES, STAGE2_STRUCT, STAGE2, STAGE3, STAGE3_SPECIAL, PHAGO, HYDRO, type HydroUpId, MIMI, WIMPER, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, CYCLE, PROD, TAP, DNA_BOOST, DNA_DAMP, GENE_SCALE, TEMPO, type DnaBoostId,
+  STRUCT, STRUCTURES, TRAITS, COMBAT_ENZ, STAGE2_STRUCT, STAGE2, STAGE3, STAGE3_SPECIAL, PHAGO, HYDRO, type HydroUpId, MIMI, WIMPER, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, CYCLE, PROD, TAP, DNA_BOOST, DNA_DAMP, GENE_SCALE, TEMPO, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId, type StructureDef, type Stage,
 } from './data';
 import { MILESTONES2 } from './milestones';
 import { newRun, noteEvent, CHRONICLE_MAX, type GameState, type ChronEntry } from './state';
-import { waveOf, genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget, energyPath, hasMito, RESPIRATION, fremdPrice } from './tick';
+import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget, energyPath, hasMito, RESPIRATION, fremdPrice } from './tick';
 
 // ---------- Spielprotokoll (Feedback 118): jede Spieleraktion als Ereignis ----------
 /** Ereignis einer Spieleraktion: a = Art, id, neue Stufe, Anzahl, Kosten (als Text) und Währung */
@@ -638,51 +638,6 @@ export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
   return true;
 }
 
-// ---------- Fähigkeiten (Punkt 210): Stufen kaufen, 2 Plätze belegen ----------
-/** Warum eine Fähigkeit noch gesperrt ist (null = frei) */
-export function abilityLock(s: GameState, id: AbilityId): string | null {
-  const a = ABILITY[id];
-  if (a.unlock === 'groel' && !s.run.enzymeEra) return GROEL_LOCK;
-  if (a.unlock === 'boss30' && (s.run.highestWave ?? 0) < 30) return 'Sieg über den Boss von Welle 30';
-  return null;
-}
-export function quoteAbility(s: GameState, id: AbilityId): Quote {
-  const a = ABILITY[id];
-  const budget = a.res === 'protein' ? s.run.proteins : (s.run.enzStock ?? D(0));
-  return quote(budget, a.baseCost * scaleOf(s, a.res === 'protein' ? 'prot' : 'enz'), steep(s, a.ratio), s.run.abil?.[id] ?? 0, 1);
-}
-export function buyAbility(s: GameState, id: AbilityId): boolean {
-  if (abilityLock(s, id) || s.run.creatures <= 0) return false;
-  const q = quoteAbility(s, id);
-  if (!q.ok) return false;
-  if (ABILITY[id].res === 'protein') s.run.proteins = s.run.proteins.sub(q.cost);
-  else s.run.enzStock = s.run.enzStock.sub(q.cost);
-  s.run.abil[id] = (s.run.abil[id] ?? 0) + 1;
-  emit({ a: 'abil', id, lvl: s.run.abil[id], cost: q.cost.toString(), res: ABILITY[id].res });
-  return true;
-}
-/** Läuft gerade ein Bosskampf? Dann bleiben die Plätze fest. */
-export function bossFightActive(s: GameState): boolean {
-  const b = s.run.battle;
-  return !!b.active && b.enemyHp > 0 && waveOf(s, b.wave).boss;
-}
-/**
- * Platz belegen (Punkt 210): jederzeit außer im laufenden Bosskampf. Steht die Fähigkeit schon auf dem anderen
- * Platz, tauschen die beiden. `null` leert den Platz.
- */
-export function setAbilitySlot(s: GameState, slot: number, id: AbilityId | null): boolean {
-  if (slot < 0 || slot >= ABILITY_SLOTS || bossFightActive(s)) return false;
-  if (id && abilityLock(s, id)) return false;
-  const sl = [...(s.settings.abSlots ?? [])];
-  while (sl.length < ABILITY_SLOTS) sl.push(null);
-  const other = id ? sl.indexOf(id) : -1;
-  if (other >= 0 && other !== slot) sl[other] = sl[slot];
-  sl[slot] = id;
-  s.settings.abSlots = sl;
-  emit({ a: 'slot', id: id ?? '-', lvl: slot + 1 });
-  return true;
-}
-
 // ---------- Stufe 3: Phagozytose (Gen Arp2/3) und Hydrolasen-Upgrades ----------
 
 /** Phagozytose verfügbar: Stufe Eukaryot, Gen Arp2/3, mindestens eine Jägerzelle */
@@ -1247,6 +1202,10 @@ export const autoKey = {
   path: (p: PathId, id: StructureId) => `${p}:${id}`,
   enz: (id: EnzymeId) => `enz:${id}`,
   meta: (id: MetaId) => `meta:${id}`,
+  /** v0.48.0 (Punkt 211): Kampf */
+  creature: () => 'kampf:jaeger',
+  trait: (id: TraitId) => `trait:${id}`,
+  cenz: (id: CombatEnzId) => `cenz:${id}`,
 };
 export function autoOn(s: GameState, key: string): boolean { return !!s.settings.auto?.[key]; }
 export function setAuto(s: GameState, key: string, on: boolean): void {
@@ -1261,6 +1220,9 @@ export function autoLabel(s: GameState, key: string): string {
   if (a in PN) return `${PN[a]} ${STRUCT[b as StructureId] ? structDef(s, b as StructureId).name : b}`;
   if (a === 'enz') return ENZ[b as EnzymeId]?.name ?? b;
   if (a === 'meta') return META[b as MetaId]?.name ?? b;
+  if (a === 'kampf') return `${CREATURE.name}n`;
+  if (a === 'trait') return TRAIT[b as TraitId]?.name ?? b;
+  if (a === 'cenz') return CENZ[b as CombatEnzId]?.name ?? b;
   return key;
 }
 /**
@@ -1284,10 +1246,11 @@ export function autoPointless(s: GameState, key: string): boolean {
   return false;
 }
 /** Was der Auto-Kauf ausgegeben und gekauft hat (Willkommen zurück, Punkt 207) */
-export interface AutoStats { spent: Record<BulkRes, Num>; bought: Record<string, number> }
-export function newAutoStats(): AutoStats { return { spent: { biomasse: D(0), protein: D(0), enzym: D(0) }, bought: {} }; }
+export interface AutoStats { spent: Record<BulkRes, Num>; genes: Num; bought: Record<string, number> }
+export function newAutoStats(): AutoStats { return { spent: { biomasse: D(0), protein: D(0), enzym: D(0) }, genes: D(0), bought: {} }; }
 
-interface AutoCand { key: string; res: BulkRes; cost: Num; lipids: Num; buy: () => boolean }
+/** `genes`: Fremdgene (Merkmale), mit eigener Ausgabegrenze wie die Lipide */
+interface AutoCand { key: string; res: BulkRes; cost: Num; lipids: Num; genes?: Num; buy: () => boolean }
 /** Alle eingeschalteten, kaufbaren Auto-Einträge mit dem Preis einer Stufe (gesperrte und nutzlose übersprungen) */
 function autoCands(s: GameState): AutoCand[] {
   const r = s.run;
@@ -1326,12 +1289,34 @@ function autoCands(s: GameState): AutoCand[] {
     if (q.n <= 0) continue;
     out.push({ key: k, res: upRes(m.id), cost: q.cost, lipids: D(0), buy: () => buyMeta(s, m.id) });
   }
+  // v0.48.0 (Punkt 211): Kampf: Jägerzellen (Biomasse), Merkmale (Proteine + Fremdgene), Kampf-Enzyme (Enzyme, ab groEL)
+  if (combatUnlocked(s)) {
+    const kc = autoKey.creature();
+    if (on(kc)) {
+      const q = quoteCreature(s, 1);
+      if (q.n > 0) out.push({ key: kc, res: 'biomasse', cost: q.cost, lipids: D(0), buy: () => {
+        r.biomass = r.biomass.sub(q.cost); r.creatures += 1; return true;
+      } });
+    }
+    if (!traitGate(s)) for (const t of TRAITS) {
+      const k = autoKey.trait(t.id);
+      if (!on(k)) continue;
+      const q = quoteTrait(s, t.id);
+      out.push({ key: k, res: 'protein', cost: q.cost, lipids: D(0), genes: q.genes, buy: () => buyTrait(s, t.id) });
+    }
+    if (r.enzymeEra && r.creatures > 0) for (const e of COMBAT_ENZ) {
+      const k = autoKey.cenz(e.id);
+      if (!on(k)) continue;
+      const q = quoteCombatEnz(s, e.id);
+      out.push({ key: k, res: 'enzym', cost: q.cost, lipids: D(0), buy: () => buyCombatEnz(s, e.id) });
+    }
+  }
   return out;
 }
 /**
- * Etwa alle 5 Sekunden je eingeschaltetem Eintrag höchstens eine Stufe (Strukturen, Upgrades, Stoffwechsel;
- * nie Kampf). Zuerst der günstigste (Punkt 206). Mit „Limit 50 %“ nur, wenn die Stufe höchstens die Hälfte des
- * Vorrats ihrer Ressource kostet (Biomasse, Proteine, Enzyme getrennt; Lipide ebenso).
+ * Etwa alle 5 Sekunden je eingeschaltetem Eintrag höchstens eine Stufe (Strukturen, Upgrades, Stoffwechsel,
+ * seit v0.48.0 auch Kampf). Zuerst der günstigste (Punkt 206). Mit „Limit 50 %“ nur, wenn die Stufe höchstens die
+ * Hälfte des Vorrats ihrer Ressource kostet (Biomasse, Proteine, Enzyme getrennt; Lipide und Fremdgene ebenso).
  */
 export function autoBuy(s: GameState, dt: number, stats?: AutoStats): number {
   if (!autoUnlocked(s)) return 0;
@@ -1349,10 +1334,13 @@ export function autoBuy(s: GameState, dt: number, stats?: AutoStats): number {
       const budget = half ? have.mul(0.5) : have;
       const lipBudget = half ? r.lipids.mul(0.5) : r.lipids;
       if (budget.lt(c.cost) || lipBudget.lt(c.lipids)) continue;
+      const fg = r.fremdgene ?? D(0);
+      if (c.genes && (half ? fg.mul(0.5) : fg).lt(c.genes)) continue;
       if (!c.buy()) continue;
       n++;
       if (stats) {
         stats.spent[c.res] = stats.spent[c.res].add(c.cost);
+        if (c.genes) stats.genes = stats.genes.add(c.genes);
         stats.bought[c.key] = (stats.bought[c.key] ?? 0) + 1;
       }
     }

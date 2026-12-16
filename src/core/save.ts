@@ -192,24 +192,25 @@ export function estimateCycles(s: GameState): void {
 }
 
 /**
- * Version 8 → 9 (v0.47.0, Punkt 210): Lysozym ist kein Kampf-Enzym mehr, sondern eine Fähigkeit. Seine Stufen
- * wandern nach `run.abil.lysozym`. Plätze: Colicine auf Platz 1, Lysozym auf Platz 2, falls es Stufen hatte.
+ * Version 9 → 10 (v0.48.0, Punkt 211): Die Fähigkeiten aus v0.47.0 entfallen. Die Stufen von Lysozym werden
+ * wieder Kampf-Enzym-Stufen; Colicine, Dispersin, AMP und die Plätze entfallen ohne Erstattung. (Version 8 aus
+ * v0.46.0 hat keine Fähigkeiten und braucht nichts.)
  */
-function lysozymToAbility(raw: Record<string, unknown>) {
+function abilityToLysozym(raw: Record<string, unknown>) {
   const run = raw.run as Record<string, unknown> | undefined;
-  const ce = run?.cEnz as Record<string, number> | undefined;
-  if (!run || !ce) return;
-  const lvl = Math.max(0, Number(ce.lysozym ?? 0) || 0);
-  delete ce.lysozym;
-  run.abil = { ...((run.abil as Record<string, number>) ?? {}), lysozym: lvl };
-  // Bisherige Lysozym-Stufen wirken weiter: Lysozym kommt auf Platz 2 (Platz 1 Colicine wie bei neuen Spielständen)
-  const st = (raw.settings ??= {}) as Record<string, unknown>;
-  if (!Array.isArray(st.abSlots)) st.abSlots = ['colicin', lvl > 0 ? 'lysozym' : null];
+  if (run) {
+    const ab = run.abil as Record<string, number> | undefined;
+    const ce = (run.cEnz ??= {}) as Record<string, number>;
+    ce.lysozym = Math.max(Number(ce.lysozym ?? 0) || 0, Number(ab?.lysozym ?? 0) || 0);
+    delete run.abil;
+  }
+  const st = raw.settings as Record<string, unknown> | undefined;
+  if (st) delete st.abSlots;
 }
 
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1 (roh, vor dem Auffüllen),
 // LATE[n] läuft danach auf dem vollständigen Spielstand.
-const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = { 4: carnitinToTomTim, 5: dropPhaC, 8: lysozymToAbility };
+const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = { 4: carnitinToTomTim, 5: dropPhaC, 9: abilityToLysozym };
 const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx, 6: rebalance037, 7: estimateCycles };
 
 export function fromJSON(json: string): GameState {

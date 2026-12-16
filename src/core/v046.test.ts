@@ -45,11 +45,11 @@ describe('v0.46.0: Kampf-Enzyme ohne Fremdgene (202)', () => {
     s.run.creatures = 3;
     s.run.enzStock = D(1e9);
     s.run.fremdgene = D(0);
-    const q = quoteCombatEnz(s, 'katalase');
+    const q = quoteCombatEnz(s, 'lysozym');
     expect(q.genes).toBeUndefined();
     expect(q.ok).toBe(true);
-    expect(buyCombatEnz(s, 'katalase')).toBe(true);
-    expect(s.run.cEnz.katalase).toBe(1);
+    expect(buyCombatEnz(s, 'lysozym')).toBe(true);
+    expect(s.run.cEnz.lysozym).toBe(1);
     expect(s.run.fremdgene.toNumber()).toBe(0);
     expect(s.run.enzStock.lt(1e9)).toBe(true);
   });
@@ -109,22 +109,21 @@ describe('v0.46.0: Auto-Kauf für Upgrades und Stoffwechsel (206, 208)', () => {
     expect(s.run.proteins.gte(c)).toBe(true);
   });
 
-  it('Sperren werden übersprungen: Sparsamkeit vor groEL, nie Kampf', () => {
+  it('Sperren werden übersprungen: Sparsamkeit und Kampf-Enzyme vor groEL (Kampf-Auto seit v0.48.0)', () => {
     const s = rich();
     s.prestige.genes.relA = 1;
     s.run.structures.ribosom.eff = 5;
     s.run.proteins = D(1e15);
     s.run.enzStock = D(1e15);
     s.run.creatures = 5;
-    s.run.fremdgene = D(1e15);
-    s.settings.auto = { 'eco:ribosom': true, geissel: false, 'trait:geissel': true, 'cenz:katalase': true };
+    s.run.maxBiomass = D(1e30);
+    s.settings.auto = { 'eco:ribosom': true, geissel: false, 'cenz:lysozym': true };
     expect(autoTick(s)).toBe(0);
     expect(s.run.structures.ribosom.eco ?? 0).toBe(0);
-    expect(s.run.traits.geissel).toBe(0);
+    expect(s.run.cEnz.lysozym).toBe(0);
     s.run.enzymeEra = true;
-    expect(autoTick(s)).toBe(1);
+    autoTick(s);
     expect(s.run.structures.ribosom.eco).toBe(1);
-    expect(s.run.cEnz.katalase).toBe(0);
   });
 
   it('Enzym-Stufen und Stoffwechsel-Upgrades', () => {

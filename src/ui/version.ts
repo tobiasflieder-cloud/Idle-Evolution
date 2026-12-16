@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.48.0': [
+    'Die Fähigkeiten und Gegnertypen aus v0.47 sind wieder raus: Der Kampf ist wie vorher, mit Merkmalen, Lysozym und Katalase. Deine Lysozym-Stufen bleiben erhalten.',
+    'Auto-Kauf jetzt auch im Kampf (lac-Operon): Jägerzellen, Merkmale und Kampf-Enzyme haben einen Auto-Schalter, oben „Alle Auto an/aus“. Das Limit 50 % gilt auch für die Fremdgene.',
+    '„Willkommen zurück“ zeigt auch, was im Kampf automatisch gekauft wurde.',
+    'Die Kernhülle kostet etwas mehr DNA, weil der Kampf mit Auto schneller wächst.',
+  ],
   '0.47.0': [
     'Gegnertypen wie Elemente: Jeder Gegner der Bakterienzeit hat ein Symbol, G− (Gram-negativ), G+ (Gram-positiv), Bf (Biofilm) oder Ar (Archaeon). Ab Welle 11 kommen die Typen in Abschnitten.',
     'Neu im Kampf: Fähigkeiten. Colicine (von Anfang an), Lysozym und Dispersin (mit groEL), antimikrobielle Peptide (nach dem Boss von Welle 30). Jede wirkt gegen einen Typ stark (×3), gegen andere schwach oder gar nicht.',

@@ -632,101 +632,19 @@ export const TRAITS: TraitDef[] = [
   { id: 'kapsel', name: 'Kapsel', role: 'Schutz', info: 'Eine Schleimhülle aus Polysacchariden. Gegner können schlechter angreifen.', baseCost: 125, ratio: 1.6, mult: 1.1 },
 ];
 // ---------- Kampf-Enzyme (Feedback 78), bezahlt mit Enzymen ab der Enzym-Ära ----------
-// v0.47.0 (Punkt 210): Lysozym ist jetzt eine Fähigkeit (siehe ABILITIES); hier bleibt nur der allgemeine Schutz.
-export type CombatEnzId = 'katalase';
-export const COMBAT_ENZ: { id: CombatEnzId; name: string; role: string; info: string; baseCost: number; ratio: number; mult: number }[] = [
+export type CombatEnzId = 'lysozym' | 'katalase';
+export const COMBAT_ENZ: { id: CombatEnzId; name: string; role: string; info: string; baseCost: number; ratio: number; mult: number; boss?: number }[] = [
+  {
+    id: 'lysozym', name: 'Lysozym', role: 'Schaden',
+    info: 'Spaltet das Peptidoglykan der Zellwand gegnerischer Bakterien. Schaden ×1,12 pro Stufe, gegen gepanzerte Bosse zusätzlich ×1,05.',
+    baseCost: 400, ratio: 2, mult: 1.12, boss: 1.05,
+  },
   {
     id: 'katalase', name: 'Katalase & SOD', role: 'Schutz',
     info: 'Katalase und Superoxid-Dismutase entgiften reaktive Sauerstoffverbindungen und Gegnergifte. Erlittener Schaden ×0,92 pro Stufe.',
     baseCost: 400, ratio: 2, mult: 0.92,
   },
 ];
-
-// ---------- Gegnertypen und Fähigkeiten (Punkt 210, v0.47.0) ----------
-/** Gegnertypen der Stufe 1 (wie Elemente): Gram-negativ, Gram-positiv, Biofilm, Archaeon */
-export type FoeType = 'gramneg' | 'grampos' | 'biofilm' | 'archaeon';
-export const FOE_TYPES: FoeType[] = ['gramneg', 'grampos', 'biofilm', 'archaeon'];
-export const FOE_TYPE: Record<FoeType, { name: string; sym: string; info: string }> = {
-  gramneg: { name: 'Gram-negativ', sym: 'G−', info: 'Dünne Peptidoglykan-Schicht unter einer äußeren Membran. Colicine docken an deren Rezeptoren an; Lysozym kommt durch die äußere Membran kaum an die Wand.' },
-  grampos: { name: 'Gram-positiv', sym: 'G+', info: 'Dicke, offen liegende Peptidoglykan-Wand ohne äußere Membran: ein leichtes Ziel für Lysozym. Colicine finden keine Rezeptoren.' },
-  biofilm: { name: 'Biofilm', sym: 'Bf', info: 'Zellen in einer Schleimmatrix aus Polysacchariden, Proteinen und DNA. Dispersin löst die Matrix auf; andere Waffen bleiben darin hängen.' },
-  archaeon: { name: 'Archaeon', sym: 'Ar', info: 'Kein Peptidoglykan, sondern ein S-Layer-Gitter und Membranen aus Etherlipiden. Lysozym ist wirkungslos; antimikrobielle Peptide stanzen Poren in die Membran.' },
-};
-/** Wirkung einer Fähigkeit gegen einen Gegnertyp: stark ×3, schwach ×0,5, wirkungslos ×0, sonst ×1 (auf den Bonus) */
-export const MATCH = { strong: 3, weak: 0.5, none: 0, neutral: 1 };
-export type AbilityId = 'colicin' | 'lysozym' | 'dispersin' | 'amp';
-export interface AbilityDef {
-  id: AbilityId; name: string; short: string; info: string; res: 'protein' | 'enzym';
-  /** Freischaltung: von Anfang an, mit groEL (Enzyme), nach dem Sieg über den Boss von Welle 30 (je Generation) */
-  unlock: 'start' | 'groel' | 'boss30';
-  baseCost: number; ratio: number; mult: number;
-  strong: FoeType[]; weak: FoeType[]; none: FoeType[];
-}
-/**
- * Fähigkeiten: Schaden-Bonus aus der Stufe (mult je Stufe, alle 10 Stufen ×2 wie die Merkmale); der
- * Matchup-Faktor wirkt nur auf den Bonus, nie auf den Grundschaden (1 + Faktor × (Bonus − 1)).
- * Nur Fähigkeiten auf einem der 2 Plätze wirken.
- */
-export const ABILITIES: AbilityDef[] = [
-  {
-    id: 'colicin', name: 'Colicine', short: 'Porengift', res: 'protein', unlock: 'start',
-    info: 'Bakteriozine von Escherichia coli. Sie binden an Rezeptoren der äußeren Membran Gram-negativer Bakterien und bilden Poren oder zerschneiden deren DNA.',
-    baseCost: 300, ratio: 1.9, mult: 1.12, strong: ['gramneg'], weak: ['grampos'], none: [],
-  },
-  {
-    id: 'lysozym', name: 'Lysozym', short: 'spaltet Peptidoglykan', res: 'enzym', unlock: 'groel',
-    info: 'Spaltet die Zuckerketten des Peptidoglykans. Gegen die offen liegende Wand Gram-positiver Bakterien sehr wirksam; Archaeen haben gar kein Peptidoglykan.',
-    baseCost: 400, ratio: 2, mult: 1.12, strong: ['grampos'], weak: ['gramneg', 'biofilm'], none: ['archaeon'],
-  },
-  {
-    id: 'dispersin', name: 'Dispersin', short: 'löst Biofilm-Schleim', res: 'enzym', unlock: 'groel',
-    info: 'Dispersin B (aus Aggregatibacter) spaltet Poly-N-Acetylglucosamin, einen Hauptbestandteil der Biofilm-Matrix. Die Zellen liegen danach frei.',
-    baseCost: 400, ratio: 2, mult: 1.12, strong: ['biofilm'], weak: ['gramneg', 'grampos'], none: [],
-  },
-  {
-    id: 'amp', name: 'Antimikrobielle Peptide', short: 'Membranporen', res: 'protein', unlock: 'boss30',
-    info: 'Kurze, positiv geladene Peptide lagern sich in Membranen ein und bilden Poren. Sie wirken auch gegen die Etherlipid-Membran der Archaeen; eine dicke Peptidoglykan-Wand hält sie auf.',
-    baseCost: 3000, ratio: 1.9, mult: 1.12, strong: ['archaeon'], weak: ['grampos'], none: [],
-  },
-];
-export const ABILITY = Object.fromEntries(ABILITIES.map((a) => [a.id, a])) as Record<AbilityId, AbilityDef>;
-/** Matchup-Faktor einer Fähigkeit gegen einen Typ (ohne Typ: neutral) */
-export function matchOf(id: AbilityId, t: FoeType | null | undefined): number {
-  if (!t) return MATCH.neutral;
-  const a = ABILITY[id];
-  return a.strong.includes(t) ? MATCH.strong : a.none.includes(t) ? MATCH.none : a.weak.includes(t) ? MATCH.weak : MATCH.neutral;
-}
-/** Wirkung als Text (Anzeige in Auswahl und Liste) */
-export function matchLabel(f: number): string {
-  return f >= MATCH.strong ? 'stark ×3' : f === MATCH.none ? 'wirkungslos' : f < 1 ? 'schwach ×0,5' : 'neutral';
-}
-/** Anzahl der Plätze für Fähigkeiten */
-export const ABILITY_SLOTS = 2;
-/**
- * Gegnertyp einer Welle der Stufe 1: 1–10 gemischt (Gram− und Gram+ abwechselnd), 11–20 Gram-negativ,
- * 21–30 Gram-positiv, 31–39 Biofilm, 40 Asgard-Archaeon, danach wieder gemischt (alle vier). Bosse mit eigenem Typ.
- * Stufe 2 und 3: ohne Typ (alle Fähigkeiten neutral).
- */
-export function foeTypeOf(n: number, stage: Stage = 1): FoeType | null {
-  if (stage !== 1) return null;
-  const b = BOSS_TYPE[n];
-  if (b) return b;
-  if (n <= 10) return n % 2 === 1 ? 'gramneg' : 'grampos';
-  if (n <= 20) return 'gramneg';
-  if (n <= 30) return 'grampos';
-  if (n <= 39) return 'biofilm';
-  return FOE_TYPES[(n - 41) % FOE_TYPES.length];
-}
-/** Abschnitt der Stufe 1 (Anzeige): Wellen und Typ */
-export function foeSectionOf(n: number): { from: number; to: number; label: string; type: FoeType | null } {
-  if (n <= 10) return { from: 1, to: 10, label: 'Gemischt', type: null };
-  if (n <= 20) return { from: 11, to: 20, label: FOE_TYPE.gramneg.name, type: 'gramneg' };
-  if (n <= 30) return { from: 21, to: 30, label: FOE_TYPE.grampos.name, type: 'grampos' };
-  if (n <= 39) return { from: 31, to: 39, label: FOE_TYPE.biofilm.name, type: 'biofilm' };
-  if (n === 40) return { from: 40, to: 40, label: FOE_TYPE.archaeon.name, type: 'archaeon' };
-  return { from: 41, to: Infinity, label: 'Gemischt', type: null };
-}
-
 export const CENZ = Object.fromEntries(COMBAT_ENZ.map((e) => [e.id, e])) as Record<CombatEnzId, (typeof COMBAT_ENZ)[number]>;
 
 /**
@@ -770,14 +688,13 @@ export const CREATURE = {
   farmAfterLoss: 10, // Siege auf der Welle davor, dann neuer Versuch
 };
 
-/** Normale Gegner der Stufe 1 je Typ (Punkt 210) */
-const ENEMY_BY_TYPE: Record<FoeType, string[]> = {
-  gramneg: ['Vibrionen', 'Spirillen', 'Stäbchen-Schwarm'],
-  grampos: ['Kokken-Kolonie', 'Bazillen', 'Clostridien'],
-  biofilm: ['Schleim-Kolonie', 'Biofilm-Flocken', 'Matrix-Teppich'],
-  archaeon: ['Methanogene', 'Halobakterien', 'Thermoplasmen'],
-};
-/** Bosse der Stufe 1 mit Typ (Punkt 210) */
+const ENEMY_NAMES = [
+  'Kokken-Kolonie',
+  'Stäbchen-Schwarm',
+  'Spirillen',
+  'Vibrionen',
+];
+// Reihenfolge seit v0.47.0 (Punkt 210), in v0.48.0 ohne Gegnertypen beibehalten (Punkt 211)
 const BOSSES: Record<number, string> = {
   5: 'Bdellovibrio (Räuberbakterium)',
   10: 'Bacillus-Kolonie',
@@ -786,18 +703,6 @@ const BOSSES: Record<number, string> = {
   25: 'Streptomyces (Antibiotika)',
   30: 'Staphylokokken-Haufen',
   35: 'Biofilm-Konsortium',
-};
-const BOSS_TYPE: Record<number, FoeType> = { 5: 'gramneg', 10: 'grampos', 15: 'gramneg', 20: 'gramneg', 25: 'grampos', 30: 'grampos', 35: 'biofilm', 40: 'archaeon' };
-/** Ein Satz Biologie zu jedem Boss der Stufe 1 (Anzeige „nächster Boss“) */
-export const BOSS_BIO: Record<number, string> = {
-  5: 'Gram-negativ. Ein Räuber, der in andere Bakterien eindringt; Colicine treffen seine äußere Membran.',
-  10: 'Gram-positiv. Dicke Peptidoglykan-Wand ohne äußere Membran: Lysozym wirkt, Colicine kaum.',
-  15: 'Gram-negativ. Myxobakterien jagen im Rudel und lösen Beute mit Enzymen auf.',
-  20: 'Gram-negativ. Pseudomonas ist zäh und vielseitig; ihre äußere Membran schützt vor Lysozym.',
-  25: 'Gram-positiv. Streptomyces bildet Antibiotika, hat aber eine offen liegende, dicke Wand.',
-  30: 'Gram-positiv. Traubenförmige Haufen mit dicker Wand: Lysozym statt Colicine.',
-  35: 'Biofilm. Viele Arten in einer gemeinsamen Schleimmatrix; Dispersin löst sie auf.',
-  40: 'Archaeon. Keine Peptidoglykan-Wand, Lysozym wirkungslos; antimikrobielle Peptide greifen die Membran an.',
 };
 
 export interface WaveDef {
@@ -811,8 +716,6 @@ export interface WaveDef {
   genes: number;
   /** Stufe 3: Gegnertyp (Profil) und Größe (1 klein, 2 mittel, 3 groß; Phagozytose) */
   kind?: EnemyKind;
-  /** Stufe 1: Gegnertyp für die Fähigkeiten (Punkt 210) */
-  type?: FoeType;
   size?: number;
 }
 export type EnemyKind = 'virus' | 'bakterium' | 'myko' | 'protist';
@@ -1042,9 +945,7 @@ export function wave(n: number, stage: Stage = 1): WaveDef {
   }
   const boss = n % 5 === 0;
   const asgard = n === ASGARD.wave;
-  const type = foeTypeOf(n, 1)!;
-  const pool = ENEMY_BY_TYPE[type];
-  const name = asgard ? ASGARD.name : BOSSES[n] ?? (boss ? `Rivalen-Kolonie ${n}` : pool[Math.floor((n - 1) / 2) % pool.length]);
+  const name = asgard ? ASGARD.name : BOSSES[n] ?? (boss ? `Rivalen-Kolonie ${n}` : ENEMY_NAMES[(n - 1) % ENEMY_NAMES.length]);
   const am = (asgard ? ASGARD.strength : 1) * introOf(n); // gleich auf LP und Schaden verteilt
   return {
     n,
@@ -1054,7 +955,6 @@ export function wave(n: number, stage: Stage = 1): WaveDef {
     // Polynomial statt exponentiell, damit sich der Kampf nicht selbst hochschaukelt
     loot: 3 * Math.pow(n, 1.5) * (boss ? 3 : 1) * (asgard ? 20 : 1),
     genes: waveGenes(n, boss, asgard),
-    type,
   };
 }
 
@@ -1160,9 +1060,9 @@ export const GENES: GeneDef[] = [
   // Ebene 5
   { id: 'ilv', name: 'ilv-Operon', title: 'Aminosäure-Synthese', info: 'Gene für den Aufbau verzweigter Aminosäuren (Isoleucin, Leucin, Valin): Aminosäure-Bildung ×1,25 pro Stufe. Kreuzung aus Stoffwechsel und Wachstum.', baseCost: 1500, ratio: 3, max: 5, mult: 1.25, branch: 'stoffwechsel', tier: 6, col: 0.5, parents: ['crp', 'isel'] },
   // Direkt vor der Kernhülle: Auto-Kauf der Strukturen (Feedback 117)
-  { id: 'operon', name: 'lac-Operon', title: 'Genregulation', info: 'Operons wie das lac-Operon schalten ganze Gengruppen an, sobald ihr Substrat da ist: Die Zelle stellt ihre Ausstattung selbst ein. Schaltet den Auto-Kauf frei: Strukturen, Upgrades (Ertrag, Sparsamkeit, Spezial) und Stoffwechsel (Enzym-Stufen, Stoffwechsel-Upgrades). Schalter an jeder Zeile, etwa alle 5 Sekunden eine Stufe, die günstigste zuerst; Käufe, die gerade nichts bringen, werden übersprungen. Der Kampf bleibt Handarbeit.', baseCost: 1500, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6, col: 1.5, parents: ['crp', 'quorum'] },
+  { id: 'operon', name: 'lac-Operon', title: 'Genregulation', info: 'Operons wie das lac-Operon schalten ganze Gengruppen an, sobald ihr Substrat da ist: Die Zelle stellt ihre Ausstattung selbst ein. Schaltet den Auto-Kauf für alles frei: Strukturen, Upgrades (Ertrag, Sparsamkeit, Spezial), Stoffwechsel (Enzym-Stufen, Stoffwechsel-Upgrades) und Kampf (Jägerzellen, Merkmale, Kampf-Enzyme). Schalter an jeder Zeile, etwa alle 5 Sekunden eine Stufe, die günstigste zuerst; Käufe, die gerade nichts bringen, werden übersprungen.', baseCost: 1500, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6, col: 1.5, parents: ['crp', 'quorum'] },
   // Spitze
-  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Proto-Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 3.5e6, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 8, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' } }, // v0.46.0: ohne Generations-Hürde (Punkt 201); v0.47.0: 3,5e6 statt 3e5, weil die Fähigkeiten (Punkt 210) mehr Kampf-DNA bringen
+  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Proto-Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 8e5, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 8, col: 1.5, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' } }, // v0.46.0: ohne Generations-Hürde (Punkt 201); v0.48.0: 8e5 statt 3e5, weil das Kampf-Auto (Punkt 211) mehr Kampf-DNA bringt
   // Zählende Boni (Feedback 188): wachsen mit dem Fortschritt, ohne Deckel
   { id: 'crispr', name: 'CRISPR-Spacer', title: 'Gedächtnis gegen Feinde', info: 'Bakterien bauen kurze Stücke der DNA besiegter Phagen als Spacer in ihren CRISPR-Locus ein. Beim nächsten Angriff erkennt die Zelle den Feind daran wieder. Bei uns: Jeder besiegte Gegnertyp macht die Jägerzellen stärker.', baseCost: 400, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 5.5, col: 3, parents: ['gyrA'], gate: { type: 'generation', level: 4, stage: 1 }, count: { per: 0.01, on: 'foes', to: 'kampf' } },
   { id: 'zweikomp', name: 'Zwei\u00ADkompo\u00ADnenten', title: 'Zweikomponenten-Systeme: Genregulation', info: 'Ein Sensor in der Membran meldet Veränderungen der Umgebung an einen Regulator, der passende Gene anschaltet. Mit jeder Generation ist die Regulation besser auf die Umgebung abgestimmt: Biomasse wächst mit jeder abgeschlossenen Generation.', baseCost: 1200, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 8, col: 0, parents: ['ftsZ'], gate: { type: 'generation', level: 6, stage: 1 }, count: { per: 0.005, on: 'gens', to: 'biomasse' } },
@@ -1184,9 +1084,8 @@ export const GENES: GeneDef[] = [
   { id: 'spliceo', stage: 2, name: 'Spleiß\u00ADosom', title: 'Introns herausschneiden', info: 'Schneidet Introns aus der mRNA; aus einem Gen können so mehrere Proteinvarianten entstehen. Genom-Bonus ×1,1 pro Stufe.', baseCost: 6e8, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 3, parents: ['topo2'] },
   { id: 'mito', stage: 2, name: 'Mitochondrium', title: 'Endosymbiose', info: 'Das besiegte Alphaproteobakterium wird aufgenommen, aber nicht verdaut: Es lebt in der Zelle weiter und wird zum Mitochondrium. Braucht einen Sieg über das Alphaproteobakterium und viel DNA. Wirkt sofort und dauerhaft: Zellatmung liefert rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5.', baseCost: 3e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1.5, parents: ['srp', 'dynein', 'spliceo'], gate: { type: 'alpha' } },
   // v0.45.0 (Punkt 200): 3e12 statt 1,5e12. Mit den billigeren Stoffwechsel-Upgrades kam der Eukaryot sonst schon an Tag 16 statt 22.
-  // v0.47.0 (Punkt 210): 6e13 statt 1e13 (mit Fähigkeiten startet Stufe 2 mit mehr DNA; sonst Eukaryot Tag 14–20).
   // v0.46.0 (Punkt 201): 1e13. Ohne Generations-Hürde der Kernhülle bringt die längere Bakterienzeit mehr DNA mit (sonst Tag 18,6).
-  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 6e13, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] },
+  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 1e13, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] },
   { id: 'altspleiss', stage: 2, name: 'Spleiß\u00ADvarianten', title: 'Alternatives Spleißen: mehr Proteine aus einem Gen', info: 'Werden die Exons eines Gens unterschiedlich zusammengesetzt, entstehen aus einem Gen mehrere Proteinvarianten. Je mehr Gene die Zelle besitzt, desto mehr Kombinationen gibt es: Proteine wachsen mit jeder gekauften Gen-Stufe der Stammbäume.', baseCost: 3e8, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 4, col: 0, parents: ['srp'], gate: { type: 'generation', level: 3, stage: 2 }, count: { per: 0.001, on: 'geneLv', to: 'protein' } },
   { id: 'bossmem', stage: 2, name: 'Epi\u00ADgenetik', title: 'Epigenetisches Gedächtnis (Boss-Erinnerung)', info: 'Chemische Markierungen an DNA und Histonen merken sich, welche Gene in einer harten Lage gebraucht wurden, und geben das an die Tochterzellen weiter. Jeder besiegte Boss hinterlässt so eine Spur: mehr Fremdgene aus allen Wellen.', baseCost: 5e8, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 4, col: 3, parents: ['dynein', 'spliceo'], gate: { type: 'generation', level: 4, stage: 2 }, count: { per: 0.002, on: 'bosses', to: 'fremdgen' } },
   { id: 'endogen', stage: 2, name: 'Gen\u00ADtransfer', title: 'Endosymbionten-Integration: Gene wandern in den Kern', info: 'Im Lauf der Evolution sind die meisten Gene des Mitochondriums in den Zellkern gewandert; die Zelle steuert ihr Organell so selbst. Jede Stufe Cristae liefert damit mehr ATP.', baseCost: 5e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 5, col: 3, parents: ['mito'], count: { per: 0.01, on: 'cristae', to: 'atp' } },
