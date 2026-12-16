@@ -1,5 +1,7 @@
 # Bauauftrag v0.46.0 (Tobi, 15.12.2026)
 
+> **Zwei Aufträge im Repo:** Erst diesen (v0.46.0) komplett umsetzen, taggen und pushen, danach `AUFTRAG_v047.md` (Kampf mit Fähigkeiten).
+
 Punkte **201, 202, 203, 206, 207, 208** aus `GAME_DESIGN.md` → „Feedback-Liste (offen)“ (dazu die Protokoll-Auswertung vom 15.12. direkt darüber). Alle Details und Entscheidungen stehen dort.
 
 ## Einstieg (für eine neue Sitzung ohne Vorwissen)
