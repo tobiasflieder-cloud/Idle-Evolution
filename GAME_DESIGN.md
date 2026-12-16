@@ -671,6 +671,13 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
+211. **Kampf-Fähigkeiten zurückbauen, Auto-Kauf für den Kampf (Tobi, 16.12., nach v0.47.0):** Mit Fähigkeiten und Plätzen muss man zu oft reinschauen, um das Richtige aufzuwerten oder auszurüsten; ein Kauf gegen die Schwäche bringt trotzdem nur 1–2 % Kampfkraft („dann mach ich lieber alles“). Passt nicht zum Spielrhythmus (ein paar Mal am Tag reinschauen).
+   - **Entschieden:** Kampf **wie vor v0.47.0** (Stand v0.46.0): keine Fähigkeiten, keine Plätze, keine Gegnertypen/Matchups. Merkmale (Proteine + Fremdgene), Kampf-Enzyme Lysozym und Katalase & SOD (nur Enzyme, ab groEL) und Jägerzellen wie in v0.46.0. Punkt 210 damit verworfen.
+   - Spielstand: Fähigkeitsstufe Lysozym → Kampf-Enzym Lysozym; Colicine/Dispersin/AMP und Plätze entfallen (ohne Erstattung, Stufen verfallen ohnehin je Generation).
+   - Bossnamen (neue Reihenfolge aus v0.47.0) dürfen bleiben, aber ohne Typ-Anzeige.
+   - **Neu: Auto-Kauf auch für den Kampf** (Jägerzellen, Merkmale, Kampf-Enzyme), freigeschaltet wie das übrige Auto über *lac-Operon*. Gleiche Regeln wie Punkt 206/208: Schalter je Zeile, „Alle Auto an/aus“, günstigster zuerst, Ausgabegrenze je Ressource, gesperrte Einträge überspringen. Gen-Text von *lac-Operon* anpassen (Auto für alles).
+   - Balancing per Simulation: DNA-Preise der Kernhülle (v0.47: 3,5e6) und des Eukaryoten-Gens (6e13) für den Stand ohne Fähigkeiten neu festlegen; Ziele Proto-Eukaryot Tag 10–14, Eukaryot Tag 21–28; Kampf-Wand vor groEL (Welle 28–29) im Blick behalten.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
