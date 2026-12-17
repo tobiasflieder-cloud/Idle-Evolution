@@ -676,6 +676,7 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 205. **Zu viele Käufe nach Pausen:** erster Kaufschub nach 5–30 min Pause Median 17, nach 30 min–2 h 30, nach über 2 h 70 (Ziel 5–10, Punkt 170); dazu 5.469 Tipps auf die Zelle. Beobachten, kein eigener Bau.
 
 209. **Stammbaum aufräumen (Tobi, 16.12.):** Durch die vielen zusätzlichen Gene wirkt der Stammbaum (`GeneTree.svelte`, Positionen über `tier`/`col` in `data.ts`) chaotisch. Ziel: hübscher und übersichtlicher. Noch offen, was genau stört; Ideen (Vorschlag Claude, noch nicht entschieden): gleichmäßiges Raster je Ast, weniger sich kreuzende Linien (Spalten so legen, dass Eltern direkt über Kindern stehen), Äste farblich und mit Überschrift klar getrennt, gekaufte und gesperrte Gene deutlicher unterscheiden.
+   - **Ergänzt (Tobi, 17.12.): Wirkungs-Bezeichnungen verständlicher** (`GeneTree.svelte`, `label` je Gen). Tobi war unklar, was „Proteinausbeute“, „Faltung“ und „Lebenspunkte“ bedeuten. Vorschlag: „Proteine pro Aminosäure“ (paralog), „Enzyme pro Sekunde“ bzw. „Faltung (Enzyme/s)“ (dnaK, rpoH), „Lebenspunkte der Jägerzellen“ überall ausschreiben (rpoH: „Enzyme/s und Lebenspunkte der Jägerzellen“). Alle Labels auf dieses Muster prüfen: sagen, *was* mehr wird, nicht nur den Fachbegriff.
 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
