@@ -680,6 +680,10 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 
+212. **Nach Asgard fehlt nur noch DNA (v0.48.0, Tobi 17.12., Protokoll):** Asgard (Welle 40) in Generation 7 nach ~3,5 Tagen besiegt (Simulation: Gen. 8, Tag 8,5), Kernhülle kostet 8e5 DNA; DNA je Generation zuletzt 2,1 k / 5,2 k / 11,6 k (×2,2) → noch ~4–5 Generationen nur fürs DNA-Sammeln. Fühlt sich nach „geschafft, aber es geht nicht weiter“ an.
+   - **Entschieden:** (a) **Asgard schwerer** und (b) **die Wellen davor (etwa 31–39) etwas schwerer**, ansteigend, damit Welle 40 nicht wie eine Wand wirkt: In jeder Generation soll die höchste Welle weiter ein paar Stufen steigen, bis Asgard ungefähr dann fällt, wenn auch die DNA für die Kernhülle reicht (Tobi-Profil). Kein langes Feststecken an einer Welle. (c) Auf der Karte „Nächste Evolution“ statt „✗ DNA 72,9 / 800 k“ nur **„Noch X DNA“** (fehlende Menge, keine Schätzung in Generationen).
+   - Balancing per Simulation: Ziele Proto-Eukaryot Tag 10–14, Eukaryot Tag 21–28 halten; Kennzahlen höchste Welle je Generation (Stufe 1), Generation/Tag Asgard-Sieg vs. Generation/Tag „DNA reicht“, Boss-Wartezeiten 31–40. Hinweis: Tobi ist im Kampf deutlich schneller als das Tobi-Profil (Asgard Gen. 7 statt 8, kürzere Generationen); das Profil ggf. daran anpassen.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
