@@ -688,6 +688,10 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 
+213. **Balancing auf den Ziel-Spieler, nicht auf Tobis Testverhalten (Tobi, 17.12.):** In v0.49.0 wurde das Tobi-Profil auf **30-min-Sitzungen** umgestellt (~3 h/Tag), um Tobis schnellen Verlauf nachzustellen. Das war nie das Ziel (Spielrhythmus: ein paar Mal am Tag etwa 10 min). Tobis Protokoll (13.–17.12.): **44 Besuche/Tag, Median 1,4 min, keiner über 10 min, zusammen ~70 min/Tag**; sein Tempo kommt vom häufigen kurzen Nachkaufen, nicht von langen Sitzungen. Folge der falschen Annahme: Kernhülle 2e7, Eukaryot 2,5e14, steile Rampe 31–40.
+   - **Entschieden:** **Ziel-Profil** = ein paar Besuche am Tag à etwa 10 min (z. B. 6 × 10 min, Rest offline) ist die Grundlage für alle Tagesziele (Proto-Eukaryot Tag 10–14, Eukaryot Tag 21–28, DNA je Wechsel ×2–4). Preise (Kernhülle, Eukaryot), Rampe 31–40 und Asgard-Stärke darauf neu einstellen; Punkt 212 gilt weiter (Asgard fällt etwa mit der DNA, kein Feststecken an einer Welle, höchste Welle steigt je Generation weiter).
+   - **Vielspieler-Profil** (Tobis Muster: ~40 Kurzbesuche/Tag à 1–2 min, ~70 min/Tag) nur als Gegenprobe: keine Wand, kein Durchrauschen, Abläufe funktionieren. Er darf schneller sein als die Zieltage.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
