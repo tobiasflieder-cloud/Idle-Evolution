@@ -476,7 +476,7 @@
           <span class="small ok">✓ voll ausgebaut</span>
         {:else}
           <button class="btn violet pbtn" disabled={!qh.ok} onclick={() => buyHydro(s, h.id) && sfx('buy')}>
-            <span class="pl"><b class="fx">{h.max === 1 ? 'entwickeln' : h.id === 'wachs' ? `LP der Mykobakterien ${fmtFactor(h.mult)}` : `Schaden durch Viren ${fmtFactor(h.mult)}`}</b></span>
+            <span class="pl"><b class="fx">{h.max === 1 ? 'entwickeln' : h.id === 'wachs' ? `Lebenspunkte der Mykobakterien ${fmtFactor(h.mult)}` : `Schaden durch Viren ${fmtFactor(h.mult)}`}</b></span>
             <span class="pc"><Amt res="hydrolase" value={fmt(qh.cost)} />{#if h.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}</span>
           </button>
         {/if}

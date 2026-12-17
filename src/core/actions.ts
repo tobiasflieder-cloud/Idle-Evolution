@@ -1187,6 +1187,14 @@ export function impactOf(s: GameState, id: StructureId, what: 'struct' | PathId,
   return out;
 }
 
+/**
+ * Punkt 212 (v0.49.0): DNA-Bedingung der großen Evolutionsschritte als fehlende Menge („Noch 727 k DNA“) statt
+ * „DNA 72,9 / 800 k“; ist genug da, nur „✓ DNA“. Keine Schätzung in Generationen.
+ */
+export function dnaNeedText(have: Num, cost: Num): { met: boolean; text: string } {
+  return have.gte(cost) ? { met: true, text: '✓ DNA' } : { met: false, text: `Noch ${fmtNum(cost.sub(have))} DNA` };
+}
+
 // ---------- Auto-Kauf (Feedback 117, 206, 208) ----------
 export const AUTO = { every: 5 };
 /** Auto-Kauf freigeschaltet (Gen lac-Operon)? */

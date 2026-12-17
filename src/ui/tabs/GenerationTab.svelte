@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store, toast, saveNow, jumpTo } from '../game.svelte';
   import { CYCLE, DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
-  import { dnaBoostMult, dnaDamping, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle } from '../../core/actions';
+  import { dnaBoostMult, dnaDamping, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle, dnaNeedText } from '../../core/actions';
   import { cycleStatus, cycleDnaMult } from '../../core/cycles';
   import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';
   import Bar from '../components/Bar.svelte';
@@ -182,7 +182,8 @@
       <div class="conds small">
         {#if goal.boss}<div class="cond" class:met={goal.won}>{goal.won ? '✓' : '✗'} Sieg über das {goal.boss}</div>{/if}
         {#if GENE[goal.id].minGen}{@const wait = geneGenWait(s, goal.id)}<div class="cond" class:met={!wait}>{wait ? '✗' : '✓'} {genGateText({ level: GENE[goal.id].minGen ?? 0, stage: 1 })} <span class="muted">(jetzt {p.generation})</span></div>{/if}
-        <div class="cond" class:met={p.dna.gte(goalCost)}>{p.dna.gte(goalCost) ? '✓' : '✗'} DNA <span class="num">{fmt(p.dna)} / {fmt(goalCost)}</span></div>
+        <!-- Punkt 212: nur die fehlende Menge -->
+        <div class="cond num" class:met={dnaNeedText(p.dna, goalCost).met}>{dnaNeedText(p.dna, goalCost).text}</div>
       </div>
       <Bar value={Math.min(1, p.dna.div(goalCost).toNumber())} color="var(--r-dna)" height={6} />
       {#if !goal.won && goal.gate}<GateButton gate={goal.gate} />{/if}

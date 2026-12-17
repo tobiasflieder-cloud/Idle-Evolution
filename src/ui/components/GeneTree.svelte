@@ -4,8 +4,9 @@
   // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“), Stufe 3 ebenso (Wurzel „Aktomyosin“); die alten bleiben über den Umschalter einsehbar.
   import { store } from '../game.svelte';
   import { GENE, BRANCHES, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
-  import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText } from '../../core/actions';
+  import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText } from '../../core/actions';
   import { stageOf } from '../../core/tick';
+  import { treeEdges, farParents } from '../../core/treeLayout';
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Vesicle from './Vesicle.svelte';
   import Amt from './Amt.svelte';
@@ -52,12 +53,29 @@
     return g?.type === 'generation' && gateMissing(s, g) ? g.level : 0;
   }
 
-  /** Linien: jedes Gen zu seinen Eltern (oder zur Wurzel) */
+  /**
+   * Linien (Punkt 209): rechtwinklig, nur zwischen nahen Genen; weiter entfernte Eltern stehen als Schild
+   * „braucht auch: …“ am Gen (treeLayout.ts).
+   */
   const edges = $derived(
-    GENES.flatMap((g) => {
-      const to = { x: xOf(g.col), y: yOf(g.tier) };
-      const from = g.parents.length ? g.parents.map((pid) => ({ x: xOf(GENE[pid].col), y: yOf(GENE[pid].tier), lit: owned(pid) })) : [{ ...ROOT, lit: true }];
-      return from.map((f) => ({ id: g.id, from: f, to, color: COLOR[g.branch], on: f.lit && owned(g.id), ready: f.lit && !owned(g.id) && !g.soon && stateOf(g.id) !== 'locked' }));
+    treeEdges(view)
+      .filter((e) => e.pts)
+      .map((e) => {
+        const g = GENE[e.child];
+        const lit = e.parent ? owned(e.parent) : true;
+        return {
+          d: (e.pts ?? []).map((q) => `${xOf(q.col)},${yOf(q.tier)}`).join(' '),
+          color: COLOR[g.branch],
+          on: lit && owned(g.id),
+          ready: lit && !owned(g.id) && !g.soon && stateOf(g.id) !== 'locked',
+        };
+      }),
+  );
+  /** Legende in der Reihenfolge der Äste im angezeigten Baum (Wurzel-Gene von links nach rechts) */
+  const legend = $derived(
+    [...BRANCHES].sort((a, b) => {
+      const col = (id: BranchId) => Math.min(...GENES.filter((g) => g.branch === id && !g.parents.length).map((g) => g.col), 9);
+      return col(a.id) - col(b.id);
     }),
   );
   const ownedCount = $derived(GENES.filter((g) => owned(g.id)).length);
@@ -71,7 +89,7 @@
     // Zählende Boni (Feedback 188): derzeitiger Wert, ohne Deckel
     if (g.count) return { label: COUNT_TARGET[g.count.to], now: lvl > 0 ? `derzeit ${fmtShare(countShare(s, id))}` : '–', next: `derzeit ${fmtShare(countShare(s, id))}` };
     switch (id) {
-      case 'ftsZ': case 'tor': case 'cdk': return { label: 'Biomasse', now: x(lvl), next: x(lvl + 1) };
+      case 'ftsZ': case 'tor': case 'cdk': return { label: 'Biomasse-Zuwachs', now: x(lvl), next: x(lvl + 1) };
       case 'ptsG': return { label: 'Zuckeraufnahme', now: x(lvl), next: x(lvl + 1) };
       case 'rrn': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
       case 'bacteriocin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
@@ -79,17 +97,17 @@
       case 'spo0A': return { label: 'Offline-Fortschritt', now: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * lvl} h`, next: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * (lvl + 1)} h` };
       case 'amyE': return { label: 'Amylase ab Start', now: lvl > 0 ? 'ja' : 'nein', next: 'ja' };
       case 'relA': return { label: 'Pfad „Sparsamkeit“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
-      case 'paralog': return { label: 'Proteinausbeute', now: x(lvl), next: x(lvl + 1) };
+      case 'paralog': return { label: 'Proteine pro Aminosäure', now: x(lvl), next: x(lvl + 1) };
       case 'isel': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
-      case 'crp': return { label: 'Wirkung aller Enzyme', now: x(lvl), next: x(lvl + 1) };
+      case 'crp': return { label: 'Wirkung von Amylase und Nuklease', now: x(lvl), next: x(lvl + 1) };
       case 'ilv': return { label: 'Aminosäure-Bildung', now: x(lvl), next: x(lvl + 1) };
       case 'exo': return { label: 'Beutereste', now: x(lvl), next: x(lvl + 1) };
       case 'quorum': return { label: 'Kosten der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
-      case 'dnaE': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
+      case 'dnaE': return { label: 'DNA beim Generationswechsel', now: x(lvl), next: x(lvl + 1) };
       case 'tra': return { label: 'Plasmid-Bonus', now: x(lvl), next: x(lvl + 1) };
-      case 'gyrA': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
-      case 'dnaK': return { label: 'Faltung der Chaperone', now: x(lvl), next: x(lvl + 1) };
-      case 'rpoH': return { label: 'Faltung und Lebenspunkte', now: x(lvl), next: x(lvl + 1) };
+      case 'gyrA': return { label: 'DNA beim Generationswechsel', now: x(lvl), next: x(lvl + 1) };
+      case 'dnaK': return { label: 'Enzyme pro Sekunde', now: x(lvl), next: x(lvl + 1) };
+      case 'rpoH': return { label: 'Enzyme/s und Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'groEL': return { label: 'Chaperone und Enzyme', now: lvl > 0 ? 'frei' : 'gesperrt', next: groelNow(s) ? 'frei (ab sofort)' : 'frei (ab der nächsten Generation)' };
       case 'kernhuelle': return { label: 'Evolution', now: lvl > 0 ? 'Proto-Eukaryot' : 'Bakterium', next: 'Proto-Eukaryot' };
       case 'sec61': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
@@ -107,7 +125,7 @@
       case 'eukaryot': return { label: 'Evolution', now: lvl > 0 ? 'Eukaryot' : 'Proto-Eukaryot', next: 'Eukaryot' };
       case 'cofaktor': return { label: 'Reiter Labor', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'globine': return { label: 'Globine (Sauerstoff)', now: xe(lvl), next: xe(lvl + 1) };
-      case 'cox': return { label: 'Sauerstoff je Glukose', now: x(lvl), next: x(lvl + 1) };
+      case 'cox': return { label: 'Sauerstoffbedarf je Glukose', now: x(lvl), next: x(lvl + 1) };
       case 'myosin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'telomer': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
       case 'vatpase': return { label: 'Lysosomen', now: xe(lvl), next: xe(lvl + 1) };
@@ -174,15 +192,15 @@
 {/if}
 
 <div class="legend small">
-  {#each BRANCHES as b (b.id)}<span style:--c={COLOR[b.id]}><i></i>{b.name}</span>{/each}
+  {#each legend as b (b.id)}<span style:--c={COLOR[b.id]}><i></i>{b.name}</span>{/each}
   <span class="muted">· {ownedCount} von {GENES.filter((g) => !g.soon).length} Genen</span>
 </div>
 
 <div class="tree" style:height="{H}px" role="group" aria-label="Stammbaum der Gene">
   <svg class="lines" viewBox="0 0 100 {H}" preserveAspectRatio="none" aria-hidden="true">
     {#each edges as e, i (i)}
-      {#if e.on}<line x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y} stroke={e.color} stroke-width="8" opacity="0.18" vector-effect="non-scaling-stroke" />{/if}
-      <line x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y} stroke={e.on || e.ready ? e.color : 'var(--ink-3)'}
+      {#if e.on}<polyline points={e.d} fill="none" stroke={e.color} stroke-width="8" stroke-linejoin="round" opacity="0.18" vector-effect="non-scaling-stroke" />{/if}
+      <polyline points={e.d} fill="none" stroke-linejoin="round" stroke={e.on || e.ready ? e.color : 'var(--ink-3)'}
         stroke-width={e.on ? 3 : 1.6} stroke-dasharray={e.on ? '' : e.ready ? '6 4' : '2 5'} opacity={e.on ? 1 : e.ready ? 0.8 : 0.45}
         vector-effect="non-scaling-stroke" />
     {/each}
@@ -202,6 +220,7 @@
       <span class="lv num">{st === 'soon' ? 'bald' : g.max > 1 ? `${lvl}/${g.max}` : lvl > 0 ? (g.count ? fmtShare(countShare(s, g.id)) : '✓') : ''}</span>
       {#if genWait(g.id) && lvl === 0}<span class="cost num wait">ab Gen. {genWait(g.id)}</span>
       {:else if st !== 'soon' && lvl < g.max}<span class="cost num" class:ok={p.dna.gte(geneCost(s, g.id))}><Icon id="dna" size={11} />{fmt(geneCost(s, g.id))}</span>{/if}
+      {#each farParents(g.id) as fp (fp)}<span class="far" class:met={owned(fp)}>{owned(fp) ? '✓ ' : ''}braucht auch: {#if italic(fp)}<i>{GENE[fp].name}</i>{:else}{GENE[fp].name}{/if}</span>{/each}
       {#if afford}<span class="dot" aria-label="erwerbbar"></span>{/if}
     </button>
   {/each}
@@ -242,7 +261,7 @@
       {:else if g.id === 'eukaryot' && lvl < g.max}
         <div class="conds small">
           <div class="cond" class:met={!miss.length}><span>{miss.length ? '✗' : '✓'} Mitochondrium</span></div>
-          <div class="cond" class:met={p.dna.gte(c)}><span>{p.dna.gte(c) ? '✓' : '✗'} DNA</span><Amt res="dna" value={fmt(c)} /></div>
+          <div class="cond num" class:met={dnaNeedText(p.dna, c).met}><span>{dnaNeedText(p.dna, c).text}</span></div>
         </div>
         <button class="btn violet" disabled={!geneOpen(s, g.id) || p.dna.lt(c)} onclick={() => buy(g.id)}>Evolution: Eukaryot · <Amt res="dna" value={fmt(c)} /></button>
         <div class="small faint">Dauerhaft: DNA, Genomgröße, die Gene der Stammbäume 1 und 2 und das Mitochondrium bleiben; alle Anzahlen und Vorräte fallen auf 0. Danach startet jede Generation als Eukaryot.</div>
@@ -254,7 +273,7 @@
           <div class="cond" class:met={won}><span>{won ? '✓' : '✗'} Sieg über {bossName}</span></div>
           {#if g.minGen}{@const wait = geneGenWait(s, g.id)}<div class="cond" class:met={!wait}><span>{wait ? '✗' : '✓'} {genGateText({ level: g.minGen, stage: g.stage ?? 1 })} (jetzt Generation {stageGeneration(s)})</span></div>{/if}
           {#if miss.length}<div class="cond"><span>✗ Noch {miss.map((x) => GENE[x].name).join(', ')}</span></div>{/if}
-          <div class="cond" class:met={p.dna.gte(c)}><span>{p.dna.gte(c) ? '✓' : '✗'} DNA</span><Amt res="dna" value={fmt(c)} /></div>
+          <div class="cond num" class:met={dnaNeedText(p.dna, c).met}><span>{dnaNeedText(p.dna, c).text}</span></div>
         </div>
         {#if !won}<GateButton gate={{ type: g.id === 'kernhuelle' ? 'boss' : 'alpha' }} onjump={() => (sel = null)} />{/if}
         <button class="btn violet" disabled={!geneOpen(s, g.id) || p.dna.lt(c)} onclick={() => buy(g.id)}>
@@ -342,6 +361,9 @@
   .node.locked { opacity: 0.55; }
   .node.soon { opacity: 0.8; border-style: dotted; }
   .node.top { width: 34%; font-family: var(--serif); font-size: 0.95rem; }
+  /* Schild für entfernte Eltern (Punkt 209): erfüllt = abgehakt und gedimmt */
+  .far { font-size: 0.62rem; line-height: 1.1; color: var(--ink-2); border-top: 1px dashed var(--ink-3); margin-top: 2px; padding-top: 1px; }
+  .far.met { opacity: 0.55; }
   .dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--r-dna); box-shadow: 0 0 8px var(--r-dna); }
   .vh { display: flex; gap: 12px; align-items: center; color: var(--c); }
   .vh h2 { color: var(--ink); }

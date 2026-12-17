@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.49.0': [
+    'Der Stammbaum ist aufgeräumt: Kreuzungs-Gene stehen zwischen ihren Ästen, die Linien laufen rechtwinklig und nur noch zwischen nahen Genen. Liegt ein Eltern-Gen weit weg, steht am Gen ein Schild „braucht auch: …“ (abgehakt, sobald du es hast).',
+    'Verständlichere Wirkungen im Stammbaum, z. B. „Proteine pro Aminosäure“ (Paraloge Gene), „Enzyme pro Sekunde“ (dnaK) und „Lebenspunkte der Jägerzellen“.',
+    'Die Wellen 31–39 werden Schritt für Schritt zäher, das Asgard-Archaeon fällt etwa dann, wenn auch die DNA für die Kernhülle reicht. So steigt die höchste Welle von Generation zu Generation weiter, statt lange vor Asgard zu warten.',
+    'Kernhülle und Eukaryot kosten mehr DNA. Auf der Karte „Nächste Evolution“ steht jetzt einfach „Noch X DNA“.',
+  ],
   '0.48.0': [
     'Die Fähigkeiten und Gegnertypen aus v0.47 sind wieder raus: Der Kampf ist wie vorher, mit Merkmalen, Lysozym und Katalase. Deine Lysozym-Stufen bleiben erhalten.',
     'Auto-Kauf jetzt auch im Kampf (lac-Operon): Jägerzellen, Merkmale und Kampf-Enzyme haben einen Auto-Schalter, oben „Alle Auto an/aus“. Das Limit 50 % gilt auch für die Fremdgene.',

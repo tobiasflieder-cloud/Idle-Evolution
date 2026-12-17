@@ -43,7 +43,16 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.45.0 | `a3f9244` |
 | v0.46.0 | `006574d` |
 | v0.47.0 | `de436be` |
-| v0.48.0 | Commit „v0.48.0: …“ |
+| v0.48.0 | `8d5ada8` |
+| v0.49.0 | Commit „v0.49.0: …“ |
+
+## v0.49.0 – Stammbaum aufgeräumt, Wellen 31–40 sanft schwerer, „Noch X DNA“ (Punkte 209, 212)
+
+- **Stammbaum (Punkt 209):** Neues Modul `src/core/treeLayout.ts`. Linien rechtwinklig mit Knick in der Lücke zwischen den Ebenen, nur bis 1,5 Spalten und 1,5 Ebenen Abstand und nie unter einer Gen-Karte durch; sonst ein Schild „braucht auch: <Gen>“ am Gen (erworben: abgehakt und gedimmt). Positionen aller drei Bäume neu (nur `tier`/`col`, Eltern und Wirkungen unverändert), Ast-Reihenfolge je Stufe, Legende in dieser Reihenfolge. Schilder: Stufe 1 fünf, Stufe 2 keins, Stufe 3 eins. Klarere Wirkungs-Labels (paralog „Proteine pro Aminosäure“, dnaK „Enzyme pro Sekunde“, rpoH „Enzyme/s und Lebenspunkte der Jägerzellen“ u. a.). Screenshots `docs/stammbaum-stufe1.png` bis `-stufe3.png`.
+- **Wellen und Asgard (Punkt 212):** Stufe 1 ab Welle 31 je Welle zusätzlich ×(1 + 0,5·j), kumuliert (`WAVE.rampStep`, `ramp1`); vorher ab Welle 36 je Welle ×1,5. `ASGARD.strength` 0,4 statt 8 (Asgard etwa 12× Welle 39). Kernhülle 2e7 statt 8e5 DNA, Eukaryot 2,5e14 statt 1e13.
+- **Simulation:** Tobi-Profil an Tobis Verlauf angepasst (Sitzungen 30 min, Wechsel ab 8 h bzw. bei ×2,2 DNA; neue Schalter `SIM_SESS_MIN`, `SIM_TOBI_TARGET`, `SIM_TOBI_MAX_H`). Tobi-Profil: höchste Welle je Generation 24 / 24 / 28 / 31 / 34 / 35 / 37 / 37 / 38 / 38 / 39 / 39 / 40, Asgard Tag 9,4 (Gen. 13), Proto-Eukaryot Tag 10,0 (Gen. 14), Eukaryot Tag 23,6 (Gen. 22). Balancing-Stand v0.49.0 in GAME_DESIGN.md.
+- **„Noch X DNA“ (Punkt 212):** Karte „Nächste Evolution“ und die Fenster von Kernhülle, Mitochondrium und Eukaryot zeigen nur noch die fehlende DNA bzw. „✓ DNA“ (`dnaNeedText`).
+- **Tests:** `src/core/v049.test.ts` (keine lange Linie ohne Schild, Linien rechtwinklig, Karten ohne Überlappung, Wellen 31–40 stetig und ohne Sprung, „Noch X DNA“).
 
 ## v0.48.0 – Kampf zurück auf v0.46.0, Auto-Kauf für den Kampf (Punkt 211)
 
