@@ -713,6 +713,12 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 
+215. **Automatisierung zentral verwalten (Tobi, 17.12.):** Zweimal stand etwas auf Auto, das nicht sollte – vermutlich beim Kaufen versehentlich den Schalter an der Zeile mitgetippt (Upgrades). Auto-Schalter liegen inzwischen in vier Reitern (Zelle, Upgrades, Stoffwechsel, Kampf; `AutoAll.svelte`, Schalter je Zeile).
+   - **Entschieden:** eigenes Menü **„Automatisierung“**, **nicht** im Zahnrad. Vorschlag Claude: eigener Knopf in der Ressourcenleiste neben dem Zahnrad mit Zahl der aktiven Einträge („Auto 12“), erscheint ab *lac-Operon*.
+   - Im Menü: alle Auto-Einträge nach Reiter gruppiert, Schalter je Eintrag, „alle an/aus“ je Gruppe, Ausgabegrenze je Ressource.
+   - **Vorschlag Claude (zu bestätigen):** An den Zeilen in den Reitern keine Schalter mehr, nur noch ein kleines Auto-Abzeichen, wenn der Eintrag automatisch läuft; ein- und ausschalten nur im Menü. Damit sind versehentliche Tipps beim Kaufen ausgeschlossen.
+   - Neu freigeschaltete Einträge starten immer aus.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
