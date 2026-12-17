@@ -719,6 +719,9 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
    - **Entschieden (Tobi):** An den Zeilen in den Reitern keine Schalter mehr, nur noch ein kleines Auto-Abzeichen, wenn der Eintrag automatisch läuft; ein- und ausschalten nur im Menü. Damit sind versehentliche Tipps beim Kaufen ausgeschlossen.
    - Neu freigeschaltete Einträge starten immer aus.
 
+216. **DNA-Balken der nächsten Evolution bleibt leer (v0.51.0, Tobi 17.12.):** Karte „Nächste Evolution“ zeigt „Noch 1 M DNA“ mit leerem Balken, weil der Vorrat (123 DNA) nach dem Genkauf fast null ist. Die DNA, die der nächste Generationswechsel bringt (+188 k), sieht man dort nicht – so ist der Balken sinnlos.
+   - **Entschieden:** Balken zweiteilig: **voll gefüllt = DNA-Vorrat**, daran anschließend **heller/gestreift = DNA aus dem Wechsel jetzt** (gleicher Wert wie auf „Neue Generation beginnen“). Text darunter z. B. „Noch 1 M DNA · mit Wechsel jetzt noch 812 k“ bzw. „mit Wechsel jetzt ✓ genug“. Gilt ebenso für Mitochondrium- und Eukaryot-Karte.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
