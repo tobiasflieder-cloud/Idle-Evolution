@@ -714,9 +714,9 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 
 215. **Automatisierung zentral verwalten (Tobi, 17.12.):** Zweimal stand etwas auf Auto, das nicht sollte – vermutlich beim Kaufen versehentlich den Schalter an der Zeile mitgetippt (Upgrades). Auto-Schalter liegen inzwischen in vier Reitern (Zelle, Upgrades, Stoffwechsel, Kampf; `AutoAll.svelte`, Schalter je Zeile).
-   - **Entschieden:** eigenes Menü **„Automatisierung“**, **nicht** im Zahnrad. Vorschlag Claude: eigener Knopf in der Ressourcenleiste neben dem Zahnrad mit Zahl der aktiven Einträge („Auto 12“), erscheint ab *lac-Operon*.
+   - **Entschieden:** eigenes Menü **„Automatisierung“**, **nicht** im Zahnrad. Platz: Die Leiste ist mit vier Ressourcen und Zahnrad voll. Darum **Zahnrad und Auto-Knopf übereinander** in der rechten Spalte (je halbe Höhe), Auto-Knopf mit Zahl der aktiven Einträge („Auto 12“), erscheint ab *lac-Operon*. Auf 360 px Breite prüfen; falls zu eng, als kleiner Chip am Ende der Nukleotid-Zeile unter den Ressourcen.
    - Im Menü: alle Auto-Einträge nach Reiter gruppiert, Schalter je Eintrag, „alle an/aus“ je Gruppe, Ausgabegrenze je Ressource.
-   - **Vorschlag Claude (zu bestätigen):** An den Zeilen in den Reitern keine Schalter mehr, nur noch ein kleines Auto-Abzeichen, wenn der Eintrag automatisch läuft; ein- und ausschalten nur im Menü. Damit sind versehentliche Tipps beim Kaufen ausgeschlossen.
+   - **Entschieden (Tobi):** An den Zeilen in den Reitern keine Schalter mehr, nur noch ein kleines Auto-Abzeichen, wenn der Eintrag automatisch läuft; ein- und ausschalten nur im Menü. Damit sind versehentliche Tipps beim Kaufen ausgeschlossen.
    - Neu freigeschaltete Einträge starten immer aus.
 
 ## Offene Punkte
