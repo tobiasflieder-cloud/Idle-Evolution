@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.51.0': [
+    'Kein Abzug „Über dem Rekord“ mehr: Die DNA-Aufschlüsselung zeigt nur noch Faktoren, die etwas dazugeben.',
+    'Wer eine Generation länger laufen lässt, bekommt weiter mehr DNA, der Zuwachs wird nur langsam kleiner. Replikationszyklen ab dem 13. und DNA-Polymerase/Replikation ab Stufe 11 bringen je +5 %.',
+    'Kernhülle und Eukaryot kosten weniger DNA.',
+  ],
   '0.50.0': [
     'Neu eingestellt auf ein paar kurze Besuche am Tag: Die Wellen 31–39 werden gleichmäßiger zäher, das Asgard-Archaeon ist dafür wieder ein echter Endboss.',
     'Kernhülle und Eukaryot kosten weniger DNA. Nach dem Sieg über Asgard fehlt die DNA für die Kernhülle meist nur noch eine Generation.',

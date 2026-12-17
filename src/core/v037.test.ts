@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { newGame } from './state';
 import { aminoPerProtein, yieldFactor } from './tick';
-import { buyGene, dnaBoostMult, dnaBreakdown, dnaDamping, geneOpen, prestige, geneGenWait } from './actions';
-import { wave, PROD, DNA_DAMP, GENE } from './data';
+import { buyGene, dnaBoostMult, dnaBreakdown, geneOpen, prestige, geneGenWait } from './actions';
+import { wave, PROD, GENE } from './data';
 import { serialize, fromJSON } from './save';
 import { D } from './num';
 
@@ -37,19 +37,12 @@ describe('v0.37.0', () => {
     expect(s.prestige.stage).toBe(2);
   });
 
-  it('171: Polymerase linear, DNA über dem doppelten Rekord gedämpft', () => {
+  it('171: Polymerase linear (bis Stufe 10, danach flacher; Punkt 214)', () => {
     expect(dnaBoostMult('polymerase', 10)).toBeCloseTo(2);
-    const s = newGame(0);
-    s.prestige.dnaRecord = 100;
-    expect(dnaDamping(s, 150)).toBe(1);
-    // ×10 über dem Rekord ergibt nur noch etwa ×3,2
-    const raw = 1000;
-    const got = raw * dnaDamping(s, raw);
-    expect(got).toBeCloseTo(200 * Math.pow(5, DNA_DAMP.exp));
-    expect(got / 100).toBeLessThan(4);
+    expect(dnaBoostMult('polymerase', 20)).toBeCloseTo(2.5);
   });
 
-  it('171: Rekord wird beim Wechsel gemerkt und die Aufschlüsselung zeigt die Dämpfung', () => {
+  it('171: Rekord wird beim Wechsel gemerkt (Statistik); keine Dämpfung mehr (Punkt 214)', () => {
     const s = newGame(0);
     s.run.maxBiomass = D(3e9);
     s.run.biomass = D(3e9);
@@ -59,8 +52,8 @@ describe('v0.37.0', () => {
     s.run.maxBiomass = D(3e15);
     s.run.biomass = D(3e15);
     const b = dnaBreakdown(s);
-    expect(b.factors.some((f) => f.id === 'rekord')).toBe(true);
-    expect(b.total).toBeLessThan(b.raw);
+    expect(b.factors.some((f) => f.id === 'rekord')).toBe(false);
+    expect(b.total).toBe(Math.floor(b.raw));
   });
 
   it('Migration v6 → v7: Aminosäuren ×10, DNA-Zahlen und Vorräte im neuen Maßstab der Stufe', () => {

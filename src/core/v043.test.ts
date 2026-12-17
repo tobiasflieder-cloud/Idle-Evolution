@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, SAVE_VERSION, type GameState } from './state';
 import { serialize, fromJSON } from './save';
-import { offlineCapHours, dnaDamping, dnaRecordOf } from './actions';
+import { offlineCapHours } from './actions';
 import { simulateOffline } from './offline';
 import { cycleNeed } from './cycles';
-import { CYCLE, PRESTIGE, DNA_DAMP } from './data';
+import { CYCLE, PRESTIGE } from './data';
 import { D } from './num';
 
 function base(): GameState {
@@ -55,16 +55,5 @@ describe('v0.43.0: Zyklen langsamer, Offline 12 h (Punkt 195)', () => {
     const rep = simulateOffline(s, 10 * 3600)!;
     expect(rep.seconds).toBe(10 * 3600);
     expect(simulateOffline(base(), 15 * 3600)!.seconds).toBe(12 * 3600);
-  });
-
-  it('Start-Rekord: Generation 1 dämpft ab 2 × 100 DNA, danach zählt der echte Rekord', () => {
-    const s = newGame(0);
-    expect(DNA_DAMP.first).toBe(100);
-    expect(dnaRecordOf(s)).toBe(100);
-    expect(dnaDamping(s, 200)).toBe(1);
-    expect(dnaDamping(s, 400)).toBeCloseTo((200 * Math.pow(2, DNA_DAMP.exp)) / 400, 9);
-    s.prestige.dnaRecord = 500;
-    expect(dnaRecordOf(s)).toBe(500);
-    expect(dnaDamping(s, 1000)).toBe(1);
   });
 });

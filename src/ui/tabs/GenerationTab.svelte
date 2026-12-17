@@ -1,8 +1,8 @@
 <script lang="ts">
   import { store, toast, saveNow, jumpTo } from '../game.svelte';
   import { CYCLE, DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
-  import { dnaBoostMult, dnaDamping, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle, dnaNeedText } from '../../core/actions';
-  import { cycleStatus, cycleDnaMult } from '../../core/cycles';
+  import { dnaBoostMult, dnaBoostStep, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle, dnaNeedText } from '../../core/actions';
+  import { cycleStatus, cycleDnaMult, cycleDnaStep } from '../../core/cycles';
   import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';
   import Bar from '../components/Bar.svelte';
   import GateButton from '../components/GateButton.svelte';
@@ -20,8 +20,7 @@
   const boosts = Object.keys(DNA_BOOST) as DnaBoostId[];
   function gainAfter(id: DnaBoostId): number {
     const lvl = s.run.dnaBoost[id];
-    const raw = (breakdown.raw * dnaBoostMult(id, lvl + 1)) / dnaBoostMult(id, lvl);
-    return raw * dnaDamping(s, raw);
+    return (breakdown.raw * dnaBoostMult(id, lvl + 1)) / dnaBoostMult(id, lvl);
   }
   // Unter der Schwelle (Feedback 177): Vorschau mit der DNA, die es an der Schwelle gäbe
   const below = $derived(breakdown.below);
@@ -148,7 +147,7 @@
       <span class="cyl">Zeit</span><Bar value={cyc.time} color="var(--ochre)" height={7} /><span class="cyv num" class:ok={cyc.time >= 1}>{cyc.time >= 1 ? '✓' : fmtTime(cyc.wait)}</span>
       <span class="cyl">Nukleotide</span><Bar value={cyc.nuc} color="var(--r-nukleotid)" height={7} /><span class="cyv num" class:ok={cyc.nuc >= 1}>{cyc.need.nuc.lte(0) ? 'keine nötig' : cyc.nuc >= 1 ? '✓' : `${Math.floor(cyc.nuc * 100)} %`}</span>
     </div>
-    <div class="small nw cynext">DNA {fmtFactor(cycleDnaMult(cyc.done))} · nächster Zyklus +{Math.round(CYCLE.dnaPer * 100)} %{cycDna.now > 0 ? `: ${fmt(cycDna.now)} → ${fmt(cycDna.next)}` : ''}</div>
+    <div class="small nw cynext">DNA {fmtFactor(cycleDnaMult(cyc.done))} · nächster Zyklus +{Math.round(cycleDnaStep(cyc.done) * 100)} %{cycDna.now > 0 ? `: ${fmt(cycDna.now)} → ${fmt(cycDna.next)}` : ''}</div>
   </div>
   {#if canPrestige(s)}
     <button class="btn violet big pbtn gen" onclick={() => (confirm = true)}><span class="pl">Neue Generation beginnen</span><span class="pc"><Amt res="dna" value="+{fmt(gain)}" /></span></button>
@@ -266,7 +265,7 @@
         <h3>{d.name} <span class="small muted">· Stufe {lvl}</span></h3>
         <div class="small muted">{d.info}</div>
         <!-- feste Zeilen statt Umbruch je nach Zahlenlänge (Feedback 167) -->
-        <div class="small eff nw">Jede Stufe <Amt res="dna" value="+{Math.round(d.add * 100)} %" icon={false} strong />, jetzt {fmtFactor(dnaBoostMult(id, lvl))}</div>
+        <div class="small eff nw">Nächste Stufe <Amt res="dna" value="+{Math.round(dnaBoostStep(id, lvl) * 100)} %" icon={false} strong />, jetzt {fmtFactor(dnaBoostMult(id, lvl))}</div>
         <div class="small eff">Beim Wechsel: {#if gain > 0}<Amt res="dna" value={fmt(gain, 1)} /> → <Amt res="dna" value={fmt(Math.floor(gainAfter(id)), 1)} strong />{:else}<span class="faint">noch keine DNA</span>{/if}</div>
         <!-- Vorrat direkt auf der Karte (Feedback 98) -->
         {#if d.res === 'nukleotid'}

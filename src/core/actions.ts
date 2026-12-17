@@ -2,7 +2,7 @@ import { cycleDnaMult } from './cycles';
 import { D, costSeries, affordable, fmtMass, fmt as fmtNum, type Num } from './num';
 import { synthMult } from './synth';
 import {
-  STRUCT, STRUCTURES, TRAITS, COMBAT_ENZ, STAGE2_STRUCT, STAGE2, STAGE3, STAGE3_SPECIAL, PHAGO, HYDRO, type HydroUpId, MIMI, WIMPER, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, CYCLE, PROD, TAP, DNA_BOOST, DNA_DAMP, GENE_SCALE, TEMPO, type DnaBoostId,
+  STRUCT, STRUCTURES, TRAITS, COMBAT_ENZ, STAGE2_STRUCT, STAGE2, STAGE3, STAGE3_SPECIAL, PHAGO, HYDRO, type HydroUpId, MIMI, WIMPER, PATH_STAGGER, SPEC_LVL, ENZ, TRAIT, TRAIT2, GENE, META, FERMENT, CENZ, ASGARD, ALPHA, LIPID, FREMD, type CombatEnzId, type Milestone, CREATURE, PRESTIGE, CYCLE, PROD, TAP, DNA_BOOST, GENE_SCALE, TEMPO, type DnaBoostId,
   type StructureId, type EnzymeId, type TraitId, type GeneId, type Gate, type GateAt, type MetaId, type FermentId, type StructureDef, type Stage,
 } from './data';
 import { MILESTONES2 } from './milestones';
@@ -712,15 +712,15 @@ export interface DnaFactor {
 export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: number; factors: DnaFactor[]; below: boolean; preview: number; previewRaw: number } {
   const r = s.run;
   const mb = maxBio ?? r.maxBiomass;
-  // Potenzgesetz: 100 ng → 2 DNA, 100 µg → 20 DNA, 100 mg → 200 DNA. Länger spielen lohnt sich.
+  // Basis aus der Biomasse, flacht nach oben ab (Punkt 214). Länger spielen lohnt sich, immer etwas weniger.
   // Stufe 2: Schwelle im Maßstab der Stufe, die DNA-Formel rechnet weiter wie in Stufe 1 (große Zahlen wie am Ende der Bakterienzeit)
   const below = mb.lt(minBiomassOf(s));
-  const baseFor = (m: Num) => PRESTIGE.dnaBase * Math.pow(m.div(PRESTIGE.minBiomass).toNumber(), PRESTIGE.dnaExp);
+  const baseFor = (m: Num) => dnaBaseOf(m, stageOf(s));
   const base = below ? 0 : baseFor(mb);
   const factors: DnaFactor[] = [
     { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: below ? `zählt erst ab ${fmtMassShort(D(minBiomassOf(s)))}` : `Basis aus ${fmtMassShort(mb)}` },
     // Punkt 194 (v0.42.0): Replikationszyklen statt „Besiegte Wellen“
-    { id: 'zyklen', label: 'Replikationszyklen', value: cycleDnaMult(r.cycles ?? 0), detail: `${r.cycles ?? 0} × +${Math.round(CYCLE.dnaPer * 100)} %` },
+    { id: 'zyklen', label: 'Replikationszyklen', value: cycleDnaMult(r.cycles ?? 0), detail: (r.cycles ?? 0) <= CYCLE.dnaKnee ? `${r.cycles ?? 0} × +${Math.round(CYCLE.dnaPer * 100)} %` : `${CYCLE.dnaKnee} × +${Math.round(CYCLE.dnaPer * 100)} %, ${(r.cycles ?? 0) - CYCLE.dnaKnee} × +${Math.round(CYCLE.dnaPerLate * 100)} %` },
     { id: 'nukleoid', label: stageOf(s) >= 2 ? 'Zellkern' : 'Nukleoide', value: 1 + nukDnaPer(s) * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(nukDnaPer(s) * 100)} %` },
     { id: 'polymerase', label: DNA_BOOST.polymerase.name, value: dnaBoostMult('polymerase', r.dnaBoost.polymerase), detail: `Stufe ${r.dnaBoost.polymerase}` },
     { id: 'replikation', label: DNA_BOOST.replikation.name, value: dnaBoostMult('replikation', r.dnaBoost.replikation), detail: `Stufe ${r.dnaBoost.replikation}` },
@@ -733,20 +733,16 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
   if ((s.prestige.genes.histon ?? 0) > 0) factors.push({ id: 'histon', label: 'Gen Histone', value: geneMult(s, 'histon'), detail: `Stufe ${s.prestige.genes.histon}` });
   if ((s.run.synth?.up?.methyl ?? 0) > 0) factors.push({ id: 'methyl', label: 'Methionin-Synthase (B12)', value: synthMult(s, 'methyl'), detail: `Stufe ${s.run.synth.up.methyl}` });
   const raw = factors.reduce((a, f) => a * f.value, 1);
-  // Feedback 171: über dem Doppelten des Rekords wächst die Ausbeute nur noch langsam
-  const damp = dnaDamping(s, raw);
-  if (damp < 1) {
-    factors.push({ id: 'rekord', label: 'Über dem Rekord', value: damp, detail: `${(s.prestige.dnaRecord ?? 0) > 0 ? 'Rekord' : 'Start-Rekord'} ${fmtNum(Math.floor(dnaRecordOf(s)))}, ab ×${DNA_DAMP.free} gedämpft` });
-  }
+  // Punkt 214 (v0.51.0): keine Rekord-Dämpfung mehr; die Basis flacht von selbst ab (dnaBaseOf).
   // Vorschau unter der Schwelle (Feedback 177): so viel DNA gäbe es mit genau der Schwellen-Biomasse
-  const pRaw = below ? factors.slice(1).reduce((a, f) => (f.id === 'rekord' ? a : a * f.value), baseFor(D(minBiomassOf(s)))) : raw;
-  const preview = Math.floor(pRaw * dnaDamping(s, pRaw));
-  return { total: Math.floor(raw * damp), raw, factors, below, preview, previewRaw: pRaw };
+  const pRaw = below ? factors.slice(1).reduce((a, f) => a * f.value, baseFor(D(minBiomassOf(s)))) : raw;
+  const preview = Math.floor(pRaw);
+  return { total: Math.floor(raw), raw, factors, below, preview, previewRaw: pRaw };
 }
 
 /**
- * Punkt 194: DNA beim Wechsel jetzt und nach dem nächsten Replikationszyklus (gleiche Biomasse, gedämpft wie beim
- * Wechsel). Unter der Schwelle die Vorschau an der Schwelle.
+ * Punkt 194: DNA beim Wechsel jetzt und nach dem nächsten Replikationszyklus (gleiche Biomasse).
+ * Unter der Schwelle die Vorschau an der Schwelle.
  */
 export function dnaNextCycle(s: GameState): { now: number; next: number } {
   const b = dnaBreakdown(s);
@@ -755,34 +751,39 @@ export function dnaNextCycle(s: GameState): { now: number; next: number } {
   const rawNow = b.below ? b.previewRaw : b.raw;
   const now = b.below ? b.preview : b.total;
   const raw = rawNow * k;
-  return { now, next: Math.floor(raw * dnaDamping(s, raw)) };
+  return { now, next: Math.floor(raw) };
 }
 
-/** Faktor einer DNA-Investition (Feedback 171: linear statt exponentiell) */
+/** Faktor einer DNA-Investition (Feedback 171: linear statt exponentiell; Punkt 214: ab Stufe knee flacher) */
 export function dnaBoostMult(id: DnaBoostId, lvl: number): number {
-  return 1 + DNA_BOOST[id].add * lvl;
+  const d = DNA_BOOST[id];
+  return 1 + d.add * Math.min(lvl, d.knee) + d.addLate * Math.max(0, lvl - d.knee);
+}
+
+/** Zuwachs der nächsten Stufe einer DNA-Investition */
+export function dnaBoostStep(id: DnaBoostId, lvl: number): number {
+  const d = DNA_BOOST[id];
+  return lvl < d.knee ? d.add : d.addLate;
+}
+
+/**
+ * Punkt 214 (v0.51.0): DNA-Basis aus der maximalen Biomasse, ohne Rekord-Vergleich. Bis x₀ (Stufe 1: dnaFlatFrom,
+ * Stufe 2 und 3: dnaFlatFromEuk) wie dnaBase × x^dnaExp, darüber sinkt der Exponent mit der Größe:
+ * Die Basis steigt immer weiter, nur immer langsamer.
+ */
+export function dnaBaseOf(m: Num, stage = 1): number {
+  const x = m.div(PRESTIGE.minBiomass).toNumber();
+  if (!(x > 0)) return 0;
+  const x0 = stage >= 2 ? PRESTIGE.dnaFlatFromEuk : PRESTIGE.dnaFlatFrom;
+  if (x <= x0) return PRESTIGE.dnaBase * Math.pow(x, PRESTIGE.dnaExp);
+  const k = PRESTIGE.dnaFlat;
+  return PRESTIGE.dnaBase * Math.pow(x0, PRESTIGE.dnaExp) * Math.pow(1 + Math.log(x / x0) / k, PRESTIGE.dnaExp * k);
 }
 
 /** DNA-Faktor der Stufe (eukaryotisches Genom) */
 export function stageDnaOf(s: GameState): number {
   const st = stageOf(s);
   return st === 3 ? STAGE3.dna : st === 2 ? STAGE2.dna : 1;
-}
-
-/** Rekord-Ausbeute im Maßstab der aktuellen Stufe (vor dem ersten Wechsel: Start-Rekord DNA_DAMP.first, Punkt 195) */
-export function dnaRecordOf(s: GameState): number {
-  return Math.max(s.prestige.dnaRecord ?? 0, DNA_DAMP.first) * stageDnaOf(s);
-}
-
-/**
- * Feedback 171: Bis zum Doppelten des bisherigen Rekords zählt die DNA voll, darüber nur noch mit
- * Exponent DNA_DAMP.exp. Ein Wechsel bringt so etwa ×2–4 des vorigen statt bis ×200; länger spielen lohnt weiter.
- */
-export function dnaDamping(s: GameState, raw: number): number {
-  const rec = dnaRecordOf(s);
-  const lim = DNA_DAMP.free * rec;
-  if (rec <= 0 || raw <= lim) return 1;
-  return (lim * Math.pow(raw / lim, DNA_DAMP.exp)) / raw;
 }
 
 /**

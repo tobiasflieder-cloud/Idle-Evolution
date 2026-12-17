@@ -144,7 +144,7 @@ export const OLD_STAGE_DNA = { 1: 1, 2: 700, 3: 3e4 } as const;
  * - Ab Proto-Eukaryot: Gene der Stammbäume 2 und 3 kosten ein Zehntausendstel; DNA-Vorrat und Genomgröße werden
  *   ebenso umgerechnet, damit die Gene gleich viel kosten wie vorher. Vorräte der laufenden Generation im neuen
  *   Preis-Maßstab der Stufe (Biomasse, Proteine, Enzyme, Hydrolasen, Nukleotide), damit nichts verloren geht.
- * - DNA-Rekord für die Dämpfung: geschätzt als die Hälfte der Genomgröße (im Maßstab der Stufe 1).
+ * - DNA-Rekord (bis v0.50.0 für die Dämpfung, seit v0.51.0 nur Statistik): geschätzt als die Hälfte der Genomgröße (im Maßstab der Stufe 1).
  */
 function rebalance037(s: GameState) {
   const r = s.run;

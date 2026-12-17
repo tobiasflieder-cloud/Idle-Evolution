@@ -45,7 +45,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.47.0 | `de436be` |
 | v0.48.0 | `8d5ada8` |
 | v0.49.0 | `002afca` |
-| v0.50.0 | Commit „v0.50.0: …“ |
+| v0.50.0 | `58db5f0` |
+| v0.51.0 | Commit „v0.51.0: …“ |
+
+## v0.51.0 – DNA ohne Rekord-Dämpfung (Punkt 214)
+
+- **Rekord-Dämpfung entfernt:** kein Faktor „Über dem Rekord“ mehr (`DNA_DAMP`, `dnaDamping`, `dnaRecordOf` entfallen; `dnaRecord` bleibt als Statistik im Spielstand).
+- **Abflachende Grundkurve (1):** `dnaBaseOf` in `actions.ts`: bis x₀ wie bisher 2 × x^(1/3), darüber sinkt der Exponent mit der Biomasse (`PRESTIGE.dnaFlat` 40; x₀ = 1 in Stufe 1, 1.000 in Stufe 2 und 3).
+- **Rückkopplung gebremst (3):** Replikationszyklen ab Zyklus 13 nur +5 % (`CYCLE.dnaKnee`, `dnaPerLate`), DNA-Polymerase und Replikation ab Stufe 11 nur +5 % (`DNA_BOOST.*.knee`, `addLate`). Anzeige „nächster Zyklus“ und „Nächste Stufe“ zeigen den jeweils nächsten Zuwachs.
+- **Balancing:** Kernhülle 1e6 statt 2e6, Eukaryot 4e12 statt 3e13. Ziel-Profil: Asgard Tag 10,6 (Gen. 8), Proto-Eukaryot Tag 12,6 (Gen. 9), Eukaryot Tag 26,0 (Gen. 16); Vielspieler 11,1 / 19,0.
+- **Simulation:** Wechsel bei ×2,5 der vorigen Generation statt bei „Über dem Rekord ≤ 0,85“ (gleicher Auslöser); neuer Langtest `SIM_LONG=1` (DNA bei 1,5- und 3-facher Dauer). Balancing-Stand v0.51.0 in GAME_DESIGN.md.
+- **Tests:** `src/core/v051.test.ts` (kein Rekord-Faktor, alle Faktoren ≥ 1, Grundkurve monoton und abflachend, 3-fache Biomasse deutlich unter ×3, Schwellen von Zyklen und DNA-Investitionen).
 
 ## v0.50.0 – Balancing auf den Ziel-Spieler (Punkt 213)
 

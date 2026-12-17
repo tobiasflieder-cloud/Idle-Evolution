@@ -169,7 +169,9 @@ if (ENV0().SIM_FREMD_NUC !== undefined) FREMD.nucPer = Number(ENV0().SIM_FREMD_N
  * - „ziel“ (Standard für alle Tagesziele; „tobi“ = alter Name): 6 Besuche à 10 min (7:00, 9:45, 12:30, 15:15, 18:00, 20:45).
  * - „viel“ (Gegenprobe, Tobis Protokoll 13.–17.12.): 40 Besuche à 1,75 min alle 24 min von 7:00 bis 22:36, ~70 min/Tag.
  * Wechsel wie ein vernünftiger Spieler: zu Beginn einer Sitzung, frühestens nach TOBI_MIN_H (12 h), wenn die DNA-Ausbeute
- * in den letzten 12 h um weniger als 25 % gestiegen ist, „Über dem Rekord“ merklich dämpft, oder nach 5 Tagen.
+ * in den letzten 12 h um weniger als 25 % gestiegen ist, sobald die DNA das 2,5-Fache
+ * der vorigen Generation erreicht (bis v0.50.0: sobald „Über dem Rekord“ auf 0,85 dämpfte, das war derselbe Auslöser),
+ * spätestens nach 5 Tagen.
  * Standard („bot“): durchgehend online, 2 h aktiv, danach alle 30 min ein Zug.
  */
 const PROFILE0 = ENV0().SIM_PROFILE ?? 'bot';
@@ -181,12 +183,16 @@ const ACTIVE_H = 2;
 const DAY = 86400;
 /** Wechsel frühestens nach TOBI_MIN_H Stunden (v0.50.0 wieder 12 wie vor v0.49.0) */
 const TOBI_MIN_H = Number(ENV0().SIM_TOBI_MIN_H ?? 12);
-const TOBI_DAMP = Number(ENV0().SIM_TOBI_DAMP ?? 0.85);
 /** Schalter aus v0.49.0: Generation höchstens TOBI_MAX_H Stunden (0 = aus, Standard) */
 const TOBI_MAX_H = Number(ENV0().SIM_TOBI_MAX_H ?? 0);
-/** Schalter aus v0.49.0: Wechsel, sobald die DNA-Ausbeute das TOBI_TARGET-fache der vorigen Generation erreicht (0 = aus, Standard) */
-const TOBI_TARGET = Number(ENV0().SIM_TOBI_TARGET ?? 0);
-let lastGenDna = 0;
+/**
+ * Wechsel, sobald die DNA-Ausbeute das TOBI_TARGET-fache der vorigen Generation erreicht (0 = aus). v0.49.0: 2,2 (Tobi);
+ * v0.50.0: aus; v0.51.0 (Punkt 214): 2,5 als Ersatz für den Wechsel bei „Über dem Rekord“ ≤ 0,85 (gleicher Auslöser:
+ * ungedämpft etwa das 2,5-Fache des Rekords). Ein Spieler sieht: Die DNA hat sich mehr als verdoppelt.
+ */
+const TOBI_TARGET = Number(ENV0().SIM_TOBI_TARGET ?? 2.5);
+/** DNA der vorigen Generation; vor dem ersten Wechsel 100 (wie der frühere Start-Rekord, Punkt 195): Generation 1 wechselt bei 250 */
+let lastGenDna = 100;
 /** Sitzungsbeginn in Sekunden ab 7:00 (ganze Sekunden, sonst bleibt die Uhr an Rundungsfehlern hängen) */
 const SESS = VIEL ? Array.from({ length: 40 }, (_, i) => i * 1440) : [0, 2.75, 5.5, 8.25, 11, 13.75].map((h) => h * 3600);
 /** Sitzungslänge in Minuten (SIM_SESS_MIN; v0.49.0 hatte 30 als Standard): ziel 10, viel 1,75 */
@@ -220,6 +226,8 @@ function milestones(s: GameState) {
 /** v0.46.0 (Punkt 206): SIM_AUTOUP=0 schaltet den Auto-Kauf für Upgrades und Stoffwechsel ab (Vergleich vorher) */
 const AUTO_UP = ENV0().SIM_AUTOUP !== '0';
 const AUTO_FIGHT = ENV0().SIM_AUTOFIGHT !== '0';
+/** v0.51.0 (Punkt 214): Langtest je Generation, DNA bei 1,5- und 3-facher Dauer (Spalte „Lang ×1,5/×3“) */
+const LONG = ENV0().SIM_LONG === '1';
 /** Auto-Schalter wie ein Spieler: alles an, außer beim Sparen auf eine Spezialisierung */
 function setAutos(s: GameState, on: boolean) {
   if (!autoUnlocked(s)) return;
@@ -490,7 +498,7 @@ function upgradeShare(s: GameState): { meta: string; up: number; atpLoad?: numbe
   return { meta: mx > 0 ? `${lv}/${mx}=${Math.round((100 * lv) / mx)}%` : '–', up };
 }
 /** Kennzahlen je Generation für die Übersicht am Ende */
-const stats: { g: number; stage: number; day: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number; meta: string; up: number; atpLoad?: number; anab: string; cyc?: string }[] = [];
+const stats: { g: number; stage: number; day: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number; meta: string; up: number; atpLoad?: number; anab: string; cyc?: string; long?: string }[] = [];
 /** Punkt 193: Stufen je sichtbarem Stoffwechsel-Upgrade (Anteil an der Höchststufe) */
 function metaLevels(s: GameState): Record<string, number> {
   return Object.fromEntries(METAS.filter((m) => metaVisible(s, m.id)).map((m) => [m.id, s.run.meta[m.id]]));
@@ -570,9 +578,9 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
       const gNow = dnaGain(s);
       if (gw >= TOBI_MIN_H * 3600 && gNow > 0) {
         const ref = [...hist].reverse().find((h) => h.t <= gw - 12 * 3600);
-        // oder sobald die Anzeige „Über dem Rekord“ merklich dämpft (der Spieler sieht: mehr lohnt kaum)
-        const damp = dnaBreakdown(s).factors.find((f) => f.id === 'rekord')?.value ?? 1;
-        if ((ref && gNow < ref.g * 1.25) || damp <= TOBI_DAMP || gw >= 5 * DAY || (TOBI_MAX_H > 0 && gw >= TOBI_MAX_H * 3600) || (TOBI_TARGET > 0 && lastGenDna > 0 && gNow >= lastGenDna * TOBI_TARGET)) break;
+        // v0.51.0 (Punkt 214): Statt bei „Über dem Rekord“ ≤ 0,85 (das war ungedämpft etwa das 2,5-Fache des Rekords)
+        // wechselt das Profil jetzt bei TOBI_TARGET × DNA der vorigen Generation (Standard 2,5)
+        if ((ref && gNow < ref.g * 1.25) || gw >= 5 * DAY || (TOBI_MAX_H > 0 && gw >= TOBI_MAX_H * 3600) || (TOBI_TARGET > 0 && lastGenDna > 0 && gNow >= lastGenDna * TOBI_TARGET)) break;
       }
       hist.push({ t: gw, g: gNow });
       const t0 = s.run.time;
@@ -600,6 +608,28 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     }
   }
   if (!TOBI) wall += s.run.time;
+  // v0.51.0 (Punkt 214): Langtest (SIM_LONG=1). Dieselbe Generation auf einem Klon 1,5× und 3× so lange laufen lassen
+  // (grobe Schritte mit Auto-Kauf, alle 30 min ein Bot-Zug, wie ein Spieler, der ab und zu reinschaut); DNA im Verhältnis.
+  let longX = '';
+  let longLog = '';
+  if (LONG && dnaGain(s) > 0) {
+    const dur = TOBI ? wall - genWall0 : s.run.time;
+    const g0 = dnaGain(s);
+    const c = fromJSON(serialize(s));
+    const ctr: Tracker = { buys: [], news: [], cover: [], amino: [], o2: [] };
+    let done = 0;
+    const parts: string[] = [];
+    for (const f of [1.5, 3]) {
+      const target = (f - 1) * dur;
+      while (done < target) { for (let i = 0; i < 900 && done < target; i++) { tick(c, 2); autoBuy(c, 2); done += 2; } bot(c, ctr); }
+      parts.push((dnaGain(c) / g0).toFixed(2));
+    }
+    // Wachstum der einzelnen Faktoren bei 3-facher Dauer (ohne Gen-Faktoren, die ändern sich nicht)
+    const f0 = new Map(dnaBreakdown(s).factors.map((f) => [f.id, f.value]));
+    const grow = dnaBreakdown(c).factors.filter((f) => f0.has(f.id) && Math.abs(f.value / f0.get(f.id)! - 1) > 0.005).map((f) => `${f.id} ×${(f.value / f0.get(f.id)!).toFixed(2)}`);
+    if (grow.length) longLog = (`  Langtest ×3: ${grow.join(' · ')} · Biomasse ×${fmtNum(c.run.maxBiomass.div(s.run.maxBiomass).toNumber())}`);
+    longX = parts.join('/');
+  }
 
   // Auswertung der Balancing-Ziele (nur die aktive Phase der ersten 2 h)
   const active = (x: number) => (TOBI ? sessions.some(([a, b]) => x >= a && x <= b) : x <= ACTIVE_H * 3600);
@@ -617,6 +647,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
 
   const r = s.run;
   const log: string[] = [];
+  if (longLog) log.push(longLog);
   const metaEnd = metaLevels(s);
   log.push(`--- ${label}${stageOf(s) === 2 ? ' [Proto-Eukaryot]' : stageOf(s) === 3 ? ' [Eukaryot]' : ''} (Genom ${s.prestige.genome.toNumber()} kbp) ---`);
   log.push('  ' + [...marks].map(([k, t]) => `${k} ${fmtTime(t)}`).join(' · '));
@@ -639,7 +670,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     const bigTimes = [...new Set(tr.big ?? [])].filter((x) => active(x) && x >= startBuy).sort((a, b) => a - b);
     const late = gaps(bigTimes.filter((x) => x > startBuy + 1800));
     const bt = bio.bossTime ?? [];
-    stats.push({ g, stage: stageOf(s), day: 1 + wall / DAY, hours: (TOBI ? wall - genWall0 : r.time) / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s), ...upgradeShare(s), anab: `${upgradeRes(s) === 'enzym' ? 'E' : 'P'} ${metaEnd.anabol === undefined ? '–' : `${meta1h?.anabol ?? '–'}→${metaEnd.anabol}`}`, cyc: `${r.cycles} (B${bio.cyc?.last.bio ?? 0}/Z${bio.cyc?.last.time ?? 0}/N${bio.cyc?.last.nuc ?? 0})`, atpLoad: (() => { const l = tr.cover.map((c) => 1 / c).sort((a, b) => a - b); return l[Math.floor(l.length / 2)] ?? 0; })() });
+    stats.push({ g, stage: stageOf(s), day: 1 + wall / DAY, hours: (TOBI ? wall - genWall0 : r.time) / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s), ...upgradeShare(s), anab: `${upgradeRes(s) === 'enzym' ? 'E' : 'P'} ${metaEnd.anabol === undefined ? '–' : `${meta1h?.anabol ?? '–'}→${metaEnd.anabol}`}`, cyc: `${r.cycles} (B${bio.cyc?.last.bio ?? 0}/Z${bio.cyc?.last.time ?? 0}/N${bio.cyc?.last.nuc ?? 0})`, atpLoad: (() => { const l = tr.cover.map((c) => 1 / c).sort((a, b) => a - b); return l[Math.floor(l.length / 2)] ?? 0; })(), long: longX });
     log.push(`  Käufe je aktiver Stunde ${(buyTimes.length / activeH).toFixed(0)} · Median-Wartezeit bis zum nächsten Upgrade (ab 30 min) ${fmtTime(med(late))} · 90-%-Wert ${fmtTime(stats[stats.length - 1].p90Gap)} · Bosse: ${bt.length}, davon < 1 min nach dem Stopp ${bt.filter((x) => x < 60).length}, Median ${fmtTime(med(bt))} · Proteinausbeute-Faktor ${proteinFactor(s).toFixed(1)}`);
   }
   log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
@@ -753,11 +784,11 @@ it('Balancing: fünf Generationen', async () => {
   // Übersicht (v0.37.0): DNA-Zuwachs je Wechsel, Käufe je Stunde, Wartezeit, Bosse
   log.push(`=== Übersicht Profil ${PROFILE} ===`);
   log.push(`Erreicht: ${[...reached].map(([k, v]) => `${k} ${v}`).join(' · ') || '–'}${lostOffline > 0 ? ` · offline verloren ${fmtTime(lostOffline)}` : ''}`);
-  log.push('Gen Stufe  Tag(Ende)   Dauer   DNA        ×vorher  Welle  Käufe/h  Median-Warten  90%     Bosse(<1min)  Boss-Median  Ausbeute  Stoffw.-Ausbau  Upgr.-Stufen  ATP-Ausl.  Anabol 1h→Ende  Zyklen (zuletzt B/Z/N)');
+  log.push('Gen Stufe  Tag(Ende)   Dauer   DNA        ×vorher  Welle  Käufe/h  Median-Warten  90%     Bosse(<1min)  Boss-Median  Ausbeute  Stoffw.-Ausbau  Upgr.-Stufen  ATP-Ausl.  Anabol 1h→Ende  Zyklen (zuletzt B/Z/N)  Lang ×1,5/×3');
   stats.forEach((x, i) => {
     const prev = i > 0 ? stats[i - 1].dna ?? 0 : 0;
     const ratio = prev > 0 && x.dna ? (x.dna / prev).toFixed(1) : '–';
-    log.push(`${String(x.g).padStart(3)} ${String(x.stage).padStart(5)} ${x.day.toFixed(1).padStart(10)} ${fmtTime(x.hours * 3600).padStart(9)} ${fmtNum(x.dna ?? 0).padStart(9)} ${ratio.padStart(8)} ${String(x.wave).padStart(6)} ${x.perH.toFixed(0).padStart(8)} ${fmtTime(x.medGap).padStart(14)} ${fmtTime(x.p90Gap).padStart(7)} ${`${x.bossN}(${x.bossFast})`.padStart(13)} ${fmtTime(x.bossMed).padStart(12)} ${x.yieldF.toFixed(1).padStart(9)} ${x.meta.padStart(15)} ${String(x.up).padStart(13)} ${`${Math.round(100 * (x.atpLoad ?? 0))} %`.padStart(10)} ${x.anab.padStart(15)}${x.cyc ? '  ' + x.cyc : ''}`);
+    log.push(`${String(x.g).padStart(3)} ${String(x.stage).padStart(5)} ${x.day.toFixed(1).padStart(10)} ${fmtTime(x.hours * 3600).padStart(9)} ${fmtNum(x.dna ?? 0).padStart(9)} ${ratio.padStart(8)} ${String(x.wave).padStart(6)} ${x.perH.toFixed(0).padStart(8)} ${fmtTime(x.medGap).padStart(14)} ${fmtTime(x.p90Gap).padStart(7)} ${`${x.bossN}(${x.bossFast})`.padStart(13)} ${fmtTime(x.bossMed).padStart(12)} ${x.yieldF.toFixed(1).padStart(9)} ${x.meta.padStart(15)} ${String(x.up).padStart(13)} ${`${Math.round(100 * (x.atpLoad ?? 0))} %`.padStart(10)} ${x.anab.padStart(15)}${x.cyc ? '  ' + x.cyc : ''}${x.long ? '  L ' + x.long : ''}`);
   });
   console.log(log.join('\n'));
   expect(log.some((l) => l.includes('!!!'))).toBe(false);

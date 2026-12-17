@@ -1080,7 +1080,7 @@ export const GENES: GeneDef[] = [
   // Direkt vor der Kernhülle: Auto-Kauf der Strukturen (Feedback 117)
   { id: 'operon', name: 'lac-Operon', title: 'Genregulation', info: 'Operons wie das lac-Operon schalten ganze Gengruppen an, sobald ihr Substrat da ist: Die Zelle stellt ihre Ausstattung selbst ein. Schaltet den Auto-Kauf für alles frei: Strukturen, Upgrades (Ertrag, Sparsamkeit, Spezial), Stoffwechsel (Enzym-Stufen, Stoffwechsel-Upgrades) und Kampf (Jägerzellen, Merkmale, Kampf-Enzyme). Schalter an jeder Zeile, etwa alle 5 Sekunden eine Stufe, die günstigste zuerst; Käufe, die gerade nichts bringen, werden übersprungen.', baseCost: 1500, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6.5, col: 1.5, parents: ['crp', 'quorum'] },
   // Spitze
-  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Proto-Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 2e6, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 8.5, col: 2, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' } }, // v0.46.0: ohne Generations-Hürde (Punkt 201); v0.48.0: 8e5 statt 3e5; v0.49.0: 2e7, damit Kernhülle und Asgard-Sieg ungefähr zusammenfallen (Punkt 212); v0.50.0: 2e6 fürs Ziel-Profil 6 × 10 min (Punkt 213)
+  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Proto-Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 1e6, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 8.5, col: 2, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' } }, // v0.46.0: ohne Generations-Hürde (Punkt 201); v0.48.0: 8e5 statt 3e5; v0.49.0: 2e7, damit Kernhülle und Asgard-Sieg ungefähr zusammenfallen (Punkt 212); v0.50.0: 2e6 fürs Ziel-Profil 6 × 10 min (Punkt 213); v0.51.0: 1e6 ohne Rekord-Dämpfung (Punkt 214)
   // Zählende Boni (Feedback 188): wachsen mit dem Fortschritt, ohne Deckel
   { id: 'crispr', name: 'CRISPR-Spacer', title: 'Gedächtnis gegen Feinde', info: 'Bakterien bauen kurze Stücke der DNA besiegter Phagen als Spacer in ihren CRISPR-Locus ein. Beim nächsten Angriff erkennt die Zelle den Feind daran wieder. Bei uns: Jeder besiegte Gegnertyp macht die Jägerzellen stärker.', baseCost: 400, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 5, col: 3, parents: ['gyrA'], gate: { type: 'generation', level: 4, stage: 1 }, count: { per: 0.01, on: 'foes', to: 'kampf' } },
   { id: 'zweikomp', name: 'Zwei\u00ADkompo\u00ADnenten', title: 'Zweikomponenten-Systeme: Genregulation', info: 'Ein Sensor in der Membran meldet Veränderungen der Umgebung an einen Regulator, der passende Gene anschaltet. Mit jeder Generation ist die Regulation besser auf die Umgebung abgestimmt: Biomasse wächst mit jeder abgeschlossenen Generation.', baseCost: 1200, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 9, col: 0.5, parents: ['ftsZ'], gate: { type: 'generation', level: 6, stage: 1 }, count: { per: 0.005, on: 'gens', to: 'biomasse' } },
@@ -1104,7 +1104,7 @@ export const GENES: GeneDef[] = [
   // v0.45.0 (Punkt 200): 3e12 statt 1,5e12. Mit den billigeren Stoffwechsel-Upgrades kam der Eukaryot sonst schon an Tag 16 statt 22.
   // v0.46.0 (Punkt 201): 1e13. Ohne Generations-Hürde der Kernhülle bringt die längere Bakterienzeit mehr DNA mit (sonst Tag 18,6).
   // v0.49.0 (Punkt 212): 2,5e14. Das neue Tobi-Profil (längere Sitzungen) ist schneller; 1e14 ergab Tag 19,6, 1,8e14 Tag 20,6.
-  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 3e13, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] }, // v0.49.0: 2,5e14; v0.50.0: 3e13 fürs Ziel-Profil (Punkt 213)
+  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 4e12, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] }, // v0.49.0: 2,5e14; v0.50.0: 3e13; v0.51.0: 4e12 (Punkt 214) fürs Ziel-Profil (Punkt 213)
   { id: 'altspleiss', stage: 2, name: 'Spleiß\u00ADvarianten', title: 'Alternatives Spleißen: mehr Proteine aus einem Gen', info: 'Werden die Exons eines Gens unterschiedlich zusammengesetzt, entstehen aus einem Gen mehrere Proteinvarianten. Je mehr Gene die Zelle besitzt, desto mehr Kombinationen gibt es: Proteine wachsen mit jeder gekauften Gen-Stufe der Stammbäume.', baseCost: 3e8, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 4, col: 0, parents: ['srp'], gate: { type: 'generation', level: 3, stage: 2 }, count: { per: 0.001, on: 'geneLv', to: 'protein' } },
   { id: 'bossmem', stage: 2, name: 'Epi\u00ADgenetik', title: 'Epigenetisches Gedächtnis (Boss-Erinnerung)', info: 'Chemische Markierungen an DNA und Histonen merken sich, welche Gene in einer harten Lage gebraucht wurden, und geben das an die Tochterzellen weiter. Jeder besiegte Boss hinterlässt so eine Spur: mehr Fremdgene aus allen Wellen.', baseCost: 5e8, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 4, col: 3, parents: ['dynein', 'spliceo'], gate: { type: 'generation', level: 4, stage: 2 }, count: { per: 0.002, on: 'bosses', to: 'fremdgen' } },
   { id: 'endogen', stage: 2, name: 'Gen\u00ADtransfer', title: 'Endosymbionten-Integration: Gene wandern in den Kern', info: 'Im Lauf der Evolution sind die meisten Gene des Mitochondriums in den Zellkern gewandert; die Zelle steuert ihr Organell so selbst. Jede Stufe Cristae liefert damit mehr ATP.', baseCost: 5e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 5, col: 3, parents: ['mito'], count: { per: 0.01, on: 'cristae', to: 'atp' } },
@@ -1154,6 +1154,9 @@ export const DNA_BOOST = {
     ratio: 4,
     /** Feedback 171: +x je Stufe (linear statt ×1,1 je Stufe) */
     add: 0.1,
+    /** Punkt 214 (v0.51.0): ab Stufe knee + 1 nur noch +addLate je Stufe */
+    knee: 10,
+    addLate: 0.05,
   },
   replikation: {
     name: 'Replikation vorbereiten',
@@ -1162,6 +1165,8 @@ export const DNA_BOOST = {
     baseCost: 25,
     ratio: 4,
     add: 0.1,
+    knee: 10,
+    addLate: 0.05,
   },
 };
 
@@ -1171,13 +1176,6 @@ export const DNA_BOOST = {
  */
 export const TEMPO = { step: 0.03, max: 1.2 };
 
-/**
- * Feedback 171: DNA über dem Rekord dämpfen (bis ×free voll, darüber hoch exp).
- * Punkt 195 (v0.43.0): `first` = Rekord, solange noch kein Wechsel stattfand (Generation 1). Ohne ihn wuchs die
- * DNA der ersten Generation ungedämpft weiter; im Tobi-Profil (1 h aktiv am Tag) dauerte sie 4 Tage, und ihr hoher
- * Rekord zog alle weiteren Generationen auf 2 Tage. Mit 100 dämpft sie ab 200 DNA (Tobi-Profil: nach gut einem Tag).
- */
-export const DNA_DAMP = { free: 2, exp: 0.3, first: 100 };
 export type DnaBoostId = keyof typeof DNA_BOOST;
 
 export const PRESTIGE = {
@@ -1185,9 +1183,19 @@ export const PRESTIGE = {
   /** Genom-Bonus = 1 + genomeFactor × kbp^genomeExp */
   genomeFactor: 0.25,
   genomeExp: 0.3,
-  /** DNA-Basis = dnaBase × (max. Biomasse / minBiomass)^dnaExp */
+  /**
+   * DNA-Basis aus der maximalen Biomasse (Punkt 214, v0.51.0; ersetzt die Rekord-Dämpfung aus Punkt 171),
+   * x = max. Biomasse / minBiomass, x₀ = dnaFlatFrom (Stufe 1) bzw. dnaFlatFromEuk (Stufe 2 und 3):
+   * bis x₀ wie bisher dnaBase × x^dnaExp, darüber dnaBase × x₀^dnaExp × (1 + ln(x / x₀) / dnaFlat)^(dnaExp × dnaFlat).
+   * Der Exponent sinkt dort mit der Größe (dnaExp / (1 + ln(x / x₀) / dnaFlat)): Die Basis wächst immer weiter, nur
+   * immer langsamer. Stufe 2 und 3 setzen später an (ihre Zellen sind etwa 1000-mal größer), sonst stockt dort der
+   * Fortschritt. Vorher (bis v0.50.0): dnaBase × x^dnaExp, dazu die Rekord-Dämpfung.
+   */
   dnaBase: 2,
   dnaExp: 1 / 3,
+  dnaFlatFrom: 1,
+  dnaFlatFromEuk: 1e3,
+  dnaFlat: 40,
   /** Punkt 195 (v0.43.0, Tobi 15.12.): 12 h statt 8 h, damit eine Nacht durchläuft */
   offlineBaseHours: 12,
   offlinePerSpo0A: 4,
@@ -1210,6 +1218,9 @@ export const PRESTIGE = {
  */
 export const CYCLE = {
   dnaPer: 0.15,
+  /** Punkt 214 (v0.51.0): ab Zyklus dnaKnee + 1 nur noch +dnaPerLate je Zyklus (bremst sehr lange Generationen) */
+  dnaKnee: 12,
+  dnaPerLate: 0.05,
   bio: 1e4,
   time: 600,
   timeRatio: 1.32,
