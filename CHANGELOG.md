@@ -44,7 +44,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.46.0 | `006574d` |
 | v0.47.0 | `de436be` |
 | v0.48.0 | `8d5ada8` |
-| v0.49.0 | Commit „v0.49.0: …“ |
+| v0.49.0 | `002afca` |
+| v0.50.0 | Commit „v0.50.0: …“ |
+
+## v0.50.0 – Balancing auf den Ziel-Spieler (Punkt 213)
+
+- **Simulation:** Zwei Profile mit Kalendertagen. **Ziel** (`SIM_PROFILE=ziel`, alter Name `tobi`): 6 Besuche à 10 min, Grundlage aller Tagesziele. **Vielspieler** (`SIM_PROFILE=viel`): 40 Besuche à 1,75 min (~70 min/Tag), nur Gegenprobe. Wechsel wieder wie ein vernünftiger Spieler (frühestens nach 12 h, bei < 25 % Zuwachs in 12 h); die 30-min-Sitzungen und der ×2,2-Wechsel aus v0.49.0 sind nur noch Schalter (`SIM_SESS_MIN`, `SIM_TOBI_TARGET`, `SIM_TOBI_MIN_H`).
+- **Balancing:** `WAVE.rampStep` 0,3 statt 0,5 (Wellen 31–39 flacher), `ASGARD.strength` 0,6 statt 0,4 (Sprung über Welle 39 bleibt ×11,8), Kernhülle 2e6 statt 2e7 DNA, Eukaryot 3e13 statt 2,5e14.
+- **Ergebnis Ziel-Profil:** höchste Welle je Generation 19 / 19 / 28 / 29 / 32 / 33 / 37 / 39 / 39 / 40 / 41 (v0.49-Werte: dreimal 39), Asgard Tag 9,6 (Gen. 10), Proto-Eukaryot Tag 10,6 (Gen. 11), Eukaryot Tag 24,0 (Gen. 19). Vielspieler: Asgard 8,0, Proto-Eukaryot 8,5, Eukaryot 20,1. Balancing-Stand v0.50.0 in GAME_DESIGN.md.
 
 ## v0.49.0 – Stammbaum aufgeräumt, Wellen 31–40 sanft schwerer, „Noch X DNA“ (Punkte 209, 212)
 

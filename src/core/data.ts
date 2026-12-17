@@ -768,8 +768,10 @@ export const ASGARD = {
   /**
    * Faktor auf LP und Schaden gegenüber einer normalen Boss-Welle 40 samt Rampe (Stärke etwa 12× Welle 39).
    * v0.49.0 (Punkt 212): Die Rampe der Wellen 31–40 trägt jetzt den größten Teil, darum hier 0,4 statt 8.
+   * v0.50.0 (Punkt 213): 0,6 zur flacheren Rampe (`WAVE.rampStep` 0,3), damit der Sprung von Welle 39 auf Asgard
+   * gleich bleibt (×11,8); Asgard fällt so früher, solange die Kampfkraft je Generation noch stark wächst.
    */
-  strength: 0.4,
+  strength: 0.6,
   info: 'Ein Archaeon aus der Asgard-Gruppe, vermutlich nah am Vorfahren aller Eukaryoten. Lange, verzweigte Ausstülpungen wie bei Prometheoarchaeum, eine Hülle aus einem S-Layer-Gitter und Aktin-ähnliche Fäden im Inneren, aber kein Zellkern.',
 };
 
@@ -885,9 +887,11 @@ export const WAVE = {
   /**
    * Stufe 1 (v0.49.0, Punkt 212): ab Welle rampFrom+1 sanft ansteigend zäher, statt ab Welle 36 sprunghaft:
    * Welle k bekommt zusätzlich ×(1 + rampStep·(k − rampFrom)) auf LP und Schaden (kumuliert bis Asgard).
+   * v0.50.0 (Punkt 213): 0,3 statt 0,5. Im Ziel-Profil (6 × 10 min) wächst die Kampfkraft am Ende der Bakterienzeit
+   * nur noch etwa ×2–3 je Generation; mit 0,5 blieb die höchste Welle dort drei Generationen bei 39 stehen.
    */
   rampFrom: 30,
-  rampStep: 0.5,
+  rampStep: 0.3,
   /** Stufe 2 und 3: die 5 Wellen vor dem Endboss je ×ramp zusätzlich */
   ramp: 1.5,
   /**
@@ -1076,7 +1080,7 @@ export const GENES: GeneDef[] = [
   // Direkt vor der Kernhülle: Auto-Kauf der Strukturen (Feedback 117)
   { id: 'operon', name: 'lac-Operon', title: 'Genregulation', info: 'Operons wie das lac-Operon schalten ganze Gengruppen an, sobald ihr Substrat da ist: Die Zelle stellt ihre Ausstattung selbst ein. Schaltet den Auto-Kauf für alles frei: Strukturen, Upgrades (Ertrag, Sparsamkeit, Spezial), Stoffwechsel (Enzym-Stufen, Stoffwechsel-Upgrades) und Kampf (Jägerzellen, Merkmale, Kampf-Enzyme). Schalter an jeder Zeile, etwa alle 5 Sekunden eine Stufe, die günstigste zuerst; Käufe, die gerade nichts bringen, werden übersprungen.', baseCost: 1500, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6.5, col: 1.5, parents: ['crp', 'quorum'] },
   // Spitze
-  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Proto-Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 2e7, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 8.5, col: 2, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' } }, // v0.46.0: ohne Generations-Hürde (Punkt 201); v0.48.0: 8e5 statt 3e5; v0.49.0: 2e7, damit Kernhülle und Asgard-Sieg ungefähr zusammenfallen (Punkt 212)
+  { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Proto-Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 2e6, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 8.5, col: 2, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' } }, // v0.46.0: ohne Generations-Hürde (Punkt 201); v0.48.0: 8e5 statt 3e5; v0.49.0: 2e7, damit Kernhülle und Asgard-Sieg ungefähr zusammenfallen (Punkt 212); v0.50.0: 2e6 fürs Ziel-Profil 6 × 10 min (Punkt 213)
   // Zählende Boni (Feedback 188): wachsen mit dem Fortschritt, ohne Deckel
   { id: 'crispr', name: 'CRISPR-Spacer', title: 'Gedächtnis gegen Feinde', info: 'Bakterien bauen kurze Stücke der DNA besiegter Phagen als Spacer in ihren CRISPR-Locus ein. Beim nächsten Angriff erkennt die Zelle den Feind daran wieder. Bei uns: Jeder besiegte Gegnertyp macht die Jägerzellen stärker.', baseCost: 400, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 5, col: 3, parents: ['gyrA'], gate: { type: 'generation', level: 4, stage: 1 }, count: { per: 0.01, on: 'foes', to: 'kampf' } },
   { id: 'zweikomp', name: 'Zwei\u00ADkompo\u00ADnenten', title: 'Zweikomponenten-Systeme: Genregulation', info: 'Ein Sensor in der Membran meldet Veränderungen der Umgebung an einen Regulator, der passende Gene anschaltet. Mit jeder Generation ist die Regulation besser auf die Umgebung abgestimmt: Biomasse wächst mit jeder abgeschlossenen Generation.', baseCost: 1200, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 9, col: 0.5, parents: ['ftsZ'], gate: { type: 'generation', level: 6, stage: 1 }, count: { per: 0.005, on: 'gens', to: 'biomasse' } },
@@ -1100,7 +1104,7 @@ export const GENES: GeneDef[] = [
   // v0.45.0 (Punkt 200): 3e12 statt 1,5e12. Mit den billigeren Stoffwechsel-Upgrades kam der Eukaryot sonst schon an Tag 16 statt 22.
   // v0.46.0 (Punkt 201): 1e13. Ohne Generations-Hürde der Kernhülle bringt die längere Bakterienzeit mehr DNA mit (sonst Tag 18,6).
   // v0.49.0 (Punkt 212): 2,5e14. Das neue Tobi-Profil (längere Sitzungen) ist schneller; 1e14 ergab Tag 19,6, 1,8e14 Tag 20,6.
-  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 2.5e14, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] },
+  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 3e13, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] }, // v0.49.0: 2,5e14; v0.50.0: 3e13 fürs Ziel-Profil (Punkt 213)
   { id: 'altspleiss', stage: 2, name: 'Spleiß\u00ADvarianten', title: 'Alternatives Spleißen: mehr Proteine aus einem Gen', info: 'Werden die Exons eines Gens unterschiedlich zusammengesetzt, entstehen aus einem Gen mehrere Proteinvarianten. Je mehr Gene die Zelle besitzt, desto mehr Kombinationen gibt es: Proteine wachsen mit jeder gekauften Gen-Stufe der Stammbäume.', baseCost: 3e8, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 4, col: 0, parents: ['srp'], gate: { type: 'generation', level: 3, stage: 2 }, count: { per: 0.001, on: 'geneLv', to: 'protein' } },
   { id: 'bossmem', stage: 2, name: 'Epi\u00ADgenetik', title: 'Epigenetisches Gedächtnis (Boss-Erinnerung)', info: 'Chemische Markierungen an DNA und Histonen merken sich, welche Gene in einer harten Lage gebraucht wurden, und geben das an die Tochterzellen weiter. Jeder besiegte Boss hinterlässt so eine Spur: mehr Fremdgene aus allen Wellen.', baseCost: 5e8, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 4, col: 3, parents: ['dynein', 'spliceo'], gate: { type: 'generation', level: 4, stage: 2 }, count: { per: 0.002, on: 'bosses', to: 'fremdgen' } },
   { id: 'endogen', stage: 2, name: 'Gen\u00ADtransfer', title: 'Endosymbionten-Integration: Gene wandern in den Kern', info: 'Im Lauf der Evolution sind die meisten Gene des Mitochondriums in den Zellkern gewandert; die Zelle steuert ihr Organell so selbst. Jede Stufe Cristae liefert damit mehr ATP.', baseCost: 5e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 5, col: 3, parents: ['mito'], count: { per: 0.01, on: 'cristae', to: 'atp' } },

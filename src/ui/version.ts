@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.50.0': [
+    'Neu eingestellt auf ein paar kurze Besuche am Tag: Die Wellen 31–39 werden gleichmäßiger zäher, das Asgard-Archaeon ist dafür wieder ein echter Endboss.',
+    'Kernhülle und Eukaryot kosten weniger DNA. Nach dem Sieg über Asgard fehlt die DNA für die Kernhülle meist nur noch eine Generation.',
+  ],
   '0.49.0': [
     'Der Stammbaum ist aufgeräumt: Kreuzungs-Gene stehen zwischen ihren Ästen, die Linien laufen rechtwinklig und nur noch zwischen nahen Genen. Liegt ein Eltern-Gen weit weg, steht am Gen ein Schild „braucht auch: …“ (abgehakt, sobald du es hast).',
     'Verständlichere Wirkungen im Stammbaum, z. B. „Proteine pro Aminosäure“ (Paraloge Gene), „Enzyme pro Sekunde“ (dnaK) und „Lebenspunkte der Jägerzellen“.',

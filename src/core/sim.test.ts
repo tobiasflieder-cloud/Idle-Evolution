@@ -163,30 +163,34 @@ for (const kv of (ENV0().SIM_SET ?? '').split(';').filter(Boolean)) {
 }
 if (ENV0().SIM_FREMD_NUC !== undefined) FREMD.nucPer = Number(ENV0().SIM_FREMD_NUC);
 /**
- * Profil „tobi“ (v0.43.0, Punkt 195, neue Ziele Tobi 15.12.): Kalendertage. Je Tag 6 Sitzungen à 30 min (v0.49.0; vorher 10 min)
- * (7:00, 9:45, 12:30, 15:15, 18:00, 20:45; die allererste dauert 1 h), dazwischen und nachts (gut 10 h) offline mit der
- * echten Offline-Grenze. In den Sitzungen kauft das Profil wie der Bot, dazu „Alle +1“ bei Merkmalen; vor dem Wechsel
- * alle Proteine in die DNA-Polymerase. Standard („bot“): durchgehend online, 2 h aktiv, danach alle 30 min ein Zug.
+ * Profile mit Kalendertagen (v0.50.0, Punkt 213): Sitzungen über den Tag verteilt (erste Sitzung 7:00, die allererste
+ * dauert 1 h), dazwischen und nachts offline mit der echten Offline-Grenze. In den Sitzungen kauft das Profil wie der
+ * Bot, dazu „Alle +1“ bei Merkmalen; vor dem Wechsel alle Proteine in die DNA-Polymerase.
+ * - „ziel“ (Standard für alle Tagesziele; „tobi“ = alter Name): 6 Besuche à 10 min (7:00, 9:45, 12:30, 15:15, 18:00, 20:45).
+ * - „viel“ (Gegenprobe, Tobis Protokoll 13.–17.12.): 40 Besuche à 1,75 min alle 24 min von 7:00 bis 22:36, ~70 min/Tag.
+ * Wechsel wie ein vernünftiger Spieler: zu Beginn einer Sitzung, frühestens nach TOBI_MIN_H (12 h), wenn die DNA-Ausbeute
+ * in den letzten 12 h um weniger als 25 % gestiegen ist, „Über dem Rekord“ merklich dämpft, oder nach 5 Tagen.
+ * Standard („bot“): durchgehend online, 2 h aktiv, danach alle 30 min ein Zug.
  */
-const PROFILE = ENV0().SIM_PROFILE ?? 'bot';
-const TOBI = PROFILE === 'tobi';
+const PROFILE0 = ENV0().SIM_PROFILE ?? 'bot';
+const PROFILE = PROFILE0 === 'tobi' ? 'ziel' : PROFILE0;
+const VIEL = PROFILE === 'viel';
+/** Profil mit Kalendertagen (ziel oder viel) */
+const TOBI = PROFILE === 'ziel' || VIEL;
 const ACTIVE_H = 2;
 const DAY = 86400;
-/** v0.49.0: Wechsel frühestens nach 8 h (vorher 12) */
-const TOBI_MIN_H = Number(ENV0().SIM_TOBI_MIN_H ?? 8);
+/** Wechsel frühestens nach TOBI_MIN_H Stunden (v0.50.0 wieder 12 wie vor v0.49.0) */
+const TOBI_MIN_H = Number(ENV0().SIM_TOBI_MIN_H ?? 12);
 const TOBI_DAMP = Number(ENV0().SIM_TOBI_DAMP ?? 0.85);
-/** v0.49.0: Tobi bleibt selten länger als TOBI_MAX_H in einer Generation (0 = aus) */
+/** Schalter aus v0.49.0: Generation höchstens TOBI_MAX_H Stunden (0 = aus, Standard) */
 const TOBI_MAX_H = Number(ENV0().SIM_TOBI_MAX_H ?? 0);
-/**
- * v0.49.0 (Punkt 212): Tobi wechselt früher als das alte Profil (Protokoll 17.12.: Generation 7 nach etwa 3,5 Tagen,
- * DNA je Wechsel zuletzt ×2,2). Neu: Wechsel frühestens nach TOBI_MIN_H, sobald die DNA-Ausbeute das
- * TOBI_TARGET-fache der vorigen Generation erreicht (0 = aus, altes Profil).
- */
-const TOBI_TARGET = Number(ENV0().SIM_TOBI_TARGET ?? 2.2);
+/** Schalter aus v0.49.0: Wechsel, sobald die DNA-Ausbeute das TOBI_TARGET-fache der vorigen Generation erreicht (0 = aus, Standard) */
+const TOBI_TARGET = Number(ENV0().SIM_TOBI_TARGET ?? 0);
 let lastGenDna = 0;
-const SESS = [0, 2.75, 5.5, 8.25, 11, 13.75].map((h) => h * 3600);
-/** v0.49.0 (Punkt 212): Sitzungen à 30 min statt 10 (Tobi spielt aktiver als das alte Profil); SIM_SESS_MIN=10 = altes Profil */
-const SESS_LEN = Number(ENV0().SIM_SESS_MIN ?? 30) * 60;
+/** Sitzungsbeginn in Sekunden ab 7:00 (ganze Sekunden, sonst bleibt die Uhr an Rundungsfehlern hängen) */
+const SESS = VIEL ? Array.from({ length: 40 }, (_, i) => i * 1440) : [0, 2.75, 5.5, 8.25, 11, 13.75].map((h) => h * 3600);
+/** Sitzungslänge in Minuten (SIM_SESS_MIN; v0.49.0 hatte 30 als Standard): ziel 10, viel 1,75 */
+const SESS_LEN = Number(ENV0().SIM_SESS_MIN ?? (VIEL ? 1.75 : 10)) * 60;
 /** Uhr seit Spielbeginn (Tag 1, 7:00) in Sekunden; Bot: Summe der Spielzeit */
 let wall = 0;
 /** Offline verlorene Zeit (über der Offline-Grenze) */
@@ -554,7 +558,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
       if (!ss.in) {
         const gap = ss.next - wall;
         const capped = Math.min(gap, offlineCapHours(s) * 3600);
-        const dt = Math.max(0.5, capped / 6000);
+        const dt = Math.max(0.5, capped / (VIEL ? 1000 : 6000)); // viel: 40 kurze Lücken am Tag, gröbere Schritte
         for (let t = 0; t < capped; ) { const st = Math.min(dt, capped - t); simTick(s, st, bio); autoBuy(s, st); t += st; }
         s.run.away = (s.run.away ?? 0) + gap;
         lostOffline += gap - capped;
