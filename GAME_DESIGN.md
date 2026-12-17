@@ -700,6 +700,12 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 
+214. **Rekord-Dämpfung fühlt sich gemein an (v0.50.0, Tobi 17.12.):** In der DNA-Aufschlüsselung steht „Über dem Rekord ×0,65“ (`DNA_DAMP`, `dnaDamping` in `actions.ts`, seit v0.37.0 / Punkt 171): bis 2× Rekord voll, darüber Exponent 0,3, ohne Untergrenze (6× Rekord → ×0,46, 20× → ×0,20). Je länger man wartet, desto kleiner die angezeigte Zahl; wirkt wie eine Strafe.
+   - **Entschieden: Rekord-Dämpfung abschaffen, ersetzt durch (1) und (3):**
+     - **(1) Abflachende Grundkurve:** Die DNA aus der maximalen Biomasse flacht nach oben von selbst ab (z. B. Exponent, der mit der Größe sinkt, oder logarithmischer Anteil), ohne Rekord-Vergleich und ohne sichtbaren Abzugsfaktor. Lange Generationen bringen von sich aus immer weniger dazu.
+     - **(3) Rückkopplung an der Quelle bremsen:** DNA-steigernde Dinge (Gene dnaE, gyrA, Telomerase, Histone; Ausbau DNA-Polymerase/Replikation; Nukleoide/Zellkern; Replikationszyklen; Methionin-Synthase) so begrenzen (festes Maximum, flacherer Zuwachs oder steilere Preise), dass sich DNA → Gene → mehr DNA nicht hochschaukelt.
+   - Aufschlüsselung zeigt danach nur positive Faktoren; `dnaRecord` darf als Statistik bleiben.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
