@@ -1,0 +1,377 @@
+<script lang="ts">
+  // Obere Leiste als „Membran“ (Feedback 92): oben vier feste Spalten je Stufe (Feedback 189), darunter ATP als Energiebalken.
+  // Antippen klappt die Übersicht aller Ressourcen auf (Vorrat und Rate); eine Zeile antippen zeigt ihre Details.
+  // Roter Punkt: eine nicht angezeigte Ressource läuft ins Minus oder ist leer. DNA steht nur im Reiter Evolution.
+  import { slide } from 'svelte/transition';
+  import { store, openOptions, openAuto } from '../game.svelte';
+  import { autoUnlocked, autoActiveCount } from '../../core/actions';
+  import { fmt, fmtMass, fmtFactor, fmtRatio } from '../../core/num';
+  import { RES, type ResId } from '../resources';
+  import Icon from './Icon.svelte';
+  import { stageOf, aminoPerProtein } from '../../core/tick';
+  import { PROD } from '../../core/data';
+  import { barCols, hiddenWarn, resStatus } from '../resStatus';
+  import { countParts, fmtShare } from '../../core/counts';
+  import { GENE, type CountTarget } from '../../core/data';
+
+  const s = $derived(store.s);
+  const L = $derived(s.live);
+  const atpRatio = $derived(L.atpDemand > 0 ? Math.min(1, L.atpSupply / L.atpDemand) : 1);
+  /** Auslastung der ATP-Bildung (Feedback 128): Bedarf geteilt durch Bildung, über 100 % = Mangel */
+  const atpLoad = $derived(L.atpSupply > 0 ? L.atpDemand / L.atpSupply : 0);
+  const running = $derived(s.run.structures.zytoplasma.count > 0);
+  /** Punkt 215: Auto-Knopf unter dem Zahnrad, ab lac-Operon */
+  const autoOpen = $derived(autoUnlocked(s));
+  const autoN = $derived(autoOpen ? autoActiveCount(s) : 0);
+
+
+  interface Row { label: string; value: string }
+  interface Chip {
+    id: ResId;
+    short: string;
+    amount: string;
+    /** Rate klein unter der Zahl, z. B. „+12/s“ */
+    rate?: string;
+    /** Gebildet / Bedarf / Verbraucht … */
+    rows?: Row[];
+    /** Bilanz in Worten: was fehlt oder übrig ist */
+    /** Bilanz: Zahl an fester Stelle (label + value), erklärender Satz darunter (Feedback 81) */
+    balance?: { label: string; value: string; text: string; bad: boolean };
+    /** Engpass: Vorrat praktisch leer, Bedarf größer als Bildung (Feedback 86) */
+    empty?: { missing: number };
+    hint?: string;
+    /** Stufe 2: Engpass eines Zwischenprodukts (Aminosäuren) als Warnung unter diesem Stoff */
+    warn?: string;
+    low?: boolean;
+    /** Bilanz negativ: Rate rot */
+    bad?: boolean;
+    show: boolean;
+  }
+  /** Kurz aufleuchten, wenn sich eine Ressource sprunghaft ändert (z. B. Meilenstein) */
+  const flash = $derived(store.flash);
+  const per = (x: number) => `${fmt(x)}/s`;
+  /** Feedback 188: zählende Boni als eigene Zeilen (bereits in der Rate enthalten) */
+  const cnt = (to: CountTarget): Row[] => countParts(s, to).map((c) => ({ label: `darin ${GENE[c.id].name}`, value: fmtShare(c.share) }));
+  const signed = (x: number) => (x < -0.0005 ? `−${fmt(-x)}/s` : `+${fmt(Math.max(0, x))}/s`);
+  const aminoIn = $derived(L.aminoProd + L.aminoImport);
+  const hasRibo = $derived(s.run.structures.ribosom.count > 0);
+  /** ab Stufe 2 (Proto-Eukaryot und Eukaryot): Lipide statt Aminosäuren in der Leiste */
+  const stage2 = $derived(stageOf(s) >= 2);
+  /** Stufe 3: Sauerstoff begrenzt die Zellatmung */
+  const s3 = $derived(stageOf(s) >= 3);
+  const o2Cover = $derived(L.o2Want > 0 ? Math.min(1, L.o2Supply / L.o2Want) : 1);
+  const o2Short = $derived(s3 && L.o2Want > L.o2Supply * 1.02);
+  const aminoShort = $derived(hasRibo && aminoIn < L.riboMax * 0.995);
+  const chips = $derived<Chip[]>([
+    {
+      id: 'biomasse', short: fmtMass(s.run.biomass), amount: fmtMass(s.run.biomass), rate: `+${fmtMass(L.biomassRate)}/s`,
+      rows: [{ label: 'Gebildet', value: `${fmtMass(L.biomassRate)}/s` }, ...cnt('biomasse')],
+      hint: 'Hauptwährung: Damit kaufst du Strukturen und Jägerzellen.',
+      show: true,
+    },
+    {
+      id: 'atp', short: per(L.atpSupply), amount: `Bildung ${per(L.atpSupply)} · Auslastung ${fmt(atpLoad * 100, 0)} %`,
+      rows: [
+        { label: 'Bildung (Kapazität)', value: per(L.atpSupply) }, { label: 'Bedarf aller Prozesse', value: per(L.atpDemand) }, { label: 'Auslastung', value: `${fmt(atpLoad * 100, 0)} %` },
+        ...(s3 ? [{ label: 'Sauerstoff für die Zellatmung', value: `${fmt(o2Cover * 100, 0)} %` }] : []),
+        ...cnt('atp'),
+      ],
+      balance: L.atpSupply < L.atpDemand * 0.995
+        ? { label: 'Es fehlen', value: per(L.atpDemand - L.atpSupply), text: o2Short ? 'Alle Prozesse laufen langsamer. Engpass ist Sauerstoff: Ein Teil des Zuckers wird nur vergoren. Mehr Globine helfen (Details im Stoffwechsel).' : 'Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft (Details im Stoffwechsel).', bad: true }
+        : { label: 'Überschuss', value: `+${per(L.atpSupply - L.atpDemand)}`, text: 'Ungenutzt, denn ATP wird nicht gelagert. Du kannst mehr Prozesse betreiben.', bad: false },
+      // Feedback 132: Mangel (Auslastung über 100 %) rot
+      low: atpRatio < 0.995,
+      show: running,
+    },
+    {
+      // Bilanz aus Bildung und Bedarf (Feedback 57): rot, wenn die Ribosomen mehr wollen als da ist
+      id: 'aminosaeure', short: fmt(s.run.amino), amount: `Vorrat ${fmt(s.run.amino)}`, rate: signed(aminoIn - (hasRibo ? L.riboMax : 0)), bad: hasRibo && aminoIn < L.riboMax * 0.995,
+      // Engpass: Vorrat unter 1 s Bedarf zählt als leer, damit nichts flackert
+      empty: hasRibo && aminoIn < L.riboMax * 0.995 && s.run.amino.toNumber() < L.riboMax ? { missing: L.riboMax - aminoIn } : undefined,
+      rows: [
+        { label: 'Gebildet im Zytoplasma', value: per(L.aminoProd) },
+        ...(L.aminoImport > 0 ? [{ label: 'Aufgenommen (Transporter)', value: per(L.aminoImport) }] : []),
+        ...(L.aminoAtt > 1.001 ? [{ label: 'davon durch Attenuation (trpL)', value: `${fmtFactor(L.aminoAtt)}` }] : []),
+        ...(hasRibo ? [{ label: 'Bedarf der Ribosomen', value: per(L.riboMax) }, { label: 'Verbraucht', value: per(L.aminoUse) }] : []),
+      ],
+      balance: !hasRibo
+        ? { label: 'Überschuss', value: `+${per(aminoIn)}`, text: 'Wird gelagert (noch keine Ribosomen).', bad: false }
+        : aminoIn < L.riboMax * 0.995
+          ? { label: 'Es fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Nachschub. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL (Attenuation).', bad: true }
+          : { label: 'Überschuss', value: `+${per(aminoIn - L.riboMax)}`, text: 'Wird gelagert.', bad: false },
+      hint: `Baustoff: Ribosomen verknüpfen Aminosäuren zu Proteinen (aktuell ${fmtRatio(aminoPerProtein(s))}, bestenfalls ${fmtRatio(PROD.aminoPerProtein)}).`,
+      show: running,
+    },
+    {
+      id: 'protein', short: fmt(s.run.proteins), amount: fmt(s.run.proteins), rate: signed(L.proteinNet),
+      // Stufe 2: Aminosäuren stehen nicht fest in der Leiste, nur als Warnung unter den Proteinen
+      warn: stage2 && aminoShort ? `AS −${fmt(L.riboMax - aminoIn)}/s` : undefined,
+      rows: [
+        { label: 'Gebildet', value: per(L.proteinRate) },
+        ...cnt('protein'),
+        // Feedback 169: Ausbeute als Verhältnis Aminosäuren : Protein
+        { label: 'Aminosäuren je Protein', value: `aktuell ${fmtRatio(aminoPerProtein(s))} (bestenfalls ${fmtRatio(PROD.aminoPerProtein)})` },
+        ...(L.foldUse > 0 ? [{ label: 'Gefaltet zu Enzymen (Chaperone)', value: per(L.foldUse) }, { label: 'Bleibt übrig', value: per(L.proteinNet) }] : []),
+        ...(stage2 ? [{ label: 'Aminosäuren gebildet', value: per(aminoIn) }, { label: 'Bedarf der Ribosomen', value: per(L.riboMax) }] : []),
+      ],
+      balance: stage2 && aminoShort ? { label: 'Aminosäuren fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Aminosäuren. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL.', bad: true } : undefined,
+      hint: s.run.enzymeEra ? 'Für Ertrag-Pfade, Enzym-Stufen, die meisten Stoffwechsel-Upgrades und Merkmale. Chaperone falten einen Teil zu Enzymen.' : 'Für Ertrag-Pfade, Enzyme, Enzym-Stufen, Stoffwechsel-Upgrades und Merkmale.',
+      show: hasRibo || s.run.proteins.gt(0),
+    },
+    {
+      id: 'enzym', short: fmt(s.run.enzStock), amount: fmt(s.run.enzStock), rate: signed(L.enzymeRate),
+      rows: [{ label: 'Gefaltet von Chaperonen', value: per(L.enzymeRate) }, ...cnt('enzym')],
+      hint: 'Gefaltete, aktive Proteine. Damit bezahlst du Sparsamkeit, Spezial-Pfade, die Proteinqualitätskontrolle, Cristae und die Kampf-Enzyme.',
+      show: s.run.enzymeEra,
+    },
+    {
+      id: 'lipid', short: fmt(s.run.lipids), amount: fmt(s.run.lipids), rate: `+${fmt(L.lipidRate)}/s`,
+      rows: [
+        { label: 'Fettsäure-Transporter', value: per(L.lipidTrans) },
+        { label: 'Aus dem Zytoplasma', value: per(L.lipidZyto) },
+        ...(L.lipidSer > 0 ? [{ label: 'Glattes ER', value: per(L.lipidSer) }] : []),
+      ],
+      hint: 'Baumaterial für Membranen: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide. Lipidtröpfchen (Stoffwechsel) und das Gen Seipin steigern die Bildung.',
+      show: stage2,
+    },
+    {
+      id: 'nukleotid', short: fmt(s.run.nucleotides), amount: fmt(s.run.nucleotides), rate: `+${fmt(L.nucleotideRate, 2)}/s`,
+      rows: [
+        ...(L.lootDigest > 0 ? [{ label: 'Aus verdauter Beute', value: per(Math.max(0, L.nucleotideRate - L.nucDeNovo - L.fremdNuc)) }] : []),
+        ...(L.fremdNuc > 0 ? [{ label: 'Aus abgebauten Fremdgenen', value: per(L.fremdNuc) }] : []),
+        ...(L.nucDeNovo > 0 ? [{ label: 'Nukleotidsynthese (kostet Aminosäuren)', value: per(L.nucDeNovo) }] : []),
+      ],
+      hint: 'Bausteine der DNA: Jeder Replikationszyklus verbraucht sie, der Rest kann in „Replikation vorbereiten“ fließen. Quellen sind Beute, abgebaute Fremdgene und die Nukleotidsynthese.',
+      show: !!s.run.enzymes.nuklease || (s.run.meta.denovo ?? 0) > 0 || L.fremdNuc > 0 || s.run.creatures > 0 || s.run.nucleotides.gt(0),
+    },
+    {
+      id: 'sauerstoff', short: `${fmt(o2Cover * 100, 0)} %`, amount: `${per(L.o2Supply)} · Deckung ${fmt(o2Cover * 100, 0)} %`, rate: per(L.o2Supply), bad: o2Short,
+      rows: [{ label: 'Angebot', value: per(L.o2Supply) }, { label: 'Bedarf für volle Atmung', value: per(L.o2Want) }],
+      hint: 'Wird nicht gelagert: Die Zellatmung im Mitochondrium braucht laufend Sauerstoff. Fehlt er, wird ein Teil des Zuckers nur vergoren.',
+      show: s3,
+    },
+    {
+      id: 'fremdgen', short: fmt(s.run.fremdgene), amount: fmt(s.run.fremdgene), rate: L.fremdDecay > 0 ? `−${fmt(L.fremdDecay)}/s` : undefined,
+      rows: [...cnt('fremdgen').map((r) => ({ ...r, label: `Je Welle ${r.label}` })), ...(L.fremdDecay > 0 ? [{ label: 'Abbau (Restriktionsenzyme)', value: `−${per(L.fremdDecay)}` }] : [])],
+      hint: 'Aus besiegten Gegnern; für Kampf-Upgrades. Überzählige werden zu Nukleotiden abgebaut.',
+      show: s.run.creatures > 0 || s.run.fremdgene.gt(0),
+    },
+    {
+      id: 'beutereste', short: fmt(s.run.loot), amount: fmt(s.run.loot), rate: L.lootDigest > 0 ? `−${fmt(L.lootDigest)}/s` : undefined,
+      rows: L.lootDigest > 0 ? [{ label: 'Verdaut', value: `−${per(L.lootDigest)}` }] : [],
+      hint: 'Reste besiegter Gegner; Nukleasen bzw. Lysosomen verdauen sie zu Nukleotiden.',
+      show: s.run.creatures > 0 || s.run.loot.gt(0),
+    },
+    {
+      id: 'hydrolase', short: fmt(s.run.hydrolases), amount: fmt(s.run.hydrolases), rate: `+${fmt(L.hydroRate)}/s`,
+      rows: [{ label: 'Gebildet in den Lysosomen', value: per(L.hydroRate) }],
+      hint: 'Verdauungsenzyme der Lysosomen; für die Hydrolasen-Upgrades im Kampf.',
+      show: s3 && (s.run.structures.lysosom?.count ?? 0) > 0,
+    },
+  ]);
+  const visible = $derived(chips.filter((c) => c.show));
+  const atp = $derived(visible.find((c) => c.id === 'atp'));
+  /** Vier feste Spalten je Stufe (Feedback 189). Noch nicht freie Stoffe lassen ihre Spalte leer. */
+  const COLS = $derived<ResId[]>(barCols(stageOf(s), s.run.enzymeEra));
+  /** Warnpunkt: nicht angezeigte Ressource im Minus oder leer */
+  const warnIds = $derived(hiddenWarn(s));
+  const stat = $derived(Object.fromEntries(resStatus(s).map((x) => [x.id, x])));
+  /** Reihenfolge der Übersicht: erst die Leiste, dann ATP, dann der Rest */
+  const all = $derived([...COLS, 'atp' as ResId, ...visible.map((c) => c.id).filter((id) => !COLS.includes(id) && id !== 'atp')]
+    .map((id) => visible.find((c) => c.id === id)).filter((c): c is Chip => !!c));
+  const cols = $derived(COLS.map((id) => chips.find((c) => c.id === id && c.show) ?? null));
+  /** Kompakte Zahlen für die Leiste: kein Leerzeichen vor der Einheit („5,51k“, „4,22µg“) */
+  const tight = (x: string) => x.replace(/\s+(?=[^\d\s+−-])/g, '');
+  /** Antippen der Leiste: Übersicht auf bzw. zu; die angetippte Ressource ist darin ausgeklappt */
+  function toggle(id: ResId) {
+    if (panel) { panel = false; sel = null; }
+    else { panel = true; sel = id; }
+  }
+  let panel = $state(false);
+  let sel = $state<ResId | null>(null);
+  /** in der Leiste markiert, solange die Übersicht offen ist */
+  const open = $derived(panel ? sel : null);
+</script>
+
+<svelte:window onpointerdown={(e) => { if (panel && !(e.target as Element).closest('.resbar')) { panel = false; sel = null; } }} />
+
+<div class="resbar">
+  <div class="bar">
+    <!-- Oben vier feste Spalten, Zahlen kompakt, Schrift in voller Größe; nichts springt (Feedback 74, 81, 92) -->
+    <div class="toprow">
+    <div class="cols">
+      {#if warnIds.length > 0}<span class="wdot" title="Im Minus oder leer: {warnIds.map((id) => RES[id].name).join(', ')}" aria-label="Warnung: {warnIds.map((id) => RES[id].name).join(', ')} im Minus oder leer"></span>{/if}
+      {#each cols as c, i (COLS[i])}
+        {#if c}
+          {@const d = RES[c.id]}
+          <button class="item" class:bio={c.id === 'biomasse'} class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}" onclick={() => toggle(c.id)}>
+            {#if c.empty}
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val neg">leer</span></span>
+              <span class="rate num neg">−{tight(fmt(c.empty.missing))}/s</span>
+            {:else}
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num" class:serif={c.id === 'biomasse'}>{tight(c.short)}</span></span>
+              {#if c.warn}<span class="rate num neg">{tight(c.warn)}</span>
+              {:else if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{tight(c.rate)}</span>{/if}
+            {/if}
+          </button>
+        {:else}
+          <!-- noch nicht freie Spalte: bleibt leer, öffnet aber wie die anderen die Übersicht -->
+          <button class="item empty" aria-label="Alle Ressourcen" onclick={() => toggle(COLS[0])}></button>
+        {/if}
+      {/each}
+    </div>
+    <!-- Feedback 180: Optionen als Zahnrad oben rechts -->
+    <button class="gear" class:on={store.tab === 'optionen'} aria-label="Optionen" aria-pressed={store.tab === 'optionen'} onclick={openOptions}><Icon id="optionen" size={22} /></button>
+    </div>
+    <!-- Darunter ATP als Energiebalken über die volle Breite, mit Zahl (Feedback 90, 92). Ab lac-Operon endet er vor
+         der Zahnrad-Spalte; darunter sitzt der Auto-Knopf (Punkt 215). -->
+    {#if atp || autoOpen}
+    <div class="botrow">
+    {#if atp}
+      <button class="atprow" class:flash={flash.includes('atp')} class:low={atp.low} style:--c={atp.low ? 'var(--bad)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
+        <span class="ic"><Icon id="atp" size={17} /></span>
+        <!-- Balken = Auslastung der Bildung; man sieht, wie viel Luft noch ist (Feedback 128) -->
+        <span class="cover"><span style:width="{Math.min(1, atpLoad) * 100}%"></span></span>
+        <span class="atpval num">{tight(per(L.atpSupply))}&nbsp;· {fmt(atpLoad * 100, 0)}&nbsp;%</span>
+        {#if o2Short}<span class="o2warn num" title="Sauerstoff begrenzt die Zellatmung"><Icon id="sauerstoff" size={14} />{fmt(o2Cover * 100, 0)}&nbsp;%</span>{/if}
+      </button>
+    {:else}<span class="atprow spacer"></span>{/if}
+    {#if autoOpen}
+      <button class="autobtn num" class:on={store.tab === 'auto'} class:active={autoN > 0} aria-label="Automatisierung: {autoN} aktiv" aria-pressed={store.tab === 'auto'} onclick={openAuto}>Auto {autoN}</button>
+    {/if}
+    </div>
+    {/if}
+  </div>
+
+  {#if panel}
+    <!-- Feedback 189: Übersicht aller Ressourcen (Vorrat und Rate, negative Raten rot); Zeile antippen zeigt Details -->
+    <div class="panel" transition:slide={{ duration: 180 }}>
+      {#each all as c (c.id)}
+        {@const d = RES[c.id]}
+        {@const bad = !!stat[c.id]?.bad || !!stat[c.id]?.empty || !!c.bad || !!c.low}
+        <button class="prow" class:on={sel === c.id} class:warn={warnIds.includes(c.id)} style:--c={d.color} aria-expanded={sel === c.id} onclick={() => (sel = sel === c.id ? null : c.id)}>
+          <span class="ic"><Icon id={d.icon} size={20} /></span>
+          <span class="pname">{d.name}</span>
+          <span class="pval num">{c.id === 'atp' ? per(L.atpSupply) : c.empty ? 'leer' : c.short}</span>
+          <span class="prate num" class:neg={bad && c.id !== 'biomasse'}>{c.id === 'atp' ? `${fmt(atpLoad * 100, 0)} %` : c.empty ? `−${fmt(c.empty.missing)}/s` : (c.warn ?? c.rate ?? '')}</span>
+        </button>
+        {#if sel === c.id}
+          <div class="detail" style:--c={d.color} style:--cs={d.soft}>
+            <div class="grow">
+              <div class="line"><b>{d.name}</b><b class="num">{c.amount}</b></div>
+              {#each c.rows ?? [] as r}<div class="line small"><span>{r.label}</span><span class="num">{r.value}</span></div>{/each}
+              {#if c.balance}
+                <div class="line small bal" class:bad={c.balance.bad}><span>{c.balance.label}</span><b class="num">{c.balance.value}</b></div>
+                <div class="small baltext">{c.balance.text}</div>
+              {/if}
+              {#if c.hint}<div class="small muted">{c.hint}</div>{/if}
+            </div>
+          </div>
+        {/if}
+      {/each}
+      <p class="tiny muted pfoot">Antippen der Leiste schließt die Übersicht.</p>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .resbar { width: 100%; }
+  /* Die „Membran“: oben vier feste Spalten, darunter der Energiebalken */
+  .bar {
+    background: var(--bar-bg);
+    border: 1.5px solid var(--bar-line);
+    border-radius: 22px 26px 22px 27px / 26px 22px 27px 22px;
+    /* genug Abstand, damit nichts über die Rundung ragt (Feedback 82) */
+    padding: 2px 10px 5px 10px;
+    box-shadow: inset 0 0 0 3px var(--bar-bg), inset 0 0 0 4px var(--line-soft);
+  }
+  /* Stil A (Feedback 178): vier gleich breite Kacheln in Ressourcenfarbe, rechts das Zahnrad */
+  .toprow { display: flex; align-items: center; gap: 6px; padding: 4px 0 3px; }
+  .cols { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; align-items: stretch; }
+  .gear {
+    flex: none; width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    background: none; border: 1.3px solid var(--line-soft); color: var(--ink-2); padding: 0;
+  }
+  .gear.on { color: var(--ochre); border-color: var(--ochre); }
+  .flash { animation: flash 1.2s ease-out 2; }
+  @keyframes flash {
+    0% { background: color-mix(in srgb, var(--c) 45%, transparent); box-shadow: 0 0 14px var(--c); }
+    100% { background: transparent; box-shadow: none; }
+  }
+  .item {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 1px;
+    min-width: 0;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--c) 9%, transparent);
+    border: 1.2px solid color-mix(in srgb, var(--c) 55%, transparent);
+    border-radius: 10px;
+    padding: 2px 4px;
+    min-height: 44px;
+    text-align: left;
+    color: var(--c);
+  }
+  .item.empty { background: none; border: 1.2px dashed var(--line-soft); opacity: 0.5; }
+  .item.on, .atprow.on { background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .ic { flex: none; display: inline-flex; color: var(--c); }
+  .line1 { display: flex; align-items: center; gap: 2px; min-width: 0; line-height: 1.15; }
+  .val { font-weight: 700; font-size: 0.9rem; color: var(--ink); white-space: nowrap; letter-spacing: -0.01em; }
+  .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
+  .bio .val { font-size: 0.95rem; }
+  .rate.neg, .val.neg { color: var(--bad); }
+  .baltext { color: var(--ink-2); margin-top: 1px; }
+  .rate.pos { color: var(--good); }
+  .serif { font-family: var(--serif); }
+  .botrow { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line-soft); }
+  .autobtn {
+    flex: none; min-width: 44px; height: 24px; margin-top: 2px; padding: 0 5px; border-radius: 999px; white-space: nowrap;
+    background: none; border: 1.2px solid var(--line-soft); color: var(--ink-2); font-size: 0.68rem; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .autobtn.active { color: var(--sage); border-color: color-mix(in srgb, var(--sage) 60%, transparent); }
+  .autobtn.on { color: var(--ochre); border-color: var(--ochre); }
+  .atprow.spacer { flex: 1; }
+  .atprow {
+    display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0;
+    background: none; border: none; border-radius: 10px; padding: 2px 2px 1px; min-height: 26px;
+    color: var(--c);
+  }
+  .o2warn { flex: none; display: inline-flex; align-items: center; gap: 1px; font-size: 0.72rem; font-weight: 700; color: var(--warn); white-space: nowrap; }
+  .atpval { flex: none; font-size: 0.78rem; font-weight: 700; color: var(--c); white-space: nowrap; min-width: 4.5em; text-align: right; }
+  .cover { flex: 1; display: block; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; }
+  .cover span { display: block; height: 100%; background: var(--c); border-radius: 99px; box-shadow: 0 0 6px var(--c); }
+  /* Warnpunkt (Feedback 189): Überlagerung, ändert keine Breite */
+  .wdot { position: absolute; top: -3px; right: -3px; z-index: 2; width: 10px; height: 10px; border-radius: 50%; background: var(--bad);
+    box-shadow: 0 0 0 2px var(--bar-bg), 0 0 8px var(--bad); pointer-events: none; }
+  .panel { margin-top: 6px; padding: 6px 8px; background: var(--bar-bg); border: 1.3px solid var(--bar-line); border-radius: 18px; display: flex; flex-direction: column; gap: 2px;
+    max-height: 60vh; overflow-y: auto; overflow-x: hidden; }
+  .prow { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(4.6em, auto) minmax(5.4em, auto); align-items: center; gap: 6px;
+    background: none; border: none; border-radius: 10px; padding: 5px 4px; min-height: 40px; color: var(--ink); text-align: left; width: 100%; }
+  .prow.on { background: color-mix(in srgb, var(--c) 12%, transparent); }
+  .prow.warn .pname { color: var(--bad); }
+  .pname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.88rem; }
+  .pval { text-align: right; white-space: nowrap; font-weight: 700; font-size: 0.88rem; }
+  .prate { text-align: right; white-space: nowrap; font-size: 0.76rem; font-weight: 600; color: var(--c); }
+  .prate.neg { color: var(--bad); }
+  .pfoot { margin: 4px 4px 0; }
+  .tiny { font-size: 0.72rem; }
+  .detail {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 2px 0 6px;
+    padding: 8px 12px;
+    background: var(--cs);
+    border: 1.5px solid var(--c);
+    border-radius: 18px 22px 19px 23px / 21px 18px 22px 19px;
+  }
+  .grow { flex: 1; min-width: 0; }
+  .bal { margin-top: 4px; font-weight: 600; color: var(--good); }
+  .bal.bad { color: var(--bad); }
+  /* Wert rechts in fester Spalte, nie in die nächste Zeile (Feedback 167) */
+  .line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .line > :first-child { min-width: 0; }
+  .line > :last-child { flex: none; white-space: nowrap; text-align: right; }
+</style>
