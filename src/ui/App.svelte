@@ -18,6 +18,8 @@
   import CombatTab from './tabs/CombatTab.svelte';
   import EvolutionTab from './tabs/EvolutionTab.svelte';
   import OptionsTab from './tabs/OptionsTab.svelte';
+  import AutoTab from './tabs/AutoTab.svelte';
+  import { confirmCancel } from '../core/confirm';
   import SynthTab from './tabs/SynthTab.svelte';
   import { synthOpen, freeSlots } from '../core/synth';
 
@@ -90,6 +92,12 @@
     return () => clearTimeout(t);
   });
 
+  // Punkt 217: Reiterwechsel bricht einen vorgemerkten DNA-Kauf ab
+  $effect(() => {
+    void store.tab; void store.evoTab;
+    confirmCancel(store.dnaPend);
+  });
+
   function go(t: Tab) {
     if (store.tab !== t) log('tab', { id: t });
     store.tab = t;
@@ -109,6 +117,7 @@
     {:else if store.tab === 'kampf'}<CombatTab />
     {:else if store.tab === 'labor'}<SynthTab />
     {:else if store.tab === 'evolution'}<EvolutionTab />
+    {:else if store.tab === 'auto'}<AutoTab />
     {:else}<OptionsTab />{/if}
   </main>
 

@@ -2,11 +2,11 @@
 // Alte Reiter-Namen (bis v0.37.0: synthese, generation) werden auf die neuen abgebildet, z. B. bei Sprüngen
 // aus Tor-Hinweisen, Tipps oder älteren Protokollen.
 
-export type Tab = 'zelle' | 'stoffwechsel' | 'kampf' | 'labor' | 'evolution' | 'optionen';
+export type Tab = 'zelle' | 'stoffwechsel' | 'kampf' | 'labor' | 'evolution' | 'optionen' | 'auto';
 /** Unterteilung im Reiter Evolution */
 export type EvoTab = 'generation' | 'stammbaum' | 'chronik';
 
-const TABS: readonly Tab[] = ['zelle', 'stoffwechsel', 'kampf', 'labor', 'evolution', 'optionen'];
+const TABS: readonly Tab[] = ['zelle', 'stoffwechsel', 'kampf', 'labor', 'evolution', 'optionen', 'auto'];
 
 /**
  * Reiter-Name (auch alte) → neuer Reiter und ggf. Unterteilung im Reiter Evolution.

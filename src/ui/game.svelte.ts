@@ -10,6 +10,7 @@ import type { StructureId } from '../core/data';
 import { log, flush as flushLog, snapshot, startLog, SNAP_EVERY_MS } from './log';
 
 import { normTab, flowNodeFor, type Tab, type EvoTab, type FlowNode } from './nav';
+import type { Pending } from '../core/confirm';
 export type { Tab, EvoTab };
 
 function boot(): { s: GameState; report: OfflineReport | null; first: GameEvent[] } {
@@ -64,15 +65,22 @@ export const store = $state({
   evolving: false,
   /** Ereignis: Endosymbiose (Gen Mitochondrium gekauft) */
   endosymbiosis: false,
+  /** Punkt 217: vorgemerkter DNA-Kauf (wartet auf „Bestätigen“) */
+  dnaPend: { key: null } as Pending,
 });
 
 /** Zahnrad (Feedback 180): Optionen öffnen; nochmals antippen führt zurück zum vorigen Reiter */
 let beforeOptions: Tab = 'zelle';
-export function openOptions() {
-  if (store.tab === 'optionen') { store.tab = beforeOptions; return; }
-  beforeOptions = store.tab;
-  store.tab = 'optionen';
+export function openOptions() { openSheet('optionen'); }
+/** Punkt 215: Auto-Knopf unter dem Zahnrad öffnet das Menü „Automatisierung“, gleiches Verhalten */
+export function openAuto() { openSheet('auto'); }
+function openSheet(t: 'optionen' | 'auto') {
+  if (store.tab === t) { store.tab = beforeOptions; return; }
+  if (store.tab !== 'optionen' && store.tab !== 'auto') beforeOptions = store.tab;
+  store.tab = t;
 }
+/** Menü schließen (Zurück) */
+export function closeSheet() { if (store.tab === 'optionen' || store.tab === 'auto') store.tab = beforeOptions; }
 
 /** Zu einem Reiter wechseln und dort ein Element hervorheben */
 export function jumpTo(tabId: Tab | 'synthese' | 'generation', focus: string) {

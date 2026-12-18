@@ -3,7 +3,8 @@
   // Antippen klappt die Übersicht aller Ressourcen auf (Vorrat und Rate); eine Zeile antippen zeigt ihre Details.
   // Roter Punkt: eine nicht angezeigte Ressource läuft ins Minus oder ist leer. DNA steht nur im Reiter Evolution.
   import { slide } from 'svelte/transition';
-  import { store, openOptions } from '../game.svelte';
+  import { store, openOptions, openAuto } from '../game.svelte';
+  import { autoUnlocked, autoActiveCount } from '../../core/actions';
   import { fmt, fmtMass, fmtFactor, fmtRatio } from '../../core/num';
   import { RES, type ResId } from '../resources';
   import Icon from './Icon.svelte';
@@ -19,6 +20,9 @@
   /** Auslastung der ATP-Bildung (Feedback 128): Bedarf geteilt durch Bildung, über 100 % = Mangel */
   const atpLoad = $derived(L.atpSupply > 0 ? L.atpDemand / L.atpSupply : 0);
   const running = $derived(s.run.structures.zytoplasma.count > 0);
+  /** Punkt 215: Auto-Knopf unter dem Zahnrad, ab lac-Operon */
+  const autoOpen = $derived(autoUnlocked(s));
+  const autoN = $derived(autoOpen ? autoActiveCount(s) : 0);
 
 
   interface Row { label: string; value: string }
@@ -219,7 +223,10 @@
     <!-- Feedback 180: Optionen als Zahnrad oben rechts -->
     <button class="gear" class:on={store.tab === 'optionen'} aria-label="Optionen" aria-pressed={store.tab === 'optionen'} onclick={openOptions}><Icon id="optionen" size={22} /></button>
     </div>
-    <!-- Darunter ATP als Energiebalken über die volle Breite, mit Zahl (Feedback 90, 92) -->
+    <!-- Darunter ATP als Energiebalken über die volle Breite, mit Zahl (Feedback 90, 92). Ab lac-Operon endet er vor
+         der Zahnrad-Spalte; darunter sitzt der Auto-Knopf (Punkt 215). -->
+    {#if atp || autoOpen}
+    <div class="botrow">
     {#if atp}
       <button class="atprow" class:flash={flash.includes('atp')} class:low={atp.low} style:--c={atp.low ? 'var(--bad)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
         <span class="ic"><Icon id="atp" size={17} /></span>
@@ -228,6 +235,11 @@
         <span class="atpval num">{tight(per(L.atpSupply))}&nbsp;· {fmt(atpLoad * 100, 0)}&nbsp;%</span>
         {#if o2Short}<span class="o2warn num" title="Sauerstoff begrenzt die Zellatmung"><Icon id="sauerstoff" size={14} />{fmt(o2Cover * 100, 0)}&nbsp;%</span>{/if}
       </button>
+    {:else}<span class="atprow spacer"></span>{/if}
+    {#if autoOpen}
+      <button class="autobtn num" class:on={store.tab === 'auto'} class:active={autoN > 0} aria-label="Automatisierung: {autoN} aktiv" aria-pressed={store.tab === 'auto'} onclick={openAuto}>Auto {autoN}</button>
+    {/if}
+    </div>
     {/if}
   </div>
 
@@ -313,10 +325,18 @@
   .baltext { color: var(--ink-2); margin-top: 1px; }
   .rate.pos { color: var(--good); }
   .serif { font-family: var(--serif); }
+  .botrow { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line-soft); }
+  .autobtn {
+    flex: none; min-width: 44px; height: 24px; margin-top: 2px; padding: 0 5px; border-radius: 999px; white-space: nowrap;
+    background: none; border: 1.2px solid var(--line-soft); color: var(--ink-2); font-size: 0.68rem; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .autobtn.active { color: var(--sage); border-color: color-mix(in srgb, var(--sage) 60%, transparent); }
+  .autobtn.on { color: var(--ochre); border-color: var(--ochre); }
+  .atprow.spacer { flex: 1; }
   .atprow {
-    display: flex; align-items: center; gap: 6px; width: 100%;
+    display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0;
     background: none; border: none; border-radius: 10px; padding: 2px 2px 1px; min-height: 26px;
-    color: var(--c); border-top: 1px solid var(--line-soft);
+    color: var(--c);
   }
   .o2warn { flex: none; display: inline-flex; align-items: center; gap: 1px; font-size: 0.72rem; font-weight: 700; color: var(--warn); white-space: nowrap; }
   .atpval { flex: none; font-size: 0.78rem; font-weight: 700; color: var(--c); white-space: nowrap; min-width: 4.5em; text-align: right; }

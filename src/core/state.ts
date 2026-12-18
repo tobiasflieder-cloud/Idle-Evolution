@@ -184,6 +184,8 @@ export interface Settings {
   auto: Record<string, boolean>;
   /** Ausgabegrenze des Auto-Kaufs: ohne Limit oder höchstens die Hälfte des Vorrats */
   autoLimit: 'none' | 'half';
+  /** v0.52.0 (Punkt 215): Ausgabegrenze je Ressource; fehlt eine, gilt `autoLimit` */
+  autoLimits?: Partial<Record<'biomasse' | 'protein' | 'enzym' | 'fremdgen', 'none' | 'half'>>;
   /** Restriktionsenzyme bauen überzählige Fremdgene ab (Feedback 153, abschaltbar seit Feedback 154) */
   restriction: boolean;
   /** Bewegung in der Zellansicht (Feedback 166): an, reduziert (wenige, langsame Partikel) oder aus (ruhiges Bild) */

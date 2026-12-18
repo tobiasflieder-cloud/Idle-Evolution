@@ -46,7 +46,16 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.48.0 | `8d5ada8` |
 | v0.49.0 | `002afca` |
 | v0.50.0 | `58db5f0` |
-| v0.51.0 | Commit „v0.51.0: …“ |
+| v0.51.0 | `7470441` |
+| v0.52.0 | Commit „v0.52.0: …“ |
+
+## v0.52.0 – Auto-Menü, DNA-Balken, DNA-Käufe bestätigen (Punkte 215–217)
+
+- **Menü „Automatisierung“ (215):** Auto-Knopf mit Zahl der aktiven Einträge („Auto 4“) direkt unter dem Zahnrad, in der Zeile des ATP-Balkens (der dafür vor der Zahnrad-Spalte endet); erst ab *lac-Operon*, sonst bleibt der Balken lang. Der Knopf öffnet ein eigenes Blatt (Reiter `auto`, wie die Optionen; `AutoTab.svelte`): Ausgabegrenze je Ressource (Biomasse, Proteine, Enzyme, Fremdgene; `settings.autoLimits`, ohne eigene Wahl gilt das alte `autoLimit`; Lipide folgen der Biomasse), danach die Einträge nach Reiter gruppiert (Zelle, Upgrades, Stoffwechsel, Kampf) mit Schalter, „Alle an/aus“ je Gruppe, gesperrte Einträge ausgegraut mit Grund, „pausiert: bringt gerade nichts“ (Punkt 208). Kern: `autoEntries`, `autoActiveCount`, `setAutoGroup`, `autoLimitOf`/`setAutoLimit` in `actions.ts`.
+- **Keine Schalter mehr in den Reitern:** `AutoAll.svelte` entfernt, `AutoToggle.svelte` → `AutoBadge.svelte` (nur Abzeichen „Auto“, ggf. „pausiert“). „Alle an“ betrifft nur freie Einträge; später freigeschaltete starten aus. Text des Gens *lac-Operon* angepasst.
+- **DNA-Balken der nächsten Evolution (216):** zweiteilig (`Bar` mit `extra`): kräftig der Vorrat, gestreift die DNA aus dem Wechsel jetzt (gleicher Wert wie „Neue Generation beginnen“, gedeckelt auf den Rest). Text „Noch X DNA · mit Wechsel jetzt noch Y“ bzw. „… ✓ genug“, „✓ DNA“ bei genug Vorrat (`dnaGoalBar` in `actions.ts`). Karte „Nächste Evolution“ sowie die Gen-Fenster von Kernhülle, Mitochondrium und Eukaryot.
+- **DNA-Käufe bestätigen (217):** alle DNA-Ausgaben (Gene im Stammbaum, Evolutionen auf der Karte und im Stammbaum) über `DnaBuy.svelte`: erster Tipp → „Bestätigen · X DNA“ und „Rückgängig“, zweiter Tipp kauft; Tipp woanders oder Reiterwechsel bricht ab, kein Zeitlimit (`src/core/confirm.ts`). „Nächste Ziele“ springen nur zum Stammbaum und kaufen nichts.
+- **Tests:** `src/core/v052.test.ts` (Gruppen und Sperrgründe, Zählung aktiver Einträge, neu freigeschaltete aus, Grenze je Ressource, DNA-Vorschau = Wechsel-DNA gedeckelt, Genkauf erst nach Bestätigung).
 
 ## v0.51.0 – DNA ohne Rekord-Dämpfung (Punkt 214)
 

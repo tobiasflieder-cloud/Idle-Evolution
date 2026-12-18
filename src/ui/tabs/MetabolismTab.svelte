@@ -16,8 +16,7 @@
   import Amt from '../components/Amt.svelte';
   import GateButton from '../components/GateButton.svelte';
   import BulkBar from '../components/BulkBar.svelte';
-  import AutoAll from '../components/AutoAll.svelte';
-  import AutoToggle from '../components/AutoToggle.svelte';
+  import AutoBadge from '../components/AutoBadge.svelte';
   import { autoKey } from '../../core/actions';
   import { sfx } from '../sound';
   import { RES, type ResId } from '../resources';
@@ -102,7 +101,6 @@
   const metaVisible = (m: (typeof METAS)[number]) => m.id === 'aaTransport' || (metaInStage(m) && (m.group !== 'mito' || s3));
   const metasOf = (n: FlowNode) => METAS.filter((m) => META_NODE[m.id] === n && metaVisible(m));
   /** Punkt 206: „Alle Auto“ im Stoffwechsel = Enzym-Stufen der gebildeten Enzyme und alle sichtbaren Stoffwechsel-Upgrades */
-  const autoKeys = $derived([...ENZYMES.filter((e) => s.run.enzymes[e.id]).map((e) => autoKey.enz(e.id)), ...METAS.filter(metaVisible).map((m) => autoKey.meta(m.id))]);
   const aminoIn = $derived(L.aminoProd + L.aminoImport);
   const hasRibo = $derived(s.run.structures.ribosom.count > 0);
   const aminoShort = $derived(hasRibo && aminoIn < L.riboMax * 0.995);
@@ -345,7 +343,6 @@
   }
 </script>
 
-<AutoAll keys={autoKeys} />
 
 <!-- Flussbild (Feedback 179): jedes Glied mit Rate, Engpass rot; Antippen öffnet darunter den Ausbau -->
 <div class="flowmap">
@@ -697,7 +694,7 @@
             <span class="pl"><b class="gain">{fmtFactor(e.lvl.mult)}</b> {e.lvl.label}</span>
             <span class="pc"><Amt res="protein" value={fmt(q.cost)} /><span class="lvl">Stufe {lv} → {lv + 1}{#if enzymePower(s, e.id) > 1} · jetzt {fmtFactor(enzymePower(s, e.id))}{/if}</span></span>
           </button>
-          <AutoToggle k={autoKey.enz(e.id)} />
+          <AutoBadge k={autoKey.enz(e.id)} />
           </div>
         {/if}
       {:else if avail}
@@ -784,7 +781,7 @@
         <span class="pl"><b class="gain">{metaFx(m.id)}</b></span>
         <span class="pc"><Amt res={metaRes(m.id)} value={fmt(q.cost)} /><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
       </button>
-      <AutoToggle k={autoKey.meta(m.id)} />
+      <AutoBadge k={autoKey.meta(m.id)} />
       </div>
     {/if}
   </Membrane>

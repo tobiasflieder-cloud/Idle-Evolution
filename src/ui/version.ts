@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.52.0': [
+    'Neues Menü „Automatisierung“: Der Knopf „Auto“ unter dem Zahnrad zeigt, wie viele Auto-Käufe laufen. Dort schaltest du alles ein und aus, nach Reitern sortiert, und stellst die Ausgabegrenze für jede Ressource einzeln ein. In den Reitern steht nur noch ein kleines „Auto“-Abzeichen, so schaltet kein Tipp beim Kaufen versehentlich etwas ein.',
+    'Der DNA-Balken der nächsten Evolution zeigt gestreift auch die DNA, die ein Generationswechsel jetzt bringen würde.',
+    'DNA ausgeben geht jetzt in zwei Schritten: erst antippen, dann „Bestätigen“ (oder „Rückgängig“).',
+  ],
   '0.51.0': [
     'Kein Abzug „Über dem Rekord“ mehr: Die DNA-Aufschlüsselung zeigt nur noch Faktoren, die etwas dazugeben.',
     'Wer eine Generation länger laufen lässt, bekommt weiter mehr DNA, der Zuwachs wird nur langsam kleiner. Replikationszyklen ab dem 13. und DNA-Polymerase/Replikation ab Stufe 11 bringen je +5 %.',

@@ -4,8 +4,7 @@
   // je Struktur alle Pfade, die Spezialisierung, Meilensteine und die Biologie; ein Filter zeigt nur diese Art
   // für alle Strukturen untereinander. Antippen einer Strukturkarte springt hierher zur Struktur (data-focus).
   import { store, cellFx } from '../game.svelte';
-  import { structuresOf, structureVisible, structureUnlocked, pathUnlocked, quotePath, pathGate, canSpecialize, specialPathsActive, autoKey, type PathId } from '../../core/actions';
-  import AutoAll from './AutoAll.svelte';
+  import { structuresOf, structureVisible, structureUnlocked, pathUnlocked, quotePath, pathGate, canSpecialize, specialPathsActive, type PathId } from '../../core/actions';
   import { stageOf } from '../../core/tick';
   import { structIcon } from '../resources';
   import { sfx } from '../sound';
@@ -36,8 +35,6 @@
 </script>
 
 <BulkBar kinds={f === 'alle' ? PATHS : f === 'special' && !PATHS.includes('special') ? [] : [f]} />
-<!-- Punkt 206: Auto-Kauf auch für Upgrades; „Alle Auto“ gilt für die gezeigten, freigeschalteten Pfade -->
-<AutoAll keys={list.flatMap((d) => PATHS.filter((p) => d[p] && (f === 'alle' || f === p) && s.run.structures[d.id].count > 0 && pathUnlocked(s, d.id, p)).map((p) => autoKey.path(p, d.id)))} />
 {#each list as d (d.id)}
   {@const st = s.run.structures[d.id]}
   <section class="grp" class:afford={afford(d.id)} data-focus="up-{d.id}">

@@ -21,8 +21,7 @@
   import UpgradesView from '../components/UpgradesView.svelte';
   import ImpactLine from '../components/ImpactLine.svelte';
   import { autoUnlocked, autoPointless, specialPathsActive, trpLRiboGain } from '../../core/actions';
-  import AutoToggle from '../components/AutoToggle.svelte';
-  import AutoAll from '../components/AutoAll.svelte';
+  import AutoBadge from '../components/AutoBadge.svelte';
   import { log } from '../log';
 
   const ALL_PATHS: { id: PathId; name: string }[] = [
@@ -306,7 +305,6 @@
   <UpgradesView onjump={() => setView('struct')} />
 {:else}
 <!-- Auto-Kauf (Feedback 117, 206): Schalter an jeder Struktur, Ausgabegrenze und „Alle Auto“ oben -->
-<AutoAll keys={visible.filter((d) => structureUnlocked(s, d.id)).map((d) => d.id)} />
 
 {#each visible as d (d.id)}
   {@const st = s.run.structures[d.id]}
@@ -349,7 +347,7 @@
         </span>
         </div>
         {#if autoUnlocked(s)}
-          <div class="acts"><AutoToggle k={d.id} /></div>
+          <div class="acts"><AutoBadge k={d.id} /></div>
         {/if}
       </div>
       <!-- Feste Höhe (Feedback 158): Vorschau-, Meilenstein- und Hinweiszeile sind immer da, einzeilig -->

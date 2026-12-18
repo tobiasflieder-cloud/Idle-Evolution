@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store, toast, saveNow, jumpTo } from '../game.svelte';
   import { CYCLE, DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
-  import { dnaBoostMult, dnaBoostStep, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle, dnaNeedText } from '../../core/actions';
+  import { dnaBoostMult, dnaBoostStep, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle, dnaGoalBar } from '../../core/actions';
   import { cycleStatus, cycleDnaMult, cycleDnaStep } from '../../core/cycles';
   import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';
   import Bar from '../components/Bar.svelte';
@@ -11,6 +11,7 @@
   import Icon from '../components/Icon.svelte';
   import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
+  import DnaBuy from '../components/DnaBuy.svelte';
   import { sfx } from '../sound';
 
   const s = $derived(store.s);
@@ -44,14 +45,17 @@
     : { id: 'mito' as const, title: 'Endosymbiose: Mitochondrium', won: p.alpha, boss: `${ALPHA.name} (Welle ${ALPHA.wave})`, gate: { type: 'alpha' as const }, btn: 'Endosymbiose: Mitochondrium',
         preview: 'Das besiegte Alphaproteobakterium wandert in die Zelle und wird zum Mitochondrium. Wirkt sofort und dauerhaft: Zellatmung mit rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5. Danach ist der Schritt zum Eukaryoten möglich.' });
   const goalCost = $derived(goal && !goal.soon ? geneCost(s, goal.id) : null);
-  function goEvolve() {
+  /** Punkt 216: zweiteiliger DNA-Balken (Vorrat + DNA aus dem Wechsel jetzt, gedeckelt) */
+  const goalBar = $derived(goalCost ? dnaGoalBar(s, goalCost) : null);
+  function goEvolve(): boolean {
     // Ziel vorher merken: Nach dem Kauf zeigt `goal` schon auf den nächsten Schritt
     const id = goal?.id;
-    if (!id || !buyGene(s, id)) return;
+    if (!id || !buyGene(s, id)) return false;
     sfx('milestone');
     saveNow();
     if (id === 'kernhuelle' || id === 'eukaryot') store.evolving = true;
     else store.endosymbiosis = true;
+    return true;
   }
   let confirm = $state(false);
 
@@ -181,13 +185,13 @@
       <div class="conds small">
         {#if goal.boss}<div class="cond" class:met={goal.won}>{goal.won ? '✓' : '✗'} Sieg über das {goal.boss}</div>{/if}
         {#if GENE[goal.id].minGen}{@const wait = geneGenWait(s, goal.id)}<div class="cond" class:met={!wait}>{wait ? '✗' : '✓'} {genGateText({ level: GENE[goal.id].minGen ?? 0, stage: 1 })} <span class="muted">(jetzt {p.generation})</span></div>{/if}
-        <!-- Punkt 212: nur die fehlende Menge -->
-        <div class="cond num" class:met={dnaNeedText(p.dna, goalCost).met}>{dnaNeedText(p.dna, goalCost).text}</div>
+        <!-- Punkt 212: nur die fehlende Menge; Punkt 216: dazu, was der Wechsel jetzt brächte -->
+        <div class="cond num" class:met={goalBar?.met}>{goalBar?.text}</div>
       </div>
-      <Bar value={Math.min(1, p.dna.div(goalCost).toNumber())} color="var(--r-dna)" height={6} />
+      <Bar value={goalBar?.have ?? 0} extra={goalBar?.extra ?? 0} color="var(--r-dna)" height={7} />
       {#if !goal.won && goal.gate}<GateButton gate={goal.gate} />{/if}
       {#if goal.won && geneOpen(s, goal.id)}
-        <button class="btn violet big" disabled={p.dna.lt(goalCost)} onclick={goEvolve}>{goal.btn} · <Amt res="dna" value={fmt(goalCost)} /></button>
+        <DnaBuy id="evo:{goal.id}" cost={goalCost} cls="btn violet big" disabled={p.dna.lt(goalCost)} onbuy={goEvolve}>{goal.btn} · <Amt res="dna" value={fmt(goalCost)} /></DnaBuy>
       {:else if goal.won && geneGenWait(s, goal.id)}
         <p class="small faint">Erst {geneGenWait(s, goal.id)} möglich.</p>
       {:else if goal.won}

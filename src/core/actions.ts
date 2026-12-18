@@ -1196,6 +1196,25 @@ export function dnaNeedText(have: Num, cost: Num): { met: boolean; text: string 
   return have.gte(cost) ? { met: true, text: '✓ DNA' } : { met: false, text: `Noch ${fmtNum(cost.sub(have))} DNA` };
 }
 
+/**
+ * Punkt 216 (v0.52.0): DNA-Balken der nächsten Evolution, zweiteilig. `have` = Anteil des Vorrats am Preis,
+ * `extra` = Anteil der DNA aus dem Wechsel jetzt (gleicher Wert wie auf „Neue Generation beginnen“), gedeckelt auf
+ * den Rest bis zum Preis. Ist der Wechsel noch nicht möglich, bringt er nichts (`gain` 0).
+ */
+export function dnaGoalBar(s: GameState, cost: Num): { have: number; extra: number; gain: number; met: boolean; enough: boolean; text: string } {
+  const dna = s.prestige.dna;
+  const c = cost.toNumber();
+  const have = c > 0 ? Math.min(1, dna.div(cost).toNumber()) : 1;
+  const met = dna.gte(cost);
+  const gain = canPrestige(s) ? dnaBreakdown(s).total : 0;
+  const rest = Math.max(0, cost.sub(dna).toNumber());
+  const extra = c > 0 ? Math.min(gain, rest) / c : 0;
+  const enough = !met && gain > 0 && gain >= rest;
+  const need = dnaNeedText(dna, cost).text;
+  const text = met ? need : gain <= 0 ? need : enough ? `${need} · mit Wechsel jetzt ✓ genug` : `${need} · mit Wechsel jetzt noch ${fmtNum(rest - gain)}`;
+  return { have, extra, gain, met, enough, text };
+}
+
 // ---------- Auto-Kauf (Feedback 117, 206, 208) ----------
 export const AUTO = { every: 5 };
 /** Auto-Kauf freigeschaltet (Gen lac-Operon)? */
@@ -1253,6 +1272,62 @@ export function autoPointless(s: GameState, key: string): boolean {
     }
   }
   return false;
+}
+/**
+ * Punkt 215 (v0.52.0): Menü „Automatisierung“. Alle Auto-Einträge nach Reiter gruppiert, mit Sperrgrund. Ein Eintrag,
+ * der nie eingeschaltet wurde, ist aus (kein Schlüssel im Spielstand); „alle an“ betrifft nur freie Einträge, darum
+ * starten später freigeschaltete Einträge immer aus.
+ */
+export type AutoGroup = 'zelle' | 'upgrades' | 'stoffwechsel' | 'kampf';
+export const AUTO_GROUPS: { id: AutoGroup; name: string }[] = [
+  { id: 'zelle', name: 'Zelle' }, { id: 'upgrades', name: 'Upgrades' }, { id: 'stoffwechsel', name: 'Stoffwechsel' }, { id: 'kampf', name: 'Kampf' },
+];
+export interface AutoEntry { key: string; group: AutoGroup; name: string; lock: string | null; on: boolean; paused: boolean }
+export function autoEntries(s: GameState): AutoEntry[] {
+  const r = s.run;
+  const out: AutoEntry[] = [];
+  const add = (key: string, group: AutoGroup, lock: string | null) =>
+    out.push({ key, group, name: autoLabel(s, key), lock, on: autoOn(s, key), paused: !lock && autoOn(s, key) && autoPointless(s, key) });
+  const structs = structuresOf(s).filter((d) => structureVisible(s, d.id));
+  for (const d of structs) add(autoKey.struct(d.id), 'zelle', structureUnlocked(s, d.id) ? null : 'erst freischalten');
+  const paths: PathId[] = specialPathsActive(s) ? ['eff', 'eco', 'special'] : ['eff', 'eco'];
+  for (const d of structs) for (const p of paths) {
+    if (!d[p]) continue;
+    const lock = !structureUnlocked(s, d.id) || r.structures[d.id].count <= 0 ? `erst ${d.name} bauen`
+      : pathLock(s, d.id, p) ?? (p === 'eco' && pathLevel(s, d.id, p) >= ECO_MAX ? 'voll ausgebaut' : pathGate(s, d.id, p));
+    add(autoKey.path(p, d.id), 'upgrades', lock);
+  }
+  for (const e of Object.values(ENZ)) if (r.enzymes[e.id]) add(autoKey.enz(e.id), 'stoffwechsel', enzymeLevelGate(s, e.id));
+  for (const m of Object.values(META)) {
+    if (m.stages && !m.stages.includes(stageOf(s))) continue;
+    const gate = gateMissing(s, m.gate);
+    add(autoKey.meta(m.id), 'stoffwechsel', gate ?? (m.max !== undefined && r.meta[m.id] >= m.max ? 'voll ausgebaut' : null));
+  }
+  if (combatUnlocked(s)) {
+    add(autoKey.creature(), 'kampf', null);
+    const tg = traitGate(s);
+    for (const t of TRAITS) add(autoKey.trait(t.id), 'kampf', tg);
+    for (const e of COMBAT_ENZ) add(autoKey.cenz(e.id), 'kampf', !r.enzymeEra ? GROEL_LOCK : tg);
+  }
+  return out;
+}
+/** Zahl der aktiven Einträge (eingeschaltet und frei) für den Auto-Knopf */
+export function autoActiveCount(s: GameState): number {
+  if (!autoUnlocked(s)) return 0;
+  return autoEntries(s).filter((e) => e.on && !e.lock).length;
+}
+/** „Alle an/aus“ einer Gruppe: nur freie Einträge; gesperrte bleiben, wie sie sind */
+export function setAutoGroup(s: GameState, group: AutoGroup, on: boolean): void {
+  for (const e of autoEntries(s)) if (e.group === group && !e.lock) setAuto(s, e.key, on);
+}
+/** Ausgabegrenze je Ressource (Punkt 215); ohne eigene Wahl gilt die alte gemeinsame Grenze */
+export type AutoLimRes = BulkRes | 'fremdgen';
+export const AUTO_LIM_RES: AutoLimRes[] = ['biomasse', 'protein', 'enzym', 'fremdgen'];
+export function autoLimitOf(s: GameState, res: AutoLimRes): 'none' | 'half' {
+  return s.settings.autoLimits?.[res] ?? s.settings.autoLimit ?? 'half';
+}
+export function setAutoLimit(s: GameState, res: AutoLimRes, v: 'none' | 'half'): void {
+  s.settings.autoLimits = { ...(s.settings.autoLimits ?? {}), [res]: v };
 }
 /** Was der Auto-Kauf ausgegeben und gekauft hat (Willkommen zurück, Punkt 207) */
 export interface AutoStats { spent: Record<BulkRes, Num>; genes: Num; bought: Record<string, number> }
@@ -1325,7 +1400,8 @@ function autoCands(s: GameState): AutoCand[] {
 /**
  * Etwa alle 5 Sekunden je eingeschaltetem Eintrag höchstens eine Stufe (Strukturen, Upgrades, Stoffwechsel,
  * seit v0.48.0 auch Kampf). Zuerst der günstigste (Punkt 206). Mit „Limit 50 %“ nur, wenn die Stufe höchstens die
- * Hälfte des Vorrats ihrer Ressource kostet (Biomasse, Proteine, Enzyme getrennt; Lipide und Fremdgene ebenso).
+ * Hälfte des Vorrats ihrer Ressource kostet. Seit v0.52.0 (Punkt 215) eine Grenze je Ressource (Biomasse, Proteine,
+ * Enzyme, Fremdgene); Lipide folgen der Biomasse.
  */
 export function autoBuy(s: GameState, dt: number, stats?: AutoStats): number {
   if (!autoUnlocked(s)) return 0;
@@ -1333,18 +1409,19 @@ export function autoBuy(s: GameState, dt: number, stats?: AutoStats): number {
   r.autoT = (r.autoT ?? 0) + dt;
   if (r.autoT < AUTO.every) return 0;
   r.autoT = 0;
-  const half = s.settings.autoLimit !== 'none';
+  // Punkt 215: Grenze je Ressource; Lipide folgen der Biomasse (sie werden mit ihr für Strukturen bezahlt)
+  const half = (x: AutoLimRes) => autoLimitOf(s, x) !== 'none';
   const cands = autoCands(s).sort((a, b) => a.cost.cmp(b.cost));
   let n = 0;
   autoCtx = true;
   try {
     for (const c of cands) {
       const have = bulkBudget(s, c.res);
-      const budget = half ? have.mul(0.5) : have;
-      const lipBudget = half ? r.lipids.mul(0.5) : r.lipids;
+      const budget = half(c.res) ? have.mul(0.5) : have;
+      const lipBudget = half('biomasse') ? r.lipids.mul(0.5) : r.lipids;
       if (budget.lt(c.cost) || lipBudget.lt(c.lipids)) continue;
       const fg = r.fremdgene ?? D(0);
-      if (c.genes && (half ? fg.mul(0.5) : fg).lt(c.genes)) continue;
+      if (c.genes && (half('fremdgen') ? fg.mul(0.5) : fg).lt(c.genes)) continue;
       if (!c.buy()) continue;
       n++;
       if (stats) {

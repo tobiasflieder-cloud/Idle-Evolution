@@ -4,12 +4,13 @@
   // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“), Stufe 3 ebenso (Wurzel „Aktomyosin“); die alten bleiben über den Umschalter einsehbar.
   import { store } from '../game.svelte';
   import { GENE, BRANCHES, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
-  import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText } from '../../core/actions';
+  import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText, dnaGoalBar } from '../../core/actions';
   import { stageOf } from '../../core/tick';
   import { treeEdges, farParents } from '../../core/treeLayout';
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Vesicle from './Vesicle.svelte';
   import Amt from './Amt.svelte';
+  import DnaBuy from './DnaBuy.svelte';
   import Icon from './Icon.svelte';
   import GateButton from './GateButton.svelte';
   import { ASGARD } from '../../core/data';
@@ -151,12 +152,13 @@
   let sel = $state<GeneId | null>(null);
   const affordable = $derived(([1, 2, 3] as Stage[]).filter((k) => k <= stageOf(s)).flatMap((k) => genesOf(k)).filter((g) => geneOpen(s, g.id) && p.dna.gte(geneCost(s, g.id))).length);
   /** Kernhülle kaufen = Evolution zum Proto-Eukaryoten (großes Ereignis) */
-  function buy(id: GeneId) {
-    if (!buyGene(s, id)) return;
+  function buy(id: GeneId): boolean {
+    if (!buyGene(s, id)) return false;
     sfx('milestone');
     if (id === 'kernhuelle') { sel = null; view = 2; store.evolving = true; }
     if (id === 'mito') { sel = null; store.endosymbiosis = true; }
     if (id === 'eukaryot') { sel = null; view = 3; store.evolving = true; }
+    return true;
   }
   /** Nach dem Generationswechsel leuchten bezahlbare Knoten kurz auf */
   let flash = $state(store.showTree);
@@ -261,9 +263,9 @@
       {:else if g.id === 'eukaryot' && lvl < g.max}
         <div class="conds small">
           <div class="cond" class:met={!miss.length}><span>{miss.length ? '✗' : '✓'} Mitochondrium</span></div>
-          <div class="cond num" class:met={dnaNeedText(p.dna, c).met}><span>{dnaNeedText(p.dna, c).text}</span></div>
+          <div class="cond num" class:met={dnaNeedText(p.dna, c).met}><span>{dnaGoalBar(s, c).text}</span></div>
         </div>
-        <button class="btn violet" disabled={!geneOpen(s, g.id) || p.dna.lt(c)} onclick={() => buy(g.id)}>Evolution: Eukaryot · <Amt res="dna" value={fmt(c)} /></button>
+        <DnaBuy id="gene:{g.id}" cost={c} disabled={!geneOpen(s, g.id) || p.dna.lt(c)} onbuy={() => buy(g.id)}>Evolution: Eukaryot · <Amt res="dna" value={fmt(c)} /></DnaBuy>
         <div class="small faint">Dauerhaft: DNA, Genomgröße, die Gene der Stammbäume 1 und 2 und das Mitochondrium bleiben; alle Anzahlen und Vorräte fallen auf 0. Danach startet jede Generation als Eukaryot.</div>
       {:else if (g.id === 'kernhuelle' || g.id === 'mito') && lvl < g.max}
         <!-- Beide Bedingungen sichtbar (Feedback 84): Sieg über den Endboss und DNA -->
@@ -273,12 +275,12 @@
           <div class="cond" class:met={won}><span>{won ? '✓' : '✗'} Sieg über {bossName}</span></div>
           {#if g.minGen}{@const wait = geneGenWait(s, g.id)}<div class="cond" class:met={!wait}><span>{wait ? '✗' : '✓'} {genGateText({ level: g.minGen, stage: g.stage ?? 1 })} (jetzt Generation {stageGeneration(s)})</span></div>{/if}
           {#if miss.length}<div class="cond"><span>✗ Noch {miss.map((x) => GENE[x].name).join(', ')}</span></div>{/if}
-          <div class="cond num" class:met={dnaNeedText(p.dna, c).met}><span>{dnaNeedText(p.dna, c).text}</span></div>
+          <div class="cond num" class:met={dnaNeedText(p.dna, c).met}><span>{dnaGoalBar(s, c).text}</span></div>
         </div>
         {#if !won}<GateButton gate={{ type: g.id === 'kernhuelle' ? 'boss' : 'alpha' }} onjump={() => (sel = null)} />{/if}
-        <button class="btn violet" disabled={!geneOpen(s, g.id) || p.dna.lt(c)} onclick={() => buy(g.id)}>
+        <DnaBuy id="gene:{g.id}" cost={c} disabled={!geneOpen(s, g.id) || p.dna.lt(c)} onbuy={() => buy(g.id)}>
           {g.id === 'kernhuelle' ? 'Evolution: Proto-Eukaryot' : 'Endosymbiose: Mitochondrium'} · <Amt res="dna" value={fmt(c)} />
-        </button>
+        </DnaBuy>
         {#if g.id === 'kernhuelle'}<div class="small faint">Dauerhaft: DNA, Genomgröße und alle Gene bleiben; alle Anzahlen und Vorräte fallen auf 0. Danach startet jede Generation als Proto-Eukaryot.</div>{/if}
       {:else if lvl >= g.max}
         <span class="small ok">✓ Voll ausgebaut</span>
@@ -289,10 +291,10 @@
       {:else if miss.length}
         <button class="btn blocked" disabled><span class="need">Noch {miss.map((x) => GENE[x].name).join(' und ')} erwerben</span><span class="pc">dann <Amt res="dna" value={fmt(c)} /></span></button>
       {:else}
-        <button class="btn violet pbtn" disabled={p.dna.lt(c)} onclick={() => buy(g.id)}>
+        <DnaBuy id="gene:{g.id}" cost={c} cls="btn violet pbtn" disabled={p.dna.lt(c)} onbuy={() => buy(g.id)}>
           <span class="pl">{#if g.max === 1}<b class="gain">freischalten</b>{:else}<b class="gain">{ef.next}</b> {ef.label}{/if}</span>
           <span class="pc"><Amt res="dna" value={fmt(c)} />{#if g.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}</span>
-        </button>
+        </DnaBuy>
       {/if}
       <button class="btn ghost" onclick={() => (sel = null)}>Schließen</button>
     </div>

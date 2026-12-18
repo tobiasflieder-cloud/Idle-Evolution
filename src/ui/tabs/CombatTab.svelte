@@ -15,8 +15,7 @@
   import Amt from '../components/Amt.svelte';
   import BattleArena from '../components/BattleArena.svelte';
   import BulkBar from '../components/BulkBar.svelte';
-  import AutoAll from '../components/AutoAll.svelte';
-  import AutoToggle from '../components/AutoToggle.svelte';
+  import AutoBadge from '../components/AutoBadge.svelte';
 
   const s = $derived(store.s);
   const r = $derived(s.run);
@@ -59,7 +58,6 @@
     return creatureStatsFor(s, { ...r.traits, [t]: r.traits[t] + 1 });
   }
   /** Auto-Kauf im Kampf (Punkt 211): Jägerzellen, Merkmale, Kampf-Enzyme */
-  const autoKeys = $derived([autoKey.creature(), ...TRAITS.map((t) => autoKey.trait(t.id)), ...(r.enzymeEra ? COMBAT_ENZ.map((e) => autoKey.cenz(e.id)) : [])]);
   const traitIcon: Record<string, string> = { geissel: 'geissel', zellwand: 'zellwand', toxin: 'toxin', kapsel: 'kapsel' };
 
   function setWave(d: number) {
@@ -312,7 +310,6 @@
     </div>
   </div>
 </div>
-<AutoAll keys={autoKeys} />
 <div data-focus="creature">
 <Membrane tint="sage">
   <div class="cr">
@@ -327,7 +324,7 @@
   </div>
   <div class="brow">
     <button class="btn green" disabled={!q.ok} onclick={() => buyCreature(s) && sfx('buy')}>+{q.n || 1} · <Amt res="biomasse" value={fmtMass(q.cost)} /></button>
-    <AutoToggle k={autoKey.creature()} />
+    <AutoBadge k={autoKey.creature()} />
   </div>
   {#if q.n > 0}
     <div class="small muted delta">Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(cs, r.creatures + q.n))}</b></span></div>
@@ -374,7 +371,7 @@
         <span class="pl">{#if nextIsMilestone}★ <b class="fx">{fmtFactor(t.mult * TRAIT_BLOCK.mult)}</b> {t.role} (Meilenstein){:else}<b class="fx">{fmtFactor(t.mult)}</b> {t.role}{/if}</span>
         <span class="pc"><Amt res="protein" value={fmt(qt.cost)} /><span class:short={qt.genes && fg.lt(qt.genes)}><Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></span><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
       </button>
-      <AutoToggle k={autoKey.trait(t.id)} />
+      <AutoBadge k={autoKey.trait(t.id)} />
       {/if}
     </div>
   </Membrane>
@@ -417,7 +414,7 @@
             <span class="pl">{#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(ce.mult)}` : `Schaden ${fmtFactor(ce.mult)}`}</b>{#if ms} (Meilenstein){/if}</span>
             <span class="pc"><Amt res="enzym" value={fmt(q.cost)} /><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
           </button>
-          <AutoToggle k={autoKey.cenz(ce.id)} />
+          <AutoBadge k={autoKey.cenz(ce.id)} />
         {/if}
       </div>
     </Membrane>
