@@ -160,6 +160,11 @@ function stockOf(s: GameState, res: SynthRes): Num {
     case 'lipid': return r.lipids;
   }
 }
+/** Punkt 221: Vorräte der Einsatz-Ressourcen oben im Labor (Lipide erst ab Stufe 2) */
+export function labStocks(s: GameState): { res: SynthRes; v: Num }[] {
+  const ids: SynthRes[] = (s.prestige.stage ?? 1) >= 2 ? ['biomasse', 'nukleotide', 'aminosaeure', 'lipid'] : ['biomasse', 'nukleotide', 'aminosaeure'];
+  return ids.map((res) => ({ res, v: stockOf(s, res) }));
+}
 function take(s: GameState, res: SynthRes, x: Num) {
   const r = s.run;
   switch (res) {

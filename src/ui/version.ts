@@ -5,6 +5,14 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.53.0': [
+    'Energie kommt jetzt nur noch über die Zellmembran: Mehr Membran heißt immer mehr Zucker. Stärke und Nährstoffe wirken als Bonus darauf.',
+    'Die Geißel bringt keine Energie mehr, sondern Beute: Die Zelle schwimmt gezielt zu Opfern und holt mehr Beutereste und Fremdgene aus jedem Sieg.',
+    'Mitochondrien starten klein und wachsen mit Cristae und Genen. Die Zelle braucht mit ihnen aber auch mehr ATP, Energie bleibt knapp.',
+    'Auto-Kauf gibt es nur noch für Strukturen und Organellen.',
+    'Labor übersichtlicher: Vorräte oben, Ressourcen in Farbe, Ausbauten zeigen ihre Wirkung direkt.',
+    'Als Proto-Eukaryot geht es langsamer los; Mitochondrium und Gentransfer kosten deutlich mehr DNA.',
+  ],
   '0.52.0': [
     'Neues Menü „Automatisierung“: Der Knopf „Auto“ unter dem Zahnrad zeigt, wie viele Auto-Käufe laufen. Dort schaltest du alles ein und aus, nach Reitern sortiert, und stellst die Ausgabegrenze für jede Ressource einzeln ein. In den Reitern steht nur noch ein kleines „Auto“-Abzeichen, so schaltet kein Tipp beim Kaufen versehentlich etwas ein.',
     'Der DNA-Balken der nächsten Evolution zeigt gestreift auch die DNA, die ein Generationswechsel jetzt bringen würde.',

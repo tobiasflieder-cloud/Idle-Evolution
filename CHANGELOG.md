@@ -47,7 +47,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.49.0 | `002afca` |
 | v0.50.0 | `58db5f0` |
 | v0.51.0 | `7470441` |
-| v0.52.0 | Commit „v0.52.0: …“ |
+| v0.52.0 | `5c9bb3d` |
+| v0.53.0 | Commit „v0.53.0: …“ |
+
+## v0.53.0 – Energie nur über die Membran, Auto nur für Strukturen, Labor, Stufe 2 langsamer (Punkte 218–223)
+
+- **Energie nur über die Membran (223):** Zuckeraufnahme = Membran-Transport × Nahrung (`foodMult` in `tick.ts`: Stärke abflachend über die Amylase, Entgiftung, Nährstoffpulse); `envSupply` begrenzt nicht mehr. Die Geißel bringt keine Energie mehr, sondern **Beute** (Chemotaxis, `preyMult`): mehr Beutereste und Fremdgene je Sieg. Hinweise „bringt gerade nichts“ für Membran und Geißel entfallen.
+- **Atmung (222, 223):** Die Mitochondrien veratmen einen Anteil der Aufnahme (`mitoShare`: 4 %, mit Cristae, Genen, Stufe 3 und Sauerstoffkatastrophe wachsend); Sauerstoff ist kein Engpass mehr, nur Anzeige. Globine: ATP je veratmeter Glukose × (1 + 0,15 × ln(1 + Globine …)). Der ATP-Bedarf wächst mit dem veratmeten Anteil (× (1 + 8 × Anteil)), dazu Stufenfaktor 1,3 (Stufe 2) bzw. 3,5 (Stufe 3, vorher 6).
+- **Auto nur für Strukturen (220):** Upgrades, Stoffwechsel und Kampf ohne Auto; Menü „Automatisierung“ und Auto-Knopf nur noch mit Strukturen. Spielstand 11 entfernt alte Auto-Einträge (`dropNonStructAuto`). Ribosomen pausieren im Auto-Kauf auch bei ATP-Mangel.
+- **Labor (221):** Zeile „Vorrat“ (Biomasse, Nukleotide, Aminosäuren, Lipide; `labStocks` in `synth.ts`) und Cofaktoren oben; Farbcode der Ressourcenleiste bei Einsatz, Ertrag, Vorräten und Kosten; Ausbauten zeigen ihre Wirkung in der Zeile („+10 %: x/s → y/s“); Hinweis auf die Rückkopplung am freien Platz, solange sie fehlt.
+- **Balancing (218, 219, 222):** Membran-Transport 3 → 1,15, ptsG ×1,4 → ×1,25, Membran-Spezialpfad ×1,2 → ×1,12, Membran-Meilensteine kleiner, Cristae ×1,12 je Stufe (Kostenanstieg 3). Stufe 2: Preis-Maßstab 6/5/4 (vorher 3/2/2), Genom-Bonus hoch 0,8, `introWaves` 2. Mitochondrium 2,5e10 DNA (3e9), Gentransfer 1,5e11 (5e9), Eukaryot 2,5e12 (4e12). Ziel-Profil: Asgard Tag 12,0 (Gen. 8), Proto-Eukaryot 14,0, Mitochondrium 16,1, Eukaryot 25,6; ATP-Auslastung Stufe 1/2/3 70 / 64 / 56 % (v0.52.0: 64 / 2 / 14 %). Vielspieler: 10,4 / 12,5 / 13,5 / 19,0. Simulation misst Auslastung je Stufe, Käufe und Wellen nach dem Stufenwechsel. Balancing-Stand v0.53.0 in GAME_DESIGN.md.
+- **Tests:** `src/core/v053.test.ts` (Energie nur über die Membran, Geißel bringt Beute statt ATP, Atmung nur durch die Mitochondrien begrenzt, Globine als Faktor, Bedarf wächst mit der Atmung, Auto nur Strukturen, Labor-Vorräte, Preise); ältere Tests auf das neue Verhalten umgestellt.
 
 ## v0.52.0 – Auto-Menü, DNA-Balken, DNA-Käufe bestätigen (Punkte 215–217)
 

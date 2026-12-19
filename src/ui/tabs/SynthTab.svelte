@@ -6,7 +6,7 @@
   import { creatureStats } from '../../core/tick';
   import {
     RECIPES, RECIPE, SYNTH_UPS, SLOT_MAX, slotCount, recipeOpen, recipeCost, recipeDur, recipeYield, startOrder, cancelOrder,
-    upCost, upLock, canBuyUp, buySynthUp, synthMult, type CofactorId, type SynthRes, type SynthUp,
+    upCost, upLock, labStocks, canBuyUp, buySynthUp, synthMult, type CofactorId, type SynthRes, type SynthUp,
   } from '../../core/synth';
   import Membrane from '../components/Membrane.svelte';
   import Amt from '../components/Amt.svelte';
@@ -72,12 +72,8 @@
     }
   }
   /** Punkt 221: Vorräte der Einsatz-Ressourcen oben im Labor */
-  const stocks = $derived([
-    { res: 'biomasse' as const, v: fmtMass(s.run.biomass) },
-    { res: 'nukleotid' as const, v: fmt(s.run.nucleotides) },
-    { res: 'aminosaeure' as const, v: fmt(s.run.amino) },
-    ...((s.prestige.stage ?? 1) >= 2 ? [{ res: 'lipid' as const, v: fmt(s.run.lipids) }] : []),
-  ]);
+  const AMT = { biomasse: 'biomasse', nukleotide: 'nukleotid', aminosaeure: 'aminosaeure', lipid: 'lipid' } as const;
+  const stocks = $derived(labStocks(s).map((x) => ({ res: AMT[x.res], v: x.res === 'biomasse' ? fmtMass(x.v) : fmt(x.v) })));
 </script>
 
 <p class="small muted intro">Aufträge stellen in einigen Minuten Cofaktoren her, auch während du weg bist. Mit ihnen kaufst du Upgrades im Synthese-Baum. Alles hier gilt nur für diese Generation.</p>
