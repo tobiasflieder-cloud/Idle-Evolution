@@ -1252,7 +1252,8 @@ export function autoLabel(s: GameState, key: string): string {
 export function autoPointless(s: GameState, key: string): boolean {
   const L = s.live;
   switch (key) {
-    case 'ribosom': return L.riboLimit === 'amino' && !trpLRiboGain(s);
+    // v0.53.0: auch bei ATP-Mangel der Proteinsynthese pausieren (sonst kauft der Auto-Kauf Ribosomen, die noch mehr ATP brauchen)
+    case 'ribosom': return (L.riboLimit === 'amino' && !trpLRiboGain(s)) || L.riboLimit === 'atp';
     case 'chaperon': {
       const half = L.proteinRate * PROD.foldShareMax;
       return half > 0 && L.foldMax >= half * 0.98;

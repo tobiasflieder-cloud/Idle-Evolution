@@ -5,7 +5,7 @@ import { buyStructure, prestige, canPrestige, dnaGain, buyGene, tap, combatUnloc
 import { fromJSON, serialize } from './save';
 import { simulateOffline } from './offline';
 import { D, fmt, fmtMass } from './num';
-import { STRUCT, ENZ, GENE, STAGE2 } from './data';
+import { STRUCT, ENZ, GENE, STAGE2, OXY } from './data';
 import { pathUnlocked, buyPath, specialize, impactOf } from './actions';
 import { atpPerUnit, structMult, traitMult, energyPath } from './tick';
 
@@ -586,7 +586,7 @@ describe('v0.25.0', () => {
     s.prestige.dna = D(1e9);
     expect(geneMissingParents(s, 'rpoS')).toEqual(['relA', 'trpL']);
   });
-  it('Mitochondrium: Zellatmung wirkt sofort (30 statt 2 ATP je Glukose), ohne Gärungsfolgen', () => {
+  it('Mitochondrium: Zellatmung wirkt sofort (veratmeter Anteil 30 statt 2 ATP je Glukose), ohne Gärungsfolgen', () => {
     const s = newGame(0);
     s.run.structures.zytoplasma.count = 10;
     s.run.structures.membran.count = 5;
@@ -595,7 +595,8 @@ describe('v0.25.0', () => {
     expect(s.live.atpPerGlucose).toBe(2);
     s.prestige.genes.mito = 1;
     tick(s, 1);
-    expect(s.live.atpPerGlucose).toBe(30);
+    // v0.53.0: veratmet wird ein Anteil der Aufnahme (OXY.mitoShare), der Rest wird vergoren
+    expect(s.live.atpPerGlucose).toBeCloseTo(OXY.mitoShare * 30 + (1 - OXY.mitoShare) * 2);
     expect(energyPath(s).damage).toBe(1);
     expect(energyPath(s).growth).toBeCloseTo(1.5);
   });

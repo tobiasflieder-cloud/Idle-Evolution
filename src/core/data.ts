@@ -155,7 +155,7 @@ export const STRUCTURES: StructureDef[] = [
       { from: 20, need: { type: 'enzyme', id: 'amylase', level: 5 } },
     ] },
     special: {
-      baseCost: 20, ratio: 2.2, mult: 1.2, kind: 'uptake',
+      baseCost: 20, ratio: 2.2, mult: 1.12, kind: 'uptake',
       label: 'Bindeproteine',
       info: 'Bindeproteine fangen Zucker auch bei niedriger Konzentration ein und reichen ihn an die Transporter weiter: mehr Zuckeraufnahme.',
     },
@@ -394,7 +394,7 @@ export const STRUCT = Object.fromEntries(STRUCTURES.map((s) => [s.id, s])) as Re
 export const PROD = {
   zytoBiomass: 0.65, // pg/s (v0.41.0, Feedback 192: ×0,65, Ausgleich für Anabolismus und etwas langsameres Tempo)
   zytoAmino: 1.2, // Aminosäuren/s (v0.37.0: Einheit ×10, damit die Protein-Ausbeute bei 50 : 1 beginnt)
-  membranTransport: 3, // Glukose/s
+  membranTransport: 1.15, // Glukose/s (v0.53.0: 3 → 1,15, Punkt 222: Energie nur über die Membran, soll spürbar bleiben)
   riboAmino: 6, // verbrauchte Aminosäuren/s
   /** Bestes Verhältnis Aminosäuren : Protein (Obergrenze der Ausbeute, Feedback 169) */
   aminoPerProtein: 5,
@@ -408,7 +408,7 @@ export const PROD = {
   atpProteinFloor: 0.5,
   glycolysisAtp: 2, // netto ATP pro Glukose
   /** Punkt 223 (v0.53.0): Stärke nach Amylase als Faktor auf die Aufnahme: 1 + starchUptake × Wirkung der Amylase */
-  starchUptake: 1,
+  starchUptake: 0.5,
   /** Punkt 223: Beute-Faktor je Geißel (Chemotaxis): Beutereste und Fremdgene je Sieg +x je Geißel (bei voller Energie) */
   geisselPrey: 0.04,
   plasmidBonus: 0.05,
@@ -487,8 +487,8 @@ export const METAS: MetaDef[] = [
   // ---------- Mitochondrium (ab dem Gen Mitochondrium, Stufe 2 und 3): Ausbau nur über Upgrades und Gene ----------
   {
     id: 'cristae', name: 'Cristae', short: 'Mehr Atmungskette: Kapazität der Zellatmung', group: 'mito',
-    info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen: Das Mitochondrium kann mehr Glukose veratmen. Jede Stufe: Kapazität ×1,35.',
-    baseCost: 400, ratio: 1.8, max: 40, stages: [2, 3],
+    info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen: Die Mitochondrien können einen größeren Teil der Glukose veratmen. Jede Stufe: Kapazität ×1,12.',
+    baseCost: 400, ratio: 3, max: 40, stages: [2, 3], // v0.53.0: ratio 1,8 → 3 (Atmung wächst langsamer, Punkt 222)
   },
 ];
 export const META = Object.fromEntries(METAS.map((m) => [m.id, m])) as Record<MetaId, MetaDef>;
@@ -502,7 +502,7 @@ export const META_VAL = {
   qualPerLevel: 0.02, // Enzyme pro gefaltetem Protein ×1,02 je Stufe
   nucAtpShare: 0.01, // ATP-Kosten je Stufe: +1 % des ATP-Bedarfs fürs Wachstum (de novo ist teuer)
   lipidDrop: 1.1, // Lipide/s ×1,1 je Stufe Lipidtröpfchen (Feedback 124: kein Speicher-Limit mehr)
-  cristae: 1.35, // Kapazität der Zellatmung je Stufe Cristae
+  cristae: 1.12, // Kapazität der Zellatmung je Stufe Cristae (v0.53.0: kleiner, der Schub wächst über die Generation)
   anabBio: 0.1, // Biomasse +10 % je Stufe Anabolismus (addiert; v0.42.0: weniger, dafür größere Stufen, Punkt 193)
   anabAtp: 0.2, // ATP-Bedarf des Wachstums +20 % je Stufe
 };
@@ -510,21 +510,23 @@ export const META_VAL = {
 /**
  * Zellatmung (ab dem Gen Mitochondrium, Stufe 2 und 3), seit v0.53.0 (Punkt 223):
  * - Die Membran bestimmt allein, wie viel Zucker hereinkommt. Sauerstoff diffundiert frei und ist kein Engpass.
- * - Veratmet wird bis zur Kapazität der Mitochondrien: `mitoCap` Glukose/s × Cristae × Gene (Cytochrom-c-Oxidase,
+ * - Veratmet wird bis zur Kapazität der Mitochondrien: Anteil `mitoShare` der Aufnahme × Cristae × Gene (Cytochrom-c-Oxidase,
  *   TOM/TIM, Mitochondriale Teilung) × Genom-Bonus. Was darüber hinaus aufgenommen wird, wird vergoren (2 ATP).
  * - `o2PerGlc` (C₆H₁₂O₆ + 6 O₂) dient nur der Anzeige des Sauerstoffverbrauchs.
- * - Globine (Stufe 3): ATP je veratmeter Glukose +`globinAtp` je Stück (Multiplikator, hilft immer).
+ * - Globine (Stufe 3): ATP je veratmeter Glukose ×(1 + `globinAtp` × ln(1 + Globine × Ertrag × Meilensteine)), hilft immer, flacht ab.
  * - Lipide werden nicht verbrannt (β-Oxidation gestrichen, Punkt 149): Sie sind nur Baumaterial.
  * - Sauerstoffkatastrophe: ab Welle `eventWave` der Stufe (einmal, dauerhaft) Kapazität der Zellatmung ×`eventMult`.
  */
 export const OXY = {
   o2PerGlc: 6,
-  /** Kapazität der Zellatmung (Glukose/s) vor Faktoren, ab dem Gen Mitochondrium (Stufe 2 und 3) */
-  mitoCap: 400,
-  /** Stufe 3: Kapazität × (größere Zelle, mehr Mitochondrien) */
-  mitoCap3: 1,
-  /** Punkt 223: ATP der Atmung +x je Globin (additiv, × Ertrag, Meilensteine, Gen Globine) */
-  globinAtp: 0.02,
+  /** Anteil der Zuckeraufnahme, den die Mitochondrien ohne Ausbau veratmen (ab dem Gen Mitochondrium, Stufe 2 und 3) */
+  mitoShare: 0.04,
+  /** Stufe 3: Anteil × (größere Zelle, mehr Mitochondrien) */
+  mitoShare3: 3,
+  /** Punkt 223: ATP der Atmung ×(1 + globinAtp × ln(1 + Globine × Ertrag × Meilensteine × Gen)) */
+  globinAtp: 0.15,
+  /** Punkt 222: ATP-Bedarf aller Verbraucher (außer Kampf) ×(1 + atpPerShare × veratmeter Anteil) */
+  atpPerShare: 8,
   eventWave: 15,
   /** Sauerstoffkatastrophe: Kapazität der Zellatmung × */
   eventMult: 1.5,
@@ -878,7 +880,7 @@ const BOSSES2: Record<number, string> = {
  * Einstieg (Feedback 141): Der Versatz wächst über die ersten `introWaves` Wellen von 0 auf den vollen Wert,
  * damit eine neue Jägerzelle ohne Merkmale Welle 1 gewinnt (vorher Welle 1 erst nach 4–11 h).
  */
-export const STAGE2_WAVE = { offset: 18, introWaves: 5 };
+export const STAGE2_WAVE = { offset: 18, introWaves: 2 }; // v0.53.0 (Punkt 219): introWaves 5 → 2, die ersten Wellen der Stufe werden schneller zäh
 
 /**
  * Wellen-Modell (Feedback 106, 108): Lebenspunkte und Schaden wachsen je Welle mit `hp` bzw. `dps`.
@@ -1057,7 +1059,7 @@ export const COUNT_TARGET: Record<CountTarget, string> = {
 export const GENES: GeneDef[] = [
   // Ebene 1: direkt an der Wurzel
   { id: 'rrn', name: 'rrn-Operons', title: 'Ribosomale RNA', info: '×1,4 Proteinsynthese pro Stufe. E. coli hat 7 rrn-Operons.', baseCost: 15, ratio: 2.5, max: 7, mult: 1.4, branch: 'wachstum', tier: 1, col: 1, parents: [] },
-  { id: 'ptsG', name: 'ptsG', title: 'Glukose-Transporter', info: '×1,4 Zuckeraufnahme der Membran pro Stufe (höchstens 6 Stufen).', baseCost: 12, ratio: 2.5, max: 6, mult: 1.4, branch: 'stoffwechsel', tier: 1, col: 0, parents: [] },
+  { id: 'ptsG', name: 'ptsG', title: 'Glukose-Transporter', info: '×1,25 Zuckeraufnahme der Membran pro Stufe (höchstens 6 Stufen).', baseCost: 12, ratio: 2.5, max: 6, mult: 1.25, branch: 'stoffwechsel', tier: 1, col: 0, parents: [] },
   // Zwischen Ebene 1 und 2: Kreuzung aus Wachstum und Stoffwechsel, frühestens für Generation 2 erreichbar (Feedback 87)
   { id: 'bacteriocin', name: 'Bakteriozin-Cluster', title: 'Toxin-Gene', info: '×1,25 Schaden der Jägerzellen pro Stufe.', baseCost: 15, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 1, col: 3, parents: [] },
   { id: 'dnaE', name: 'dnaE', title: 'DNA-Polymerase III', info: 'Das Hauptenzym der Replikation in Bakterien. ×1,3 DNA beim Generationswechsel pro Stufe.', baseCost: 12, ratio: 3, max: 6, mult: 1.3, branch: 'erbgut', tier: 1, col: 2, parents: [] },
@@ -1103,16 +1105,16 @@ export const GENES: GeneDef[] = [
   { id: 'tubulin', stage: 2, name: 'Tubulin', title: 'Mikrotubuli', info: 'Mikrotubuli geben der Zelle innen Halt und verteilen Organellen. Lebenspunkte der Jägerzellen ×1,25 pro Stufe.', baseCost: 8e7, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 2, col: 3, parents: ['aktin'] },
   { id: 'topo2', stage: 2, name: 'Topo II', title: 'Topoisomerase II: Chromosomen entwirren', info: 'Schneidet beide DNA-Stränge und führt einen anderen hindurch: Lange, lineare Chromosomen lassen sich so trennen. DNA-Bonus des Zellkerns ×1,1 pro Stufe.', baseCost: 1e8, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 2, col: 2, parents: ['histon'] },
   { id: 'srp', stage: 2, name: 'SRP', title: 'Signalerkennungspartikel', info: 'Erkennt die Signalsequenz neuer Proteine und lenkt das Ribosom zum ER. Mehr Proteine kommen richtig gefaltet an: Enzyme ×1,15 pro Stufe. Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 5e8, ratio: 3, max: 5, mult: 1.15, branch: 'wachstum', tier: 3, col: 0, parents: ['copii', 'seipin'] },
-  { id: 'dynein', stage: 2, name: 'Dynein', title: 'Geißelmotor', info: 'Dynein-Motoren lassen die Mikrotubuli der Geißel aneinander vorbeigleiten. Wirkung der Geißeln ×1,2 pro Stufe.', baseCost: 4e8, ratio: 3, max: 5, mult: 1.2, branch: 'kampf', tier: 3, col: 3, parents: ['tubulin'] },
+  { id: 'dynein', stage: 2, name: 'Dynein', title: 'Geißelmotor', info: 'Dynein-Motoren lassen die Mikrotubuli der Geißel aneinander vorbeigleiten. Die Geißeln bringen ×1,2 Beute pro Stufe.', baseCost: 4e8, ratio: 3, max: 5, mult: 1.2, branch: 'kampf', tier: 3, col: 3, parents: ['tubulin'] },
   { id: 'spliceo', stage: 2, name: 'Spleiß\u00ADosom', title: 'Introns herausschneiden', info: 'Schneidet Introns aus der mRNA; aus einem Gen können so mehrere Proteinvarianten entstehen. Genom-Bonus ×1,1 pro Stufe.', baseCost: 6e8, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 2, parents: ['topo2'] },
-  { id: 'mito', stage: 2, name: 'Mitochondrium', title: 'Endosymbiose', info: 'Das besiegte Alphaproteobakterium wird aufgenommen, aber nicht verdaut: Es lebt in der Zelle weiter und wird zum Mitochondrium. Braucht einen Sieg über das Alphaproteobakterium und viel DNA. Wirkt sofort und dauerhaft: Was die Mitochondrien veratmen können, liefert rund 30 statt 2 ATP pro Glukose (der Rest wird weiter vergoren); Cristae im Stoffwechsel erweitern die Kapazität. Biomasse ×1,5.', baseCost: 3e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1.5, parents: ['srp', 'dynein', 'spliceo'], gate: { type: 'alpha' } },
+  { id: 'mito', stage: 2, name: 'Mitochondrium', title: 'Endosymbiose', info: 'Das besiegte Alphaproteobakterium wird aufgenommen, aber nicht verdaut: Es lebt in der Zelle weiter und wird zum Mitochondrium. Braucht einen Sieg über das Alphaproteobakterium und viel DNA. Wirkt sofort und dauerhaft: Was die Mitochondrien veratmen können, liefert rund 30 statt 2 ATP pro Glukose (der Rest wird weiter vergoren); Cristae im Stoffwechsel erweitern die Kapazität. Biomasse ×1,5.', baseCost: 2.5e10, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1.5, parents: ['srp', 'dynein', 'spliceo'], gate: { type: 'alpha' } },
   // v0.45.0 (Punkt 200): 3e12 statt 1,5e12. Mit den billigeren Stoffwechsel-Upgrades kam der Eukaryot sonst schon an Tag 16 statt 22.
   // v0.46.0 (Punkt 201): 1e13. Ohne Generations-Hürde der Kernhülle bringt die längere Bakterienzeit mehr DNA mit (sonst Tag 18,6).
   // v0.49.0 (Punkt 212): 2,5e14. Das neue Tobi-Profil (längere Sitzungen) ist schneller; 1e14 ergab Tag 19,6, 1,8e14 Tag 20,6.
-  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 4e12, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] }, // v0.49.0: 2,5e14; v0.50.0: 3e13; v0.51.0: 4e12 (Punkt 214) fürs Ziel-Profil (Punkt 213)
+  { id: 'eukaryot', stage: 2, name: 'Eukaryot', title: 'Aktomyosin: Schritt zum Eukaryoten', info: 'Aktinfäden und Myosin-Motoren machen die Zelle formbar: Sie kann kriechen, Ausstülpungen bilden und Beute umfließen. Zusammen mit dem Mitochondrium ist das der Schritt zum Eukaryoten (biologisch etwa LECA, dem letzten gemeinsamen Vorfahren aller heutigen Eukaryoten). Danach beginnt jede Generation als Eukaryot, mit eigenem Stammbaum, Sauerstoff und neuen Gegnern.', baseCost: 2.5e12, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 5, col: 1.5, parents: ['mito'] }, // v0.49.0: 2,5e14; v0.50.0: 3e13; v0.51.0: 4e12 (Punkt 214) fürs Ziel-Profil (Punkt 213)
   { id: 'altspleiss', stage: 2, name: 'Spleiß\u00ADvarianten', title: 'Alternatives Spleißen: mehr Proteine aus einem Gen', info: 'Werden die Exons eines Gens unterschiedlich zusammengesetzt, entstehen aus einem Gen mehrere Proteinvarianten. Je mehr Gene die Zelle besitzt, desto mehr Kombinationen gibt es: Proteine wachsen mit jeder gekauften Gen-Stufe der Stammbäume.', baseCost: 3e8, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 4, col: 0, parents: ['srp'], gate: { type: 'generation', level: 3, stage: 2 }, count: { per: 0.001, on: 'geneLv', to: 'protein' } },
   { id: 'bossmem', stage: 2, name: 'Epi\u00ADgenetik', title: 'Epigenetisches Gedächtnis (Boss-Erinnerung)', info: 'Chemische Markierungen an DNA und Histonen merken sich, welche Gene in einer harten Lage gebraucht wurden, und geben das an die Tochterzellen weiter. Jeder besiegte Boss hinterlässt so eine Spur: mehr Fremdgene aus allen Wellen.', baseCost: 5e8, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 4, col: 3, parents: ['dynein', 'spliceo'], gate: { type: 'generation', level: 4, stage: 2 }, count: { per: 0.002, on: 'bosses', to: 'fremdgen' } },
-  { id: 'endogen', stage: 2, name: 'Gen\u00ADtransfer', title: 'Endosymbionten-Integration: Gene wandern in den Kern', info: 'Im Lauf der Evolution sind die meisten Gene des Mitochondriums in den Zellkern gewandert; die Zelle steuert ihr Organell so selbst. Jede Stufe Cristae liefert damit mehr ATP.', baseCost: 5e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 5, col: 3, parents: ['mito'], count: { per: 0.01, on: 'cristae', to: 'atp' } },
+  { id: 'endogen', stage: 2, name: 'Gen\u00ADtransfer', title: 'Endosymbionten-Integration: Gene wandern in den Kern', info: 'Im Lauf der Evolution sind die meisten Gene des Mitochondriums in den Zellkern gewandert; die Zelle steuert ihr Organell so selbst. Jede Stufe Cristae liefert damit mehr ATP.', baseCost: 1.5e11, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 5, col: 3, parents: ['mito'], count: { per: 0.01, on: 'cristae', to: 'atp' } },
   { id: 'tor', stage: 2, name: 'TOR-Kinase', title: 'Wachstumsschalter', info: 'Die Kinase TOR (target of rapamycin) misst Nährstoffe und Energie. Ist genug da, schaltet sie die Zelle auf Aufbau: mehr Ribosomen, mehr Proteine und Lipide, weniger Abbau. Biomasse ×1,2 pro Stufe.', baseCost: 2e9, ratio: 3, max: 5, mult: 1.2, branch: 'wachstum', tier: 5, col: 0, parents: ['altspleiss'], gate: { type: 'generation', level: 4, stage: 2 } },
 
   // ---------- Stammbaum Stufe 3 (Eukaryot), Wurzel „Aktomyosin“ (Planung Tobi, 9.12.) ----------
@@ -1254,7 +1256,12 @@ export const STAGE2 = {
    * Upgrades fest in Proteinen kosten, fehlt der Umweg über die viel größere Enzymproduktion von Stufe 2/3
    * (Proteine wachsen dort nur ~1/1000 so schnell). 0,01 hält den Ausbau etwa auf dem Stand von v0.44.
    */
-  scale: { bio: 3, prot: 2, enz: 2, meta: 3e4, upProt: 0.01 },
+  // v0.53.0 (Punkt 219): bio 3 → 6, prot 2 → 5, enz 2 → 4 (Start in Stufe 2 langsamer)
+  scale: { bio: 6, prot: 5, enz: 4, meta: 3e4, upProt: 0.01 },
+  /** v0.53.0 (Punkt 222): ATP-Bedarf aller Verbraucher außer Kampf (größere Zelle; wie STAGE3.atp) */
+  atp: 1.3,
+  /** v0.53.0 (Punkt 219): Genom-Bonus ab Stufe 2 nur hoch diese Potenz (abgeschwächt) */
+  genomePow: 0.8,
   /**
    * DNA beim Generationswechsel: Eukaryoten haben ein größeres Genom (sichtbarer Faktor in der Aufschlüsselung).
    * v0.37.0: ×3 statt ×700, damit die Gene nicht gratis werden und der Stufenwechsel keinen DNA-Sprung macht (Feedback 171).
@@ -1273,7 +1280,7 @@ export const STAGE3 = {
    * in Betrieb (Energie je Gen weit über der eines Bakteriums). Darum reicht Gärung allein nicht mehr: Ohne genug
    * Kapazität der Mitochondrien fehlt ATP.
    */
-  atp: 6,
+  atp: 3.5, // v0.53.0: 6 → 3,5, dazu ×(1 + OXY.atpPerShare × veratmeter Anteil) (Punkt 222)
 };
 
 /** Sichtbarkeit von Tabs/Systemen nach maximaler Biomasse im Run (Kampf: nach Amylase) */

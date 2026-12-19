@@ -77,7 +77,10 @@ export function genomeMultFor(genomeKbp: number): number {
 }
 
 export function genomeMult(s: GameState): number {
-  return genomeMultFor(s.prestige.genome.toNumber()) * geneMult(s, 'isel') * geneMult(s, 'spliceo') * geneMult(s, 'kohesin');
+  // Punkt 219 (v0.53.0): Ab Stufe 2 zählt der Genom-Bonus abgeschwächt (Potenz), damit die neue Stufe nicht im
+  // Nachkauf-Tempo startet. Die Gene (IS-Elemente, Spleißosom, Kohesin) wirken unverändert.
+  const pow = stageOf(s) >= 2 ? STAGE2.genomePow : 1;
+  return Math.pow(genomeMultFor(s.prestige.genome.toNumber()), pow) * geneMult(s, 'isel') * geneMult(s, 'spliceo') * geneMult(s, 'kohesin');
 }
 
 /** Gen, dessen erste Stufe etwas freischaltet: Wirkung erst ab der zweiten Stufe */
@@ -142,7 +145,7 @@ export function ecoFactor(n: number): number {
   return Math.pow(0.85, Math.min(n, ECO_MAX));
 }
 
-const effMult = (s: GameState, id: keyof GameState['run']['structures']) => {
+export const effMult = (s: GameState, id: keyof GameState['run']['structures']) => {
   const def = STRUCTURES.find((x) => x.id === id)!;
   return def.eff ? Math.pow(def.eff.mult, s.run.structures[id].eff) : 1;
 };
@@ -157,7 +160,8 @@ export function transportCap(s: GameState): number {
  * giftigen, aber nährstoffreichen Lebensräume (Cytochrom P450).
  */
 export function foodMult(s: GameState, t = s.run.time): number {
-  const starch = s.run.enzymes.amylase ? 1 + PROD.starchUptake * enzymePower(s, 'amylase') : 1;
+  // Stärke: wächst mit der Wirkung der Amylase, aber abflachend (log₂), damit die Nahrung die Energie nicht entwertet (Punkt 222)
+  const starch = s.run.enzymes.amylase ? 1 + PROD.starchUptake * (1 + Math.log2(Math.max(1, enzymePower(s, 'amylase')))) : 1;
   const tox = toxinActive(s) ? TOX.envBonus : 1;
   return starch * tox * envFactor(t);
 }
@@ -186,13 +190,19 @@ export function o2PerGlucose(_s: GameState): number {
   return OXY.o2PerGlc;
 }
 /**
- * Kapazität der Zellatmung (Glukose/s, die die Mitochondrien veratmen können). Seit v0.53.0 (Punkt 222/223) der
- * einzige Engpass der Atmung, ab dem Gen Mitochondrium in Stufe 2 und 3: Cristae, Atmungskette (Cytochrom-c-Oxidase),
- * Anzahl (TOM/TIM, Mitochondriale Teilung) und Sauerstoffkatastrophe. Was darüber hinaus aufgenommen wird, wird vergoren.
+ * Anteil der aufgenommenen Glukose, den die Mitochondrien veratmen können (0–1). Seit v0.53.0 (Punkt 222/223) der
+ * einzige Engpass der Atmung, ab dem Gen Mitochondrium in Stufe 2 und 3. Die Zahl der Mitochondrien wächst mit der
+ * Zelle mit; ausgebaut wird über Cristae (Fläche der Atmungskette, je Generation neu), Gene (Cytochrom-c-Oxidase,
+ * TOM/TIM, Mitochondriale Teilung) und die Sauerstoffkatastrophe. Der Schub startet klein und wächst (Punkt 222).
  */
-export function mitoCapacity(s: GameState): number {
+export function mitoShare(s: GameState): number {
   const st = stageOf(s);
-  return OXY.mitoCap * (st >= 3 ? OXY.mitoCap3 : 1) * Math.pow(META_VAL.cristae, s.run.meta.cristae ?? 0) * geneMult(s, 'cox') * geneMult(s, 'tomtim') * geneMult(s, 'mitoteil') * envO2(s) * globalMult(s);
+  const raw = OXY.mitoShare * (st >= 3 ? OXY.mitoShare3 : 1) * Math.pow(META_VAL.cristae, s.run.meta.cristae ?? 0) * geneMult(s, 'cox') * geneMult(s, 'tomtim') * geneMult(s, 'mitoteil') * envO2(s);
+  return Math.min(1, raw);
+}
+/** Kapazität der Zellatmung (Glukose/s) = Anteil × Zuckeraufnahme */
+export function mitoCapacity(s: GameState): number {
+  return mitoShare(s) * sugarUptakeOf(s);
 }
 /**
  * Punkt 223: Globine halten Sauerstoff an den Mitochondrien bereit, so läuft die Atmungskette überall voll aus: mehr ATP
@@ -201,7 +211,8 @@ export function mitoCapacity(s: GameState): number {
 export function globinMult(s: GameState): number {
   if (stageOf(s) < 3) return 1;
   const n = s.run.structures.globin?.count ?? 0;
-  return 1 + OXY.globinAtp * n * effMult(s, 'globin') * structMult(s, 'globin', 'o2') * geneExtra(s, 'globine');
+  // abflachend (ln): hilft immer etwas, kann die Energie aber nicht entwerten (Punkt 222)
+  return 1 + OXY.globinAtp * Math.log(1 + n * effMult(s, 'globin') * structMult(s, 'globin', 'o2') * geneExtra(s, 'globine'));
 }
 /** ATP je veratmeter Glukose */
 export function respirationAtp(s: GameState): number {
@@ -520,7 +531,12 @@ export function energyBudget(s: GameState, dt: number) {
     synthese: zytoGrowthAtp * (META_VAL.aaAtpShare * aaLvl + META_VAL.nucAtpShare * nucLvl) + s2Atp,
     faltung: r.enzymeEra ? st.chaperon.count * atpPerUnit(s, 'chaperon') * Math.pow(chapWork, W) * gm : 0,
   };
-  if (s3) for (const k of Object.keys(demand) as SinkId[]) if (k !== 'kampf') demand[k] *= STAGE3.atp;
+  // Punkt 222 (v0.53.0): Mit der Atmung leistet sich die Zelle mehr Gene, Proteine und Membranen (Energie je Gen,
+  // Lane & Martin 2010): Der Bedarf wächst mit dem veratmeten Anteil mit. So hilft jeder Ausbau der Mitochondrien,
+  // Energie bleibt aber ein spürbares Budget.
+  const share = hasMito(s) ? mitoShare(s) : 0;
+  const stageAtp = (s3 ? STAGE3.atp : stage2 ? STAGE2.atp : 1) * (1 + OXY.atpPerShare * share);
+  if (stageAtp !== 1) for (const k of Object.keys(demand) as SinkId[]) if (k !== 'kampf') demand[k] *= stageAtp;
   const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung;
   return { cap, food, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, respired, mitoCap, o2Glc, o2Used, respAtp };
 }
