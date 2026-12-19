@@ -41,7 +41,7 @@
         preview: 'Zellkern und raues ER, eine viel größere Zelle ohne Wand, Lipide als neues Baumaterial, der Golgi-Apparat, ein neuer Stammbaum und neue Gegner. DNA und alle Gene bleiben.' }
     : p.genes.mito > 0
     ? { id: 'eukaryot', title: 'Schritt zum Eukaryoten', won: true, boss: null, gate: null, btn: 'Evolution: Eukaryot',
-        preview: 'Aktin und Myosin machen die Zelle formbar. Neu: Sauerstoff für die Zellatmung, Globine, Lysosomen, glattes ER, ein dritter Stammbaum und neue Gegner bis zum Mimivirus. DNA, Genomgröße, die Gene und das Mitochondrium bleiben.' }
+        preview: 'Aktin und Myosin machen die Zelle formbar. Neu: Globine für mehr ATP aus der Zellatmung, die Sauerstoffkatastrophe, Lysosomen, glattes ER, ein dritter Stammbaum und neue Gegner bis zum Mimivirus. DNA, Genomgröße, die Gene und das Mitochondrium bleiben.' }
     : { id: 'mito' as const, title: 'Endosymbiose: Mitochondrium', won: p.alpha, boss: `${ALPHA.name} (Welle ${ALPHA.wave})`, gate: { type: 'alpha' as const }, btn: 'Endosymbiose: Mitochondrium',
         preview: 'Das besiegte Alphaproteobakterium wandert in die Zelle und wird zum Mitochondrium. Wirkt sofort und dauerhaft: Zellatmung mit rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5. Danach ist der Schritt zum Eukaryoten möglich.' });
   const goalCost = $derived(goal && !goal.soon ? geneCost(s, goal.id) : null);

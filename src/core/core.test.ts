@@ -677,24 +677,25 @@ describe('v0.26.0: Stufe Eukaryot', () => {
     expect(back.prestige.genes.globine).toBe(0);
   });
 
-  it('Sauerstoff als Engpass: ohne genug O₂ wird vergoren, Globine heben die Zellatmung', async () => {
+  it('v0.53.0: Atmung nur durch die Mitochondrien begrenzt, Globine heben ATP je Glukose', async () => {
     const s = await euk();
     s.run.structures.zytoplasma.count = 40;
-    s.run.structures.membran.count = 5;
-    s.run.structures.geissel.count = 20;
-    s.run.meta.cristae = 20;
-    // Sauerstoff diffundiert über die Fläche (Anzahl), Zucker über Transporter (Ertrag): viel Ertrag → O₂ knapp
+    s.run.structures.membran.count = 40;
     s.run.structures.membran.eff = 30;
-    s.run.structures.geissel.eff = 20;
+    s.run.meta.cristae = 0;
     tick(s, 1);
-    expect(s.live.o2Want).toBeGreaterThan(s.live.o2Supply);
-    expect(s.live.atpPerGlucose).toBeLessThan(30);
+    // viel Aufnahme, wenig Kapazität: ein Teil wird nur vergoren
+    expect(s.live.respired).toBeLessThan(s.live.sugarUptake);
     const before = s.live.respired;
+    s.run.meta.cristae = 20;
+    tick(s, 1);
+    expect(s.live.respired).toBeGreaterThan(before);
+    const atp = s.live.respAtp;
     s.prestige.genes.globine = 1;
     s.run.structures.globin.count = 40;
     tick(s, 1);
-    expect(s.live.o2Globin).toBeGreaterThan(0);
-    expect(s.live.respired).toBeGreaterThan(before);
+    expect(s.live.globinMult).toBeGreaterThan(1);
+    expect(s.live.respAtp).toBeGreaterThan(atp);
   });
 
   it('Phagozytose verschlingt kleine Gegner sofort, Bosse nie', async () => {

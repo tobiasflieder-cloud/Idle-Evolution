@@ -3,7 +3,7 @@ import { newGame, SAVE_VERSION, type GameState } from './state';
 import * as DATA from './data';
 import { CENZ, GENE } from './data';
 import {
-  autoBuy, AUTO, autoKey, autoLabel, quoteCombatEnz, buyCombatEnz, quoteTrait, quoteCreature, newAutoStats,
+  autoBuy, AUTO, quoteCombatEnz, buyCombatEnz, newAutoStats,
 } from './actions';
 import * as ACTIONS from './actions';
 import { creatureStats, waveOf } from './tick';
@@ -93,77 +93,16 @@ describe('v0.48.0: Migration v0.47 → v0.48', () => {
   });
 });
 
-describe('v0.48.0: Auto-Kauf im Kampf', () => {
-  it('nur mit lac-Operon', () => {
+// v0.53.0 (Punkt 220): Auto-Kauf im Kampf zurückgenommen
+describe('v0.48.0/v0.53.0: kein Auto-Kauf im Kampf', () => {
+  it('alte Kampf-Einträge kaufen nichts', () => {
     const s = fighter();
-    s.prestige.genes.operon = 0;
     s.run.biomass = D(1e30);
-    s.settings.auto = { [autoKey.creature()]: true };
-    expect(autoTick(s)).toBe(0);
-    expect(s.run.creatures).toBe(5);
-    s.prestige.genes.operon = 1;
-    expect(autoTick(s)).toBe(1);
-    expect(s.run.creatures).toBe(6);
-  });
-  it('günstigster zuerst bei gleicher Ressource', () => {
-    const s = fighter();
-    s.run.traits.geissel = 4; // teurer als Zellwand Stufe 0
-    s.run.fremdgene = D(1e30);
-    s.settings.auto = { [autoKey.trait('geissel')]: true, [autoKey.trait('zellwand')]: true };
-    const cheap = quoteTrait(s, 'zellwand').cost;
-    expect(cheap.lt(quoteTrait(s, 'geissel').cost)).toBe(true);
-    s.run.proteins = cheap.mul(1.01);
-    expect(autoTick(s)).toBe(1);
-    expect(s.run.traits.zellwand).toBe(1);
-    expect(s.run.traits.geissel).toBe(4);
-  });
-  it('Grenze 50 % je Ressource, Fremdgene eingeschlossen', () => {
-    const s = fighter();
-    s.settings.autoLimit = 'half';
-    s.settings.auto = { [autoKey.trait('toxin')]: true };
-    const q = quoteTrait(s, 'toxin');
-    s.run.proteins = q.cost.mul(10);
-    s.run.fremdgene = q.genes!.mul(1.5); // reicht, aber über der Hälfte
-    expect(autoTick(s)).toBe(0);
-    s.run.fremdgene = q.genes!.mul(2.01);
-    const st = newAutoStats();
-    expect(autoTick(s, st)).toBe(1);
-    expect(s.run.traits.toxin).toBe(1);
-    expect(st.genes.toNumber()).toBeCloseTo(q.genes!.toNumber());
-    expect(st.bought[autoKey.trait('toxin')]).toBe(1);
-  });
-  it('Jägerzellen kosten Biomasse, Grenze 50 %', () => {
-    const s = fighter();
-    s.settings.autoLimit = 'half';
-    s.settings.auto = { [autoKey.creature()]: true };
-    const c = quoteCreature(s, 1).cost;
-    s.run.biomass = c.mul(1.5);
-    expect(autoTick(s)).toBe(0);
-    s.run.biomass = c.mul(2.01);
-    expect(autoTick(s)).toBe(1);
-    expect(s.run.creatures).toBe(6);
-  });
-  it('überspringt Gesperrtes: Kampf-Enzyme vor groEL, Merkmale ohne Jägerzelle', () => {
-    const s = fighter();
-    s.run.enzStock = D(1e30);
     s.run.proteins = D(1e30);
     s.run.fremdgene = D(1e30);
-    s.settings.auto = { [autoKey.cenz('lysozym')]: true, [autoKey.cenz('katalase')]: true };
+    s.settings.auto = { creature: true, 'trait:geissel': true, 'cenz:lysozym': true };
     expect(autoTick(s)).toBe(0);
-    s.run.enzymeEra = true;
-    expect(autoTick(s)).toBe(2);
-    expect(s.run.cEnz.lysozym).toBe(1);
-    expect(s.run.cEnz.katalase).toBe(1);
-    s.run.creatures = 0;
-    s.settings.auto = { [autoKey.trait('kapsel')]: true, [autoKey.cenz('lysozym')]: true };
-    expect(autoTick(s)).toBe(0);
-  });
-  it('Namen für „Willkommen zurück“; Gen-Text lac-Operon nennt den Kampf', () => {
-    const s = fighter();
-    expect(autoLabel(s, autoKey.creature())).toContain('Jägerzelle');
-    expect(autoLabel(s, autoKey.trait('geissel'))).toBe(DATA.TRAIT.geissel.name);
-    expect(autoLabel(s, autoKey.cenz('lysozym'))).toBe(CENZ.lysozym.name);
-    expect(GENE.operon.info).toContain('Kampf');
-    expect(GENE.operon.info).not.toContain('Handarbeit');
+    expect(s.run.creatures).toBe(5);
+    expect(GENE.operon.info).toContain('Strukturen');
   });
 });

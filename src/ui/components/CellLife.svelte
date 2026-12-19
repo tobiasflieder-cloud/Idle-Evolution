@@ -75,7 +75,7 @@
     const lg = (x: number) => clamp(Math.log10(x + 1) / 6, 0, 1);
     const nuc = L.nucleotideRate > 0 ? 3 + 7 * lg(L.nucleotideRate) : 0;
     const lip = lipids && L.lipidRate > 0 ? 3 + 6 * lg(L.lipidRate) : 0;
-    const o2 = oxygen && L.o2Used > 0 ? 4 + 6 * clamp(L.o2Supply / Math.max(1e-9, L.o2Want), 0, 1) : 0;
+    const o2 = oxygen && L.o2Used > 0 ? 4 + 6 * lg(L.o2Used) : 0;
     const r = (x: number) => Math.round(x * k);
     return { glc: r(glc), aa: r(aa), nuc: r(nuc), lip: r(lip), o2: r(o2) };
   }

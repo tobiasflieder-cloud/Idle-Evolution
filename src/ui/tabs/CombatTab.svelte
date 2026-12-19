@@ -4,7 +4,7 @@
   import { store, jumpTo } from '../game.svelte';
   import { sfx } from '../sound';
   import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, FREMD, PHAGO, HYDRO_UP, type TraitId, type EnemyKind } from '../../core/data';
-  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat, phagoOpen, quotePhago, buyPhago, hydroOpen, quoteHydro, hydroGate, buyHydro, autoKey } from '../../core/actions';
+  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat, phagoOpen, quotePhago, buyPhago, hydroOpen, quoteHydro, hydroGate, buyHydro } from '../../core/actions';
   import { creatureStats, creatureStatsFor, squadStrength, waveStrengthFor, waveLoot, waveGenes, waveOf, stageOf, battleForecast, engulfs, phagoNeed, phagoSize, hydroLevel, type CreatureStats } from '../../core/tick';
   import { RES } from '../resources';
   import { D, fmt, fmtMass, fmtFactor, type Num } from '../../core/num';
@@ -15,7 +15,6 @@
   import Amt from '../components/Amt.svelte';
   import BattleArena from '../components/BattleArena.svelte';
   import BulkBar from '../components/BulkBar.svelte';
-  import AutoBadge from '../components/AutoBadge.svelte';
 
   const s = $derived(store.s);
   const r = $derived(s.run);
@@ -324,7 +323,6 @@
   </div>
   <div class="brow">
     <button class="btn green" disabled={!q.ok} onclick={() => buyCreature(s) && sfx('buy')}>+{q.n || 1} · <Amt res="biomasse" value={fmtMass(q.cost)} /></button>
-    <AutoBadge k={autoKey.creature()} />
   </div>
   {#if q.n > 0}
     <div class="small muted delta">Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(cs, r.creatures + q.n))}</b></span></div>
@@ -371,7 +369,6 @@
         <span class="pl">{#if nextIsMilestone}★ <b class="fx">{fmtFactor(t.mult * TRAIT_BLOCK.mult)}</b> {t.role} (Meilenstein){:else}<b class="fx">{fmtFactor(t.mult)}</b> {t.role}{/if}</span>
         <span class="pc"><Amt res="protein" value={fmt(qt.cost)} /><span class:short={qt.genes && fg.lt(qt.genes)}><Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></span><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
       </button>
-      <AutoBadge k={autoKey.trait(t.id)} />
       {/if}
     </div>
   </Membrane>
@@ -414,7 +411,6 @@
             <span class="pl">{#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(ce.mult)}` : `Schaden ${fmtFactor(ce.mult)}`}</b>{#if ms} (Meilenstein){/if}</span>
             <span class="pc"><Amt res="enzym" value={fmt(q.cost)} /><span class="lvl">Stufe {lvl} → {lvl + 1}</span></span>
           </button>
-          <AutoBadge k={autoKey.cenz(ce.id)} />
         {/if}
       </div>
     </Membrane>

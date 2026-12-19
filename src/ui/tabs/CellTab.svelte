@@ -2,7 +2,7 @@
   import { store } from '../game.svelte';
   import { STRUCTURES, PROD, BOOST_LABEL, type StructureDef, type StructureId, type BoostKind } from '../../core/data';
   import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGate, structuresOf, unlockCostOf, type PathId } from '../../core/actions';
-  import { structMult, plasmidBonus, stageOf, golgiBonus, golgiWork } from '../../core/tick';
+  import { structMult, plasmidBonus, stageOf, golgiBonus, golgiWork, preyMult, geneMult } from '../../core/tick';
   import { GOLGI } from '../../core/data';
   import CellView2 from '../components/CellView2.svelte';
   import { structIcon } from '../resources';
@@ -20,7 +20,7 @@
   import type { ResId } from '../resources';
   import UpgradesView from '../components/UpgradesView.svelte';
   import ImpactLine from '../components/ImpactLine.svelte';
-  import { autoUnlocked, autoPointless, specialPathsActive, trpLRiboGain } from '../../core/actions';
+  import { autoUnlocked, specialPathsActive, trpLRiboGain } from '../../core/actions';
   import AutoBadge from '../components/AutoBadge.svelte';
   import { log } from '../log';
 
@@ -58,7 +58,7 @@
 
   /** Welche Ressource in der Leiste aufleuchtet, wenn ein Meilenstein diesen Wert verstärkt */
   const BOOST_RES: Record<BoostKind, string> = {
-    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'atp', env: 'atp', ribo: 'protein', protOut: 'protein', plasmid: 'biomasse', nukDna: 'dna', loot: 'beutereste', fold: 'enzym', lipid: 'lipid', golgi: 'enzym', o2: 'sauerstoff', hydro: 'hydrolase', detox: 'lipid',
+    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'atp', ribo: 'protein', protOut: 'protein', plasmid: 'biomasse', nukDna: 'dna', loot: 'beutereste', fold: 'enzym', lipid: 'lipid', golgi: 'enzym', o2: 'atp', hydro: 'hydrolase', detox: 'lipid',
   };
 
   function unlock(d: StructureDef) {
@@ -138,16 +138,13 @@
       case 'zytoplasma': return [{ res: 'biomasse', value: `${fmtMass(L.biomassRate)}/s` }, { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }];
       case 'membran': return [{ res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }];
       case 'ribosom': return [{ res: 'protein', value: `${fmt(L.proteinRate)}/s` }];
-      case 'geissel': {
-        const em = d.eff ? Math.pow(d.eff.mult, st.eff) : 1;
-        return ['Erreichbarer Zucker ', { res: 'glukose', value: `${fmt(L.envSupply)}/s` }, ` (${fmtFactor((1 + st.count * PROD.geisselEnv * em * L.sinkEff.bewegung) * structMult(s, 'geissel', 'env'))})`];
-      }
+      case 'geissel': return [`Beute ${fmtFactor(preyMult(s))}`];
       case 'plasmid': return [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`];
       case 'nukleoid': return [`DNA ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`];
       case 'chaperon': return ['faltet ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' → ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · Kapazität ${fmt(L.foldMax)}/s`];
       case 'fettsaeure': return [{ res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }];
       case 'golgi': { const g = golgiBonus(s); return [`Enzyme ${fmtFactor(g.enz)} · Schaden ${fmtFactor(g.dmg)}`]; }
-      case 'globin': return [{ res: 'sauerstoff', value: `${fmt(L.o2Globin)}/s` }];
+      case 'globin': return [`ATP der Atmung ${fmtFactor(L.globinMult)}`];
       case 'lysosom': return [{ res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }];
       case 'ser': return [{ res: 'lipid', value: `${fmt(L.lipidSer)}/s` }];
     }
@@ -176,12 +173,9 @@
         };
       }
       case 'membran': {
-        const foodShort = autoPointless(s, 'membran'); // Punkt 208: dieselbe Bedingung wie der Auto-Kauf
+        // Punkt 223: Nur die Membran treibt die Energie; die Nahrung (Stärke, Pulse) wirkt als Faktor
         return {
-          segs: ['Aufgenommen: ', { res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }, ` · Kapazität: ${fmt(L.transportCap)}/s`],
-          hint: foodShort
-            ? { text: `Mehr Membran bringt gerade nichts, es fehlt erreichbarer Zucker: ${s.run.enzymes.amylase ? 'Geißeln bauen' : 'Amylase bilden oder Geißeln bauen'}.`, neutral: true }
-            : undefined,
+          segs: ['Aufgenommen: ', { res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }, ` · Transport ${fmt(L.transportCap)}/s × Nahrung ${fmt(L.foodMult, 2)}`],
         };
       }
       case 'ribosom': {
@@ -206,12 +200,12 @@
         return { segs: ['Arbeiten voll: ', got, ' Aminosäuren → ', { res: 'protein', value: `${fmt(L.proteinRate)}/s` }, ' Proteine'] };
       }
       case 'geissel': {
-        const full = st.count * PROD.geisselEnv * em * 100;
-        const ms = structMult(s, 'geissel', 'env');
-        const now = full * L.sinkEff.bewegung;
+        // Punkt 223: Chemotaxis zur Beute: mehr Beutereste und Fremdgene je Sieg
+        const ms = structMult(s, 'geissel', 'loot');
+        const full = (1 + PROD.geisselPrey * st.count * em * geneMult(s, 'dynein')) * ms;
         return {
-          segs: ['Erreichbarer Zucker ', { res: 'glukose', value: `${fmt(L.envSupply)}/s` }, ` (${fmtFactor((1 + now / 100) * ms)}${ms > 1 ? `, davon ${fmtFactor(ms)} aus Meilensteinen` : ''})`],
-          hint: L.sinkEff.bewegung < 0.99 ? { text: 'Es fehlt ATP: Die Geißeln schlagen schwächer.', label: 'Bei voller Energie', value: `${fmtFactor((1 + full / 100) * ms)}` } : undefined,
+          segs: [`Beute je Sieg ${fmtFactor(preyMult(s))}: mehr `, { res: 'beutereste', value: 'Beutereste' }, ' und ', { res: 'fremdgen', value: 'Fremdgene' }, ms > 1 ? ` · davon ${fmtFactor(ms)} aus Meilensteinen und Spezial` : ''],
+          hint: L.sinkEff.bewegung < 0.99 ? { text: 'Es fehlt ATP: Die Geißeln schlagen schwächer.', label: 'Bei voller Energie', value: fmtFactor(full) } : undefined,
         };
       }
       case 'plasmid': return { segs: [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`] };
@@ -240,10 +234,10 @@
         return { segs: [`Enzyme ${fmtFactor(g.enz)} · Schaden der Jägerzellen ${fmtFactor(g.dmg)}`, ` · je Stapel +${fmt(GOLGI.enzPer * golgiWork(s) * 100, 1)} % / +${fmt(GOLGI.dmgPer * golgiWork(s) * 100, 1)} %`] };
       }
       case 'globin': {
-        const short = L.o2Want > L.o2Supply * 1.02;
+        // Punkt 223: Globine wirken immer: mehr ATP je veratmeter Glukose
         return {
-          segs: ['Binden ', { res: 'sauerstoff', value: `${fmt(L.o2Globin)}/s` }, ' Sauerstoff · Membran dazu ', { res: 'sauerstoff', value: `${fmt(L.o2Mem)}/s` }],
-          hint: short ? { text: 'So viel Sauerstoff könnten die Mitochondrien veratmen. Mehr Globine bringen mehr ATP.', label: 'Ausbau möglich', value: `bis ${fmt(L.o2Want)}/s (jetzt ${fmt(L.o2Supply)}/s)`, tip: true } : undefined,
+          segs: ['ATP je veratmeter Glukose ', { res: 'atp', value: fmt(L.respAtp, 1) }, ` (${fmtFactor(L.globinMult)})`],
+          hint: L.respired < L.sugarUptake * 0.98 ? { text: 'Ein Teil des Zuckers wird nur vergoren: Die Globine wirken auf den veratmeten Teil. Mehr Kapazität bringen Cristae.', neutral: true } : undefined,
         };
       }
       case 'lysosom':
@@ -304,7 +298,7 @@
 {#if view === 'up'}
   <UpgradesView onjump={() => setView('struct')} />
 {:else}
-<!-- Auto-Kauf (Feedback 117, 206): Schalter an jeder Struktur, Ausgabegrenze und „Alle Auto“ oben -->
+<!-- Auto-Kauf (Feedback 117, Punkt 215/220): nur Abzeichen; ein- und ausschalten im Menü „Automatisierung“ -->
 
 {#each visible as d (d.id)}
   {@const st = s.run.structures[d.id]}

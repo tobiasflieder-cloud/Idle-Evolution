@@ -1,10 +1,10 @@
 <script lang="ts">
-  // Punkt 215 (v0.52.0): Menü „Automatisierung“. Öffnet über den Auto-Knopf unter dem Zahnrad. Alle Auto-Einträge
-  // nach Reiter gruppiert, Schalter je Eintrag, „alle an/aus“ je Gruppe, Ausgabegrenze je Ressource. Gesperrte
-  // Einträge ausgegraut mit Grund; „pausiert“ (Punkt 208), wenn ein Kauf gerade nichts bringt. Nur hier wird
-  // ein- und ausgeschaltet; in den Reitern steht nur ein Abzeichen „Auto“.
+  // Punkt 215 (v0.52.0): Menü „Automatisierung“. Öffnet über den Auto-Knopf unter dem Zahnrad. Seit v0.53.0
+  // (Punkt 220) nur noch für die Strukturen bzw. Organellen: Schalter je Struktur, „Alle an/aus“, Ausgabegrenze für
+  // Biomasse. Gesperrte Einträge ausgegraut mit Grund; „pausiert“ (Punkt 208), wenn ein Kauf gerade nichts bringt.
+  // Nur hier wird ein- und ausgeschaltet; im Reiter Zelle steht nur ein Abzeichen „Auto“.
   import { store, closeSheet } from '../game.svelte';
-  import { autoEntries, setAuto, setAutoGroup, autoLimitOf, setAutoLimit, AUTO_GROUPS, AUTO_LIM_RES, AUTO, autoActiveCount } from '../../core/actions';
+  import { autoEntries, setAuto, setAutoAll, autoLimitOf, setAutoLimit, AUTO, autoActiveCount } from '../../core/actions';
   import { RES } from '../resources';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -12,60 +12,53 @@
 
   const s = $derived(store.s);
   const entries = $derived(autoEntries(s));
-  const groups = $derived(AUTO_GROUPS.map((g) => ({ ...g, list: entries.filter((e) => e.group === g.id) })).filter((g) => g.list.length > 0));
-  /** Ressourcen, die es schon gibt (Enzyme erst ab groEL, Fremdgene erst mit dem Kampf) */
-  const limRes = $derived(AUTO_LIM_RES.filter((r) => r === 'biomasse' || r === 'protein' || (r === 'enzym' && s.run.enzymeEra) || (r === 'fremdgen' && (s.run.creatures > 0 || s.run.fremdgene.gt(0) || s.prestige.generation > 1))));
+  const free = $derived(entries.filter((e) => !e.lock));
+  const allOn = $derived(free.length > 0 && free.every((e) => e.on));
+  const lipids = $derived((s.prestige.stage ?? 1) >= 2);
   function toggle(key: string, on: boolean) { setAuto(store.s, key, on); log('auto', { id: key, on }); }
-  function all(g: (typeof AUTO_GROUPS)[number]['id'], on: boolean) { setAutoGroup(store.s, g, on); log('auto', { id: `alle:${g}`, on }); }
+  function all(on: boolean) { setAutoAll(store.s, on); log('auto', { id: 'alle', on }); }
 </script>
 
 <div class="ohead"><h2 class="h">Automatisierung</h2><button class="btn ghost small" onclick={closeSheet}>‹ Zurück</button></div>
-<p class="small muted intro">Etwa alle {AUTO.every} s kauft der Auto-Kauf je eingeschaltetem Eintrag eine Stufe, die günstigste zuerst. Aktiv: <b class="num">{autoActiveCount(s)}</b>. Neu freigeschaltete Einträge starten aus.</p>
+<p class="small muted intro">Etwa alle {AUTO.every} s kauft der Auto-Kauf je eingeschalteter Struktur ein Stück, die günstigste zuerst. Aktiv: <b class="num">{autoActiveCount(s)}</b>. Neu freigeschaltete Strukturen starten aus. Upgrades, Stoffwechsel und Kampf kaufst du selbst.</p>
 
 <Membrane>
   <h3>Ausgabegrenze</h3>
-  <p class="small muted">Mit „50 %“ gibt der Auto-Kauf höchstens die Hälfte des Vorrats aus. Lipide folgen der Biomasse.</p>
   <div class="lims">
-    {#each limRes as r (r)}
-      {@const d = RES[r]}
-      <span class="lres small" style:--c={d.color}><Icon id={d.icon} size={18} />{d.name}</span>
-      <div class="seg2 mini" role="group" aria-label="Ausgabegrenze {d.name}">
-        <button class:on={autoLimitOf(s, r) === 'none'} onclick={() => setAutoLimit(store.s, r, 'none')}>Ohne Limit</button>
-        <button class:on={autoLimitOf(s, r) !== 'none'} onclick={() => setAutoLimit(store.s, r, 'half')}>50 %</button>
-      </div>
-    {/each}
+    <span class="lres small" style:--c={RES.biomasse.color}><Icon id={RES.biomasse.icon} size={18} />{RES.biomasse.name}{lipids ? ' und Lipide' : ''}</span>
+    <div class="seg2 mini" role="group" aria-label="Ausgabegrenze Biomasse">
+      <button class:on={autoLimitOf(s) === 'none'} onclick={() => setAutoLimit(store.s, 'none')}>Ohne Limit</button>
+      <button class:on={autoLimitOf(s) !== 'none'} onclick={() => setAutoLimit(store.s, 'half')}>50 %</button>
+    </div>
   </div>
+  <p class="small muted">Mit „50 %“ gibt der Auto-Kauf höchstens die Hälfte des Vorrats aus.</p>
 </Membrane>
 
-{#each groups as g (g.id)}
-  {@const free = g.list.filter((e) => !e.lock)}
-  {@const allOn = free.length > 0 && free.every((e) => e.on)}
-  <Membrane>
-    <div class="ghead">
-      <h3>{g.name} <span class="small muted num">{free.filter((e) => e.on).length}/{free.length}</span></h3>
-      <button class="all small" disabled={free.length === 0} onclick={() => all(g.id, !allOn)}>Alle {allOn ? 'aus' : 'an'}</button>
-    </div>
-    <ul class="list">
-      {#each g.list as e (e.key)}
-        <li class:locked={!!e.lock}>
-          <label class="row">
-            <span class="name">{e.name}
-              {#if e.lock}<span class="why tiny">gesperrt: {e.lock}</span>
-              {:else if e.paused}<span class="why tiny">pausiert: bringt gerade nichts</span>{/if}
-            </span>
-            <input type="checkbox" role="switch" checked={e.on} disabled={!!e.lock} onchange={(ev) => toggle(e.key, ev.currentTarget.checked)} />
-          </label>
-        </li>
-      {/each}
-    </ul>
-  </Membrane>
-{/each}
+<Membrane>
+  <div class="ghead">
+    <h3>Strukturen <span class="small muted num">{free.filter((e) => e.on).length}/{free.length}</span></h3>
+    <button class="all small" disabled={free.length === 0} onclick={() => all(!allOn)}>Alle {allOn ? 'aus' : 'an'}</button>
+  </div>
+  <ul class="list">
+    {#each entries as e (e.key)}
+      <li class:locked={!!e.lock}>
+        <label class="row">
+          <span class="name">{e.name}
+            {#if e.lock}<span class="why tiny">gesperrt: {e.lock}</span>
+            {:else if e.paused}<span class="why tiny">pausiert: bringt gerade nichts</span>{/if}
+          </span>
+          <input type="checkbox" role="switch" checked={e.on} disabled={!!e.lock} onchange={(ev) => toggle(e.key, ev.currentTarget.checked)} />
+        </label>
+      </li>
+    {/each}
+  </ul>
+</Membrane>
 
 <style>
   .ohead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .h { margin: 8px 2px 8px; }
   .intro { margin: 0 2px 12px; }
-  .lims { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; margin-top: 6px; }
+  .lims { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; margin: 6px 0; }
   .lres { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); font-weight: 600; min-width: 0; }
   .lres :global(svg) { color: var(--c); flex: none; }
   .seg2 { display: inline-flex; border: 1.4px solid var(--line); border-radius: 999px; overflow: hidden; }

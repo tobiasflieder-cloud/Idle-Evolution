@@ -57,10 +57,9 @@
   const hasRibo = $derived(s.run.structures.ribosom.count > 0);
   /** ab Stufe 2 (Proto-Eukaryot und Eukaryot): Lipide statt Aminosäuren in der Leiste */
   const stage2 = $derived(stageOf(s) >= 2);
-  /** Stufe 3: Sauerstoff begrenzt die Zellatmung */
   const s3 = $derived(stageOf(s) >= 3);
-  const o2Cover = $derived(L.o2Want > 0 ? Math.min(1, L.o2Supply / L.o2Want) : 1);
-  const o2Short = $derived(s3 && L.o2Want > L.o2Supply * 1.02);
+  /** Punkt 223: Mit dem Mitochondrium begrenzt nur seine Kapazität die Atmung */
+  const mitoShort = $derived(L.mitoCap > 0 && L.sugarUptake > L.mitoCap * 1.02);
   const aminoShort = $derived(hasRibo && aminoIn < L.riboMax * 0.995);
   const chips = $derived<Chip[]>([
     {
@@ -73,11 +72,11 @@
       id: 'atp', short: per(L.atpSupply), amount: `Bildung ${per(L.atpSupply)} · Auslastung ${fmt(atpLoad * 100, 0)} %`,
       rows: [
         { label: 'Bildung (Kapazität)', value: per(L.atpSupply) }, { label: 'Bedarf aller Prozesse', value: per(L.atpDemand) }, { label: 'Auslastung', value: `${fmt(atpLoad * 100, 0)} %` },
-        ...(s3 ? [{ label: 'Sauerstoff für die Zellatmung', value: `${fmt(o2Cover * 100, 0)} %` }] : []),
+        ...(L.mitoCap > 0 ? [{ label: 'Veratmet / Kapazität Mitochondrien', value: `${fmt(L.respired)} / ${fmt(L.mitoCap)} Glukose/s` }] : []),
         ...cnt('atp'),
       ],
       balance: L.atpSupply < L.atpDemand * 0.995
-        ? { label: 'Es fehlen', value: per(L.atpDemand - L.atpSupply), text: o2Short ? 'Alle Prozesse laufen langsamer. Engpass ist Sauerstoff: Ein Teil des Zuckers wird nur vergoren. Mehr Globine helfen (Details im Stoffwechsel).' : 'Alle Prozesse laufen langsamer. Mehr Zucker aufnehmen hilft (Details im Stoffwechsel).', bad: true }
+        ? { label: 'Es fehlen', value: per(L.atpDemand - L.atpSupply), text: mitoShort ? 'Alle Prozesse laufen langsamer. Die Mitochondrien sind voll: Ein Teil des Zuckers wird nur vergoren. Mehr Cristae helfen (Details im Stoffwechsel).' : 'Alle Prozesse laufen langsamer. Mehr Membran hilft (Details im Stoffwechsel).', bad: true }
         : { label: 'Überschuss', value: `+${per(L.atpSupply - L.atpDemand)}`, text: 'Ungenutzt, denn ATP wird nicht gelagert. Du kannst mehr Prozesse betreiben.', bad: false },
       // Feedback 132: Mangel (Auslastung über 100 %) rot
       low: atpRatio < 0.995,
@@ -143,12 +142,6 @@
       ],
       hint: 'Bausteine der DNA: Jeder Replikationszyklus verbraucht sie, der Rest kann in „Replikation vorbereiten“ fließen. Quellen sind Beute, abgebaute Fremdgene und die Nukleotidsynthese.',
       show: !!s.run.enzymes.nuklease || (s.run.meta.denovo ?? 0) > 0 || L.fremdNuc > 0 || s.run.creatures > 0 || s.run.nucleotides.gt(0),
-    },
-    {
-      id: 'sauerstoff', short: `${fmt(o2Cover * 100, 0)} %`, amount: `${per(L.o2Supply)} · Deckung ${fmt(o2Cover * 100, 0)} %`, rate: per(L.o2Supply), bad: o2Short,
-      rows: [{ label: 'Angebot', value: per(L.o2Supply) }, { label: 'Bedarf für volle Atmung', value: per(L.o2Want) }],
-      hint: 'Wird nicht gelagert: Die Zellatmung im Mitochondrium braucht laufend Sauerstoff. Fehlt er, wird ein Teil des Zuckers nur vergoren.',
-      show: s3,
     },
     {
       id: 'fremdgen', short: fmt(s.run.fremdgene), amount: fmt(s.run.fremdgene), rate: L.fremdDecay > 0 ? `−${fmt(L.fremdDecay)}/s` : undefined,
@@ -233,7 +226,6 @@
         <!-- Balken = Auslastung der Bildung; man sieht, wie viel Luft noch ist (Feedback 128) -->
         <span class="cover"><span style:width="{Math.min(1, atpLoad) * 100}%"></span></span>
         <span class="atpval num">{tight(per(L.atpSupply))}&nbsp;· {fmt(atpLoad * 100, 0)}&nbsp;%</span>
-        {#if o2Short}<span class="o2warn num" title="Sauerstoff begrenzt die Zellatmung"><Icon id="sauerstoff" size={14} />{fmt(o2Cover * 100, 0)}&nbsp;%</span>{/if}
       </button>
     {:else}<span class="atprow spacer"></span>{/if}
     {#if autoOpen}
@@ -338,7 +330,6 @@
     background: none; border: none; border-radius: 10px; padding: 2px 2px 1px; min-height: 26px;
     color: var(--c);
   }
-  .o2warn { flex: none; display: inline-flex; align-items: center; gap: 1px; font-size: 0.72rem; font-weight: 700; color: var(--warn); white-space: nowrap; }
   .atpval { flex: none; font-size: 0.78rem; font-weight: 700; color: var(--c); white-space: nowrap; min-width: 4.5em; text-align: right; }
   .cover { flex: 1; display: block; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; }
   .cover span { display: block; height: 100%; background: var(--c); border-radius: 99px; box-shadow: 0 0 6px var(--c); }

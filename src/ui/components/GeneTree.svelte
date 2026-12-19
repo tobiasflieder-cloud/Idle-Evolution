@@ -120,13 +120,13 @@
       case 'seipin': return { label: 'Lipid-Bildung', now: x(lvl), next: x(lvl + 1) };
       case 'topo2': return { label: 'DNA-Bonus des Zellkerns', now: x(lvl), next: x(lvl + 1) };
       case 'srp': return { label: 'Enzyme', now: x(lvl), next: x(lvl + 1) };
-      case 'dynein': return { label: 'Wirkung der Geißeln', now: x(lvl), next: x(lvl + 1) };
+      case 'dynein': return { label: 'Beute der Geißeln', now: x(lvl), next: x(lvl + 1) };
       case 'spliceo': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'mito': return { label: 'Zellatmung (ATP je Glukose)', now: lvl > 0 ? '×30' : '×2', next: '×30, wirkt sofort' };
       case 'eukaryot': return { label: 'Evolution', now: lvl > 0 ? 'Eukaryot' : 'Proto-Eukaryot', next: 'Eukaryot' };
       case 'cofaktor': return { label: 'Reiter Labor', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
-      case 'globine': return { label: 'Globine (Sauerstoff)', now: xe(lvl), next: xe(lvl + 1) };
-      case 'cox': return { label: 'Sauerstoffbedarf je Glukose', now: x(lvl), next: x(lvl + 1) };
+      case 'globine': return { label: 'Globine (ATP der Atmung)', now: xe(lvl), next: xe(lvl + 1) };
+      case 'cox': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };
       case 'myosin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'telomer': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
       case 'vatpase': return { label: 'Lysosomen', now: xe(lvl), next: xe(lvl + 1) };
@@ -142,7 +142,7 @@
       case 'mitoteil': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };
       case 'p450': return { label: 'Entgiftung', now: xe(lvl), next: xe(lvl + 1) };
       case 'zellverbund': return { label: 'Nächste Stufe', now: 'noch nicht', next: 'kommt später' };
-      case 'operon': return { label: 'Auto-Kauf (Zelle und Stoffwechsel)', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
+      case 'operon': return { label: 'Auto-Kauf für Strukturen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'rpoS': return { label: 'Spezialisierungen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'trpL': return { label: 'Aminosäure-Synthese bei Mangel', now: lvl > 0 ? `bis ×${1 + 2 * lvl}` : '–', next: `bis ×${1 + 2 * (lvl + 1)}` };
       default: return { label: g.title, now: lvl > 0 ? 'frei' : 'gesperrt' };

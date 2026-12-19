@@ -59,13 +59,12 @@ export interface StructureDef {
 }
 
 /** Wofür ein Boost gilt */
-export type BoostKind = 'biomass' | 'amino' | 'uptake' | 'env' | 'ribo' | 'protOut' | 'plasmid' | 'nukDna' | 'loot' | 'fold' | 'lipid' | 'golgi' | 'o2' | 'hydro' | 'detox';
+export type BoostKind = 'biomass' | 'amino' | 'uptake' | 'ribo' | 'protOut' | 'plasmid' | 'nukDna' | 'loot' | 'fold' | 'lipid' | 'golgi' | 'o2' | 'hydro' | 'detox';
 
 export const BOOST_LABEL: Record<BoostKind, string> = {
   biomass: 'Biomasse',
   amino: 'Aminosäure-Bildung',
   uptake: 'Zuckeraufnahme',
-  env: 'Erreichbarer Zucker',
   ribo: 'Proteinsynthese',
   protOut: 'Proteine pro Aminosäure',
   plasmid: 'Plasmid-Bonus',
@@ -74,7 +73,7 @@ export const BOOST_LABEL: Record<BoostKind, string> = {
   fold: 'Faltung zu Enzymen',
   lipid: 'Lipid-Aufnahme',
   golgi: 'Golgi-Wirkung',
-  o2: 'Sauerstoff-Aufnahme',
+  o2: 'Wirkung der Globine (ATP der Atmung)',
   hydro: 'Hydrolasen',
   detox: 'Entgiftung',
 };
@@ -156,9 +155,9 @@ export const STRUCTURES: StructureDef[] = [
       { from: 20, need: { type: 'enzyme', id: 'amylase', level: 5 } },
     ] },
     special: {
-      baseCost: 20, ratio: 2.2, mult: 1.2, kind: 'env',
+      baseCost: 20, ratio: 2.2, mult: 1.2, kind: 'uptake',
       label: 'Bindeproteine',
-      info: 'Bindeproteine fangen Zucker auch bei niedriger Konzentration ein und reichen ihn an die Transporter weiter: mehr nutzbare Nahrung.',
+      info: 'Bindeproteine fangen Zucker auch bei niedriger Konzentration ein und reichen ihn an die Transporter weiter: mehr Zuckeraufnahme.',
     },
     milestones: MILESTONES.membran,
     lipid: 60,
@@ -199,8 +198,8 @@ export const STRUCTURES: StructureDef[] = [
   {
     id: 'geissel',
     name: 'Geißel',
-    short: 'Chemotaxis: macht mehr Zucker erreichbar',
-    info: 'Mit der Geißel schwimmt die Zelle gezielt zu Nahrungsquellen (Chemotaxis). Mehr Geißeln vergrößern das Nährstoffangebot. Der Motor läuft über den Protonengradienten; den baut die ATP-Synthase unter Gärung aus ATP auf, deshalb kostet Bewegung hier ATP.',
+    short: 'Chemotaxis: findet Beute, mehr Beutereste und Fremdgene je Sieg',
+    info: 'Mit der Geißel schwimmt die Zelle gezielt Lockstoffen nach (Chemotaxis), auch zu geschwächten oder toten Zellen. Mehr Geißeln: mehr Beutereste und Fremdgene je Sieg. Der Motor läuft über den Protonengradienten; den baut die ATP-Synthase unter Gärung aus ATP auf, deshalb kostet Bewegung hier ATP.',
     baseCost: 500,
     costRatio: 1.26,
     unlockCost: 500,
@@ -217,8 +216,8 @@ export const STRUCTURES: StructureDef[] = [
     lipid: 80,
     spec: {
       gate: { type: 'trait', id: 'geissel', level: 10 },
-      name: 'Peritriche Begeißelung', at: 25, biomass: SPEC_COST.geissel.bio, proteins: SPEC_COST.geissel.prot, boosts: { env: 1.5 },
-      info: 'Geißeln über die ganze Zelloberfläche verteilt (wie bei E. coli): Sie bündeln sich zum Schwimmen und lassen die Zelle bei Bedarf schnell die Richtung wechseln.',
+      name: 'Peritriche Begeißelung', at: 25, biomass: SPEC_COST.geissel.bio, proteins: SPEC_COST.geissel.prot, boosts: { loot: 1.5 },
+      info: 'Geißeln über die ganze Zelloberfläche verteilt (wie bei E. coli): Sie bündeln sich zum Schwimmen und lassen die Zelle schnell die Richtung wechseln, wenn sie Beute wittert.',
     },
     sink: 'bewegung',
     atp: 3,
@@ -292,8 +291,8 @@ export const STRUCTURES: StructureDef[] = [
   {
     id: 'globin',
     name: 'Globine',
-    short: 'Binden Sauerstoff: mehr O₂ für die Zellatmung',
-    info: 'Sauerstoffbindende Proteine mit einer Hämgruppe. Auch Einzeller haben sie: Wimpertierchen wie Tetrahymena besitzen echte Hämoglobine. Globine fangen Sauerstoff an der Membran ab und halten ihn für die Mitochondrien bereit.',
+    short: 'Halten Sauerstoff bereit: mehr ATP je veratmeter Glukose',
+    info: 'Sauerstoffbindende Proteine mit einer Hämgruppe. Auch Einzeller haben sie: Wimpertierchen wie Tetrahymena besitzen echte Hämoglobine. Globine halten Sauerstoff an den Mitochondrien bereit, damit die Atmungskette auch in sauerstoffarmen Ecken der Zelle voll läuft: Jedes Globin bringt etwas mehr ATP je veratmeter Glukose.',
     baseCost: 300,
     costRatio: 1.15,
     unlockCost: 30000,
@@ -374,9 +373,9 @@ export const STAGE2_STRUCT: Partial<Record<StructureId, Partial<StructureDef>>> 
   },
   geissel: {
     name: 'Geißel (9+2)',
-    short: 'Schwimmen: macht mehr Zucker erreichbar',
+    short: 'Schwimmen: findet Beute, mehr Beutereste und Fremdgene je Sieg',
     info: 'Eine eukaryotische Geißel ist ganz anders gebaut als die bakterielle: ein Bündel aus 9 + 2 Mikrotubuli, von Membran umhüllt. Dynein-Motoren verbiegen es und verbrauchen dabei direkt ATP.',
-    spec: { gate: { type: 'trait', id: 'geissel', level: 10 }, name: 'Zwei Geißeln', at: 25, biomass: SPEC_COST.geissel.bio, proteins: SPEC_COST.geissel.prot, boosts: { env: 1.5 },
+    spec: { gate: { type: 'trait', id: 'geissel', level: 10 }, name: 'Zwei Geißeln', at: 25, biomass: SPEC_COST.geissel.bio, proteins: SPEC_COST.geissel.prot, boosts: { loot: 1.5 },
       info: 'Viele Einzeller haben zwei Geißeln, die unterschiedlich schlagen: eine zieht, eine steuert.' },
   },
   nukleoid: {
@@ -408,9 +407,10 @@ export const PROD = {
   /** Untergrenze dafür: mindestens dieser Teil des gleichmäßigen Anteils (stringente Antwort drosselt, stoppt aber nicht) */
   atpProteinFloor: 0.5,
   glycolysisAtp: 2, // netto ATP pro Glukose
-  envGlucose: 12, // Glukose/s im Umfeld
-  envStarch: 60, // Glukose-Äquivalente/s nach Amylase
-  geisselEnv: 0.5, // +50 % Nahrungsangebot pro Geißel (bei voller Energie)
+  /** Punkt 223 (v0.53.0): Stärke nach Amylase als Faktor auf die Aufnahme: 1 + starchUptake × Wirkung der Amylase */
+  starchUptake: 1,
+  /** Punkt 223: Beute-Faktor je Geißel (Chemotaxis): Beutereste und Fremdgene je Sieg +x je Geißel (bei voller Energie) */
+  geisselPrey: 0.04,
   plasmidBonus: 0.05,
   nukleoidDna: 0.1,
   lootDigestRate: 0.03, // Anteil Beutereste pro Sekunde (Feedback 113: gleichmäßiger, keine ATP-Sprünge)
@@ -484,11 +484,11 @@ export const METAS: MetaDef[] = [
     info: 'Fettsäuren werden als Neutralfette in Tröpfchen eingelagert, umhüllt von einer einzelnen Lipidschicht. So nimmt die Zelle mehr auf, ohne dass freie Fettsäuren die Membranen stören. Jede Stufe: Lipide ×1,1.',
     baseCost: 300, ratio: 1.9, max: 20, stages: [2, 3], gate: { type: 'structure', id: 'fettsaeure', level: 1 },
   },
-  // ---------- Mitochondrium (Stufe 3): ein einzelnes, dauerhaftes Organell, Ausbau nur über Upgrades und Gene ----------
+  // ---------- Mitochondrium (ab dem Gen Mitochondrium, Stufe 2 und 3): Ausbau nur über Upgrades und Gene ----------
   {
     id: 'cristae', name: 'Cristae', short: 'Mehr Atmungskette: Kapazität der Zellatmung', group: 'mito',
     info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen: Das Mitochondrium kann mehr Glukose veratmen. Jede Stufe: Kapazität ×1,35.',
-    baseCost: 400, ratio: 1.8, max: 40, stages: [3],
+    baseCost: 400, ratio: 1.8, max: 40, stages: [2, 3],
   },
 ];
 export const META = Object.fromEntries(METAS.map((m) => [m.id, m])) as Record<MetaId, MetaDef>;
@@ -508,26 +508,31 @@ export const META_VAL = {
 };
 
 /**
- * Stufe 3 (Eukaryot): Zellatmung braucht Sauerstoff (Planung Tobi, 9.12.).
- * - Sauerstoff kommt über die Plasmamembran (Diffusion, `memO2` je Stück) und über Globine (`globinO2` je Stück).
- * - Zellatmung: `o2PerGlc` Sauerstoff je veratmeter Glukose (C₆H₁₂O₆ + 6 O₂). Was nicht veratmet werden kann
- *   (zu wenig Sauerstoff oder Kapazität des Mitochondriums), wird vergoren (2 ATP).
- * - Kapazität des Mitochondriums: `mitoCap` Glukose/s × Cristae × Gene TOM/TIM und Mitochondriale Teilung × Genom-Bonus.
+ * Zellatmung (ab dem Gen Mitochondrium, Stufe 2 und 3), seit v0.53.0 (Punkt 223):
+ * - Die Membran bestimmt allein, wie viel Zucker hereinkommt. Sauerstoff diffundiert frei und ist kein Engpass.
+ * - Veratmet wird bis zur Kapazität der Mitochondrien: `mitoCap` Glukose/s × Cristae × Gene (Cytochrom-c-Oxidase,
+ *   TOM/TIM, Mitochondriale Teilung) × Genom-Bonus. Was darüber hinaus aufgenommen wird, wird vergoren (2 ATP).
+ * - `o2PerGlc` (C₆H₁₂O₆ + 6 O₂) dient nur der Anzeige des Sauerstoffverbrauchs.
+ * - Globine (Stufe 3): ATP je veratmeter Glukose +`globinAtp` je Stück (Multiplikator, hilft immer).
  * - Lipide werden nicht verbrannt (β-Oxidation gestrichen, Punkt 149): Sie sind nur Baumaterial.
- * - Sauerstoffkatastrophe: ab Welle `eventWave` der Stufe (einmal, dauerhaft) Sauerstoff der Umgebung ×`eventMult`.
+ * - Sauerstoffkatastrophe: ab Welle `eventWave` der Stufe (einmal, dauerhaft) Kapazität der Zellatmung ×`eventMult`.
  */
 export const OXY = {
-  memO2: 1000,
-  globinO2: 40,
   o2PerGlc: 6,
+  /** Kapazität der Zellatmung (Glukose/s) vor Faktoren, ab dem Gen Mitochondrium (Stufe 2 und 3) */
   mitoCap: 400,
+  /** Stufe 3: Kapazität × (größere Zelle, mehr Mitochondrien) */
+  mitoCap3: 1,
+  /** Punkt 223: ATP der Atmung +x je Globin (additiv, × Ertrag, Meilensteine, Gen Globine) */
+  globinAtp: 0.02,
   eventWave: 15,
-  eventMult: 2.5,
+  /** Sauerstoffkatastrophe: Kapazität der Zellatmung × */
+  eventMult: 1.5,
 };
 
 /**
  * Entgiftung (Stufe 3, Gen Cytochrom P450): Mit P450 erschließt die Zelle nährstoffreiche, aber giftige Lebensräume
- * (erreichbarer Zucker ×`envBonus`). Die Giftlast steigt mit der höchsten Welle stufenweise (Konkurrenten wehren sich),
+ * (Nahrung ×`envBonus`, Multiplikator auf die Aufnahme der Membran). Die Giftlast steigt mit der höchsten Welle stufenweise (Konkurrenten wehren sich),
  * das glatte ER entgiftet. Deckung unter 100 %: Produktion ×(`floor` + (1 − `floor`) × Deckung).
  */
 export const TOX = {
@@ -575,7 +580,7 @@ export const FERMENT = Object.fromEntries(FERMENTS.map((f) => [f.id, f])) as Rec
 export const SINKS: { id: SinkId; name: string; info: string }[] = [
   { id: 'wachstum', name: 'Wachstum', info: 'Zytoplasma: Biomasse und Aminosäuren' },
   { id: 'protein', name: 'Proteinsynthese', info: 'Ribosomen: Aminosäuren → Proteine' },
-  { id: 'bewegung', name: 'Bewegung', info: 'Geißeln: mehr erreichbarer Zucker' },
+  { id: 'bewegung', name: 'Bewegung', info: 'Geißeln: Chemotaxis zur Beute (mehr Beutereste und Fremdgene je Sieg)' },
   { id: 'kampf', name: 'Kampf', info: 'Jägerzellen im Gefecht' },
   { id: 'synthese', name: 'Synthese & Transport', info: 'Aminosäure-Transporter, De-novo-Nukleotide, Fettsäure-Transporter und Golgi' },
   { id: 'faltung', name: 'Faltung', info: 'Chaperone falten Proteine zu Enzymen' },
@@ -1078,7 +1083,7 @@ export const GENES: GeneDef[] = [
   // Ebene 5
   { id: 'ilv', name: 'ilv-Operon', title: 'Aminosäure-Synthese', info: 'Gene für den Aufbau verzweigter Aminosäuren (Isoleucin, Leucin, Valin): Aminosäure-Bildung ×1,25 pro Stufe. Kreuzung aus Stoffwechsel und Wachstum.', baseCost: 1500, ratio: 3, max: 5, mult: 1.25, branch: 'stoffwechsel', tier: 7, col: 0.5, parents: ['crp', 'isel'] },
   // Direkt vor der Kernhülle: Auto-Kauf der Strukturen (Feedback 117)
-  { id: 'operon', name: 'lac-Operon', title: 'Genregulation', info: 'Operons wie das lac-Operon schalten ganze Gengruppen an, sobald ihr Substrat da ist: Die Zelle stellt ihre Ausstattung selbst ein. Schaltet den Auto-Kauf für alles frei: Strukturen, Upgrades (Ertrag, Sparsamkeit, Spezial), Stoffwechsel (Enzym-Stufen, Stoffwechsel-Upgrades) und Kampf (Jägerzellen, Merkmale, Kampf-Enzyme). Ein- und ausschalten im Menü „Automatisierung“ (Knopf „Auto“ unter dem Zahnrad), etwa alle 5 Sekunden eine Stufe, die günstigste zuerst; Käufe, die gerade nichts bringen, werden übersprungen.', baseCost: 1500, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6.5, col: 1.5, parents: ['crp', 'quorum'] },
+  { id: 'operon', name: 'lac-Operon', title: 'Genregulation', info: 'Operons wie das lac-Operon schalten ganze Gengruppen an, sobald ihr Substrat da ist: Die Zelle stellt ihre Ausstattung selbst ein. Schaltet den Auto-Kauf für die Strukturen der Zelle frei. Ein- und ausschalten im Menü „Automatisierung“ (Knopf „Auto“ unter dem Zahnrad); etwa alle 5 Sekunden je Struktur ein Stück, die günstigste zuerst; Käufe, die gerade nichts bringen, werden übersprungen.', baseCost: 1500, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6.5, col: 1.5, parents: ['crp', 'quorum'] },
   // Spitze
   { id: 'kernhuelle', name: 'Kernhülle', title: 'Schritt zum Proto-Eukaryoten', info: 'Eine Doppelmembran umschließt das Erbgut: der Zellkern. Das große Ziel der Bakterienzeit: braucht einen Sieg über das Asgard-Archaeon (Welle 40) und viel DNA. Danach beginnt die Stufe Proto-Eukaryot.', baseCost: 1e6, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 8.5, col: 2, parents: ['ilv', 'quorum', 'gyrA'], gate: { type: 'boss' } }, // v0.46.0: ohne Generations-Hürde (Punkt 201); v0.48.0: 8e5 statt 3e5; v0.49.0: 2e7, damit Kernhülle und Asgard-Sieg ungefähr zusammenfallen (Punkt 212); v0.50.0: 2e6 fürs Ziel-Profil 6 × 10 min (Punkt 213); v0.51.0: 1e6 ohne Rekord-Dämpfung (Punkt 214)
   // Zählende Boni (Feedback 188): wachsen mit dem Fortschritt, ohne Deckel
@@ -1100,7 +1105,7 @@ export const GENES: GeneDef[] = [
   { id: 'srp', stage: 2, name: 'SRP', title: 'Signalerkennungspartikel', info: 'Erkennt die Signalsequenz neuer Proteine und lenkt das Ribosom zum ER. Mehr Proteine kommen richtig gefaltet an: Enzyme ×1,15 pro Stufe. Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 5e8, ratio: 3, max: 5, mult: 1.15, branch: 'wachstum', tier: 3, col: 0, parents: ['copii', 'seipin'] },
   { id: 'dynein', stage: 2, name: 'Dynein', title: 'Geißelmotor', info: 'Dynein-Motoren lassen die Mikrotubuli der Geißel aneinander vorbeigleiten. Wirkung der Geißeln ×1,2 pro Stufe.', baseCost: 4e8, ratio: 3, max: 5, mult: 1.2, branch: 'kampf', tier: 3, col: 3, parents: ['tubulin'] },
   { id: 'spliceo', stage: 2, name: 'Spleiß\u00ADosom', title: 'Introns herausschneiden', info: 'Schneidet Introns aus der mRNA; aus einem Gen können so mehrere Proteinvarianten entstehen. Genom-Bonus ×1,1 pro Stufe.', baseCost: 6e8, ratio: 3, max: 5, mult: 1.1, branch: 'erbgut', tier: 3, col: 2, parents: ['topo2'] },
-  { id: 'mito', stage: 2, name: 'Mitochondrium', title: 'Endosymbiose', info: 'Das besiegte Alphaproteobakterium wird aufgenommen, aber nicht verdaut: Es lebt in der Zelle weiter und wird zum Mitochondrium. Braucht einen Sieg über das Alphaproteobakterium und viel DNA. Wirkt sofort und dauerhaft: Zellatmung liefert rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5.', baseCost: 3e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1.5, parents: ['srp', 'dynein', 'spliceo'], gate: { type: 'alpha' } },
+  { id: 'mito', stage: 2, name: 'Mitochondrium', title: 'Endosymbiose', info: 'Das besiegte Alphaproteobakterium wird aufgenommen, aber nicht verdaut: Es lebt in der Zelle weiter und wird zum Mitochondrium. Braucht einen Sieg über das Alphaproteobakterium und viel DNA. Wirkt sofort und dauerhaft: Was die Mitochondrien veratmen können, liefert rund 30 statt 2 ATP pro Glukose (der Rest wird weiter vergoren); Cristae im Stoffwechsel erweitern die Kapazität. Biomasse ×1,5.', baseCost: 3e9, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 4, col: 1.5, parents: ['srp', 'dynein', 'spliceo'], gate: { type: 'alpha' } },
   // v0.45.0 (Punkt 200): 3e12 statt 1,5e12. Mit den billigeren Stoffwechsel-Upgrades kam der Eukaryot sonst schon an Tag 16 statt 22.
   // v0.46.0 (Punkt 201): 1e13. Ohne Generations-Hürde der Kernhülle bringt die längere Bakterienzeit mehr DNA mit (sonst Tag 18,6).
   // v0.49.0 (Punkt 212): 2,5e14. Das neue Tobi-Profil (längere Sitzungen) ist schneller; 1e14 ergab Tag 19,6, 1,8e14 Tag 20,6.
@@ -1112,8 +1117,8 @@ export const GENES: GeneDef[] = [
 
   // ---------- Stammbaum Stufe 3 (Eukaryot), Wurzel „Aktomyosin“ (Planung Tobi, 9.12.) ----------
   // Ebene 1
-  { id: 'globine', stage: 3, name: 'Globine', title: 'Sauerstoffbindende Proteine', info: 'Schaltet die Struktur Globine frei, den zweiten Weg für Sauerstoff neben der Membran. Jede weitere Stufe: Sauerstoff der Globine ×1,3.', baseCost: 4 * G3, ratio: 3, max: 8, mult: 1.3, branch: 'wachstum', tier: 1, col: 2, parents: [] },
-  { id: 'cox', stage: 3, name: 'Cytochrom-c-Oxidase', title: 'Komplex IV der Atmungskette', info: 'Das letzte Enzym der Atmungskette überträgt die Elektronen auf Sauerstoff. Eine dichtere Atmungskette nutzt ihn besser aus: Sauerstoff je veratmeter Glukose ×0,85 pro Stufe.', baseCost: 5 * G3, ratio: 3, max: 4, mult: 0.85, branch: 'stoffwechsel', tier: 1, col: 1, parents: [] },
+  { id: 'globine', stage: 3, name: 'Globine', title: 'Sauerstoffbindende Proteine', info: 'Schaltet die Struktur Globine frei: Sie halten Sauerstoff an den Mitochondrien bereit, mehr ATP je veratmeter Glukose. Jede weitere Stufe: Wirkung der Globine ×1,3.', baseCost: 4 * G3, ratio: 3, max: 8, mult: 1.3, branch: 'wachstum', tier: 1, col: 2, parents: [] },
+  { id: 'cox', stage: 3, name: 'Cytochrom-c-Oxidase', title: 'Komplex IV der Atmungskette', info: 'Das letzte Enzym der Atmungskette überträgt die Elektronen auf Sauerstoff. Mehr Komplex IV lässt mehr Elektronen durch die Kette fließen: Kapazität der Zellatmung ×1,15 pro Stufe.', baseCost: 5 * G3, ratio: 3, max: 4, mult: 1.15, branch: 'stoffwechsel', tier: 1, col: 1, parents: [] },
   { id: 'myosin', stage: 3, name: 'Myosin II', title: 'Kontraktion', info: 'Myosin zieht an Aktinfäden: Die Jägerzellen packen kräftiger zu. Schaden ×1,25 pro Stufe.', baseCost: 3 * G3, ratio: 2.5, max: 50, mult: 1.25, branch: 'kampf', tier: 1, col: 0, parents: [] },
   { id: 'telomer', stage: 3, name: 'Telomerase', title: 'Chromosomen-Enden', info: 'Lineare Chromosomen werden bei jeder Kopie an den Enden kürzer; die Telomerase verlängert sie wieder. DNA beim Generationswechsel ×1,3 pro Stufe.', baseCost: 4 * G3, ratio: 2.5, max: 6, mult: 1.3, branch: 'erbgut', tier: 1, col: 3, parents: [] },
   // Ebene 2
@@ -1132,7 +1137,7 @@ export const GENES: GeneDef[] = [
   { id: 'fas', stage: 3, name: 'Fettsäure-Synthase', title: 'Glattes ER', info: 'Ein großer Enzymkomplex baut Fettsäuren aus Acetyl-CoA. Schaltet die Struktur Glattes ER frei: eigene Lipid-Synthese. Jede weitere Stufe: Lipide des glatten ER ×1,25. Kreuzung aus Wachstum und Stoffwechsel.', baseCost: 300 * G3, ratio: 3, max: 8, mult: 1.25, branch: 'wachstum', tier: 4.5, col: 2, parents: ['m6p', 'tomtim'], gate: { type: 'generation', level: 10, stage: 3 } },
   { id: 'mitoteil', stage: 3, name: 'Mitochondriale Teilung', title: 'Dynamin-Ringe', info: 'Mitochondrien teilen sich wie Bakterien, mit einem Ring aus Dynamin-Proteinen. Ein wachsendes Netz aus Mitochondrien veratmet mehr: Kapazität der Zellatmung ×1,5 pro Stufe.', baseCost: 300 * G3, ratio: 3, max: 6, mult: 1.5, branch: 'stoffwechsel', tier: 5, col: 1, parents: ['tomtim', 'rnai'] },
   // Ebene 6
-  { id: 'p450', stage: 3, name: 'Cytochrom P450', title: 'Entgiftung', info: 'Häm-Enzyme im glatten ER oxidieren Giftstoffe, damit die Zelle sie loswird. Die Zelle wagt sich in nährstoffreiche, aber giftige Lebensräume: erreichbarer Zucker ×2, dafür beginnt die Giftlast. Jede weitere Stufe: Entgiftung ×1,3.', baseCost: 600 * G3, ratio: 3, max: 8, mult: 1.3, branch: 'stoffwechsel', tier: 6, col: 2, parents: ['fas', 'mitoteil'], gate: { type: 'generation', level: 15, stage: 3 } },
+  { id: 'p450', stage: 3, name: 'Cytochrom P450', title: 'Entgiftung', info: 'Häm-Enzyme im glatten ER oxidieren Giftstoffe, damit die Zelle sie loswird. Die Zelle wagt sich in nährstoffreiche, aber giftige Lebensräume: Zuckeraufnahme der Membran ×2, dafür beginnt die Giftlast. Jede weitere Stufe: Entgiftung ×1,3.', baseCost: 600 * G3, ratio: 3, max: 8, mult: 1.3, branch: 'stoffwechsel', tier: 6, col: 2, parents: ['fas', 'mitoteil'], gate: { type: 'generation', level: 15, stage: 3 } },
   // Zählende Boni der Stufe Eukaryot (Feedback 188, eigene Vorschläge)
   { id: 'eve', stage: 3, name: 'Virus-Elemente', title: 'Endogene Virus-Elemente: Gedächtnis im Genom', info: 'Bruchstücke besiegter Viren bleiben im Genom liegen. Die Zelle bildet daraus kleine RNAs (piRNAs), die passende Viren beim nächsten Mal erkennen, wie in Stechmücken beobachtet. Jede besiegte Virus-Welle macht die Jägerzellen stärker.', baseCost: 500 * G3, ratio: 1, max: 1, mult: 1, branch: 'kampf', tier: 5, col: 0, parents: ['rnai'], gate: { type: 'generation', level: 10, stage: 3 }, count: { per: 0.001, on: 'viruses', to: 'kampf' } },
   { id: 'metabolon', stage: 3, name: 'Metabolon', title: 'Enzyme im Verbund', info: 'Enzyme aufeinanderfolgender Schritte lagern sich zu Komplexen zusammen und reichen ihre Zwischenprodukte direkt weiter. Die Zelle lernt aus jedem fertigen Labor-Auftrag: Enzyme wachsen mit jedem Auftrag.', baseCost: 400 * G3, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 6, col: 1, parents: ['mitoteil'], gate: { type: 'generation', level: 12, stage: 3 }, count: { per: 0.0001, on: 'orders', to: 'enzym' } },
@@ -1266,7 +1271,7 @@ export const STAGE3 = {
   /**
    * ATP-Bedarf aller Verbraucher: Eine eukaryotische Zelle ist viel größer und hält viel mehr Proteine und Membranen
    * in Betrieb (Energie je Gen weit über der eines Bakteriums). Darum reicht Gärung allein nicht mehr: Ohne genug
-   * Sauerstoff für das Mitochondrium fehlt ATP.
+   * Kapazität der Mitochondrien fehlt ATP.
    */
   atp: 6,
 };

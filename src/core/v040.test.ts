@@ -112,11 +112,9 @@ describe('v0.40.0', () => {
     // Stufe 2: Enzyme stehen in der Leiste, kein Warnpunkt
     s.prestige.stage = 2;
     expect(hiddenWarn(s)).not.toContain('enzym');
-    // Stufe 3: Sauerstoff knapp → Warnpunkt
+    // v0.53.0 (Punkt 223): Sauerstoff ist kein eigener Engpass mehr, kein Warnpunkt
     s.prestige.stage = 3;
-    s.live.o2Want = 10;
-    s.live.o2Supply = 5;
-    expect(hiddenWarn(s)).toContain('sauerstoff');
+    expect(hiddenWarn(s)).not.toContain('sauerstoff');
   });
 
   it('187: die Nukleotidsynthese gehört zum Glied Nukleotide', () => {

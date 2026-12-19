@@ -2,7 +2,7 @@ import { D, isNum, costSeries } from './num';
 import { newGame, emptyLive, SAVE_VERSION, type GameState } from './state';
 import { PROD, STRUCT, STRUCTURES, GENE_SCALE, CYCLE } from './data';
 import { cycleNeed } from './cycles';
-import { steep, stageDnaOf } from './actions';
+import { steep, stageDnaOf, dropNonStructAuto } from './actions';
 import { scaleOf, stageOf } from './tick';
 import { estimateCounters } from './counts';
 
@@ -211,7 +211,8 @@ function abilityToLysozym(raw: Record<string, unknown>) {
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1 (roh, vor dem Auffüllen),
 // LATE[n] läuft danach auf dem vollständigen Spielstand.
 const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = { 4: carnitinToTomTim, 5: dropPhaC, 9: abilityToLysozym };
-const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx, 6: rebalance037, 7: estimateCycles };
+/** Version 10 → 11 (v0.53.0, Punkt 220): Auto nur noch für Strukturen; andere Auto-Einträge aus */
+const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx, 6: rebalance037, 7: estimateCycles, 10: dropNonStructAuto };
 
 export function fromJSON(json: string): GameState {
   const raw = JSON.parse(json, revive) as Record<string, unknown>;

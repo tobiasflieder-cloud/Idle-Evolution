@@ -223,24 +223,12 @@ function milestones(s: GameState) {
   reach('Wimpertierchen besiegt', !!s.prestige.wimper);
   reach('Mimivirus besiegt', !!s.prestige.mimi);
 }
-/** v0.46.0 (Punkt 206): SIM_AUTOUP=0 schaltet den Auto-Kauf für Upgrades und Stoffwechsel ab (Vergleich vorher) */
-const AUTO_UP = ENV0().SIM_AUTOUP !== '0';
-const AUTO_FIGHT = ENV0().SIM_AUTOFIGHT !== '0';
 /** v0.51.0 (Punkt 214): Langtest je Generation, DNA bei 1,5- und 3-facher Dauer (Spalte „Lang ×1,5/×3“) */
 const LONG = ENV0().SIM_LONG === '1';
-/** Auto-Schalter wie ein Spieler: alles an, außer beim Sparen auf eine Spezialisierung */
+/** Auto-Schalter wie ein Spieler: alle Strukturen an, außer beim Sparen auf eine Spezialisierung (seit v0.53.0 nur Strukturen, Punkt 220) */
 function setAutos(s: GameState, on: boolean) {
   if (!autoUnlocked(s)) return;
-  for (const d of STRUCTURES) {
-    s.settings.auto[autoKey.struct(d.id)] = on;
-    for (const p of ['eff', 'eco', 'special'] as const) s.settings.auto[autoKey.path(p, d.id)] = on && AUTO_UP;
-  }
-  for (const e of ENZYMES) s.settings.auto[autoKey.enz(e.id)] = on && AUTO_UP;
-  for (const m of METAS) s.settings.auto[autoKey.meta(m.id)] = on && AUTO_UP;
-  // v0.48.0 (Punkt 211): Kampf-Auto (SIM_AUTOFIGHT=0 zum Vergleich ohne)
-  s.settings.auto[autoKey.creature()] = on && AUTO_FIGHT;
-  for (const t of TRAITS) s.settings.auto[autoKey.trait(t.id)] = on && AUTO_FIGHT;
-  for (const e of COMBAT_ENZ) s.settings.auto[autoKey.cenz(e.id)] = on && AUTO_FIGHT;
+  for (const d of STRUCTURES) s.settings.auto[autoKey.struct(d.id)] = on;
 }
 const NO_SYNTH = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_NO_SYNTH;
 
@@ -263,7 +251,9 @@ function bot(s: GameState, tr: Tracker): void {
   for (let k = 0; k < 20; k++) {
     const want: StructureId[] = [];
     const short = L.atpSupply < L.atpDemand * 0.95;
-    if (short) want.push(L.envSupply <= L.transportCap ? 'geissel' : 'membran');
+    if (short) want.push('membran');
+    // v0.53.0 (Punkt 223): Geißeln bringen Beute (Beutereste, Fremdgene), keine Energie
+    if (r.structures.geissel.count < r.structures.zytoplasma.count / 5) want.push('geissel');
     if (r.structures.ribosom.count < r.structures.zytoplasma.count / 3) want.push('ribosom');
     if (r.enzymeEra && r.structures.chaperon.count < r.structures.zytoplasma.count / 6) want.push('chaperon');
     // Stufe 2: Lipide als Baumaterial (Transporter) und Golgi
@@ -271,10 +261,10 @@ function bot(s: GameState, tr: Tracker): void {
       if (r.structures.fettsaeure.count < r.structures.zytoplasma.count / 4) want.push('fettsaeure');
       if (r.structures.golgi.count < r.structures.zytoplasma.count / 8) want.push('golgi');
     }
-    // Stufe 3: Sauerstoff (Globine), wenn das Mitochondrium nicht voll atmen kann; Lysosomen; glattes ER (Lipide, Entgiftung)
+    // Stufe 3: Globine (mehr ATP je Glukose); Lysosomen; glattes ER (Lipide, Entgiftung)
     if (stageOf(s) === 3) {
       const z = r.structures.zytoplasma.count;
-      if (L.o2Want > L.o2Supply * 1.02) want.unshift('globin');
+      if (r.structures.globin.count < z / 6) want.push('globin');
       if (r.structures.lysosom.count < z / 6) want.push('lysosom');
       if (r.structures.ser.count < z / 6 || L.toxCover < 1) want.push('ser');
     }
@@ -373,10 +363,10 @@ function bot(s: GameState, tr: Tracker): void {
     (tr.big ??= []).push(t);
     if (first) news(h.name);
   }
-  if (stageOf(s) === 3 && t < 2 * 3600 && L.o2Want > 0) tr.o2.push(L.o2Supply / L.o2Want);
+  if (stageOf(s) >= 2 && t < 2 * 3600 && L.mitoCap > 0) tr.o2.push(L.respired / Math.max(1e-9, L.sugarUptake));
   // Gärungsweg: gemischte Säuregärung bei ATP-Mangel, sonst Milchsäure (schnellere Aufnahme)
   if (fermentAvailable(s)) {
-    const want = L.atpSupply < L.atpDemand ? (L.envSupply <= L.transportCap ? 'gemischt' : 'milch') : r.creatures > 0 ? 'ethanol' : 'milch';
+    const want = L.atpSupply < L.atpDemand ? 'gemischt' : r.creatures > 0 ? 'ethanol' : 'milch';
     if (r.ferment !== want) { if (r.ferment === 'keine') news('Gärungsweg'); chooseFerment(s, want); }
   }
   if (TOBI && r.creatures > 0) while (bulkPlan(s, 'trait').ok && buyBulk(s, 'trait') > 0) buy(true);
@@ -655,7 +645,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   log.push(`  DNA bei 1 / 2 / 4 / 11 / 24 h: ${[1, 2, 4, 11, 24].map((h) => sh(h, (x) => fmtNum(x.dna))).join(' / ')} · Kampfkraft: ${[1, 2, 4, 11, 24].map((h) => sh(h, (x) => fmtNum(x.str))).join(' / ')} · Welle: ${[1, 2, 4, 11, 24].map((h) => sh(h, (x) => String(x.wave))).join(' / ')}`);
   const med = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : 0);
   log.push(`  Kampfdauer (Median): normale Wellen ${med(bio.durN).toFixed(1)} s, Bosse ${med(bio.durB).toFixed(1)} s · Kämpfe ${bio.durN.length + bio.durB.length}`);
-  log.push(`  Zucker: erreichbar/Aufnahmekapazität ${(s.live.envSupply / Math.max(1e-9, s.live.transportCap)).toFixed(2)} (über 1: Membran ist der Engpass) · Gärung ${s.run.ferment}`);
+  log.push(`  Zucker: Aufnahme ${fmtNum(s.live.sugarUptake)}/s (Membran × Nahrung ${s.live.foodMult.toFixed(2)}) · Gärung ${s.run.ferment}`);
   log.push(`  Fremdgene: erhalten ${fmtNum(bio.genes)}, Vorrat am Ende ${fmtNum(r.fremdgene)} · Kampf-Upgrade gebremst durch Fremdgene ${tr.fgBlock ?? 0}× / durch Proteine ${tr.protBlock ?? 0}× (Bot-Züge) · Nukleotide aus Beute ${((100 * bio.nucLoot) / Math.max(1e-9, bio.nucLoot + bio.nucNovo + bio.nucFremd)).toFixed(0)} % (${fmtNum(bio.nucLoot)} von ${fmtNum(bio.nucLoot + bio.nucNovo + bio.nucFremd)}) · aus Fremdgen-Abbau ${((100 * bio.nucFremd) / Math.max(1e-9, bio.nucLoot + bio.nucNovo + bio.nucFremd)).toFixed(1)} % (${fmtNum(bio.nucFremd)})`);
   {
     const fg = [...(tr.fg ?? [])].sort((a, b) => a - b);
@@ -692,7 +682,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     const L3 = s.live;
     const tox = toxinState(s);
     log.push(`  Stufe 3 · Wimpertierchen ${s.prestige.wimper ? 'besiegt' : 'offen'} (Stärke/Wimper ${(squadStrength(s) / waveStrengthFor(s, WIMPER.wave)).toExponential(2)}) · Mimivirus ${s.prestige.mimi ? 'besiegt' : 'offen'} (${(squadStrength(s) / waveStrengthFor(s, MIMI.wave)).toExponential(2)}) · höchste Welle ${r.highestWave} · O₂-Katastrophe ${s.prestige.o2Event ? 'ja' : 'nein'}`);
-    log.push(`  Sauerstoff: Deckung Median ${Math.round(100 * (o2[Math.floor(o2.length / 2)] ?? 0))} %, schlechteste 10 % ${Math.round(100 * (o2[Math.floor(o2.length / 10)] ?? 0))} %, am Ende ${Math.round((100 * L3.o2Supply) / Math.max(1e-9, L3.o2Want))} % (Membran ${fmtNum(L3.o2Mem)} · Globine ${fmtNum(L3.o2Globin)} · Bedarf ${fmtNum(L3.o2Want)}/s) · veratmet ${fmtNum(L3.respired)} von Kapazität ${fmtNum(L3.mitoCap)} Glc/s · ATP-Angebot ${fmtNum(L3.atpSupply)}`);
+    log.push(`  Atmung: veratmeter Anteil Median ${Math.round(100 * (o2[Math.floor(o2.length / 2)] ?? 0))} %, schlechteste 10 % ${Math.round(100 * (o2[Math.floor(o2.length / 10)] ?? 0))} % · veratmet ${fmtNum(L3.respired)} von Kapazität ${fmtNum(L3.mitoCap)} Glc/s · Globine ×${L3.globinMult.toFixed(2)} · ATP-Angebot ${fmtNum(L3.atpSupply)}`);
     log.push(`  Lipide ${fmtNum(r.lipids)} (+${fmtNum(L3.lipidRate)}/s, ER ${fmtNum(L3.lipidSer)}) · Hydrolasen ${fmtNum(r.hydrolases)} (+${fmtNum(L3.hydroRate)}/s) · Upgrades ${JSON.stringify(r.hydro)} gebremst ${tr.hydroBlock ?? 0}× · Phagozytose ${r.phago} · Gift ${tox.load > 0 ? `Last ${fmtNum(tox.load)} / Entgiftung ${fmtNum(tox.detox)} = ${Math.round(100 * tox.cover)} % (Stufe ab Welle ${toxinStep(s).step.wave})` : 'aus'} · Globine ${r.structures.globin.count} · Lysosomen ${r.structures.lysosom.count} · glattes ER ${r.structures.ser.count} · Fettsäure-T. ${r.structures.fettsaeure.count} · Golgi ${r.structures.golgi.count}`);
   }
   else log.push(`  Stufe 2 · Alphaproteobakterium: ${s.prestige.alpha ? 'besiegt' : 'offen'} · Stärke Schwarm/Alpha ${(squadStrength(s) / waveStrength(ALPHA.wave, 2)).toExponential(2)} · höchste Welle ${s.run.highestWave} · Lipide ${fmtNum(s.run.lipids)} (+${s.live.lipidRate.toFixed(1)}/s) · Fettsäure-T. ${s.run.structures.fettsaeure.count} · Golgi ${s.run.structures.golgi.count}`);
@@ -700,7 +690,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   const pct = (f: (x: number) => boolean) => Math.round((100 * cv.filter(f).length) / Math.max(1, cv.length));
   const Lv = s.live;
   log.push(`  DNA-Faktoren: ${dnaBreakdown(s).factors.map((f) => `${f.label} ${f.value.toFixed(2)}`).join(' · ')} · Genom ×${genomeMult(s).toFixed(1)} · global ×${globalMult(s).toFixed(1)}`);
-  log.push(`  ATP-Diagnose: Kapazität ${Math.round(Lv.transportCap)} · Angebot ${Math.round(Lv.envSupply)} Glukose/s · Bedarf ${JSON.stringify(Object.fromEntries(Object.entries(Lv.sinkDemand).map(([k, v]) => [k, Math.round(v)])))} · Membran-Ertrag ${r.structures.membran.eff} · Zyto-Ertrag ${r.structures.zytoplasma.eff} · Sparsamkeit ${r.structures.zytoplasma.eco}`);
+  log.push(`  ATP-Diagnose: Kapazität ${Math.round(Lv.transportCap)} · Aufnahme ${Math.round(Lv.sugarUptake)} Glukose/s · Bedarf ${JSON.stringify(Object.fromEntries(Object.entries(Lv.sinkDemand).map(([k, v]) => [k, Math.round(v)])))} · Membran-Ertrag ${r.structures.membran.eff} · Zyto-Ertrag ${r.structures.zytoplasma.eff} · Sparsamkeit ${r.structures.zytoplasma.eco}`);
   const am = [...tr.amino].sort((a, b) => a - b);
   log.push(`  Aminosäure-Deckung der Ribosomen: Median ${Math.round(100 * (am[Math.floor(am.length / 2)] ?? 0))} %, schlechteste 10 % ${Math.round(100 * (am[Math.floor(am.length / 10)] ?? 0))} %, am Ende ${Math.round((100 * (s.live.aminoProd + s.live.aminoImport)) / Math.max(1e-9, s.live.riboMax))} % (Bildung ${Math.round(s.live.aminoProd)} · Transport ${Math.round(s.live.aminoImport)} · Bedarf ${Math.round(s.live.riboMax)}/s · Zyto-Spezial ${s.run.structures.zytoplasma.eff2}) · Merkmal-Stufen bei 1. Jägerzelle: ${tr.traitsAtFirst ?? '–'}`);
   log.push(`  ATP-Deckung (aktive Phase): Median ${Math.round(100 * (cv[Math.floor(cv.length / 2)] ?? 0))} %, unter 80 %: ${pct((x) => x < 0.8)} %, 80–150 %: ${pct((x) => x >= 0.8 && x <= 1.5)} %, über 150 %: ${pct((x) => x > 1.5)} %; am Ende ${Math.round((100 * s.live.atpSupply) / Math.max(1e-9, s.live.atpDemand))} %`);

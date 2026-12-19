@@ -7,7 +7,7 @@ import {
 } from './data';
 import { MILESTONES2 } from './milestones';
 import { newRun, noteEvent, CHRONICLE_MAX, type GameState, type ChronEntry } from './state';
-import { genomeMult, envSupply, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget, energyPath, hasMito, RESPIRATION, fremdPrice } from './tick';
+import { genomeMult, foodMult, transportCap, structMult, geneMult, enzymeLevel, enzymePower, ECO_MAX, stageOf, scaleOf, energyBudget, energyPath, hasMito, RESPIRATION, fremdPrice } from './tick';
 
 // ---------- Spielprotokoll (Feedback 118): jede Spieleraktion als Ereignis ----------
 /** Ereignis einer Spieleraktion: a = Art, id, neue Stufe, Anzahl, Kosten (als Text) und Währung */
@@ -559,6 +559,8 @@ export function quoteMeta(s: GameState, id: MetaId): Quote {
 export function metaVisible(s: GameState, id: MetaId): boolean {
   const m = META[id];
   if (m.stages && !m.stages.includes(stageOf(s))) return false;
+  // Cristae erst mit dem Mitochondrium (v0.53.0: schon in Stufe 2)
+  if (m.group === 'mito' && !hasMito(s)) return false;
   return !gateMissing(s, m.gate);
 }
 
@@ -572,14 +574,13 @@ export function buyMeta(s: GameState, id: MetaId): boolean {
 }
 
 /** Vorschau eines Gärungswegs mit den aktuellen Zahlen (Feedback 58) */
-export interface FermentPreview { atp: number; uptake: number; damage: number; growth: number; hp: number; limitedByFood: boolean }
+export interface FermentPreview { atp: number; uptake: number; damage: number; growth: number; hp: number }
 export function fermentPreview(s: GameState, id: FermentId): FermentPreview {
   const cur = energyPath(s);
   const f = hasMito(s) ? RESPIRATION : FERMENT[id];
-  const cap = (transportCap(s) / cur.uptake) * f.uptake;
-  const env = s.live.envSupply;
-  const uptake = Math.min(cap, env);
-  return { atp: uptake * f.atp, uptake, damage: f.damage, growth: f.growth, hp: f.hp, limitedByFood: env < cap };
+  // Punkt 223: Aufnahme = Membran × Nahrung, kein Engpass der Umgebung mehr
+  const uptake = (transportCap(s) / cur.uptake) * f.uptake * foodMult(s);
+  return { atp: uptake * f.atp, uptake, damage: f.damage, growth: f.growth, hp: f.hp };
 }
 
 /** Gärungswege stehen nach der Amylase zur Wahl; Wechsel jederzeit, ohne Kosten. */
@@ -997,19 +998,16 @@ export function enzymePreview(s: GameState, id: EnzymeId): EnzymePreview {
   if (id === 'amylase') {
     const withA = { ...s, run: { ...r, enzymes: { ...r.enzymes, amylase: true } } } as GameState;
     const without = { ...s, run: { ...r, enzymes: { ...r.enzymes, amylase: false } } } as GameState;
-    const move = s.live.sinkEff.bewegung;
-    const envB = envSupply(without, move);
-    const envA = envSupply(withA, move);
+    // Punkt 223: Stärke wirkt als Faktor auf die Aufnahme der Membran
     const cap = transportCap(s);
-    const upB = Math.min(cap, envB);
-    const upA = Math.min(cap, envA);
+    const upB = cap * foodMult(without);
+    const upA = cap * foodMult(withA);
     return {
       lines: [
-        { label: 'Zuckerangebot', before: envB, after: envA, unit: 'Glukose/s' },
         { label: 'Zuckeraufnahme', before: upB, after: upA, unit: 'Glukose/s' },
         { label: 'ATP', before: upB * PROD.glycolysisAtp, after: upA * PROD.glycolysisAtp, unit: 'ATP/s' },
       ],
-      note: upA < envA ? 'Die Membran begrenzt die Aufnahme: mehr Membran nutzt die Stärke voll aus.' : undefined,
+      note: 'Stärke wirkt auf die Aufnahme der Membran: mehr Membran nutzt sie mit.',
     };
   }
   // Nukleasen: Beutereste → Nukleotide (die einzige Verwertung der Beute, Feedback 135)
@@ -1215,56 +1213,45 @@ export function dnaGoalBar(s: GameState, cost: Num): { have: number; extra: numb
   return { have, extra, gain, met, enough, text };
 }
 
-// ---------- Auto-Kauf (Feedback 117, 206, 208) ----------
+// ---------- Auto-Kauf (Feedback 117, 208; Punkt 220: nur Strukturen) ----------
 export const AUTO = { every: 5 };
 /** Auto-Kauf freigeschaltet (Gen lac-Operon)? */
 export function autoUnlocked(s: GameState): boolean {
   return (s.prestige.genes.operon ?? 0) > 0;
 }
 /**
- * Schlüssel im Spielstand (`settings.auto`): Strukturen mit ihrer Kennung (wie bisher), Pfade `eff:ribosom`,
- * Enzym-Stufen `enz:amylase`, Stoffwechsel-Upgrades `meta:anabol` (Punkt 206).
+ * Schlüssel im Spielstand (`settings.auto`): Strukturen mit ihrer Kennung. Seit v0.53.0 (Punkt 220) gibt es Auto nur
+ * noch für Strukturen bzw. Organellen; die Schlüssel für Upgrades, Stoffwechsel und Kampf aus v0.46–v0.52
+ * (`eff:…`, `enz:…`, `meta:…`, `kampf:jaeger`, `trait:…`, `cenz:…`) werden beim Laden entfernt.
  */
 export const autoKey = {
   struct: (id: StructureId) => id as string,
-  path: (p: PathId, id: StructureId) => `${p}:${id}`,
-  enz: (id: EnzymeId) => `enz:${id}`,
-  meta: (id: MetaId) => `meta:${id}`,
-  /** v0.48.0 (Punkt 211): Kampf */
-  creature: () => 'kampf:jaeger',
-  trait: (id: TraitId) => `trait:${id}`,
-  cenz: (id: CombatEnzId) => `cenz:${id}`,
 };
-export function autoOn(s: GameState, key: string): boolean { return !!s.settings.auto?.[key]; }
+/** Gehört der Schlüssel zu einer Struktur? (alles mit Doppelpunkt stammt aus den zurückgenommenen Bereichen) */
+export function isStructAutoKey(key: string): boolean { return !key.includes(':') && key in STRUCT; }
+export function autoOn(s: GameState, key: string): boolean { return isStructAutoKey(key) && !!s.settings.auto?.[key]; }
 export function setAuto(s: GameState, key: string, on: boolean): void {
+  if (!isStructAutoKey(key)) return;
   if (!s.settings.auto) s.settings.auto = {};
   s.settings.auto[key] = on;
 }
+/** Punkt 220: alte Auto-Einträge außerhalb der Strukturen entfernen (Laden eines Spielstands bis v0.52) */
+export function dropNonStructAuto(s: GameState): void {
+  const a = s.settings.auto ?? {};
+  for (const k of Object.keys(a)) if (!isStructAutoKey(k)) delete a[k];
+}
 /** Anzeigename eines Auto-Eintrags (Willkommen zurück, Punkt 207) */
 export function autoLabel(s: GameState, key: string): string {
-  const [a, b] = key.includes(':') ? key.split(':') : ['struct', key];
-  const PN: Record<string, string> = { eff: 'Ertrag', eco: 'Sparsamkeit', special: 'Spezial' };
-  if (a === 'struct') return STRUCT[b as StructureId] ? structDef(s, b as StructureId).name : b;
-  if (a in PN) return `${PN[a]} ${STRUCT[b as StructureId] ? structDef(s, b as StructureId).name : b}`;
-  if (a === 'enz') return ENZ[b as EnzymeId]?.name ?? b;
-  if (a === 'meta') return META[b as MetaId]?.name ?? b;
-  if (a === 'kampf') return `${CREATURE.name}n`;
-  if (a === 'trait') return TRAIT[b as TraitId]?.name ?? b;
-  if (a === 'cenz') return CENZ[b as CombatEnzId]?.name ?? b;
-  return key;
+  return STRUCT[key as StructureId] ? structDef(s, key as StructureId).name : key;
 }
 /**
- * Punkt 208: Ein Kauf bringt gerade nichts (gleiche Bedingung wie der Hinweis an der Struktur). Gilt für die
- * Struktur und ihren Ertrag-Pfad (der dieselbe Kapazität hebt). Membran: es fehlt erreichbarer Zucker;
- * Ribosomen: es fehlen Aminosäuren und trpL zieht nicht mehr nach; Chaperone: falten schon die Hälfte aller
- * neuen Proteine (Höchstwert).
+ * Punkt 208: Ein Kauf bringt gerade nichts (gleiche Bedingung wie der Hinweis an der Struktur). Ribosomen: es fehlen
+ * Aminosäuren und trpL zieht nicht mehr nach; Chaperone: falten schon die Hälfte aller neuen Proteine (Höchstwert).
+ * Membran und Geißel entfallen seit v0.53.0 (Punkt 223): Die Membran bringt immer mehr Energie, die Geißel mehr Beute.
  */
 export function autoPointless(s: GameState, key: string): boolean {
-  const [a, id] = key.includes(':') ? key.split(':') : ['struct', key];
-  if (a !== 'struct' && a !== 'eff') return false;
   const L = s.live;
-  switch (id) {
-    case 'membran': return L.envSupply < L.transportCap;
+  switch (key) {
     case 'ribosom': return L.riboLimit === 'amino' && !trpLRiboGain(s);
     case 'chaperon': {
       const half = L.proteinRate * PROD.foldShareMax;
@@ -1274,134 +1261,61 @@ export function autoPointless(s: GameState, key: string): boolean {
   return false;
 }
 /**
- * Punkt 215 (v0.52.0): Menü „Automatisierung“. Alle Auto-Einträge nach Reiter gruppiert, mit Sperrgrund. Ein Eintrag,
- * der nie eingeschaltet wurde, ist aus (kein Schlüssel im Spielstand); „alle an“ betrifft nur freie Einträge, darum
- * starten später freigeschaltete Einträge immer aus.
+ * Punkt 215 (v0.52.0): Menü „Automatisierung“, seit Punkt 220 nur mit den Strukturen der Zelle. Ein Eintrag, der nie
+ * eingeschaltet wurde, ist aus (kein Schlüssel im Spielstand); „alle an“ betrifft nur freie Einträge, darum starten
+ * später freigeschaltete Einträge immer aus.
  */
-export type AutoGroup = 'zelle' | 'upgrades' | 'stoffwechsel' | 'kampf';
-export const AUTO_GROUPS: { id: AutoGroup; name: string }[] = [
-  { id: 'zelle', name: 'Zelle' }, { id: 'upgrades', name: 'Upgrades' }, { id: 'stoffwechsel', name: 'Stoffwechsel' }, { id: 'kampf', name: 'Kampf' },
-];
-export interface AutoEntry { key: string; group: AutoGroup; name: string; lock: string | null; on: boolean; paused: boolean }
+export interface AutoEntry { key: string; name: string; lock: string | null; on: boolean; paused: boolean }
 export function autoEntries(s: GameState): AutoEntry[] {
-  const r = s.run;
-  const out: AutoEntry[] = [];
-  const add = (key: string, group: AutoGroup, lock: string | null) =>
-    out.push({ key, group, name: autoLabel(s, key), lock, on: autoOn(s, key), paused: !lock && autoOn(s, key) && autoPointless(s, key) });
-  const structs = structuresOf(s).filter((d) => structureVisible(s, d.id));
-  for (const d of structs) add(autoKey.struct(d.id), 'zelle', structureUnlocked(s, d.id) ? null : 'erst freischalten');
-  const paths: PathId[] = specialPathsActive(s) ? ['eff', 'eco', 'special'] : ['eff', 'eco'];
-  for (const d of structs) for (const p of paths) {
-    if (!d[p]) continue;
-    const lock = !structureUnlocked(s, d.id) || r.structures[d.id].count <= 0 ? `erst ${d.name} bauen`
-      : pathLock(s, d.id, p) ?? (p === 'eco' && pathLevel(s, d.id, p) >= ECO_MAX ? 'voll ausgebaut' : pathGate(s, d.id, p));
-    add(autoKey.path(p, d.id), 'upgrades', lock);
-  }
-  for (const e of Object.values(ENZ)) if (r.enzymes[e.id]) add(autoKey.enz(e.id), 'stoffwechsel', enzymeLevelGate(s, e.id));
-  for (const m of Object.values(META)) {
-    if (m.stages && !m.stages.includes(stageOf(s))) continue;
-    const gate = gateMissing(s, m.gate);
-    add(autoKey.meta(m.id), 'stoffwechsel', gate ?? (m.max !== undefined && r.meta[m.id] >= m.max ? 'voll ausgebaut' : null));
-  }
-  if (combatUnlocked(s)) {
-    add(autoKey.creature(), 'kampf', null);
-    const tg = traitGate(s);
-    for (const t of TRAITS) add(autoKey.trait(t.id), 'kampf', tg);
-    for (const e of COMBAT_ENZ) add(autoKey.cenz(e.id), 'kampf', !r.enzymeEra ? GROEL_LOCK : tg);
-  }
-  return out;
+  return structuresOf(s).filter((d) => structureVisible(s, d.id)).map((d) => {
+    const key = autoKey.struct(d.id);
+    const lock = structureUnlocked(s, d.id) ? null : 'erst freischalten';
+    const on = autoOn(s, key);
+    return { key, name: autoLabel(s, key), lock, on, paused: !lock && on && autoPointless(s, key) };
+  });
 }
 /** Zahl der aktiven Einträge (eingeschaltet und frei) für den Auto-Knopf */
 export function autoActiveCount(s: GameState): number {
   if (!autoUnlocked(s)) return 0;
   return autoEntries(s).filter((e) => e.on && !e.lock).length;
 }
-/** „Alle an/aus“ einer Gruppe: nur freie Einträge; gesperrte bleiben, wie sie sind */
-export function setAutoGroup(s: GameState, group: AutoGroup, on: boolean): void {
-  for (const e of autoEntries(s)) if (e.group === group && !e.lock) setAuto(s, e.key, on);
+/** „Alle an/aus“: nur freie Einträge; gesperrte bleiben, wie sie sind */
+export function setAutoAll(s: GameState, on: boolean): void {
+  for (const e of autoEntries(s)) if (!e.lock) setAuto(s, e.key, on);
 }
-/** Ausgabegrenze je Ressource (Punkt 215); ohne eigene Wahl gilt die alte gemeinsame Grenze */
-export type AutoLimRes = BulkRes | 'fremdgen';
-export const AUTO_LIM_RES: AutoLimRes[] = ['biomasse', 'protein', 'enzym', 'fremdgen'];
-export function autoLimitOf(s: GameState, res: AutoLimRes): 'none' | 'half' {
-  return s.settings.autoLimits?.[res] ?? s.settings.autoLimit ?? 'half';
+/** Ausgabegrenze für Biomasse (und die Lipide, die Strukturen ab Stufe 2 mitkosten); ohne eigene Wahl das alte `autoLimit` */
+export function autoLimitOf(s: GameState): 'none' | 'half' {
+  return s.settings.autoLimits?.biomasse ?? s.settings.autoLimit ?? 'half';
 }
-export function setAutoLimit(s: GameState, res: AutoLimRes, v: 'none' | 'half'): void {
-  s.settings.autoLimits = { ...(s.settings.autoLimits ?? {}), [res]: v };
+export function setAutoLimit(s: GameState, v: 'none' | 'half'): void {
+  s.settings.autoLimits = { ...(s.settings.autoLimits ?? {}), biomasse: v };
 }
 /** Was der Auto-Kauf ausgegeben und gekauft hat (Willkommen zurück, Punkt 207) */
 export interface AutoStats { spent: Record<BulkRes, Num>; genes: Num; bought: Record<string, number> }
 export function newAutoStats(): AutoStats { return { spent: { biomasse: D(0), protein: D(0), enzym: D(0) }, genes: D(0), bought: {} }; }
 
-/** `genes`: Fremdgene (Merkmale), mit eigener Ausgabegrenze wie die Lipide */
-interface AutoCand { key: string; res: BulkRes; cost: Num; lipids: Num; genes?: Num; buy: () => boolean }
-/** Alle eingeschalteten, kaufbaren Auto-Einträge mit dem Preis einer Stufe (gesperrte und nutzlose übersprungen) */
+interface AutoCand { key: string; cost: Num; lipids: Num; buy: () => boolean }
+/** Alle eingeschalteten, kaufbaren Strukturen mit dem Preis eines Stücks (gesperrte und nutzlose übersprungen) */
 function autoCands(s: GameState): AutoCand[] {
   const r = s.run;
   const out: AutoCand[] = [];
-  const on = (k: string) => autoOn(s, k) && !autoPointless(s, k);
   for (const d of Object.values(STRUCT)) {
     if (!structureVisible(s, d.id) || !structureUnlocked(s, d.id)) continue;
-    if (on(autoKey.struct(d.id))) {
-      const owned = r.structures[d.id].count;
-      const sc = scaleOf(s, 'bio');
-      const cost = owned === 0 && d.firstCost ? D(d.firstCost * sc) : costSeries(d.baseCost * sc, steep(s, d.costRatio), owned, 1);
-      out.push({ key: d.id, res: 'biomasse', cost, lipids: lipidCostFor(s, d.id, owned, 1), buy: () => {
-        r.biomass = r.biomass.sub(cost); r.lipids = r.lipids.sub(lipidCostFor(s, d.id, owned, 1)); r.structures[d.id].count += 1; return true;
-      } });
-    }
-    if (r.structures[d.id].count <= 0) continue;
-    for (const p of ['eff', 'eco', 'special'] as const) {
-      const k = autoKey.path(p, d.id);
-      if (!d[p] || !on(k) || !pathUnlocked(s, d.id, p) || pathGate(s, d.id, p)) continue;
-      const q = quotePath(s, d.id, p, 1);
-      if (!q || q.n <= 0) continue;
-      out.push({ key: k, res: upRes(p), cost: q.cost, lipids: D(0), buy: () => buyPath(s, d.id, p, 1) });
-    }
-  }
-  for (const e of Object.values(ENZ)) {
-    const k = autoKey.enz(e.id);
-    if (!on(k) || enzymeLevelGate(s, e.id)) continue;
-    const q = quoteEnzymeLevel(s, e.id);
-    if (!q || q.n <= 0) continue;
-    out.push({ key: k, res: 'protein', cost: q.cost, lipids: D(0), buy: () => buyEnzymeLevel(s, e.id) });
-  }
-  for (const m of Object.values(META)) {
-    const k = autoKey.meta(m.id);
-    if (!on(k) || !metaVisible(s, m.id)) continue;
-    const q = quoteMeta(s, m.id);
-    if (q.n <= 0) continue;
-    out.push({ key: k, res: upRes(m.id), cost: q.cost, lipids: D(0), buy: () => buyMeta(s, m.id) });
-  }
-  // v0.48.0 (Punkt 211): Kampf: Jägerzellen (Biomasse), Merkmale (Proteine + Fremdgene), Kampf-Enzyme (Enzyme, ab groEL)
-  if (combatUnlocked(s)) {
-    const kc = autoKey.creature();
-    if (on(kc)) {
-      const q = quoteCreature(s, 1);
-      if (q.n > 0) out.push({ key: kc, res: 'biomasse', cost: q.cost, lipids: D(0), buy: () => {
-        r.biomass = r.biomass.sub(q.cost); r.creatures += 1; return true;
-      } });
-    }
-    if (!traitGate(s)) for (const t of TRAITS) {
-      const k = autoKey.trait(t.id);
-      if (!on(k)) continue;
-      const q = quoteTrait(s, t.id);
-      out.push({ key: k, res: 'protein', cost: q.cost, lipids: D(0), genes: q.genes, buy: () => buyTrait(s, t.id) });
-    }
-    if (r.enzymeEra && r.creatures > 0) for (const e of COMBAT_ENZ) {
-      const k = autoKey.cenz(e.id);
-      if (!on(k)) continue;
-      const q = quoteCombatEnz(s, e.id);
-      out.push({ key: k, res: 'enzym', cost: q.cost, lipids: D(0), buy: () => buyCombatEnz(s, e.id) });
-    }
+    const k = autoKey.struct(d.id);
+    if (!autoOn(s, k) || autoPointless(s, k)) continue;
+    const owned = r.structures[d.id].count;
+    const sc = scaleOf(s, 'bio');
+    const cost = owned === 0 && d.firstCost ? D(d.firstCost * sc) : costSeries(d.baseCost * sc, steep(s, d.costRatio), owned, 1);
+    const lipids = lipidCostFor(s, d.id, owned, 1);
+    out.push({ key: k, cost, lipids, buy: () => {
+      r.biomass = r.biomass.sub(cost); r.lipids = r.lipids.sub(lipids); r.structures[d.id].count += 1; return true;
+    } });
   }
   return out;
 }
 /**
- * Etwa alle 5 Sekunden je eingeschaltetem Eintrag höchstens eine Stufe (Strukturen, Upgrades, Stoffwechsel,
- * seit v0.48.0 auch Kampf). Zuerst der günstigste (Punkt 206). Mit „Limit 50 %“ nur, wenn die Stufe höchstens die
- * Hälfte des Vorrats ihrer Ressource kostet. Seit v0.52.0 (Punkt 215) eine Grenze je Ressource (Biomasse, Proteine,
- * Enzyme, Fremdgene); Lipide folgen der Biomasse.
+ * Etwa alle 5 Sekunden je eingeschalteter Struktur höchstens ein Stück, die günstigste zuerst. Mit „Limit 50 %“ nur,
+ * wenn das Stück höchstens die Hälfte des Vorrats an Biomasse (und Lipiden) kostet.
  */
 export function autoBuy(s: GameState, dt: number, stats?: AutoStats): number {
   if (!autoUnlocked(s)) return 0;
@@ -1409,24 +1323,19 @@ export function autoBuy(s: GameState, dt: number, stats?: AutoStats): number {
   r.autoT = (r.autoT ?? 0) + dt;
   if (r.autoT < AUTO.every) return 0;
   r.autoT = 0;
-  // Punkt 215: Grenze je Ressource; Lipide folgen der Biomasse (sie werden mit ihr für Strukturen bezahlt)
-  const half = (x: AutoLimRes) => autoLimitOf(s, x) !== 'none';
+  const half = autoLimitOf(s) !== 'none';
   const cands = autoCands(s).sort((a, b) => a.cost.cmp(b.cost));
   let n = 0;
   autoCtx = true;
   try {
     for (const c of cands) {
-      const have = bulkBudget(s, c.res);
-      const budget = half(c.res) ? have.mul(0.5) : have;
-      const lipBudget = half('biomasse') ? r.lipids.mul(0.5) : r.lipids;
+      const budget = half ? r.biomass.mul(0.5) : r.biomass;
+      const lipBudget = half ? r.lipids.mul(0.5) : r.lipids;
       if (budget.lt(c.cost) || lipBudget.lt(c.lipids)) continue;
-      const fg = r.fremdgene ?? D(0);
-      if (c.genes && (half('fremdgen') ? fg.mul(0.5) : fg).lt(c.genes)) continue;
       if (!c.buy()) continue;
       n++;
       if (stats) {
-        stats.spent[c.res] = stats.spent[c.res].add(c.cost);
-        if (c.genes) stats.genes = stats.genes.add(c.genes);
+        stats.spent.biomasse = stats.spent.biomasse.add(c.cost);
         stats.bought[c.key] = (stats.bought[c.key] ?? 0) + 1;
       }
     }

@@ -36,7 +36,6 @@ export function resStatus(s: GameState): ResStat[] {
   const hasRibo = r.structures.ribosom.count > 0;
   const aminoIn = L.aminoProd + L.aminoImport;
   const aminoShort = hasRibo && aminoIn < L.riboMax * 0.995;
-  const o2Short = st >= 3 && L.o2Want > L.o2Supply * 1.02;
   const cyc = cycleStatus(s);
   const nucShort = cyc.nuc < 1 && cyc.bio >= 1 && cyc.time >= 1;
   return [
@@ -55,7 +54,7 @@ export function resStatus(s: GameState): ResStat[] {
       // Feedback 198: Mangel = der nächste Replikationszyklus wartet nur noch auf Nukleotide
       stock: r.nucleotides, rate: L.nucleotideRate, bad: nucShort, empty: nucShort,
     },
-    { id: 'sauerstoff', show: st >= 3, stock: null, rate: L.o2Supply - L.o2Want, bad: o2Short, empty: false },
+    // Punkt 223 (v0.53.0): Sauerstoff ist kein eigener Engpass mehr und steht nicht in der Übersicht
     // Fremdgene und Beutereste nehmen gewollt ab (Abbau, Verdauung): kein Warnpunkt
     { id: 'fremdgen', show: r.creatures > 0 || r.fremdgene.gt(0), stock: r.fremdgene, rate: -L.fremdDecay, bad: false, empty: false },
     { id: 'beutereste', show: r.creatures > 0 || r.loot.gt(0), stock: r.loot, rate: -L.lootDigest, bad: false, empty: false },

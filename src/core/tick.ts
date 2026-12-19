@@ -151,37 +151,61 @@ export function transportCap(s: GameState): number {
   return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * geneMult(s, 'ptsG') * structMult(s, 'membran', 'uptake') * energyPath(s).uptake * globalMult(s);
 }
 
-/** Erreichbarer Zucker. Bei ATP-Mangel schlagen die Geißeln schwächer, aber höchstens auf 60 % (sonst Abwärtsspirale). */
-export function envSupply(s: GameState, moveEff: number, t = s.run.time): number {
-  const base = (PROD.envGlucose + (s.run.enzymes.amylase ? PROD.envStarch * enzymePower(s, 'amylase') : 0)) * envFactor(t);
-  const g = s.run.structures.geissel.count;
+/**
+ * Punkt 223 (v0.53.0): Nur die Membran treibt die Energie. Die Umgebung begrenzt nicht mehr; was sie bietet, wirkt als
+ * Faktor auf die Aufnahme der Membran: Stärke (Amylase spaltet sie zu Glukose), Nährstoffpulse und in Stufe 3 die
+ * giftigen, aber nährstoffreichen Lebensräume (Cytochrom P450).
+ */
+export function foodMult(s: GameState, t = s.run.time): number {
+  const starch = s.run.enzymes.amylase ? 1 + PROD.starchUptake * enzymePower(s, 'amylase') : 1;
   const tox = toxinActive(s) ? TOX.envBonus : 1;
-  return base * tox * (1 + PROD.geisselEnv * g * effMult(s, 'geissel') * geneMult(s, 'dynein') * Math.max(0.6, moveEff)) * structMult(s, 'membran', 'env') * structMult(s, 'geissel', 'env') * globalMult(s);
+  return starch * tox * envFactor(t);
+}
+/** Zuckeraufnahme (Glukose/s) = Transport der Membran × Nahrung */
+export function sugarUptakeOf(s: GameState, t = s.run.time): number {
+  return transportCap(s) * foodMult(s, t);
+}
+/**
+ * Punkt 223: Geißeln finden Beute (Chemotaxis). Faktor auf Beutereste und Fremdgene je Sieg. Bei ATP-Mangel schlagen
+ * die Geißeln schwächer, aber höchstens auf 60 %.
+ */
+export function preyMult(s: GameState): number {
+  const g = s.run.structures.geissel?.count ?? 0;
+  const move = Math.max(0.6, s.live?.sinkEff?.bewegung ?? 1);
+  return (1 + PROD.geisselPrey * g * effMult(s, 'geissel') * geneMult(s, 'dynein') * move) * structMult(s, 'geissel', 'loot');
 }
 
 // ---------- Stufe 3: Sauerstoff, Mitochondrium, Lysosomen, Entgiftung ----------
 
-/** Sauerstoff der Umgebung: nach der Sauerstoffkatastrophe dauerhaft höher */
+/** Sauerstoffkatastrophe (Stufe 3): mehr Sauerstoff in der Umgebung, die Mitochondrien veratmen dauerhaft mehr */
 export function envO2(s: GameState): number {
   return s.prestige.o2Event ? OXY.eventMult : 1;
 }
-/** Sauerstoff-Aufnahme je Quelle (O₂/s): Plasmamembran (Diffusion) und Globine */
-export function oxygenSupply(s: GameState): { mem: number; globin: number; total: number } {
-  if (stageOf(s) !== 3) return { mem: 0, globin: 0, total: 0 };
-  const st = s.run.structures;
-  const gm = globalMult(s) * envO2(s);
-  // Diffusion hängt an der Membranfläche (Anzahl), nicht an den Zucker-Transportern (Ertrag)
-  const mem = st.membran.count * OXY.memO2 * gm;
-  const gl = (st.globin?.count ?? 0) * OXY.globinO2 * effMult(s, 'globin') * structMult(s, 'globin', 'o2') * geneExtra(s, 'globine') * gm;
-  return { mem, globin: gl, total: mem + gl };
+/** Sauerstoff je veratmeter Glukose (C₆H₁₂O₆ + 6 O₂); nur noch Anzeige, kein Engpass (Punkt 223) */
+export function o2PerGlucose(_s: GameState): number {
+  return OXY.o2PerGlc;
 }
-/** Sauerstoff je veratmeter Glukose (Gen Cytochrom-c-Oxidase senkt ihn) */
-export function o2PerGlucose(s: GameState): number {
-  return OXY.o2PerGlc * geneMult(s, 'cox');
-}
-/** Kapazität des Mitochondriums (Glukose/s, die es veratmen kann); Stufe 3 */
+/**
+ * Kapazität der Zellatmung (Glukose/s, die die Mitochondrien veratmen können). Seit v0.53.0 (Punkt 222/223) der
+ * einzige Engpass der Atmung, ab dem Gen Mitochondrium in Stufe 2 und 3: Cristae, Atmungskette (Cytochrom-c-Oxidase),
+ * Anzahl (TOM/TIM, Mitochondriale Teilung) und Sauerstoffkatastrophe. Was darüber hinaus aufgenommen wird, wird vergoren.
+ */
 export function mitoCapacity(s: GameState): number {
-  return OXY.mitoCap * Math.pow(META_VAL.cristae, s.run.meta.cristae ?? 0) * geneMult(s, 'tomtim') * geneMult(s, 'mitoteil') * globalMult(s);
+  const st = stageOf(s);
+  return OXY.mitoCap * (st >= 3 ? OXY.mitoCap3 : 1) * Math.pow(META_VAL.cristae, s.run.meta.cristae ?? 0) * geneMult(s, 'cox') * geneMult(s, 'tomtim') * geneMult(s, 'mitoteil') * envO2(s) * globalMult(s);
+}
+/**
+ * Punkt 223: Globine halten Sauerstoff an den Mitochondrien bereit, so läuft die Atmungskette überall voll aus: mehr ATP
+ * je veratmeter Glukose (wirkt immer, Faktor wie bei den Plasmiden additiv je Stück).
+ */
+export function globinMult(s: GameState): number {
+  if (stageOf(s) < 3) return 1;
+  const n = s.run.structures.globin?.count ?? 0;
+  return 1 + OXY.globinAtp * n * effMult(s, 'globin') * structMult(s, 'globin', 'o2') * geneExtra(s, 'globine');
+}
+/** ATP je veratmeter Glukose */
+export function respirationAtp(s: GameState): number {
+  return MITO.atp * globinMult(s);
 }
 /** Entgiftung aktiv (Gen Cytochrom P450, Stufe 3) */
 export function toxinActive(s: GameState): boolean {
@@ -268,14 +292,14 @@ export function squadStrength(s: GameState, cs: CreatureStats = creatureStats(s)
   return Math.sqrt(creatures * (cs.hp / cs.taken) * creatures * cs.dps);
 }
 
-/** Beutereste einer Welle (inkl. Spezial-Pfad der Geißel) */
+/** Beutereste einer Welle: Geißeln (Chemotaxis, Punkt 223) und Spezial-Pfad der Geißel */
 export function waveLoot(s: GameState, n: number): number {
-  return waveOf(s, n).loot * structMult(s, 'geissel', 'loot') * geneMult(s, 'exo');
+  return waveOf(s, n).loot * preyMult(s) * geneMult(s, 'exo');
 }
 
-/** Fremdgene einer Welle (Feedback 136). Wellen geben keine Biomasse mehr (Feedback 135). */
+/** Fremdgene einer Welle (Feedback 136), mit dem Beute-Faktor der Geißeln (Punkt 223). Wellen geben keine Biomasse mehr (Feedback 135). */
 export function waveGenes(s: GameState, n: number): number {
-  return waveOf(s, n).genes * countBonus(s, 'fremdgen');
+  return waveOf(s, n).genes * preyMult(s) * countBonus(s, 'fremdgen');
 }
 
 /**
@@ -425,21 +449,20 @@ export function energyBudget(s: GameState, dt: number) {
   const gm = globalMult(s);
   // Zucker → ATP
   const cap = transportCap(s);
-  const env = envSupply(s, live.sinkEff.bewegung);
-  const uptake = Math.min(cap, env);
+  const food = foodMult(s);
+  const uptake = cap * food;
   let apg = energyPath(s).atp;
-  // Stufe 3: Zellatmung braucht Sauerstoff und Kapazität im Mitochondrium; der Rest wird vergoren (2 ATP).
+  // Zellatmung (ab dem Gen Mitochondrium): begrenzt nur durch die Kapazität der Mitochondrien (Punkt 223);
+  // der Rest wird vergoren (2 ATP). Globine erhöhen das ATP je veratmeter Glukose.
   const s3 = stageOf(s) === 3;
-  let o2 = { mem: 0, globin: 0, total: 0 };
-  let respired = 0, mitoCap = 0, o2Glc = 0, o2Used = 0, o2Want = 0;
-  if (s3 && hasMito(s)) {
-    o2 = oxygenSupply(s);
+  let respired = 0, mitoCap = 0, o2Glc = 0, o2Used = 0, respAtp = 0;
+  if (hasMito(s)) {
     mitoCap = mitoCapacity(s);
     o2Glc = o2PerGlucose(s);
-    respired = Math.min(uptake, mitoCap, o2.total / o2Glc);
-    apg = uptake > 0 ? (respired * MITO.atp + (uptake - respired) * FERMENT.keine.atp) / uptake : FERMENT.keine.atp;
+    respAtp = respirationAtp(s);
+    respired = Math.min(uptake, mitoCap);
+    apg = uptake > 0 ? (respired * respAtp + (uptake - respired) * FERMENT.keine.atp) / uptake : FERMENT.keine.atp;
     o2Used = respired * o2Glc;
-    o2Want = Math.min(uptake, mitoCap) * o2Glc;
   }
   // Biosynthese: NAD⁺ für die Glykolyse (v0.32.0)
 
@@ -472,7 +495,7 @@ export function energyBudget(s: GameState, dt: number) {
   // Vorrat für volle Last: Der ATP-Bedarf sprang auf das Mehrfache der Bildung, danach liefen die Aminosäuren leer.
   const aminoAvail = r.amino.toNumber() / Math.max(dt, PROD.aminoStockSec) + aminoPot + aaPot - nucPot;
   const riboLoad = riboMax > 0 ? Math.min(1, aminoAvail / riboMax) : 0;
-  const geisselWork = effMult(s, 'geissel') * structMult(s, 'geissel', 'env');
+  const geisselWork = effMult(s, 'geissel');
 
   // Chaperone (Enzym-Ära): falten einen Teil der neu gebildeten Proteine zu Enzymen
   const chapWork = effMult(s, 'chaperon') * structMult(s, 'chaperon', 'fold') * geneMult(s, 'dnaK') * geneMult(s, 'rpoH');
@@ -499,7 +522,7 @@ export function energyBudget(s: GameState, dt: number) {
   };
   if (s3) for (const k of Object.keys(demand) as SinkId[]) if (k !== 'kampf') demand[k] *= STAGE3.atp;
   const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung;
-  return { cap, env, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, o2, respired, mitoCap, o2Glc, o2Used, o2Want };
+  return { cap, food, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, respired, mitoCap, o2Glc, o2Used, respAtp };
 }
 
 export function tick(s: GameState, dt: number): GameEvent[] {
@@ -510,7 +533,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const gm = globalMult(s);
   const prevMax = r.maxBiomass;
 
-  const { cap, env, uptake, apg, zytoMult, nukBio, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, o2, respired, mitoCap, o2Glc, o2Used, o2Want } = energyBudget(s, dt);
+  const { cap, food, uptake, apg, zytoMult, nukBio, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, respired, mitoCap, o2Glc, o2Used, respAtp } = energyBudget(s, dt);
   const tox = toxinState(s);
   const meta = r.meta;
 
@@ -609,7 +632,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Live-Werte
   live.sugarUptake = uptake;
   live.transportCap = cap;
-  live.envSupply = env;
+  live.foodMult = food;
   live.atpSupply = supply;
   live.atpDemand = totalDemand;
   live.envFactor = envFactor(r.time);
@@ -638,11 +661,9 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.lipidTrans = lipT;
   live.lipidRate = lipZ + lipT + lipS;
   live.lipidSer = lipS;
-  live.o2Mem = o2.mem;
-  live.o2Globin = o2.globin;
-  live.o2Supply = o2.total;
   live.o2Used = o2Used;
-  live.o2Want = o2Want;
+  live.respAtp = respAtp;
+  live.globinMult = globinMult(s);
   live.respired = respired;
   live.mitoCap = mitoCap;
   live.o2PerGlc = o2Glc;

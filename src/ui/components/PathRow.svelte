@@ -3,8 +3,7 @@
   // Wird im Upgrade-Fenster und im Reiter „Upgrades“ der Zellübersicht benutzt (Feedback 115).
   import { store } from '../game.svelte';
   import { BOOST_LABEL, type StructureId } from '../../core/data';
-  import { quotePath, buyPath, pathLevel, pathLock, pathGateObj, pathRes, structDef, GROEL_LOCK, autoKey, type PathId } from '../../core/actions';
-  import AutoBadge from './AutoBadge.svelte';
+  import { quotePath, buyPath, pathLevel, pathLock, pathGateObj, pathRes, structDef, GROEL_LOCK, type PathId } from '../../core/actions';
   import Icon from './Icon.svelte';
   import { atpPerUnit, ecoFactor } from '../../core/tick';
   import { fmt, fmtFactor } from '../../core/num';
@@ -18,7 +17,7 @@
   const d = $derived(structDef(s, id));
   const NAME: Record<PathId, string> = { eff: 'Ertrag', eco: 'Sparsamkeit', special: 'Spezial' };
   const MAIN_LABEL: Record<StructureId, string> = {
-    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Erreichbarer Zucker', chaperon: 'Faltung', plasmid: 'Bonus', nukleoid: 'Bonus', fettsaeure: 'Lipid-Aufnahme', golgi: 'Golgi-Wirkung', globin: 'Sauerstoff-Aufnahme', lysosom: 'Hydrolasen', ser: 'Lipid-Synthese',
+    zytoplasma: 'Biomasse + Aminosäuren', membran: 'Zuckeraufnahme', ribosom: 'Proteinsynthese', geissel: 'Beute je Sieg', chaperon: 'Faltung', plasmid: 'Bonus', nukleoid: 'Bonus', fettsaeure: 'Lipid-Aufnahme', golgi: 'Golgi-Wirkung', globin: 'ATP der Atmung', lysosom: 'Hydrolasen', ser: 'Lipid-Synthese',
   };
   const e = $derived(d[p]!);
   const lvl = $derived(pathLevel(s, id, p));
@@ -39,7 +38,6 @@
       <b>{NAME[p]}</b> <span class="small muted">· {e.label} · Stufe {lvl}</span>
       {#if p === 'eco'}<div class="small faint">jetzt {fmt(atpPerUnit(s, id))} ATP/s pro Stück</div>{/if}
     </div>
-    {#if !lock && q && q.n > 0}<AutoBadge k={autoKey.path(p, id)} />{/if}
   </div>
   {#if lock === GROEL_LOCK}
     <!-- Punkt 200: vor groEL Enzym-Symbol und Hinweis statt eines Preises -->

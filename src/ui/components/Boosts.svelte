@@ -7,7 +7,7 @@
 
   let { boosts }: { boosts: Partial<Record<BoostKind, number>> } = $props();
   const RES_OF: Partial<Record<BoostKind, ResId>> = {
-    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'glukose', env: 'glukose',
+    biomass: 'biomasse', amino: 'aminosaeure', uptake: 'glukose',
     ribo: 'protein', protOut: 'protein', nukDna: 'dna', loot: 'beutereste', fold: 'enzym',
   };
 </script>

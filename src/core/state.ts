@@ -6,7 +6,7 @@ import {
 } from './data';
 
 /** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) · 8: Replikationszyklen (v0.42.0) · 9: Fähigkeiten (v0.47.0) · 10: Fähigkeiten wieder entfernt (v0.48.0) */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface StructureState {
   count: number;
@@ -205,7 +205,8 @@ export interface GameState {
 export interface LiveStats {
   sugarUptake: number; // Glukose/s
   transportCap: number;
-  envSupply: number;
+  /** Punkt 223: Faktor der Nahrung auf die Aufnahme (Stärke, Nährstoffpulse, P450) */
+  foodMult: number;
   atpSupply: number;
   atpDemand: number;
   sinkDemand: Record<SinkId, number>;
@@ -250,11 +251,11 @@ export interface LiveStats {
   /** Stufe 3: Lipide aus dem glatten ER */
   lipidSer: number;
   /** Stufe 3: Sauerstoff je Quelle, Verbrauch und Bedarf für volle Atmung (O₂/s) */
-  o2Mem: number;
-  o2Globin: number;
-  o2Supply: number;
   o2Used: number;
-  o2Want: number;
+  /** ATP je veratmeter Glukose (mit Globinen) */
+  respAtp: number;
+  /** Faktor der Globine auf das ATP der Atmung */
+  globinMult: number;
   /** Stufe 3: veratmete Glukose/s, Kapazität des Mitochondriums, O₂ je Glukose */
   respired: number;
   mitoCap: number;
@@ -277,12 +278,12 @@ export interface LiveStats {
 export function emptyLive(): LiveStats {
   const z = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0, synthese: 0, faltung: 0 };
   return {
-    sugarUptake: 0, transportCap: 0, envSupply: 0, atpSupply: 0, atpDemand: 0,
+    sugarUptake: 0, transportCap: 0, foodMult: 1, atpSupply: 0, atpDemand: 0,
     sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1 },
     biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoUse: 0, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
     envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, synthAa: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
-    lipidSer: 0, o2Mem: 0, o2Globin: 0, o2Supply: 0, o2Used: 0, o2Want: 0, respired: 0, mitoCap: 0, o2PerGlc: 0,
+    lipidSer: 0, o2Used: 0, respAtp: 0, globinMult: 1, respired: 0, mitoCap: 0, o2PerGlc: 0,
     hydroRate: 0, lysoProtein: 0, toxLoad: 0, toxDetox: 0, toxCover: 1, toxEff: 1,
     fremdCap: 0, fremdDecay: 0, fremdNuc: 0,
   };
