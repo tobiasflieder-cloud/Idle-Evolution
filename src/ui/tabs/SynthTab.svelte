@@ -2,7 +2,8 @@
   // Reiter Synthese (v0.32.0): Aufträge in Syntheseplätzen stellen Cofaktoren her, der Synthese-Baum
   // nutzt sie. Alles gilt nur für die laufende Generation.
   import { store } from '../game.svelte';
-  import { fmt, fmtMass, fmtTime } from '../../core/num';
+  import { fmt, fmtMass, fmtTime, type Num } from '../../core/num';
+  import { creatureStats } from '../../core/tick';
   import {
     RECIPES, RECIPE, SYNTH_UPS, SLOT_MAX, slotCount, recipeOpen, recipeCost, recipeDur, recipeYield, startOrder, cancelOrder,
     upCost, upLock, canBuyUp, buySynthUp, synthMult, type CofactorId, type SynthRes, type SynthUp,
@@ -34,20 +35,61 @@
   function buy(u: SynthUp) {
     if (buySynthUp(s, u.id)) { sfx('buy'); log('synthUp', { id: u.id, lvl: sy.up[u.id] }); }
   }
-  function effectText(u: SynthUp, lvl: number): string {
-    if (u.id === 'plaetze') return `${1 + lvl} Plätze`;
-    if (u.id === 'tempo') return `Dauer ×${Math.pow(1 - (u.per ?? 0), lvl).toFixed(2).replace('.', ',')}`;
-    if (u.max === 1) return lvl > 0 ? 'frei' : 'gesperrt';
-    return `+${Math.round((u.per ?? 0) * lvl * 100)} %`;
+  const f2 = (x: number) => x.toFixed(2).replace('.', ',');
+  /** Faktor eines Upgrades bei Stufe lvl (1 + per × lvl) */
+  const multAt = (u: SynthUp, lvl: number) => 1 + (u.per ?? 0) * lvl;
+  /**
+   * Punkt 221 (v0.53.0): Wirkung klar in der Zeile, wo möglich als Rate jetzt → danach
+   * (z. B. „Aminosäure-Bildung +10 %: 1,2 k/s → 1,32 k/s“). Die Erklärung steht grau darunter.
+   */
+  interface Fx { label: string; now: string; next: string; res?: 'biomasse' | 'enzym' | 'lipid' | 'aminosaeure' | 'nukleotid' | 'dna' | 'cofaktor' }
+  function upEffect(u: SynthUp, lvl: number): Fx {
+    const L = s.live;
+    const pct = `+${Math.round((u.per ?? 0) * 100)} %`;
+    /** Rate, die heute schon den Faktor der jetzigen Stufe enthält, auf die nächste Stufe hochrechnen */
+    const rate = (label: string, cur: number, fmtR: (x: number) => string, res: Fx['res']): Fx => {
+      const nx = (cur / multAt(u, lvl)) * multAt(u, lvl + 1);
+      return { label: `${label} ${pct}`, now: fmtR(cur), next: fmtR(nx), res };
+    };
+    const per = (x: number) => `${fmt(x)}/s`;
+    switch (u.id) {
+      case 'plaetze': return { label: 'Syntheseplätze', now: `${1 + lvl}`, next: `${2 + lvl}` };
+      case 'tempo': return { label: 'Dauer der Aufträge', now: `×${f2(Math.pow(1 - (u.per ?? 0), lvl))}`, next: `×${f2(Math.pow(1 - (u.per ?? 0), lvl + 1))}` };
+      case 'ertrag': return { label: `Ertrag je Auftrag ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'cofaktor' };
+      case 'auto': return { label: 'Aufträge starten von selbst neu', now: lvl > 0 ? 'an' : 'aus', next: 'an' };
+      case 'wegBiotin': return { label: 'Auftrag Biotin', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
+      case 'wegB6': return { label: 'Auftrag Pyridoxalphosphat', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
+      case 'wegFolat': return { label: 'Auftrag Folat', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
+      case 'glykolyse': return rate('Biomasse', (L.biomassRate as Num).toNumber(), (x) => `${fmtMass(x)}/s`, 'biomasse');
+      case 'ero1': return rate('Enzyme', L.enzymeRate, per, 'enzym');
+      case 'acetyl': case 'carboxylase': return rate('Lipide', L.lipidRate, per, 'lipid');
+      case 'transaminase': return rate('Aminosäure-Bildung', L.aminoProd, per, 'aminosaeure');
+      case 'cytochrom': return s.run.creatures > 0
+        ? rate('Lebenspunkte je Jägerzelle', creatureStats(s).hp, (x) => fmt(x), undefined)
+        : { label: `Lebenspunkte der Jägerzellen ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}` };
+      case 'purin': return { label: `Nukleotid-Bildung ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'nukleotid' };
+      case 'methyl': return { label: `DNA beim Generationswechsel ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'dna' };
+    }
   }
+  /** Punkt 221: Vorräte der Einsatz-Ressourcen oben im Labor */
+  const stocks = $derived([
+    { res: 'biomasse' as const, v: fmtMass(s.run.biomass) },
+    { res: 'nukleotid' as const, v: fmt(s.run.nucleotides) },
+    { res: 'aminosaeure' as const, v: fmt(s.run.amino) },
+    ...((s.prestige.stage ?? 1) >= 2 ? [{ res: 'lipid' as const, v: fmt(s.run.lipids) }] : []),
+  ]);
 </script>
 
 <p class="small muted intro">Aufträge stellen in einigen Minuten Cofaktoren her, auch während du weg bist. Mit ihnen kaufst du Upgrades im Synthese-Baum. Alles hier gilt nur für diese Generation.</p>
 
-<!-- Vorrat an Cofaktoren -->
+<!-- Punkt 221: Vorräte der Einsatz-Ressourcen und der Cofaktoren, Farbcode wie in der Ressourcenleiste -->
+<div class="stocks" aria-label="Vorräte für Aufträge">
+  <span class="tiny muted lbl">Vorrat</span>
+  {#each stocks as st (st.res)}<Amt res={st.res} value={st.v} />{/each}
+</div>
 <div class="cofs">
   {#each shown as r (r.id)}
-    <span class="cof" class:off={!recipeOpen(s, r.id)} title={r.info}><b class="num vcap">{fmt(sy.cof[r.id])}</b> {r.name}</span>
+    <span class="cof" class:off={!recipeOpen(s, r.id)} title={r.info}><Icon id="synthese" size={15} /><b class="num vcap">{fmt(sy.cof[r.id])}</b> <span class="cn">{r.name}</span></span>
   {/each}
 </div>
 
@@ -60,7 +102,7 @@
         <div class="row">
           <Icon id="synthese" size={28} />
           <div class="grow">
-            <b>{cofName(sl.order)}</b> <span class="small muted">+{fmt(recipeYield(s, sl.order))}</span>
+            <b>{cofName(sl.order)}</b> <Amt res="cofaktor" value={`+${fmt(recipeYield(s, sl.order))}`} />
             <Bar value={1 - sl.left / Math.max(1, sl.total)} color="var(--r-cofaktor)" height={6} />
             <div class="small faint num">noch {fmtTime(Math.ceil(sl.left))}</div>
           </div>
@@ -77,6 +119,9 @@
           <button class="btn ghost small" aria-expanded={pick === i} onclick={() => (pick = pick === i ? null : i)}>{pick === i ? 'Zu' : 'Auftrag'}</button>
         </div>
       {/if}
+      {#if !sl.order && sl.last && !(sy.up.auto > 0)}
+        <p class="hint small">↻ Mit <b>Rückkopplung</b> starten Aufträge von selbst neu. Du findest sie unten im Synthese-Baum (Ausbau).</p>
+      {/if}
       {#if sy.up.auto > 0}
         <label class="rep small"><input type="checkbox" bind:checked={sl.repeat} /> Automatisch wiederholen</label>
       {/if}
@@ -87,7 +132,7 @@
             {@const cost = recipeCost(s, r.id)}
             {@const ok = open && cost.every((c) => c.ok)}
             <button class="recipe" class:locked={!open} disabled={!ok} onclick={() => start(i, r.id)}>
-              <span class="rt"><b>{r.name}</b> <span class="small muted">+{fmt(recipeYield(s, r.id))} · {fmtTime(recipeDur(s, r.id))}</span></span>
+              <span class="rt"><b>{r.name}</b> <Amt res="cofaktor" value={`+${fmt(recipeYield(s, r.id))}`} /> <span class="small muted">{fmtTime(recipeDur(s, r.id))}</span></span>
               {#if open}
                 <span class="rc">{#each cost as c (c.res)}<span class:short={!c.ok}><Amt res={RES_OF[c.res]} value={val(c.res, c.amount)} />{#if c.flow}<span class="tiny faint"> nach und nach</span>{/if}</span>{/each}</span>
               {:else}
@@ -111,12 +156,18 @@
     {@const lvl = sy.up[u.id] ?? 0}
     {@const lock = upLock(s, u.id)}
     {@const full = lvl >= u.max}
-    <Membrane tint={lvl > 0 ? 'violet' : 'paper'} dim={!!lock}>
+    {@const fx = upEffect(u, lvl)}
+    {@const want = u.id === 'auto' && !lvl && sy.slots.some((x) => x.last)}
+    <Membrane tint={lvl > 0 ? 'violet' : want ? 'ochre' : 'paper'} dim={!!lock}>
       <div class="up">
         <div class="grow">
-          <b>{u.name}</b>{#if u.max > 1}<div class="small muted">Stufe {lvl}/{u.max}</div>{/if}
-          <div class="small muted">{u.info}</div>
-          {#if u.max > 1}<div class="small num">Jetzt {effectText(u, lvl)}{#if !full} → <b class="gain">{effectText(u, lvl + 1)}</b>{/if}</div>{/if}
+          <b>{u.name}</b>{#if u.max > 1} <span class="small muted lv">Stufe {lvl}/{u.max}</span>{/if}
+          <div class="fx num" style:--c={fx.res ? `var(--r-${fx.res})` : 'var(--line)'}>
+            {#if fx.res}<Icon id={fx.res === 'cofaktor' ? 'synthese' : fx.res} size={16} />{/if}
+            <span class="fl">{fx.label}:</span>
+            {#if full}<b>{fx.now}</b>{:else}<span>{fx.now}</span> → <b class="gain">{fx.next}</b>{/if}
+          </div>
+          <div class="small muted info">{u.info}</div>
         </div>
         {#if full}
           <span class="small ok">✓ ausgebaut</span>
@@ -124,7 +175,7 @@
           <span class="small faint lock">{lock}</span>
         {:else}
           <button class="btn violet buy" disabled={!canBuyUp(s, u.id)} onclick={() => buy(u)}>
-            <b class="num">{upCost(s, u.id)}</b> {cofName(u.cof)}
+            <span class="bc"><Icon id="synthese" size={16} /><b class="num">{upCost(s, u.id)}</b></span> <span class="bn">{cofName(u.cof)}</span>
           </button>
         {/if}
       </div>
@@ -138,7 +189,18 @@
   .intro { margin: 0 2px 8px; line-height: 1.45; }
   /* festes Raster statt flex-wrap (Feedback 167): Spalten hängen nur von der Breite ab */
   .cofs { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr)); gap: 6px; margin: 0 0 6px; }
-  .cof { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1.3px solid var(--r-cofaktor); background: var(--r-cofaktor-soft); border-radius: 999px; padding: 2px 10px; font-size: 0.82rem; }
+  .stocks { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 6px; }
+  .stocks .lbl { margin-right: 2px; }
+  .hint { margin: 6px 0 0; padding: 6px 10px; border: 1.3px dashed var(--r-cofaktor); border-radius: 12px; background: var(--r-cofaktor-soft); line-height: 1.4; }
+  .fx { margin: 4px 0 3px; padding: 1px 8px 1px 6px; border-left: 3px solid var(--c); font-size: 0.92rem; line-height: 1.4; }
+  .fx :global(svg) { vertical-align: -3px; margin-right: 2px; }
+  .fl { font-weight: 600; }
+  .lv { white-space: nowrap; margin-left: 4px; }
+  .info { font-size: 0.8rem; line-height: 1.35; }
+  .cn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .bc { display: inline-flex; align-items: center; gap: 3px; }
+  .bn { font-size: 0.85em; }
+  .cof { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1.3px solid var(--r-cofaktor); background: var(--r-cofaktor-soft); border-radius: 999px; padding: 2px 10px; font-size: 0.82rem; }
   .cof.off { opacity: 0.45; border-style: dashed; }
   .h { margin: 14px 2px 6px; }
   .row { display: flex; align-items: center; gap: 10px; }
