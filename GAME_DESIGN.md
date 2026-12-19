@@ -731,6 +731,13 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 222. **Energie nach dem Mitochondrium bedeutungslos (v0.52.0, Tobi 19.12.):** ATP-Auslastung nur noch **1 %**. Energie ist damit kein Engpass mehr (schon vorher in Stufe 1 mit *amyE* 22–27 %, Punkt 204). ATP soll ein spürbares Budget bleiben, auch mit Mitochondrien.
    - Ansatz für Claude Code per Simulation (offen): Mitochondrien-Schub kleiner starten und über Anzahl/Cristae/Atmungskette wachsen lassen; Verbraucher in Stufe 2/3 (Strukturen, Labor-Aufträge, Kampf) entsprechend hungriger; Ziel-Auslastung im Normalbetrieb etwa 50–90 % mit Phasen, in denen Energie knapp wird und ein Mitochondrien- oder Atmungs-Ausbau lohnt.
 
+223. **Energie nicht mehr über zwei Ausbauten im Gleichschritt (Tobi, 19.12.):** Zuckeraufnahme ist heute `min(transportCap (Membran), envSupply (Geißel))` (`tick.ts`): Bringt eine Seite mehr als die andere, ist ein Ausbau nutzlos („Mehr Membran bringt gerade nichts“). Für alles andere reicht ein Ausbau.
+   - **Entschieden:** **Nur die Membran treibt die Energie** (Zuckeraufnahme = Membran-Transport; erreichbarer Zucker der Umgebung kein eigener Engpass mehr bzw. so hoch, dass er nicht begrenzt; Amylase/Stärke wirken als Multiplikator auf die Aufnahme statt auf die Umgebung).
+   - **Geißel bekommt eine eigene Aufgabe: Beute (Chemotaxis).** Die Zelle schwimmt gezielt zu Nahrung und Opfern: mehr Geißeln → mehr Beutereste und Fremdgene je Sieg. Kein Einfluss mehr auf die Energie. Biologie im Infotext. Merkmal Geißel im Kampf bleibt unverändert.
+   - **Sauerstoff in Stufe 3 genauso vereinfachen:** Die Atmung begrenzt nur noch **ein** Ausbau, die **Mitochondrien** (Anzahl, Cristae, Atmungskette); Sauerstoff aus Membran-Diffusion ist kein eigener Engpass mehr. Die **Globine** erhalten eine Wirkung, die immer etwas bringt (Vorschlag: mehr ATP je Glukose aus der Atmung, also Multiplikator), statt nur ein Minimum aufzufüllen. Sauerstoffkatastrophe passend anpassen.
+   - Hinweise „bringt gerade nichts“ (Punkt 208) für Membran und Geißel entfallen damit; Auto-Kauf-Pausierung entsprechend.
+   - Zusammen mit Punkt 222 balancieren (Energie soll wieder spürbar knapp werden).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
