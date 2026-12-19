@@ -713,7 +713,7 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 174. **Start als Eukaryot (Generation 9) im Kampf zäh:** Welle 4 zweimal verloren. Nach dem Rebalancing beobachten (kein eigener Bau).
 
 218. **Protokoll 19.12. (v0.51/v0.52, Tag 6, Gen. 11): Pacing insgesamt gut, Wand an Welle 40 etwas zu groß (Tobi).**
-   - **DNA springt seit v0.51 zu stark:** Gen. 8: 9,5 h → 25,8 k · Gen. 9: 16,3 h → 71 k (×2,8) · Gen. 10: 22,3 h → 494 k (**×6,9**) · Gen. 11 bekam 2,13 M (×4,3). Ziel ×2–4. Die neue Grundkurve (Punkt 214) bremst lange Generationen schwächer als die alte Dämpfung. Nachjustieren: lange Generationen (≈ 1 Tag) sollen nicht über ×4 kommen.
+   - **DNA springt seit v0.51 zu stark:** Gen. 8: 9,5 h → 25,8 k · Gen. 9: 16,3 h → 71 k (×2,8) · Gen. 10: 22,3 h → 494 k (**×6,9**) · Gen. 11 bekam 2,13 M (×4,3). Ziel ×2–4. Die neue Grundkurve (Punkt 214) bremst lange Generationen schwächer als die alte Dämpfung. **Tobi (19.12.): bei so langen Generationen sind größere Sprünge in Ordnung** – die DNA-Kurve bleibt, kein Nachjustieren. ×2–4 gilt für Generationen in üblicher Länge; lange Generationen dürfen mehr bringen.
    - **Asgard-Wand:** Höchste Welle Gen. 8–11: 38 / 39 / 39 / 40; Tobi hatte schon 2 M DNA (Kernhülle 1 M), aber Asgard unter dem v0.49-Balancing noch nicht besiegt, darum DNA bewusst in Gene gesteckt. Welle 39/40 wirkte über drei Generationen wie die Wand, die Punkt 212 vermeiden wollte. Nachjustieren: Rampe 31–40 bzw. Asgard-Stärke etwas entschärfen, sodass Asgard ungefähr dann fällt, wenn die DNA für die Kernhülle reicht (für Vielspieler eher etwas früher als später).
    - Kein Hinweis beim Genkauf nötig (Tobis Genkauf war Absicht).
 
