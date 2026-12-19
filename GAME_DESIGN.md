@@ -722,7 +722,8 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
    - Kennzahlen: Käufe in den ersten 15/30 min nach einem Stufenwechsel (Ziel: deutlich weniger), Wellenanstieg in der ersten Stunde, Tag/Generation Mitochondrium (Ziel-Profil und Vielspieler).
 220. **Auto-Kauf reduzieren (Tobi, 19.12.):** Auto nur noch für die **Strukturen bzw. Organellen** (Reiter Zelle); Upgrades, Stoffwechsel und Kampf wieder ohne Auto (nimmt die Erweiterungen aus Punkt 206 und 211 zurück). Menü „Automatisierung“ (215) bleibt, zeigt dann nur Strukturen.
 221. **Labor übersichtlicher und ohne Dauer-Reinschauen (Tobi, 19.12.):**
-   - **Aufträge laufen von Anfang an automatisch weiter** (fertiger Auftrag startet neu, sobald der Einsatz da ist). Heute braucht das den Ausbau „Rückkopplung“ (8 NAD); bis dahin muss man z. B. für NAD alle 3 min reinschauen. Rückkopplung als Ausbau entfällt (oder wird ersetzt); je Platz bleibt ein Schalter „wiederholen“.
+   - ~~Aufträge von Anfang an automatisch~~ **Tobi: bleibt wie es ist** – den Ausbau „Rückkopplung“ (8 NAD, startet fertige Aufträge neu) hatte er nur übersehen. Stattdessen Rückkopplung sichtbarer machen (z. B. Hinweis am ersten fertigen Auftrag „Mit Rückkopplung starten Aufträge von selbst neu“).
+   - **Vorräte im Labor anzeigen:** Wie viele Nukleotide man hat, steht im Labor nirgends (nur im Reiter Evolution). Oben im Labor eine Zeile mit den Vorräten aller Einsatz-Ressourcen (Biomasse, Nukleotide, Aminosäuren, Lipide) und der Cofaktoren, im Farbcode.
    - **Farbcode für Ressourcen** wie in der Ressourcenleiste (Biomasse, Nukleotide, Aminosäuren, Lipide, Cofaktoren je eigene Farbe/Symbol) bei Einsatz, Ertrag und Ausbau-Kosten.
    - **Ausbauten klar beschriften:** Bisher steht nur oben im grauen Text, *was* verbessert wird, und am Ende „Ertrag x → y“. Die Wirkung gehört gut sichtbar in die Zeile (z. B. „Aminosäure-Bildung +10 %: 1,2 k/s → 1,32 k/s“), der graue Text nur als Erklärung.
 
