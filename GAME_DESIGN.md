@@ -747,6 +747,9 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 233. **Aminosäuren als Fluss anzeigen (v0.56.1, Tobi 20.12.):** Labor-Aufträge mit Aminosäuren laufen, obwohl oben „Aminosäuren 0“ steht – verwirrend. Aminosäuren sind im Spiel ein Durchfluss (Ribosomen, Labor, De novo verbrauchen den Zustrom sofort); biologisch passend, der freie Aminosäure-Pool ist klein und wird ständig umgesetzt.
    - **Entschieden:** Aminosäuren überall als **Fluss** statt Menge: Ressourcenleiste/Ressourcen-Fenster und Labor-Vorratszeile zeigen den Zufluss (z. B. „⟳ 102 M/s“) mit kurzem Infotext „wird sofort verbraucht“; Labor-Aufträge zeigen „Aminosäuren 20 k/s aus dem Zufluss“ statt einer Menge. Mangel weiter rot wie „AS −81 M/s“. Ein evtl. vorhandener kleiner Vorrat darf im Ressourcen-Fenster stehen, aber nicht als Hauptwert.
 
+234. **Lipide nie der Engpass (v0.56, Tobi 20.12., Protokoll):** Lipide sind ab Stufe 2 die zweite Währung für Strukturen mit Membran (Plasmamembran, ER, Golgi, Lysosomen, Mitochondrien …; `STRUCT.*.lipid`, `lipidCostFor`). Der Vorrat wächst ständig an (Gen. 13: bis 3e10, Gen. 14 nach 5 h 5e8), Strukturkäufe scheitern praktisch nie an Lipiden; z. B. +5 Plasmamembran am Generationsanfang 7 k Lipide bei 89 M Vorrat.
+   - **Entschieden (Tobi): Lipid-Preise der Membran-Organellen deutlich teurer.** Zytoplasma und Ribosomen weiter ohne Lipide. Ziel per Simulation: bei Organellen etwa ein Drittel der Zeit Lipide der Engpass, sodass Lipidtröpfchen, glattes ER und Labor-Ausbauten für Lipide spürbar lohnen. Hinweis „Lipide fehlen“ am Kauf-Knopf wie bei Biomasse. Tagesziele halten.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
