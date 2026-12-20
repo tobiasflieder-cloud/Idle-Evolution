@@ -735,6 +735,16 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 226. **„Willkommen zurück“ zeigt auch das Labor (Tobi, 20.12.):** Das Fenster nach einer Pause (Punkt 207, `offline.ts`, `App.svelte`) listet Biomasse, Proteine/Enzyme, Siege/Niederlagen und Auto-Käufe, aber nichts aus dem Labor. Ergänzen: **fertige Aufträge und hergestellte Cofaktoren** während der Abwesenheit (z. B. „Labor: NAD⁺ +6 (3 Aufträge), FAD +2“, mit den Cofaktor-Symbolen aus Punkt 225), und ob ein Platz jetzt **leer steht** (z. B. „Platz 2 frei, Einsatz fehlt“), damit man weiß, ob man ins Labor muss.
 
+227. **Labor als dauerhaftes System über Generationen (Tobi, 20.12.):** Heute gilt das Labor nur für eine Generation, Aufträge dauern 3–30 min (NAD⁺ 3 min/2 Stück), Wirkungs-Ausbauten haben max. 10 Stufen (Anstieg ×1,6) und sind in wenigen Stunden voll (>100 NAD⁺/h möglich, Stufe 10 kostet zusammen ~360). Vorbild: Shards/Missionen in CIFI – ein System, das neben den Generationen langsam und stetig wächst.
+   - **Entschieden:**
+     1. **Labor bleibt bestehen** über Generationswechsel **und vorerst auch über Stufenwechsel**: Ausbauten, Cofaktor-Vorräte, Plätze und laufende Aufträge bleiben.
+     2. **Viele Ausbaustufen (~100) mit kleinen Schritten** (z. B. +2 % je Stufe statt +10 %), exponentielle Preise; Meilenstein alle 25 Stufen mit spürbarem Sprung.
+     3. **Labor-Ertrag über den Stammbaum:** neue Gene in Stufe 2/3, die den Ertrag aller Aufträge erhöhen (biologisch z. B. Vitamin-Transporter, Cofaktor-Recycling), damit hohe Stufen später bezahlbar bleiben.
+     4. **Gerichtete Evolution der Synthesewege:** Jede fertige Synthese erhöht den Ertrag dieses Wegs dauerhaft ein kleines bisschen; Anzeige als „Erfahrung“ je Syntheseweg mit Balken. Schrittgröße per Simulation: über die Zeit als Proto-Eukaryot (~2 Wochen Ziel-Profil) etwa +50 bis +100 % (Größenordnung 0,05–0,1 % je Synthese, je nach Anzahl fertiger Synthesen; Tobis 0,01 % wäre zu klein).
+     5. **Längere Aufträge:** etwa ×10 (NAD⁺ ~30 min, FAD/CoA ~50 min, Häm ~80 min, Biotin/B6 ~100 min, Folat ~2,5 h, B12 ~5 h); mit Rückkopplung laufen sie zwischen den Besuchen weiter.
+   - **Das Labor soll bewusst ein großer Hebel werden** (Wirkung auf Lipide, Aminosäuren, Nukleotide, DNA beim Wechsel usw.). **Den Rest so anpassen, dass Generationen und Stufen nicht zu schnell werden** (Preise/Startwerte, DNA-Preise der Evolutionen). Simulation mit Ziel-Profil (Gegenprobe Vielspieler): Tagesziele halten (Proto-Eukaryot Tag 10–14, Eukaryot Tag 21–28), DNA je Wechsel ×2–4 bei üblicher Länge; Kennzahlen: Labor-Stufen über die Zeit, Anteil des Labors an Produktion und DNA.
+   - Spielstand: bestehende Labor-Stufen (max. 10) übernehmen und auf die neue Skala umrechnen (gleiche Wirkung), Vorräte behalten.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
