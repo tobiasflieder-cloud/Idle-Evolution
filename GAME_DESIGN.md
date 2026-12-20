@@ -751,6 +751,10 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
    - **Entschieden (Tobi): Ribosomen kommen an erster Stelle.** Reihenfolge: Ribosomen (Proteine) → De-novo-Nukleotide → Labor. Labor-Aufträge mit Aminosäuren laufen entsprechend langsamer, wenn wenig übrig bleibt; am Platz Hinweis „gebremst: Aminosäuren gehen an die Ribosomen“. Gleiches Prinzip prüfen für andere Ressourcen, die das Labor „nach und nach“ abzweigt.
    - Test: neue Generation mit laufenden Labor-Aufträgen → Proteinproduktion > 0 ab dem ersten Tick.
 
+230. **Labor-Listen sortieren und Erledigtes ausblenden (Tobi, 20.12.):**
+   - **Ganz abgeschlossene Einträge ausblenden:** Ausbauten im Synthese-Baum auf Maximalstufe (z. B. Biotin-/B6-/Folat-Weg, Rückkopplung, volle Plätze) verschwinden aus der Liste; unten ein kleiner Schalter „Erledigte anzeigen (n)“.
+   - **Sortierung: Bezahlbares oben** – sowohl in der Auftragsauswahl (Aufträge, für die der Einsatz reicht) als auch bei den Ausbauten (genug Cofaktoren). Danach nicht bezahlbare, zuletzt gesperrte. Innerhalb der Gruppen feste Reihenfolge wie bisher, damit die Liste nicht ständig springt (Neusortierung nur beim Öffnen des Reiters bzw. nach einem Kauf, nicht jede Sekunde).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
