@@ -728,6 +728,12 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 224. **Idee für später: mehr Auto, wenn das Labor mehr Gewicht hat (Tobi, 19.12.):** Nach Punkt 220 gibt es Auto nur für Strukturen. Später, wenn das Labor wichtiger wird und mehr Aufmerksamkeit braucht, könnten weitere Bereiche wieder Auto bekommen. Noch offen, was automatisiert werden soll. Leitidee (Vorschlag Claude): automatisieren, was Routine ohne Entscheidung ist; von Hand lassen, wo eine echte Wahl steckt. **Nicht bauen, erst wieder besprechen.**
 
+225. **Labor: Abbrechen mit Wiederholen, Symbole für Cofaktoren (v0.53.0, Tobi 20.12.):**
+   - **Abbrechen:** Mit „Automatisch wiederholen“ startet ein abgebrochener Auftrag sofort neu; Tobi musste erst Wiederholen ausschalten. **Entschieden:** „Abbrechen“ schaltet für diesen Platz auch das Wiederholen aus (ein Tipp reicht).
+   - **Cofaktoren mit eigenem Symbol:** Bisher teilen alle Cofaktoren das Labor-Symbol. **Entschieden: Piktogramm nach Funktion auf kräftig farbigem Kästchen, weißes Symbol** (passt zum dunklen Hintergrund), überall gleich: Vorratszeile, Aufträge, Ausbau-Kosten, Hinweise.
+     - NAD⁺: Blitz (Elektronenträger), blau · FAD: Flamme, gelb/ocker (Flavin ist gelb) · Coenzym A: Kettenglied (Acetyl-Träger), türkis · Häm: Sechseck/Ring, rot · Biotin: Klammer (hält CO₂), lila · Pyridoxalphosphat: Schlüssel (Transaminasen), grün · Folat: Punkt im Kreis (C1-Einheit), orange · Cobalamin (B12): Stern (Cobalt), rosa.
+     - Farben mit den Ressourcen der Leiste abgleichen, damit nichts doppelt belegt ist (z. B. Lipide vs. Biotin); ggf. Farbton verschieben. Mockup aus dem Chat: Kästchen ~22 px, Ecken leicht gerundet, Symbol ~15 px.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
