@@ -744,6 +744,10 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 224. **Idee für später: mehr Auto, wenn das Labor mehr Gewicht hat (Tobi, 19.12.):** Nach Punkt 220 gibt es Auto nur für Strukturen. Später, wenn das Labor wichtiger wird und mehr Aufmerksamkeit braucht, könnten weitere Bereiche wieder Auto bekommen. Noch offen, was automatisiert werden soll. Leitidee (Vorschlag Claude): automatisieren, was Routine ohne Entscheidung ist; von Hand lassen, wo eine echte Wahl steckt. **Nicht bauen, erst wieder besprechen.**
 
+232. **Fehler v0.56: Labor bekommt keine Aminosäuren (Tobi, 20.12., Screenshots):** Nach Punkt 229 haben Ribosomen Vorrang, 25 % des Zustroms sind als Reserve für De-novo-Nukleotide **und** Labor gedacht (`AMINO_RESERVE`, `tick.ts`). De novo bedient sich aber zuerst und nimmt die Reserve komplett; Labor-Aufträge mit Aminosäuren (Häm, Biotin, B6) stehen still (Cofaktoren unverändert über ~50 min, Häm hätte fertig sein müssen). Zahlen: Zustrom 102 M/s, Ribosomen-Bedarf 183 M/s, Nukleotide +2,2 M/s.
+   - **Entschieden:** Innerhalb der Reserve kommt das **Labor vor De novo**. Das Labor braucht mit festen Preisen nur wenig (z. B. Häm ~1e8 über ~80 min ≈ 20 k/s), De novo merkt es kaum. Reihenfolge: Ribosomen (≥ 75 %) → Labor (aus der Reserve, nur was die Aufträge brauchen) → De novo (Rest der Reserve) → übriger Rest an die Ribosomen.
+   - Test: Labor-Auftrag mit Aminosäuren läuft in normaler Dauer, auch wenn De novo mehr als die Reserve will; Ribosomen bekommen weiterhin ≥ 75 %.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
