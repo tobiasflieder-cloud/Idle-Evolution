@@ -750,6 +750,9 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 234. **Lipide nie der Engpass (v0.56, Tobi 20.12., Protokoll):** Lipide sind ab Stufe 2 die zweite Währung für Strukturen mit Membran (Plasmamembran, ER, Golgi, Lysosomen, Mitochondrien …; `STRUCT.*.lipid`, `lipidCostFor`). Der Vorrat wächst ständig an (Gen. 13: bis 3e10, Gen. 14 nach 5 h 5e8), Strukturkäufe scheitern praktisch nie an Lipiden; z. B. +5 Plasmamembran am Generationsanfang 7 k Lipide bei 89 M Vorrat.
    - **Entschieden (Tobi): Lipid-Preise der Membran-Organellen deutlich teurer.** Zytoplasma und Ribosomen weiter ohne Lipide. Ziel per Simulation: bei Organellen etwa ein Drittel der Zeit Lipide der Engpass, sodass Lipidtröpfchen, glattes ER und Labor-Ausbauten für Lipide spürbar lohnen. Hinweis „Lipide fehlen“ am Kauf-Knopf wie bei Biomasse. Tagesziele halten.
 
+235. **Synthese-Baum: zwei Lipid-Ausbauten, keiner für Proteine (Tobi, 20.12.):** „Acetyl-CoA“ (Coenzym A) und „Acetyl-CoA-Carboxylase“ (Biotin) erhöhen beide die Lipide.
+   - **Entschieden:** **Acetyl-CoA wird zum Protein-Ausbau umgebaut**, Carboxylase (Biotin) bleibt für Lipide (sie ist *das* Biotin-Enzym der Fettsäure-Synthese). Neuer Name/Biologie (Vorschlag Claude): **„N-terminale Acetylierung“** – N-Acetyltransferasen hängen mit Acetyl-CoA eine Acetylgruppe an den Anfang neuer Proteine; das schützt viele vor vorzeitigem Abbau (Mehrzahl der eukaryotischen Proteine ist so modifiziert). Wirkung: Proteine +x % je Stufe (Schrittgröße wie die anderen Wirkungs-Ausbauten nach Punkt 227). Bestehende Stufen übernehmen (Wirkung wechselt von Lipiden auf Proteine); Lipid-Balancing aus Punkt 234 berücksichtigt den Wegfall.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
