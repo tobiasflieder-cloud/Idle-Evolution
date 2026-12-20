@@ -453,6 +453,9 @@ export function allocate(supply: number, demand: Record<SinkId, number>): Record
  * Gemeinsam genutzt von `tick` und der Kauf-Vorschau (`impactOf`), damit Vorschau und Spiel immer
  * übereinstimmen, auch über Meilensteine und Boni hinweg. `dt` nur für den Aminosäure-Vorrat (wie im Tick).
  */
+/** Punkt 229: Anteil des Aminosäure-Zustroms, den De novo und Labor trotz Vorrang der Ribosomen bekommen dürfen */
+export const AMINO_RESERVE = 0.25;
+
 export function energyBudget(s: GameState, dt: number) {
   const r = s.run;
   const st = r.structures;
@@ -572,14 +575,21 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
   let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;
-  // De-novo-Nukleotidsynthese (Feedback 184): verbraucht wirklich Aminosäuren (Glutamin, Glycin, Aspartat), 1 : 1
-  const nucDeNovo = Math.min(nucPot * eff.synthese, amino / dt);
-  amino -= nucDeNovo * dt;
-  // Biosynthese-Aufträge zweigen ihre Aminosäuren vor den Ribosomen ab
-  const synthAa = Math.min(synthAminoDraw(s), amino / dt);
-  amino -= synthAa * dt;
-  const aminoUse = Math.min(riboMax * riboLoad * eff.protein, amino / dt);
+  // Punkt 229 (v0.56.0): Reihenfolge Ribosomen → De-novo-Nukleotide → Labor-Aufträge. Die Ribosomen haben Vorrang,
+  // De novo und Labor dürfen sich aber zusammen bis zu AMINO_RESERVE des Zustroms nehmen (sonst bekämen sie nie etwas:
+  // die Ribosomen könnten fast immer mehr verarbeiten, als die Zelle bildet). Die Ribosomen erhalten so mindestens 75 %.
+  const nucWant = nucPot * eff.synthese;
+  const synthDraw = synthAminoDraw(s);
+  const reserve = Math.min(nucWant + synthDraw, AMINO_RESERVE * (aminoProd + aminoImport));
+  const aminoUse = Math.max(0, Math.min(riboMax * riboLoad * eff.protein, amino / dt - reserve));
   amino -= aminoUse * dt;
+  // De-novo-Nukleotidsynthese (Feedback 184): verbraucht wirklich Aminosäuren (Glutamin, Glycin, Aspartat), 1 : 1
+  const nucDeNovo = Math.min(nucWant, amino / dt);
+  amino -= nucDeNovo * dt;
+  // Labor-Aufträge zweigen ihre Aminosäuren nach und nach aus dem Rest ab; reicht er nicht, laufen sie langsamer
+  const synthAa = Math.min(synthDraw, amino / dt);
+  amino -= synthAa * dt;
+  const synthAaFrac = synthDraw > 0 ? synthAa / synthDraw : 1;
   const proteinRate = (aminoUse / aminoPerProtein(s)) * tox.eff * countBonus(s, 'protein');
 
   // Beutereste verdauen: nur noch Nukleotide (Nukleasen, Feedback 135)
@@ -636,7 +646,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   combat(s, dt, eff.kampf, ev);
   nucRate += restriction(s, dt);
   // Biosynthese: Aufträge laufen weiter (auch offline)
-  if (synthTick(s, dt) > 0 && freeSlots(s) > 0) ev.push({ type: 'synth' });
+  if (synthTick(s, dt, synthAaFrac) > 0 && freeSlots(s) > 0) ev.push({ type: 'synth' });
 
   if (r.biomass.gt(r.maxBiomass)) r.maxBiomass = r.biomass;
   r.time += dt;
@@ -671,6 +681,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.proteinRate = proteinRate;
   live.aminoProd = aminoProd;
   live.aminoUse = aminoUse;
+  live.synthAaFrac = synthAaFrac;
   live.riboMax = riboMax;
   live.riboLimit = riboMax <= 0 ? 'none' : riboLoad < 0.98 ? 'amino' : eff.protein < 0.98 ? 'atp' : 'none';
   live.lipidZyto = lipZ;

@@ -1,14 +1,16 @@
 <script lang="ts">
   // Reiter Synthese (v0.32.0): Aufträge in Syntheseplätzen stellen Cofaktoren her, der Synthese-Baum
-  // nutzt sie. Alles gilt nur für die laufende Generation.
+  // nutzt sie. Seit v0.55.0 bleibt das Labor dauerhaft.
   import { store } from '../game.svelte';
   import { fmt, fmtMass, fmtTime, type Num } from '../../core/num';
   import { creatureStats } from '../../core/tick';
   import {
     RECIPES, RECIPE, SYNTH_UPS, SLOT_MAX, slotCount, recipeOpen, recipeCost, recipeDur, recipeYield, startOrder, cancelOrder,
     upCost, upLock, labStocks, canBuyUp, buySynthUp, synthMult, upMultAt, nextMilestone, expProgress, expPer, labGeneMult, SYNTH_UP,
-    type CofactorId, type SynthRes, type SynthUp,
+    recipeRank, upRank, upDone, sortByRank, recipeMissing,
+    type CofactorId, type SynthRes, type SynthUp, type SynthUpId,
   } from '../../core/synth';
+  import { onMount } from 'svelte';
   import Membrane from '../components/Membrane.svelte';
   import Amt from '../components/Amt.svelte';
   import Bar from '../components/Bar.svelte';
@@ -30,16 +32,38 @@
   const val = (res: SynthRes, x: import('../../core/num').Num) => (res === 'biomasse' ? fmtMass(x) : fmt(x));
   const cofName = (id: CofactorId) => RECIPE[id].name;
   const shown = $derived(RECIPES.filter((r) => r.need !== 'stage3' || (s.prestige.stage ?? 1) >= 3));
-  const ups = (g: SynthUp['group']) => SYNTH_UPS.filter((u) => u.group === g && (!u.stage3 || (s.prestige.stage ?? 1) >= 3));
+  /**
+   * Punkt 230 (v0.56.0): Bezahlbares oben, dann zu teure, zuletzt gesperrte; innerhalb der Gruppen feste Reihenfolge.
+   * Neu sortiert wird nur beim Öffnen des Reiters, der Auftragsauswahl und nach einem Kauf, damit nichts springt.
+   */
+  let recOrder = $state<CofactorId[]>([]);
+  let upOrder = $state<SynthUpId[]>([]);
+  let showDone = $state(false);
+  function resort() {
+    recOrder = sortByRank(RECIPES.map((r) => r.id), (id) => recipeRank(s, id));
+    upOrder = sortByRank(SYNTH_UPS.map((u) => u.id), (id) => upRank(s, id));
+  }
+  onMount(resort);
+  const byOrder = <T extends { id: string }>(list: T[], order: string[]) =>
+    [...list].sort((a, b) => (order.indexOf(a.id) + 1 || 999) - (order.indexOf(b.id) + 1 || 999));
+  const sortedRecipes = $derived(byOrder(shown, recOrder));
+  const ups = (g: SynthUp['group']) => byOrder(SYNTH_UPS.filter((u) => u.group === g && (!u.stage3 || (s.prestige.stage ?? 1) >= 3) && (showDone || !upDone(s, u.id))), upOrder);
+  const doneCount = $derived(SYNTH_UPS.filter((u) => (!u.stage3 || (s.prestige.stage ?? 1) >= 3) && upDone(s, u.id)).length);
+  /** Punkt 229: Anteil des Aminosäure-Bedarfs, den die Aufträge gerade bekommen (1 = volles Tempo) */
+  const aaFrac = $derived(Math.max(0, Math.min(1, s.live.synthAaFrac ?? 1)));
+  function pickOpen(i: number) {
+    if (pick === i) pick = null;
+    else { resort(); pick = i; }
+  }
 
   // Beim Öffnen des Reiters gelten fertige Aufträge als gesehen
   $effect(() => { if (sy.done > 0) sy.done = 0; });
 
   function start(slot: number, id: CofactorId) {
-    if (startOrder(s, slot, id)) { sfx('buy'); log('synth', { id, slot }); pick = null; }
+    if (startOrder(s, slot, id)) { sfx('buy'); log('synth', { id, slot }); pick = null; resort(); }
   }
   function buy(u: SynthUp) {
-    if (buySynthUp(s, u.id)) { sfx('buy'); log('synthUp', { id: u.id, lvl: sy.up[u.id] }); }
+    if (buySynthUp(s, u.id)) { sfx('buy'); log('synthUp', { id: u.id, lvl: sy.up[u.id] }); resort(); }
   }
   const f2 = (x: number) => x.toFixed(2).replace('.', ',');
   /** Faktor eines Upgrades bei Stufe lvl (v0.55.0: mit Meilensteinen alle 25 Stufen) */
@@ -69,7 +93,7 @@
       case 'wegB6': return { label: 'Auftrag Pyridoxalphosphat', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'wegFolat': return { label: 'Auftrag Folat', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'glykolyse': return rate('Biomasse', (L.biomassRate as Num).toNumber(), (x) => `${fmtMass(x)}/s`, 'biomasse');
-      case 'ero1': return rate('Enzyme', L.enzymeRate, per, 'enzym');
+      case 'ero1': return rate('Enzyme', L.enzymeRate, (x) => `${fmt(x)} U/s`, 'enzym');
       case 'acetyl': case 'carboxylase': return rate('Lipide', L.lipidRate, per, 'lipid');
       case 'transaminase': return rate('Aminosäure-Bildung', L.aminoProd, per, 'aminosaeure');
       case 'cytochrom': return s.run.creatures > 0
@@ -102,15 +126,24 @@
   {#if i < n}
     <Membrane tint={sl.order ? 'blue' : 'paper'}>
       {#if sl.order}
+        {@const slow = (sl.aa ?? 0) > 0 && aaFrac < 0.98}
         <div class="row">
           <CofIcon id={sl.order} size={30} />
           <div class="grow">
             <b>{cofName(sl.order)}</b> <span class="yl num">+{fmt(recipeYield(s, sl.order))}</span>
             <Bar value={1 - sl.left / Math.max(1, sl.total)} color={COF_STYLE[sl.order].color} height={6} />
-            <div class="small faint num">noch {fmtTime(Math.ceil(sl.left))}</div>
+            <div class="small faint num">{#if slow && aaFrac < 0.01}wartet auf Aminosäuren{:else}noch {fmtTime(Math.ceil(sl.left / (slow ? aaFrac : 1)))}{/if}</div>
           </div>
           <button class="btn ghost small" onclick={() => cancelOrder(s, i)}>Abbrechen</button>
         </div>
+        <!-- Punkt 231: Einsatz klein anzeigen, Aminosäuren mit Rate -->
+        <div class="rc tiny run">
+          {#each recipeCost(s, sl.order) as c (c.res)}
+            {#if c.flow}<span><Amt res={RES_OF[c.res]} value={`${fmt((sl.aa ?? 0) * (slow ? aaFrac : 1))}/s`} /><span class="faint"> nach und nach</span></span>
+            {:else}<Amt res={RES_OF[c.res]} value={val(c.res, c.amount)} />{/if}
+          {/each}
+        </div>
+        {#if slow}<div class="tiny slow">Gebremst: Die Ribosomen haben Vorrang bei den Aminosäuren (Tempo {aaFrac < 0.01 ? 'unter 1' : Math.round(aaFrac * 100)} %).</div>{/if}
       {:else}
         <div class="row">
           {#if sl.last}<CofIcon id={sl.last} size={30} dim />{:else}<Icon id="synthese" size={28} />{/if}
@@ -119,8 +152,17 @@
             {@const ok = recipeCost(s, sl.last).every((c) => c.ok)}
             <button class="btn green small" disabled={!ok} onclick={() => start(i, sl.last!)}>Nochmal</button>
           {/if}
-          <button class="btn ghost small" aria-expanded={pick === i} onclick={() => (pick = pick === i ? null : i)}>{pick === i ? 'Zu' : 'Auftrag'}</button>
+          <button class="btn ghost small" aria-expanded={pick === i} onclick={() => pickOpen(i)}>{pick === i ? 'Zu' : 'Auftrag'}</button>
         </div>
+        {#if sl.last && recipeOpen(s, sl.last)}
+          <!-- Punkt 231: Einsatz, Dauer und Ertrag des letzten Auftrags; fehlende Menge rot -->
+          {@const miss = recipeMissing(s, sl.last)}
+          <div class="lastcost">
+            <span class="rc">{#each recipeCost(s, sl.last) as c (c.res)}<span class:short={!c.ok}><Amt res={RES_OF[c.res]} value={val(c.res, c.amount)} />{#if c.flow}<span class="tiny faint"> nach und nach</span>{/if}</span>{/each}</span>
+            <span class="small muted num">{fmtTime(recipeDur(s, sl.last))} · <CofIcon id={sl.last} size={16} /> +{fmt(recipeYield(s, sl.last))}</span>
+            {#if miss.length > 0}<span class="tiny miss">fehlen {#each miss as m (m.res)}<Amt res={RES_OF[m.res]} value={val(m.res, m.amount)} /> {/each}</span>{/if}
+          </div>
+        {/if}
       {/if}
       {#if !sl.order && sl.last && !(sy.up.auto > 0)}
         <p class="hint small">↻ Mit <b>Rückkopplung</b> starten Aufträge von selbst neu. Du findest sie unten im Synthese-Baum (Ausbau).</p>
@@ -130,7 +172,7 @@
       {/if}
       {#if !sl.order && pick === i}
         <div class="recipes">
-          {#each shown as r (r.id)}
+          {#each sortedRecipes as r (r.id)}
             {@const isOpen = recipeOpen(s, r.id)}
             {@const cost = recipeCost(s, r.id)}
             {@const ok = isOpen && cost.every((c) => c.ok)}
@@ -151,7 +193,7 @@
             <span class="tiny faint">Feste Preise je Stufe</span>
             <button class="ib" class:on={open.preis} aria-expanded={!!open.preis} aria-label="Erklärung Preise" onclick={() => toggle('preis')}>i</button>
           </div>
-          {#if open.preis}<p class="tiny muted ri">Jeder Auftrag kostet in deiner Stufe immer gleich viel. Zu Beginn einer Generation ist das spürbar, mit wachsender Zelle wird er immer günstiger. Aminosäuren zahlst du nicht vorab: Der Auftrag zweigt sie nach und nach aus dem Zustrom ab, die Ribosomen bekommen so lange etwas weniger.</p>{/if}
+          {#if open.preis}<p class="tiny muted ri">Jeder Auftrag kostet in deiner Stufe immer gleich viel. Zu Beginn einer Generation ist das spürbar, mit wachsender Zelle wird er immer günstiger. Aminosäuren zahlst du nicht vorab: Der Auftrag zweigt sie nach und nach aus dem Zustrom ab. Die Ribosomen haben Vorrang: Bleibt wenig übrig, läuft der Auftrag langsamer.</p>{/if}
         </div>
       {/if}
     </Membrane>
@@ -216,6 +258,9 @@
     </Membrane>
   {/each}
 {/each}
+{#if doneCount > 0}
+  <button class="btn ghost small donebtn" aria-pressed={showDone} onclick={() => (showDone = !showDone)}>{showDone ? 'Erledigte ausblenden' : `Erledigte anzeigen (${doneCount})`}</button>
+{/if}
 <p class="tiny faint">Aktuelle Wirkung: DNA ×{synthMult(s, 'methyl').toFixed(2).replace('.', ',')} · Aminosäuren ×{synthMult(s, 'transaminase').toFixed(2).replace('.', ',')} · Nukleotide ×{synthMult(s, 'purin').toFixed(2).replace('.', ',')} · Biomasse ×{synthMult(s, 'glykolyse').toFixed(2).replace('.', ',')} · Enzyme ×{synthMult(s, 'ero1').toFixed(2).replace('.', ',')} · Lipide ×{(synthMult(s, 'acetyl') * synthMult(s, 'carboxylase')).toFixed(2).replace('.', ',')}</p>
 
 <style>
@@ -256,7 +301,14 @@
   .rt { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .recipe .ri { grid-column: 1 / -1; margin: 4px 0 0; }
   .rc { display: flex; flex-wrap: wrap; gap: 4px; white-space: nowrap; }
-  .short { opacity: 0.55; }
+  /* Punkt 231: fehlende Menge rot */
+  .short :global(.amt) { border-color: var(--bad); color: var(--bad); }
+  .lastcost { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; }
+  .lastcost :global(svg) { vertical-align: -3px; }
+  .miss { color: var(--bad); display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+  .run { margin-top: 3px; }
+  .slow { color: var(--ochre); margin-top: 2px; }
+  .donebtn { display: block; margin: 8px auto 4px; }
   .ri { line-height: 1.35; margin: 0 2px; }
   .up { display: flex; align-items: center; gap: 10px; }
   .buy { flex: none; min-width: 7.5em; min-height: 40px; font-variant-numeric: tabular-nums; }

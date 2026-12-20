@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.56.0': [
+    'Fehler behoben: Zu Beginn einer Generation gab es keine Proteine, weil das Labor alle Aminosäuren nahm. Jetzt haben die Ribosomen Vorrang, Labor-Aufträge laufen dann etwas langsamer.',
+    'Enzyme zählen jetzt in Units (U), also nach ihrer Aktivität. Darum dürfen es mehr sein als Proteine.',
+    'Labor übersichtlicher: Bezahlbares steht oben, fertig ausgebaute Upgrades sind ausgeblendet.',
+    'Freie Plätze zeigen, was „Nochmal“ kostet und was fehlt. Laufende Aufträge zeigen ihren Einsatz.',
+  ],
   '0.55.0': [
     'Das Labor bleibt jetzt dauerhaft: Ausbauten, Cofaktoren und Aufträge gehen beim Generations- und Stufenwechsel nicht mehr verloren.',
     'Viele kleine Ausbaustufen (bis 100), alle 25 Stufen ein Meilenstein mit Extra-Schub.',

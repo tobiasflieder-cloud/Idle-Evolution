@@ -281,7 +281,7 @@ export function cancelOrder(s: GameState, slot: number): boolean {
   return true;
 }
 
-/** Aminosäure-Bedarf aller laufenden Aufträge pro Sekunde (wird im Tick vor den Ribosomen abgezweigt) */
+/** Aminosäure-Bedarf aller laufenden Aufträge pro Sekunde (bekommen im Tick nur, was Ribosomen und De novo übrig lassen) */
 export function synthAminoDraw(s: GameState): number {
   const sy = s.run.synth;
   if (!sy || !synthOpen(s)) return 0;
@@ -326,6 +326,33 @@ export function freeSlots(s: GameState): number {
   return n;
 }
 
+// ---------- Punkt 230 (v0.56.0): Listen sortieren, Erledigtes ausblenden ----------
+
+/** Rang eines Auftrags in der Auswahl: 0 bezahlbar, 1 offen aber zu teuer, 2 gesperrt */
+export function recipeRank(s: GameState, id: CofactorId): number {
+  if (!recipeOpen(s, id)) return 2;
+  return recipeCost(s, id).every((c) => c.ok) ? 0 : 1;
+}
+/** Ausbau auf Maximalstufe (wird in der Liste ausgeblendet) */
+export function upDone(s: GameState, id: SynthUpId): boolean {
+  return (s.run.synth.up[id] ?? 0) >= SYNTH_UP[id].max;
+}
+/** Rang eines Ausbaus: 0 bezahlbar, 1 offen aber zu teuer, 2 gesperrt, 3 erledigt */
+export function upRank(s: GameState, id: SynthUpId): number {
+  if (upDone(s, id)) return 3;
+  if (upLock(s, id)) return 2;
+  return canBuyUp(s, id) ? 0 : 1;
+}
+/** Stabil nach Rang sortieren: innerhalb einer Gruppe bleibt die feste Reihenfolge */
+export function sortByRank<T>(ids: T[], rank: (id: T) => number): T[] {
+  return ids.map((id, i) => ({ id, i, r: rank(id) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.id);
+}
+
+/** Punkt 231: fehlende Mengen für einen Auftrag (nur vorab bezahlte Ressourcen) */
+export function recipeMissing(s: GameState, id: CofactorId): { res: SynthRes; amount: Num }[] {
+  return recipeCost(s, id).filter((c) => !c.ok).map((c) => ({ res: c.res, amount: c.amount.sub(stockOf(s, c.res)) }));
+}
+
 // ---------- Ablauf ----------
 
 /**
@@ -333,7 +360,7 @@ export function freeSlots(s: GameState): number {
  * Fertige Aufträge werden gutgeschrieben; mit dem Upgrade „Rückkopplung“ startet der Platz das
  * Rezept neu, sobald der Einsatz da ist.
  */
-export function synthTick(s: GameState, dt: number): number {
+export function synthTick(s: GameState, dt: number, aaFrac = 1): number {
   if (!synthOpen(s)) return 0;
   const sy = s.run.synth;
   let finished = 0;
@@ -347,8 +374,11 @@ export function synthTick(s: GameState, dt: number): number {
         if (sy.up.auto > 0 && sl.repeat && sl.last && startOrder(s, i, sl.last)) continue;
         break;
       }
-      const step = Math.min(t, sl.left);
-      sl.left -= step;
+      // Punkt 229: Aufträge mit Aminosäuren laufen nur so schnell, wie die Ribosomen Aminosäuren übrig lassen
+      const f = (sl.aa ?? 0) > 0 ? Math.max(0, Math.min(1, aaFrac)) : 1;
+      if (f <= 0) break;
+      const step = Math.min(t, sl.left / f);
+      sl.left -= step * f;
       t -= step;
       if (sl.left > 1e-9) break;
       sy.cof[sl.order] = Math.round((sy.cof[sl.order] + recipeYield(s, sl.order)) * 100) / 100;

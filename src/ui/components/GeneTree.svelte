@@ -107,8 +107,8 @@
       case 'dnaE': return { label: 'DNA beim Generationswechsel', now: x(lvl), next: x(lvl + 1) };
       case 'tra': return { label: 'Plasmid-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'gyrA': return { label: 'DNA beim Generationswechsel', now: x(lvl), next: x(lvl + 1) };
-      case 'dnaK': return { label: 'Enzyme pro Sekunde', now: x(lvl), next: x(lvl + 1) };
-      case 'rpoH': return { label: 'Enzyme/s und Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'dnaK': return { label: 'Enzyme pro Sekunde (U/s)', now: x(lvl), next: x(lvl + 1) };
+      case 'rpoH': return { label: 'Enzyme (U/s) und Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'groEL': return { label: 'Chaperone und Enzyme', now: lvl > 0 ? 'frei' : 'gesperrt', next: groelNow(s) ? 'frei (ab sofort)' : 'frei (ab der nächsten Generation)' };
       case 'kernhuelle': return { label: 'Evolution', now: lvl > 0 ? 'Proto-Eukaryot' : 'Bakterium', next: 'Proto-Eukaryot' };
       case 'sec61': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };

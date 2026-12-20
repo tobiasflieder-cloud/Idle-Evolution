@@ -281,7 +281,7 @@
       case 'aaTransport': return `Bildung ${fmtFactor(1 + META_VAL.aaPerLevel * l)}: nimmt ${fmt(L.aminoImport)} Aminosäuren/s auf · kostet ${fmt(grow * META_VAL.aaAtpShare * l)} ATP/s`;
       case 'glykogen': return `Vorrat ${fmt(s.run.glycogen)} von ${fmt(L.glyCap)} Glukose · ${L.glyFlow > 0.001 ? `lagert ${fmt(L.glyFlow)}/s ein` : L.glyFlow < -0.001 ? `baut ${fmt(-L.glyFlow)}/s ab` : 'ruht'}`;
       case 'denovo': return `Bildet ${fmt(L.nucDeNovo, 2)} Nukleotide/s · kostet ${fmt(grow * META_VAL.nucAtpShare * l)} ATP/s`;
-      case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel * l)}: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} Enzyme/s`;
+      case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel * l)}: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} U/s Enzyme`;
       case 'lipidtropfen': return `Lipide ${fmtFactor(Math.pow(META_VAL.lipidDrop, l))}: ${fmt(L.lipidRate)} Lipide/s`;
       case 'cristae': return `Kapazität ${fmt(L.mitoCap)} Glukose/s · veratmet ${fmt(L.respired)}/s`;
       case 'anabol': return `Biomasse ${fmtFactor(1 + META_VAL.anabBio * l)} · kostet ${fmt(anabAtpStep() * l)} ATP/s mehr`;

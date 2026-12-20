@@ -1,7 +1,7 @@
 <script lang="ts">
   // Farbcodierte Ressourcen-Angabe: farbiges Kästchen mit Icon und Wert.
   // Wird überall für Kosten, Effekte und Raten verwendet.
-  import { RES, type ResId } from '../resources';
+  import { RES, RES_UNIT, splitRate, type ResId } from '../resources';
   import Icon from './Icon.svelte';
 
   let {
@@ -12,10 +12,13 @@
     strong = false,
   }: { res: ResId; value: string; size?: 'sm' | 'md'; icon?: boolean; strong?: boolean } = $props();
   const d = $derived(RES[res]);
+  // Punkt 228: Einheit (Enzyme in U) klein hinter der Zahl, vor „/s“
+  const unit = $derived(RES_UNIT[res]);
+  const parts = $derived(splitRate(value));
 </script>
 
 <span class="amt num {size}" class:strong style:--c={d.color} style:--cs={d.soft} title={d.name}
-  >{#if icon}<Icon id={d.icon} size={size === 'md' ? 20 : 16} />{/if}<span class="v vcap">{value}</span><span class="sr">{' '}{d.name}</span></span
+  >{#if icon}<Icon id={d.icon} size={size === 'md' ? 20 : 16} />{/if}<span class="v vcap">{#if unit}{parts[0]}<small class="u">{unit}</small>{parts[1]}{:else}{value}{/if}</span><span class="sr">{' '}{d.name}</span></span
 >
 
 <style>
@@ -36,6 +39,7 @@
   /* Mindestbreite und gleichbreite Ziffern (Feedback 167): 999 → 1,00 k verschiebt nichts daneben */
   .v { text-align: center; }
   .amt.strong .v { font-weight: 700; }
+  .u { font-size: 0.88em; font-weight: 600; margin-left: 0.2em; opacity: 0.85; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   /* in deaktivierten Knöpfen etwas zurücknehmen */
   :global(.btn:disabled) .amt { opacity: 0.55; }

@@ -155,7 +155,7 @@
       <!-- Punkt 207: gebildet, davon automatisch ausgegeben -->
       <li>+<b class="num">{fmtMass(o.biomass)}</b> Biomasse gebildet{#if o.spent?.biomass.gt(0)}, davon {fmtMass(o.spent.biomass)} automatisch ausgegeben{/if}</li>
       <li>+<b class="num">{fmt(o.proteins)}</b> Proteine gebildet{#if o.spent?.proteins.gt(0)}, davon {fmt(o.spent.proteins)} automatisch ausgegeben{/if}</li>
-      {#if o.enzymes?.gt(0)}<li>+<b class="num">{fmt(o.enzymes)}</b> Enzyme gebildet{#if o.spent.enzymes.gt(0)}, davon {fmt(o.spent.enzymes)} automatisch ausgegeben{/if}</li>{/if}
+      {#if o.enzymes?.gt(0)}<li>+<b class="num">{fmt(o.enzymes)} U</b> Enzyme gebildet{#if o.spent.enzymes.gt(0)}, davon {fmt(o.spent.enzymes)} U automatisch ausgegeben{/if}</li>{/if}
       {#if o.bought?.length}<li>Gekauft: {o.bought.slice(0, 4).map((b) => `${b.name} +${b.n}`).join(', ')}{#if o.bought.length > 4} + {o.bought.length - 4} weitere{/if}</li>{/if}
       {#if o.wins + o.losses > 0}<li>{o.wins} Siege, {o.losses} Niederlagen</li>{/if}
       {#if o.newHighest}<li>Neue Bestmarke: Welle {o.newHighest}</li>{/if}

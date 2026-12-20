@@ -50,7 +50,16 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.52.0 | `5c9bb3d` |
 | v0.53.0 | `bc772fa` |
 | v0.54.0 | `2380ad0` |
-| v0.55.0 | Commit „v0.55.0: …“ |
+| v0.55.0 | `278998b` |
+| v0.56.0 | Commit „v0.56.0: …“ |
+
+## v0.56.0 – Ribosomen zuerst, Enzyme in U, Labor-Listen (Punkte 228–231)
+
+- **Fehler behoben (229):** Zu Beginn einer Generation saugten weiterlaufende Labor-Aufträge alle Aminosäuren ab, die Proteine blieben bei 0. Jetzt gilt Ribosomen → De-novo-Nukleotide → Labor; De novo und Labor dürfen sich höchstens 25 % des Zustroms nehmen (`AMINO_RESERVE`), dazu, was die Ribosomen nicht verarbeiten. Aufträge mit Aminosäuren laufen entsprechend langsamer (`synthTick(s, dt, aaFrac)`, `live.synthAaFrac`), mit Hinweis „Gebremst“ am Platz. Simulation: Ziel-Profil Proto-Eukaryot Tag 14,0, Mitochondrium 16,2, Eukaryot 26,0; Vielspieler 12,5 / 13,5 / 20,1.
+- **Enzyme in Units (228):** Einheit U klein hinter der Zahl (`RES_UNIT`, `Amt.svelte`, Ressourcenleiste), Infotext zur Unit, „x U je gefaltetem Protein“ bei den Chaperonen. Kein Balancing.
+- **Labor-Listen (230):** bezahlbar oben, dann zu teuer, zuletzt gesperrt (`recipeRank`, `upRank`, `sortByRank`); neu sortiert nur beim Öffnen und nach einem Kauf. Ausbauten auf Maximalstufe ausgeblendet, „Erledigte anzeigen (n)“.
+- **Kosten sichtbar (231):** Freier Platz zeigt Einsatz (fehlende Menge rot), Dauer, Ertrag und „fehlen …“ (`recipeMissing`); laufende Aufträge zeigen klein ihren Einsatz und die Aminosäure-Rate.
+- **Tests:** `src/core/v056.test.ts` (Proteine ab dem ersten Tick bei laufenden Aufträgen, Ribosomen wie ohne Labor, Aufträge gebremst, Sortierung, Maximalstufe erledigt, fehlende Mengen).
 
 ## v0.55.0 – Labor dauerhaft, Willkommen zurück mit Labor (Punkte 226, 227)
 

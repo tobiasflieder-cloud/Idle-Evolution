@@ -6,7 +6,7 @@
   import { store, openOptions, openAuto } from '../game.svelte';
   import { autoUnlocked, autoActiveCount } from '../../core/actions';
   import { fmt, fmtMass, fmtFactor, fmtRatio } from '../../core/num';
-  import { RES, type ResId } from '../resources';
+  import { RES, RES_UNIT, splitRate, type ResId } from '../resources';
   import Icon from './Icon.svelte';
   import { stageOf, aminoPerProtein } from '../../core/tick';
   import { PROD } from '../../core/data';
@@ -118,9 +118,14 @@
       show: hasRibo || s.run.proteins.gt(0),
     },
     {
-      id: 'enzym', short: fmt(s.run.enzStock), amount: fmt(s.run.enzStock), rate: signed(L.enzymeRate),
-      rows: [{ label: 'Gefaltet von Chaperonen', value: per(L.enzymeRate) }, ...cnt('enzym')],
-      hint: 'Gefaltete, aktive Proteine. Damit bezahlst du Sparsamkeit, Spezial-Pfade, die Proteinqualitätskontrolle, Cristae und die Kampf-Enzyme.',
+      // Punkt 228 (v0.56.0): Enzyme in Units (U); die Einheit setzt die Anzeige klein hinter die Zahl
+      id: 'enzym', short: fmt(s.run.enzStock), amount: `${fmt(s.run.enzStock)} U`, rate: signed(L.enzymeRate),
+      rows: [
+        { label: 'Gefaltet von Chaperonen', value: `${fmt(L.enzymeRate)} U/s` },
+        ...(L.foldUse > 0 ? [{ label: 'Je gefaltetem Protein', value: `${fmt(L.enzymeRate / L.foldUse, 1)} U` }] : []),
+        ...cnt('enzym'),
+      ],
+      hint: 'Enzyme zählen in Units (U), also nach ihrer Aktivität: 1 U setzt 1 µmol Substrat pro Minute um. Ein gefaltetes Enzym arbeitet sehr schnell und bringt viele U, deshalb darf die Zahl größer sein als die der Proteine. Damit bezahlst du Sparsamkeit, Spezial-Pfade, die Proteinqualitätskontrolle, Cristae und die Kampf-Enzyme.',
       show: s.run.enzymeEra,
     },
     {
@@ -202,9 +207,9 @@
               <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val neg">leer</span></span>
               <span class="rate num neg">−{tight(fmt(c.empty.missing))}/s</span>
             {:else}
-              <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num" class:serif={c.id === 'biomasse'}>{tight(c.short)}</span></span>
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num" class:serif={c.id === 'biomasse'}>{tight(c.short)}{#if RES_UNIT[c.id]}<small class="u">{RES_UNIT[c.id]}</small>{/if}</span></span>
               {#if c.warn}<span class="rate num neg">{tight(c.warn)}</span>
-              {:else if c.rate}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{tight(c.rate)}</span>{/if}
+              {:else if c.rate}{@const rp = splitRate(tight(c.rate))}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{rp[0]}{#if RES_UNIT[c.id]}<small class="u">{RES_UNIT[c.id]}</small>{/if}{rp[1]}</span>{/if}
             {/if}
           </button>
         {:else}
@@ -244,8 +249,8 @@
         <button class="prow" class:on={sel === c.id} class:warn={warnIds.includes(c.id)} style:--c={d.color} aria-expanded={sel === c.id} onclick={() => (sel = sel === c.id ? null : c.id)}>
           <span class="ic"><Icon id={d.icon} size={20} /></span>
           <span class="pname">{d.name}</span>
-          <span class="pval num">{c.id === 'atp' ? per(L.atpSupply) : c.empty ? 'leer' : c.short}</span>
-          <span class="prate num" class:neg={bad && c.id !== 'biomasse'}>{c.id === 'atp' ? `${fmt(atpLoad * 100, 0)} %` : c.empty ? `−${fmt(c.empty.missing)}/s` : (c.warn ?? c.rate ?? '')}</span>
+          <span class="pval num">{c.id === 'atp' ? per(L.atpSupply) : c.empty ? 'leer' : c.short}{#if RES_UNIT[c.id] && !c.empty}<small class="u">{RES_UNIT[c.id]}</small>{/if}</span>
+          <span class="prate num" class:neg={bad && c.id !== 'biomasse'}>{c.id === 'atp' ? `${fmt(atpLoad * 100, 0)} %` : c.empty ? `−${fmt(c.empty.missing)}/s` : c.warn ?? (c.rate && RES_UNIT[c.id] ? `${splitRate(c.rate)[0]} ${RES_UNIT[c.id]}${splitRate(c.rate)[1]}` : c.rate ?? '')}</span>
         </button>
         {#if sel === c.id}
           <div class="detail" style:--c={d.color} style:--cs={d.soft}>
@@ -314,6 +319,9 @@
   .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
   .bio .val { font-size: 0.95rem; }
   .rate.neg, .val.neg { color: var(--bad); }
+  .u { font-size: 0.88em; font-weight: 600; margin-left: 1px; opacity: 0.8; }
+  /* Punkt 228: Zahl mit Einheit braucht etwas mehr Platz */
+  .item[data-res='enzym'] .val { font-size: 0.82rem; letter-spacing: -0.03em; }
   .baltext { color: var(--ink-2); margin-top: 1px; }
   .rate.pos { color: var(--good); }
   .serif { font-family: var(--serif); }

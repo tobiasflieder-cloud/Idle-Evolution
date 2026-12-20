@@ -33,6 +33,23 @@ export const RES: Record<ResId, ResDef> = {
   cofaktor: { name: 'Cofaktoren', icon: 'synthese', color: 'var(--r-cofaktor)', soft: 'var(--r-cofaktor-soft)' },
 };
 
+/**
+ * Punkt 228 (v0.56.0): Enzyme zählen in Units (U), gemessen an der katalytischen Aktivität. 1 U setzt 1 µmol Substrat
+ * pro Minute um; ein gefaltetes Enzymmolekül bringt viele U, deshalb darf die Zahl größer sein als die der Proteine.
+ */
+export const RES_UNIT: Partial<Record<ResId, string>> = { enzym: 'U' };
+/** Wert in Zahl und Rest zerlegen, damit die Einheit dazwischen steht: „12,8 G/s“ → [„12,8 G“, „/s“] */
+export function splitRate(v: string): [string, string] {
+  return v.endsWith('/s') ? [v.slice(0, -2), '/s'] : [v, ''];
+}
+/** Text mit Einheit, z. B. „12,8 G U/s“ */
+export function withUnit(res: ResId, v: string): string {
+  const u = RES_UNIT[res];
+  if (!u) return v;
+  const [a, b] = splitRate(v);
+  return `${a} ${u}${b}`;
+}
+
 /** Icons der Strukturen je Stufe (ab Stufe 2: eukaryotische Gegenstücke) */
 const ICON2: Record<string, string> = { nukleoid: 'zellkern', ribosom: 'er', geissel: 'geissel2' };
 export function structIcon(id: string, stage: number): string {
