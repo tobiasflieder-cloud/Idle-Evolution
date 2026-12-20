@@ -44,11 +44,10 @@ describe('v0.32.0: Biosynthese', () => {
     expect(s.run.synth.slots[0].order).toBeNull();
   });
 
-  it('Einsatz wird abgezogen und wächst mit der Produktion', () => {
+  it('Einsatz wird abgezogen (feste Menge der Stufe, v0.54.0)', () => {
     const s = proto();
-    s.live.nucleotideRate = 1000;
     const c = recipeCost(s, 'nad').find((x) => x.res === 'nukleotide')!;
-    expect(c.amount.toNumber()).toBe(1000 * RECIPE.nad.input.nukleotide!);
+    expect(c.amount.toNumber()).toBe(RECIPE.nad.price[2].nukleotide!);
     const before = s.run.nucleotides.toNumber();
     startOrder(s, 0, 'nad');
     expect(s.run.nucleotides.toNumber()).toBe(before - c.amount.toNumber());

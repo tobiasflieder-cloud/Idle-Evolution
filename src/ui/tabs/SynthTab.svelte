@@ -12,6 +12,8 @@
   import Amt from '../components/Amt.svelte';
   import Bar from '../components/Bar.svelte';
   import Icon from '../components/Icon.svelte';
+  import CofIcon from '../components/CofIcon.svelte';
+  import { COF_STYLE } from '../cofactors';
   import { sfx } from '../sound';
   import { log } from '../log';
 
@@ -20,6 +22,9 @@
   const n = $derived(slotCount(s));
   /** Welcher Platz zeigt gerade die Rezeptauswahl */
   let pick = $state<number | null>(null);
+  /** Punkt 225: aufgeklappte Erklärtexte (i-Symbol), Schlüssel z. B. „r:nad“, „u:tempo“, „preis“ */
+  let open = $state<Record<string, boolean>>({});
+  const toggle = (k: string) => (open[k] = !open[k]);
   const RES_OF: Record<SynthRes, 'biomasse' | 'nukleotid' | 'aminosaeure' | 'lipid'> = { biomasse: 'biomasse', nukleotide: 'nukleotid', aminosaeure: 'aminosaeure', lipid: 'lipid' };
   const val = (res: SynthRes, x: import('../../core/num').Num) => (res === 'biomasse' ? fmtMass(x) : fmt(x));
   const cofName = (id: CofactorId) => RECIPE[id].name;
@@ -76,18 +81,17 @@
   const stocks = $derived(labStocks(s).map((x) => ({ res: AMT[x.res], v: x.res === 'biomasse' ? fmtMass(x.v) : fmt(x.v) })));
 </script>
 
-<p class="small muted intro">Aufträge stellen in einigen Minuten Cofaktoren her, auch während du weg bist. Mit ihnen kaufst du Upgrades im Synthese-Baum. Alles hier gilt nur für diese Generation.</p>
+<!-- Punkt 225: feste Vorratszeile direkt unter der Ressourcenleiste (scrollt nicht mit) -->
+<div class="labhead" aria-label="Vorräte für Aufträge">
+  <div class="stocks">{#each stocks as st (st.res)}<Amt res={st.res} value={st.v} />{/each}</div>
+  <div class="cofs">
+    {#each shown as r (r.id)}
+      <span class="cof" class:off={!recipeOpen(s, r.id)} title={r.name}><CofIcon id={r.id} size={22} /><b class="num">{fmt(sy.cof[r.id])}</b><span class="sr">{r.name}</span></span>
+    {/each}
+  </div>
+</div>
 
-<!-- Punkt 221: Vorräte der Einsatz-Ressourcen und der Cofaktoren, Farbcode wie in der Ressourcenleiste -->
-<div class="stocks" aria-label="Vorräte für Aufträge">
-  <span class="tiny muted lbl">Vorrat</span>
-  {#each stocks as st (st.res)}<Amt res={st.res} value={st.v} />{/each}
-</div>
-<div class="cofs">
-  {#each shown as r (r.id)}
-    <span class="cof" class:off={!recipeOpen(s, r.id)} title={r.info}><Icon id="synthese" size={15} /><b class="num vcap">{fmt(sy.cof[r.id])}</b> <span class="cn">{r.name}</span></span>
-  {/each}
-</div>
+<p class="small muted intro">Aufträge stellen in einigen Minuten Cofaktoren her, auch während du weg bist. Mit ihnen kaufst du Upgrades im Synthese-Baum. Alles hier gilt nur für diese Generation.</p>
 
 <h3 class="h">Syntheseplätze <span class="small muted">({n} von {SLOT_MAX})</span></h3>
 {#each Array(SLOT_MAX) as _, i (i)}
@@ -96,17 +100,17 @@
     <Membrane tint={sl.order ? 'blue' : 'paper'}>
       {#if sl.order}
         <div class="row">
-          <Icon id="synthese" size={28} />
+          <CofIcon id={sl.order} size={30} />
           <div class="grow">
-            <b>{cofName(sl.order)}</b> <Amt res="cofaktor" value={`+${fmt(recipeYield(s, sl.order))}`} />
-            <Bar value={1 - sl.left / Math.max(1, sl.total)} color="var(--r-cofaktor)" height={6} />
+            <b>{cofName(sl.order)}</b> <span class="yl num">+{fmt(recipeYield(s, sl.order))}</span>
+            <Bar value={1 - sl.left / Math.max(1, sl.total)} color={COF_STYLE[sl.order].color} height={6} />
             <div class="small faint num">noch {fmtTime(Math.ceil(sl.left))}</div>
           </div>
           <button class="btn ghost small" onclick={() => cancelOrder(s, i)}>Abbrechen</button>
         </div>
       {:else}
         <div class="row">
-          <Icon id="synthese" size={28} />
+          {#if sl.last}<CofIcon id={sl.last} size={30} dim />{:else}<Icon id="synthese" size={28} />{/if}
           <div class="grow"><b>Platz {i + 1} frei</b>{#if sl.last}<div class="small muted">zuletzt {cofName(sl.last)}</div>{/if}</div>
           {#if sl.last && recipeOpen(s, sl.last)}
             {@const ok = recipeCost(s, sl.last).every((c) => c.ok)}
@@ -124,20 +128,27 @@
       {#if !sl.order && pick === i}
         <div class="recipes">
           {#each shown as r (r.id)}
-            {@const open = recipeOpen(s, r.id)}
+            {@const isOpen = recipeOpen(s, r.id)}
             {@const cost = recipeCost(s, r.id)}
-            {@const ok = open && cost.every((c) => c.ok)}
-            <button class="recipe" class:locked={!open} disabled={!ok} onclick={() => start(i, r.id)}>
-              <span class="rt"><b>{r.name}</b> <Amt res="cofaktor" value={`+${fmt(recipeYield(s, r.id))}`} /> <span class="small muted">{fmtTime(recipeDur(s, r.id))}</span></span>
-              {#if open}
-                <span class="rc">{#each cost as c (c.res)}<span class:short={!c.ok}><Amt res={RES_OF[c.res]} value={val(c.res, c.amount)} />{#if c.flow}<span class="tiny faint"> nach und nach</span>{/if}</span>{/each}</span>
-              {:else}
-                <span class="small faint">{r.need === 'stage3' ? 'Erst als Eukaryot' : 'Syntheseweg im Synthese-Baum freischalten'}</span>
-              {/if}
-              <span class="tiny faint ri">{r.info}</span>
-            </button>
+            {@const ok = isOpen && cost.every((c) => c.ok)}
+            <div class="recipe" class:locked={!isOpen} class:dis={!ok}>
+              <button class="rmain" disabled={!ok} onclick={() => start(i, r.id)}>
+                <span class="rt"><CofIcon id={r.id} size={22} dim={!isOpen} /><b>{r.name}</b> <span class="yl num">+{fmt(recipeYield(s, r.id))}</span> <span class="small muted">{fmtTime(recipeDur(s, r.id))}</span></span>
+                {#if isOpen}
+                  <span class="rc">{#each cost as c (c.res)}<span class:short={!c.ok}><Amt res={RES_OF[c.res]} value={val(c.res, c.amount)} />{#if c.flow}<span class="tiny faint"> nach und nach</span>{/if}</span>{/each}</span>
+                {:else}
+                  <span class="small faint">{r.need === 'stage3' ? 'Erst als Eukaryot' : 'Syntheseweg im Synthese-Baum freischalten'}</span>
+                {/if}
+              </button>
+              <button class="ib" class:on={open[`r:${r.id}`]} aria-expanded={!!open[`r:${r.id}`]} aria-label="Erklärung {r.name}" onclick={() => toggle(`r:${r.id}`)}>i</button>
+              {#if open[`r:${r.id}`]}<p class="tiny muted ri">{r.info}</p>{/if}
+            </div>
           {/each}
-          <p class="tiny faint">Der Einsatz entspricht der Produktion von 10 bis 40 Sekunden und wächst mit deiner Zelle mit. Aminosäuren zahlst du nicht vorab: Der Auftrag zweigt sie nach und nach aus dem Zustrom ab, die Ribosomen bekommen so lange etwas weniger.</p>
+          <div class="pnote">
+            <span class="tiny faint">Feste Preise je Stufe</span>
+            <button class="ib" class:on={open.preis} aria-expanded={!!open.preis} aria-label="Erklärung Preise" onclick={() => toggle('preis')}>i</button>
+          </div>
+          {#if open.preis}<p class="tiny muted ri">Jeder Auftrag kostet in deiner Stufe immer gleich viel. Zu Beginn einer Generation ist das spürbar, mit wachsender Zelle wird er immer günstiger. Aminosäuren zahlst du nicht vorab: Der Auftrag zweigt sie nach und nach aus dem Zustrom ab, die Ribosomen bekommen so lange etwas weniger.</p>{/if}
         </div>
       {/if}
     </Membrane>
@@ -158,12 +169,13 @@
       <div class="up">
         <div class="grow">
           <b>{u.name}</b>{#if u.max > 1} <span class="small muted lv">Stufe {lvl}/{u.max}</span>{/if}
+          <button class="ib" class:on={open[`u:${u.id}`]} aria-expanded={!!open[`u:${u.id}`]} aria-label="Erklärung {u.name}" onclick={() => toggle(`u:${u.id}`)}>i</button>
           <div class="fx num" style:--c={fx.res ? `var(--r-${fx.res})` : 'var(--line)'}>
             {#if fx.res}<Icon id={fx.res === 'cofaktor' ? 'synthese' : fx.res} size={16} />{/if}
             <span class="fl">{fx.label}:</span>
             {#if full}<b>{fx.now}</b>{:else}<span>{fx.now}</span> → <b class="gain">{fx.next}</b>{/if}
           </div>
-          <div class="small muted info">{u.info}</div>
+          {#if open[`u:${u.id}`]}<div class="small muted info">{u.info}</div>{/if}
         </div>
         {#if full}
           <span class="small ok">✓ ausgebaut</span>
@@ -171,7 +183,7 @@
           <span class="small faint lock">{lock}</span>
         {:else}
           <button class="btn violet buy" disabled={!canBuyUp(s, u.id)} onclick={() => buy(u)}>
-            <span class="bc"><Icon id="synthese" size={16} /><b class="num">{upCost(s, u.id)}</b></span> <span class="bn">{cofName(u.cof)}</span>
+            <span class="bc"><CofIcon id={u.cof} size={20} /><b class="num">{upCost(s, u.id)}</b></span> <span class="bn">{cofName(u.cof)}</span>
           </button>
         {/if}
       </div>
@@ -183,33 +195,40 @@
 <style>
   .lock { max-width: 9em; text-align: right; flex: none; }
   .intro { margin: 0 2px 8px; line-height: 1.45; }
-  /* festes Raster statt flex-wrap (Feedback 167): Spalten hängen nur von der Breite ab */
-  .cofs { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr)); gap: 6px; margin: 0 0 6px; }
-  .stocks { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 6px; }
-  .stocks .lbl { margin-right: 2px; }
+  /* Punkt 225: feste Kopfzeile wie im Reiter Evolution */
+  .labhead { position: sticky; top: -12px; z-index: 8; margin: -12px -16px 10px; padding: 7px 12px 6px; background: var(--paper); border-bottom: 1px solid var(--line-soft); display: grid; gap: 5px; }
+  .stocks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.85rem; }
+  .cofs { display: flex; flex-wrap: nowrap; gap: 6px; overflow: hidden; }
+  .cof { display: inline-flex; align-items: center; gap: 3px; flex: none; font-size: 0.82rem; }
+  .cof.off { opacity: 0.4; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .yl { font-weight: 700; color: var(--ink); margin-left: 2px; }
+  .ib { flex: none; width: 26px; height: 26px; min-height: 0; padding: 0; margin-left: 4px; border-radius: 50%; border: 1.3px solid var(--line-soft); background: none; color: var(--ink-2); font: italic 700 0.8rem/1 var(--serif); vertical-align: middle; }
+  .ib.on { background: var(--ink-2); color: var(--paper); border-color: var(--ink-2); }
+  .pnote { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
   .hint { margin: 6px 0 0; padding: 6px 10px; border: 1.3px dashed var(--r-cofaktor); border-radius: 12px; background: var(--r-cofaktor-soft); line-height: 1.4; }
   .fx { margin: 4px 0 3px; padding: 1px 8px 1px 6px; border-left: 3px solid var(--c); font-size: 0.92rem; line-height: 1.4; }
   .fx :global(svg) { vertical-align: -3px; margin-right: 2px; }
   .fl { font-weight: 600; }
   .lv { white-space: nowrap; margin-left: 4px; }
   .info { font-size: 0.8rem; line-height: 1.35; }
-  .cn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .bc { display: inline-flex; align-items: center; gap: 3px; }
   .bn { font-size: 0.85em; }
-  .cof { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1.3px solid var(--r-cofaktor); background: var(--r-cofaktor-soft); border-radius: 999px; padding: 2px 10px; font-size: 0.82rem; }
-  .cof.off { opacity: 0.45; border-style: dashed; }
   .h { margin: 14px 2px 6px; }
   .row { display: flex; align-items: center; gap: 10px; }
   .grow { flex: 1; min-width: 0; }
   .rep { display: flex; align-items: center; gap: 6px; min-height: 36px; margin-top: 4px; color: var(--ink-2); }
   .rep input { width: 18px; height: 18px; accent-color: var(--sage); }
   .recipes { display: grid; gap: 6px; margin-top: 8px; }
-  .recipe { display: grid; gap: 3px; text-align: left; padding: 8px 10px; border: 1.3px solid var(--line); border-radius: 14px; background: var(--paper-2); color: var(--ink); font: inherit; }
-  .recipe:disabled { opacity: 0.6; }
+  .recipe { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0 4px; padding: 6px 8px 6px 10px; border: 1.3px solid var(--line); border-radius: 14px; background: var(--paper-2); }
+  .recipe.dis .rmain { opacity: 0.6; }
   .recipe.locked { border-style: dashed; }
-  .rc { display: flex; flex-wrap: nowrap; gap: 4px; white-space: nowrap; overflow: hidden; }
+  .rmain { display: grid; gap: 3px; text-align: left; padding: 2px 0; border: none; background: none; color: var(--ink); font: inherit; min-height: 0; }
+  .rt { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .recipe .ri { grid-column: 1 / -1; margin: 4px 0 0; }
+  .rc { display: flex; flex-wrap: wrap; gap: 4px; white-space: nowrap; }
   .short { opacity: 0.55; }
-  .ri { line-height: 1.35; }
+  .ri { line-height: 1.35; margin: 0 2px; }
   .up { display: flex; align-items: center; gap: 10px; }
   .buy { flex: none; min-width: 7.5em; min-height: 40px; font-variant-numeric: tabular-nums; }
   .gain { color: var(--good); }

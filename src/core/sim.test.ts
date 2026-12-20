@@ -134,16 +134,26 @@ interface Tracker {
   b30?: number;
   w10?: number;
   w60?: number;
+  rates?: string[];
+  ord0?: number;
 }
 
 /** Ein Bot-Zug. Gibt zurück, wie viele Käufe er gemacht hat. */
 function ENV0() { return (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}; }
 /** Biosynthese (v0.32.0): Ausbau zuerst, dann Wirkung; freie Plätze mit dem Cofaktor füllen, der gerade fehlt */
-const SYNTH_PRIO: SynthUpId[] = ['plaetze', 'auto', 'glykolyse', 'acetyl', 'wegB6', 'tempo', 'ertrag', 'wegBiotin', 'wegFolat', 'ero1', 'cytochrom', 'transaminase', 'carboxylase', 'purin', 'methyl'];
+const SYNTH_PRIO: SynthUpId[] = ['auto', 'plaetze', 'glykolyse', 'acetyl', 'wegB6', 'tempo', 'ertrag', 'wegBiotin', 'wegFolat', 'ero1', 'cytochrom', 'transaminase', 'carboxylase', 'purin', 'methyl'];
 function synthBot(s: GameState) {
   const sy = s.run.synth;
+  // v0.54.0: wie ein Spieler auf das wichtigere Upgrade sparen (Cofaktor nicht für spätere Upgrades ausgeben)
   for (let k = 0; k < 40; k++) {
-    const u = SYNTH_PRIO.find((id) => canBuyUp(s, id));
+    const saved = new Set<CofactorId>();
+    let u: SynthUpId | undefined;
+    for (const id of SYNTH_PRIO) {
+      if (upLock(s, id) || (sy.up[id] ?? 0) >= SYNTH_UP[id].max) continue;
+      if (saved.has(SYNTH_UP[id].cof)) continue;
+      if (canBuyUp(s, id)) { u = id; break; }
+      saved.add(SYNTH_UP[id].cof);
+    }
     if (!u || !buySynthUp(s, u)) break;
   }
   // gesuchter Cofaktor: der des ersten noch nicht bezahlbaren Upgrades in der Reihenfolge
@@ -501,7 +511,7 @@ function metaLevels(s: GameState): Record<string, number> {
   return Object.fromEntries(METAS.filter((m) => metaVisible(s, m.id)).map((m) => [m.id, s.run.meta[m.id]]));
 }
 function playGeneration(s: GameState, label: string, g = 1): GenResult {
-  const tr: Tracker = { buys: [], news: [], cover: [], amino: [], o2: [] };
+  const tr: Tracker = { buys: [], news: [], cover: [], amino: [], o2: [], ord0: s.prestige.orders ?? 0 };
   const marks = new Map<string, number>();
   const mark = (k: string, cond: boolean) => { if (cond && !marks.has(k)) marks.set(k, s.run.time); };
   const snaps = new Map<number, Snap>();
@@ -559,6 +569,12 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     if (act === 600) tr.w10 = s.run.highestWave;
     if (act === 3600) tr.w60 = s.run.highestWave;
     if (act % 10 === 0 && s.live.atpSupply > 0) (tr.load ??= []).push(s.live.atpDemand / s.live.atpSupply);
+    // v0.54.0 (Punkt 225): Produktionsraten für die festen Labor-Preise
+    if ([300, 600, 900, 1200, 1800, 3600, 4 * 3600].includes(act)) (tr.rates ??= []).push(labRates(act));
+  };
+  const labRates = (act: number) => {
+    const L = s.live;
+    return `${act / 60}min: Bio ${fmtNum(L.biomassRate.toNumber())} Nuk ${fmtNum(L.nucleotideRate)} AS ${fmtNum(L.aminoProd + L.aminoImport)} Lip ${fmtNum(L.lipidRate)} (Vorrat Nuk ${fmtNum(s.run.nucleotides.toNumber())} Bio ${fmtNum(s.run.biomass.toNumber())} Lip ${fmtNum(s.run.lipids.toNumber())})`;
   };
   const genWall0 = wall;
   if (TOBI) {
@@ -668,6 +684,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     const f1 = (x?: number) => (x === undefined ? '–' : x < 10 ? x.toFixed(1) : fmtNum(x));
     log.push(`  Fremdgen-Vorrat in Upgrade-Preisen (Ziel Median ≤ 3): Median ${f1(fg[Math.floor(fg.length / 2)])}, Maximum ${f1(fg[fg.length - 1])} · bei 1 / 2 / 4 h: ${[1, 2, 4].map((h) => (snaps.has(h) ? f1(snaps.get(h)!.fg) : '–')).join(' / ')}`);
   }
+  if (synthOpen(s)) log.push(`  Labor-Raten: ${[...(tr.rates ?? []), labRates(0).replace('0min', 'Ende')].join(' | ')} · Aufträge ${(s.prestige.orders ?? 0) - (tr.ord0 ?? 0)}`);
   log.push(`  Kampfkraft am Ende ${fmtNum(r.creatures > 0 ? squadStrength(s) : 0)} · ${cellVsUpgrade(s)}`);
   log.push(`  Käufe (aktive Phase): ${buyTimes.length}, Abstand Ø ${fmtTime(avg(buyGaps))}, max ${fmtTime(max(buyGaps))}, Lücken > 5 min: ${longBuyGaps}`);
   {

@@ -39,8 +39,12 @@ export interface Recipe {
   name: string;
   /** kurze Biologie */
   info: string;
-  /** Einsatz: so viele Sekunden der laufenden Produktion der Ressource (mindestens 1) */
-  input: Partial<Record<SynthRes, number>>;
+  /**
+   * Einsatz je Stufe (Punkt 225, v0.54.0): feste Mengen, nicht mehr an die laufende Produktion gekoppelt.
+   * Zu Beginn einer Generation kosten Aufträge spürbar, mit der wachsenden Zelle werden sie günstiger.
+   * Aminosäuren: Gesamtmenge, die der Auftrag während der Laufzeit nach und nach aus dem Zustrom abzweigt.
+   */
+  price: Record<2 | 3, Partial<Record<SynthRes, number>>>;
   /** Dauer in s */
   dur: number;
   /** Ertrag je Auftrag */
@@ -50,14 +54,14 @@ export interface Recipe {
 }
 
 export const RECIPES: Recipe[] = [
-  { id: 'nad', name: 'NAD⁺', info: 'Nicotinamid-Adenin-Dinukleotid: nimmt in der Glykolyse Elektronen auf. Aus einem Nukleotid (Adenin) und Ribose aus Zucker.', input: { nukleotide: 15, biomasse: 10 }, dur: 180, yield: 2 },
-  { id: 'fad', name: 'FAD', info: 'Flavin-Adenin-Dinukleotid: Riboflavin (Vitamin B2) entsteht aus GTP und einem Zucker-Phosphat, dazu kommt ATP. Cofaktor vieler Oxidasen.', input: { nukleotide: 15, biomasse: 10 }, dur: 300, yield: 2 },
-  { id: 'coa', name: 'Coenzym A', info: 'Trägt Acetylgruppen, etwa für die Fettsäure-Synthese. Aus Pantothensäure (Vitamin B5), Cystein und ATP.', input: { nukleotide: 10, aminosaeure: 10 }, dur: 300, yield: 2 },
-  { id: 'haem', name: 'Häm', info: 'Eisen im Porphyrinring aus Glycin und Succinyl-CoA. Steckt in Cytochromen und in der Katalase.', input: { aminosaeure: 20, biomasse: 10 }, dur: 480, yield: 1 },
-  { id: 'biotin', name: 'Biotin', info: 'Vitamin B7, aus Pimelinsäure (Fettsäure-Stoffwechsel) und Alanin. Cofaktor der Carboxylasen.', input: { lipid: 30, aminosaeure: 10 }, dur: 600, yield: 1, need: 'wegBiotin' },
-  { id: 'b6', name: 'Pyridoxalphosphat', info: 'Aktive Form von Vitamin B6, aus Zucker-Bausteinen und Glutamin. Cofaktor der Transaminasen.', input: { biomasse: 25, aminosaeure: 5 }, dur: 600, yield: 1, need: 'wegB6' },
-  { id: 'folat', name: 'Folat', info: 'Vitamin B9 aus GTP, p-Aminobenzoesäure und Glutamat. Überträgt C1-Gruppen für den Bau von Nukleotiden.', input: { nukleotide: 25, aminosaeure: 10 }, dur: 900, yield: 1, need: 'wegFolat' },
-  { id: 'b12', name: 'Cobalamin', info: 'Vitamin B12, einer der längsten Synthesewege der Natur (rund 30 Enzyme, Cobalt im Corrinring). Für die Methionin-Synthase.', input: { aminosaeure: 40, nukleotide: 30 }, dur: 1800, yield: 1, need: 'stage3' },
+  { id: 'nad', name: 'NAD⁺', info: 'Nicotinamid-Adenin-Dinukleotid: nimmt in der Glykolyse Elektronen auf. Aus einem Nukleotid (Adenin) und Ribose aus Zucker.', price: { 2: { nukleotide: 8e6, biomasse: 2e6 }, 3: { nukleotide: 1.6e7, biomasse: 4e6 } }, dur: 180, yield: 2 },
+  { id: 'fad', name: 'FAD', info: 'Flavin-Adenin-Dinukleotid: Riboflavin (Vitamin B2) entsteht aus GTP und einem Zucker-Phosphat, dazu kommt ATP. Cofaktor vieler Oxidasen.', price: { 2: { nukleotide: 8e6, biomasse: 2e6 }, 3: { nukleotide: 1.6e7, biomasse: 4e6 } }, dur: 300, yield: 2 },
+  { id: 'coa', name: 'Coenzym A', info: 'Trägt Acetylgruppen, etwa für die Fettsäure-Synthese. Aus Pantothensäure (Vitamin B5), Cystein und ATP.', price: { 2: { nukleotide: 5e6, aminosaeure: 5e7 }, 3: { nukleotide: 1e7, aminosaeure: 1e8 } }, dur: 300, yield: 2 },
+  { id: 'haem', name: 'Häm', info: 'Eisen im Porphyrinring aus Glycin und Succinyl-CoA. Steckt in Cytochromen und in der Katalase.', price: { 2: { aminosaeure: 1e8, biomasse: 2e6 }, 3: { aminosaeure: 2e8, biomasse: 4e6 } }, dur: 480, yield: 1 },
+  { id: 'biotin', name: 'Biotin', info: 'Vitamin B7, aus Pimelinsäure (Fettsäure-Stoffwechsel) und Alanin. Cofaktor der Carboxylasen.', price: { 2: { lipid: 3e5, aminosaeure: 5e7 }, 3: { lipid: 6e5, aminosaeure: 1e8 } }, dur: 600, yield: 1, need: 'wegBiotin' },
+  { id: 'b6', name: 'Pyridoxalphosphat', info: 'Aktive Form von Vitamin B6, aus Zucker-Bausteinen und Glutamin. Cofaktor der Transaminasen.', price: { 2: { biomasse: 5e6, aminosaeure: 2.5e7 }, 3: { biomasse: 1e7, aminosaeure: 5e7 } }, dur: 600, yield: 1, need: 'wegB6' },
+  { id: 'folat', name: 'Folat', info: 'Vitamin B9 aus GTP, p-Aminobenzoesäure und Glutamat. Überträgt C1-Gruppen für den Bau von Nukleotiden.', price: { 2: { nukleotide: 1.2e7, aminosaeure: 5e7 }, 3: { nukleotide: 2.5e7, aminosaeure: 1e8 } }, dur: 900, yield: 1, need: 'wegFolat' },
+  { id: 'b12', name: 'Cobalamin', info: 'Vitamin B12, einer der längsten Synthesewege der Natur (rund 30 Enzyme, Cobalt im Corrinring). Für die Methionin-Synthase.', price: { 2: { aminosaeure: 4e8, nukleotide: 3e7 }, 3: { aminosaeure: 4e8, nukleotide: 3e7 } }, dur: 1800, yield: 1, need: 'stage3' },
 ];
 export const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r])) as Record<CofactorId, Recipe>;
 
@@ -141,16 +145,6 @@ export function recipeOpen(s: GameState, id: CofactorId): boolean {
   return (s.run.synth.up[need] ?? 0) > 0;
 }
 
-/** Laufende Produktion je Ressource (pro s), für den Einsatz */
-function rateOf(s: GameState, res: SynthRes): number {
-  const L = s.live;
-  switch (res) {
-    case 'biomasse': return L.biomassRate.toNumber();
-    case 'nukleotide': return L.nucleotideRate;
-    case 'aminosaeure': return L.aminoProd + L.aminoImport;
-    case 'lipid': return L.lipidRate;
-  }
-}
 function stockOf(s: GameState, res: SynthRes): Num {
   const r = s.run;
   switch (res) {
@@ -178,10 +172,15 @@ function take(s: GameState, res: SynthRes, x: Num) {
 /** flow: wird nicht vorab bezahlt, sondern während der Laufzeit aus dem Zustrom abgezweigt (Aminosäuren) */
 export interface SynthCost { res: SynthRes; amount: Num; ok: boolean; flow?: boolean }
 
-/** Einsatz eines Auftrags: so viele Sekunden der laufenden Produktion (wächst mit der Zelle mit) */
+/** Preis-Tabelle der Stufe (Stufe 1 hat kein Labor; vorsichtshalber wie Stufe 2) */
+export function recipePrice(s: GameState, id: CofactorId): Partial<Record<SynthRes, number>> {
+  return RECIPE[id].price[(s.prestige.stage ?? 1) >= 3 ? 3 : 2];
+}
+
+/** Einsatz eines Auftrags: feste Menge je Stufe (Punkt 225), unabhängig von der laufenden Produktion */
 export function recipeCost(s: GameState, id: CofactorId): SynthCost[] {
-  return (Object.entries(RECIPE[id].input) as [SynthRes, number][]).map(([res, sec]) => {
-    const amount = D(Math.max(1, Math.ceil(rateOf(s, res) * sec)));
+  return (Object.entries(recipePrice(s, id)) as [SynthRes, number][]).map(([res, n]) => {
+    const amount = D(n);
     // Aminosäuren werden von den Ribosomen laufend verbraucht, ein Vorrat bildet sich kaum:
     // der Auftrag zweigt sie deshalb während der Laufzeit aus dem Zustrom ab
     if (res === 'aminosaeure') return { res, amount, ok: true, flow: true };
@@ -222,10 +221,11 @@ export function startOrder(s: GameState, slot: number, id: CofactorId): boolean 
   return true;
 }
 
-/** Laufenden Auftrag abbrechen (Einsatz verfällt) */
+/** Laufenden Auftrag abbrechen (Einsatz verfällt); schaltet für den Platz auch das Wiederholen aus (Punkt 225) */
 export function cancelOrder(s: GameState, slot: number): boolean {
   const sl = s.run.synth.slots[slot];
   if (!sl?.order) return false;
+  sl.repeat = false;
   sl.order = null;
   sl.left = 0;
   sl.total = 0;

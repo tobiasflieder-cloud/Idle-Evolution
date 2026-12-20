@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.54.0': [
+    'Labor aufgeräumt: Deine Vorräte und Cofaktoren stehen jetzt fest oben und scrollen nicht mehr weg.',
+    'Jeder Cofaktor hat ein eigenes Symbol und eine eigene Farbe.',
+    'Aufträge kosten feste Mengen: am Anfang einer Generation spürbar, später kaum noch.',
+    'Erklärungen klappst du mit dem kleinen i auf. „Abbrechen“ stoppt auch das automatische Wiederholen.',
+  ],
   '0.53.0': [
     'Energie kommt jetzt nur noch über die Zellmembran: Mehr Membran heißt immer mehr Zucker. Stärke und Nährstoffe wirken als Bonus darauf.',
     'Die Geißel bringt keine Energie mehr, sondern Beute: Die Zelle schwimmt gezielt zu Opfern und holt mehr Beutereste und Fremdgene aus jedem Sieg.',

@@ -48,7 +48,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.50.0 | `58db5f0` |
 | v0.51.0 | `7470441` |
 | v0.52.0 | `5c9bb3d` |
-| v0.53.0 | Commit „v0.53.0: …“ |
+| v0.53.0 | `bc772fa` |
+| v0.54.0 | Commit „v0.54.0: …“ |
+
+## v0.54.0 – Labor aufgeräumt (Punkt 225)
+
+- **Abbrechen:** schaltet für den Platz auch „Automatisch wiederholen“ aus (`cancelOrder`), ein Tipp reicht.
+- **Cofaktor-Symbole:** jeder Cofaktor hat ein eigenes weißes Piktogramm auf kräftig farbigem Kästchen (`CofIcon.svelte`, `src/ui/cofactors.ts`): NAD⁺ Blitz blau, FAD Flamme ocker, Coenzym A Kettenglied petrol, Häm Ring rot, Biotin Klammer violett, Pyridoxalphosphat Schlüssel grün, Folat Punkt im Kreis rostorange, Cobalamin Stern rosé. Überall gleich: Vorratszeile, Plätze, Auftragsliste, Ausbau-Kosten.
+- **Feste Vorratszeile:** direkt unter der Ressourcenleiste, scrollt nicht mit (wie im Reiter Evolution): Biomasse, Nukleotide, Aminosäuren, Lipide, darunter die Cofaktoren als Kästchen mit Zahl (gesperrte gedimmt). Die großen Cofaktor-Kacheln entfallen.
+- **Erklärtexte hinter i:** in der Auftragsauswahl, beim Preis-Hinweis und im Synthese-Baum klappt ein kleines i den Text auf; Antippen startet nichts.
+- **Feste Preise:** Einsatz je Auftrag fest je Stufe (`RECIPE.price[2|3]`, `recipePrice`), nicht mehr Sekunden der laufenden Produktion. Aminosäuren weiter „nach und nach“, mit fester Gesamtmenge. Simulation: Ziel-Profil Proto-Eukaryot Tag 14,0, Eukaryot 25,6; Vielspieler 12,5 / 18,5. Der Sim-Bot spart im Synthese-Baum auf das wichtigere Upgrade und holt die Rückkopplung gleich nach dem zweiten Platz; neue Zeile „Labor-Raten“ je Generation. Balancing-Stand v0.54.0 in GAME_DESIGN.md.
+- **Tests:** `src/core/v054.test.ts` (Abbrechen schaltet Wiederholen aus, Preise unabhängig von der Produktion, beide Preistabellen, jeder Cofaktor mit Symbol und eigener, dunkler Farbe). Screenshot `docs/labor.png`.
 
 ## v0.53.0 – Energie nur über die Membran, Auto nur für Strukturen, Labor, Stufe 2 langsamer (Punkte 218–223)
 
