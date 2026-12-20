@@ -744,6 +744,9 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 224. **Idee für später: mehr Auto, wenn das Labor mehr Gewicht hat (Tobi, 19.12.):** Nach Punkt 220 gibt es Auto nur für Strukturen. Später, wenn das Labor wichtiger wird und mehr Aufmerksamkeit braucht, könnten weitere Bereiche wieder Auto bekommen. Noch offen, was automatisiert werden soll. Leitidee (Vorschlag Claude): automatisieren, was Routine ohne Entscheidung ist; von Hand lassen, wo eine echte Wahl steckt. **Nicht bauen, erst wieder besprechen.**
 
+233. **Aminosäuren als Fluss anzeigen (v0.56.1, Tobi 20.12.):** Labor-Aufträge mit Aminosäuren laufen, obwohl oben „Aminosäuren 0“ steht – verwirrend. Aminosäuren sind im Spiel ein Durchfluss (Ribosomen, Labor, De novo verbrauchen den Zustrom sofort); biologisch passend, der freie Aminosäure-Pool ist klein und wird ständig umgesetzt.
+   - **Entschieden:** Aminosäuren überall als **Fluss** statt Menge: Ressourcenleiste/Ressourcen-Fenster und Labor-Vorratszeile zeigen den Zufluss (z. B. „⟳ 102 M/s“) mit kurzem Infotext „wird sofort verbraucht“; Labor-Aufträge zeigen „Aminosäuren 20 k/s aus dem Zufluss“ statt einer Menge. Mangel weiter rot wie „AS −81 M/s“. Ein evtl. vorhandener kleiner Vorrat darf im Ressourcen-Fenster stehen, aber nicht als Hauptwert.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
