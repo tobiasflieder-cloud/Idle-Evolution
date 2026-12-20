@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.55.0': [
+    'Das Labor bleibt jetzt dauerhaft: Ausbauten, Cofaktoren und Aufträge gehen beim Generations- und Stufenwechsel nicht mehr verloren.',
+    'Viele kleine Ausbaustufen (bis 100), alle 25 Stufen ein Meilenstein mit Extra-Schub.',
+    'Erfahrung: Jede fertige Synthese macht ihren Weg ein bisschen ergiebiger. Zwei neue Gene erhöhen den Ertrag aller Aufträge.',
+    'Aufträge dauern länger und laufen gut über Pausen. „Willkommen zurück“ zeigt, was das Labor hergestellt hat und welcher Platz frei steht.',
+  ],
   '0.54.0': [
     'Labor aufgeräumt: Deine Vorräte und Cofaktoren stehen jetzt fest oben und scrollen nicht mehr weg.',
     'Jeder Cofaktor hat ein eigenes Symbol und eine eigene Farbe.',

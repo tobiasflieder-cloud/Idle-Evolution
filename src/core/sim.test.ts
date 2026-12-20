@@ -25,7 +25,7 @@ import { stageOf, effMult, geneMult, structMult, foodMult, enzymePower } from '.
 import { fmtMass, fmtTime, fmt as fmtNum } from './num';
 import { serialize, fromJSON } from './save';
 import { cycleNeed, cycleStatus } from './cycles';
-import { synthOpen, SYNTH_UPS, RECIPES, canBuyUp, buySynthUp, upLock, slotCount, startOrder, recipeOpen, SYNTH_UP, type CofactorId, type SynthUpId } from './synth';
+import { synthOpen, SYNTH_UPS, RECIPES, canBuyUp, buySynthUp, upLock, slotCount, startOrder, recipeOpen, SYNTH_UP, synthMult, labGeneMult, expMult, type CofactorId, type SynthUpId } from './synth';
 
 /** Summe aller gekauften Einheiten (zum Zählen von Käufen) */
 function units(s: GameState): number {
@@ -769,6 +769,10 @@ it('Balancing: fünf Generationen', async () => {
     while (!canPrestige(s) && wait < 3 * 3600) { tick(s, 2); wait += 2; }
     wall += wait;
     if (wait > 0) log.push(`  Gewartet auf Wechsel-Schwelle: ${fmtTime(wait)}`);
+    if (synthOpen(s)) {
+      const f = (x: number) => x.toFixed(2);
+      log.push(`  Labor-Wirkung: Biomasse ×${f(synthMult(s, 'glykolyse'))} · Lipide ×${f(synthMult(s, 'acetyl') * synthMult(s, 'carboxylase'))} · Enzyme ×${f(synthMult(s, 'ero1'))} · AS ×${f(synthMult(s, 'transaminase'))} · Nukleotide ×${f(synthMult(s, 'purin'))} · LP ×${f(synthMult(s, 'cytochrom'))} · DNA ×${f(synthMult(s, 'methyl'))} · Ertrag ×${f(synthMult(s, 'ertrag'))} · Tempo ×${f(synthMult(s, 'tempo'))} · Gene ×${f(labGeneMult(s))} · Erfahrung ${JSON.stringify(Object.fromEntries(RECIPES.map((r) => [r.id, `${s.run.synth.exp[r.id] ?? 0}/+${Math.round((expMult(s, r.id) - 1) * 100)}%`])))}`);
+    }
     if (synthOpen(s)) log.push(`  Synthese: Stufen ${JSON.stringify(Object.fromEntries(Object.entries(s.run.synth.up).filter(([, v]) => v > 0)))} · Vorrat ${JSON.stringify(s.run.synth.cof)} · Aufträge fertig ${s.run.synth.done}`);
     // Tobi-Profil: kurz vor dem Wechsel alle Proteine in die DNA-Polymerase (Auswertung v0.35.0)
     if (TOBI) { let n = 0; while (buyDnaBoost(s, 'polymerase')) n++; while (buyDnaBoost(s, 'replikation')) n++; if (n) log.push(`  Vor dem Wechsel: ${n} Stufen DNA-Ausbeute gekauft, Polymerase jetzt ${s.run.dnaBoost.polymerase}`); }

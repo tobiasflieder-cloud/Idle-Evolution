@@ -1,9 +1,12 @@
 // Biosynthese (v0.32.0, Planung „Neuer Zweig: Biosynthese“ in GAME_DESIGN.md): zeitbasierte Aufträge in
 // Syntheseplätzen stellen Cofaktoren her; mit ihnen kauft man Upgrades im Synthese-Baum. Ab dem
-// Proto-Eukaryoten über das Gen „Cofaktor-Synthese“ (Stammbaum 2). Alles hier gehört zum Lauf und fällt
-// beim Generationswechsel auf 0 zurück (wie Strukturen); das Gen bleibt.
+// Proto-Eukaryoten über das Gen „Cofaktor-Synthese“ (Stammbaum 2).
+// v0.55.0 (Punkt 227): Das Labor bleibt dauerhaft (über Generations- und Stufenwechsel): Ausbauten mit ~100 Stufen
+// und Meilensteinen alle 25 Stufen, gerichtete Evolution der Synthesewege (Erfahrung je fertiger Synthese), Gene für
+// den Ertrag aller Aufträge, Aufträge etwa zehnmal so lang.
 import { D, type Num } from './num';
 import type { GameState } from './state';
+import { geneMult } from './tick';
 
 export type CofactorId = 'nad' | 'fad' | 'coa' | 'haem' | 'biotin' | 'b6' | 'folat' | 'b12';
 /** Einsatz eines Auftrags: Ressourcen des Laufs */
@@ -32,6 +35,8 @@ export interface SynthState {
   up: Record<SynthUpId, number>;
   /** fertige Aufträge seit dem letzten Blick in den Reiter (Abzeichen) */
   done: number;
+  /** Punkt 227: fertige Synthesen je Weg (gerichtete Evolution, bleibt dauerhaft) */
+  exp: Record<CofactorId, number>;
 }
 
 export interface Recipe {
@@ -45,7 +50,7 @@ export interface Recipe {
    * Aminosäuren: Gesamtmenge, die der Auftrag während der Laufzeit nach und nach aus dem Zustrom abzweigt.
    */
   price: Record<2 | 3, Partial<Record<SynthRes, number>>>;
-  /** Dauer in s */
+  /** Dauer in s (v0.55.0: etwa zehnmal so lang wie bis v0.54.0) */
   dur: number;
   /** Ertrag je Auftrag */
   yield: number;
@@ -54,14 +59,14 @@ export interface Recipe {
 }
 
 export const RECIPES: Recipe[] = [
-  { id: 'nad', name: 'NAD⁺', info: 'Nicotinamid-Adenin-Dinukleotid: nimmt in der Glykolyse Elektronen auf. Aus einem Nukleotid (Adenin) und Ribose aus Zucker.', price: { 2: { nukleotide: 8e6, biomasse: 2e6 }, 3: { nukleotide: 1.6e7, biomasse: 4e6 } }, dur: 180, yield: 2 },
-  { id: 'fad', name: 'FAD', info: 'Flavin-Adenin-Dinukleotid: Riboflavin (Vitamin B2) entsteht aus GTP und einem Zucker-Phosphat, dazu kommt ATP. Cofaktor vieler Oxidasen.', price: { 2: { nukleotide: 8e6, biomasse: 2e6 }, 3: { nukleotide: 1.6e7, biomasse: 4e6 } }, dur: 300, yield: 2 },
-  { id: 'coa', name: 'Coenzym A', info: 'Trägt Acetylgruppen, etwa für die Fettsäure-Synthese. Aus Pantothensäure (Vitamin B5), Cystein und ATP.', price: { 2: { nukleotide: 5e6, aminosaeure: 5e7 }, 3: { nukleotide: 1e7, aminosaeure: 1e8 } }, dur: 300, yield: 2 },
-  { id: 'haem', name: 'Häm', info: 'Eisen im Porphyrinring aus Glycin und Succinyl-CoA. Steckt in Cytochromen und in der Katalase.', price: { 2: { aminosaeure: 1e8, biomasse: 2e6 }, 3: { aminosaeure: 2e8, biomasse: 4e6 } }, dur: 480, yield: 1 },
-  { id: 'biotin', name: 'Biotin', info: 'Vitamin B7, aus Pimelinsäure (Fettsäure-Stoffwechsel) und Alanin. Cofaktor der Carboxylasen.', price: { 2: { lipid: 3e5, aminosaeure: 5e7 }, 3: { lipid: 6e5, aminosaeure: 1e8 } }, dur: 600, yield: 1, need: 'wegBiotin' },
-  { id: 'b6', name: 'Pyridoxalphosphat', info: 'Aktive Form von Vitamin B6, aus Zucker-Bausteinen und Glutamin. Cofaktor der Transaminasen.', price: { 2: { biomasse: 5e6, aminosaeure: 2.5e7 }, 3: { biomasse: 1e7, aminosaeure: 5e7 } }, dur: 600, yield: 1, need: 'wegB6' },
-  { id: 'folat', name: 'Folat', info: 'Vitamin B9 aus GTP, p-Aminobenzoesäure und Glutamat. Überträgt C1-Gruppen für den Bau von Nukleotiden.', price: { 2: { nukleotide: 1.2e7, aminosaeure: 5e7 }, 3: { nukleotide: 2.5e7, aminosaeure: 1e8 } }, dur: 900, yield: 1, need: 'wegFolat' },
-  { id: 'b12', name: 'Cobalamin', info: 'Vitamin B12, einer der längsten Synthesewege der Natur (rund 30 Enzyme, Cobalt im Corrinring). Für die Methionin-Synthase.', price: { 2: { aminosaeure: 4e8, nukleotide: 3e7 }, 3: { aminosaeure: 4e8, nukleotide: 3e7 } }, dur: 1800, yield: 1, need: 'stage3' },
+  { id: 'nad', name: 'NAD⁺', info: 'Nicotinamid-Adenin-Dinukleotid: nimmt in der Glykolyse Elektronen auf. Aus einem Nukleotid (Adenin) und Ribose aus Zucker.', price: { 2: { nukleotide: 2.4e7, biomasse: 6e6 }, 3: { nukleotide: 4.8e7, biomasse: 1.2e7 } }, dur: 1800, yield: 2 },
+  { id: 'fad', name: 'FAD', info: 'Flavin-Adenin-Dinukleotid: Riboflavin (Vitamin B2) entsteht aus GTP und einem Zucker-Phosphat, dazu kommt ATP. Cofaktor vieler Oxidasen.', price: { 2: { nukleotide: 2.4e7, biomasse: 6e6 }, 3: { nukleotide: 4.8e7, biomasse: 1.2e7 } }, dur: 3000, yield: 2 },
+  { id: 'coa', name: 'Coenzym A', info: 'Trägt Acetylgruppen, etwa für die Fettsäure-Synthese. Aus Pantothensäure (Vitamin B5), Cystein und ATP.', price: { 2: { nukleotide: 1.5e7, aminosaeure: 1.5e8 }, 3: { nukleotide: 3e7, aminosaeure: 3e8 } }, dur: 3000, yield: 2 },
+  { id: 'haem', name: 'Häm', info: 'Eisen im Porphyrinring aus Glycin und Succinyl-CoA. Steckt in Cytochromen und in der Katalase.', price: { 2: { aminosaeure: 3e8, biomasse: 6e6 }, 3: { aminosaeure: 6e8, biomasse: 1.2e7 } }, dur: 4800, yield: 1 },
+  { id: 'biotin', name: 'Biotin', info: 'Vitamin B7, aus Pimelinsäure (Fettsäure-Stoffwechsel) und Alanin. Cofaktor der Carboxylasen.', price: { 2: { lipid: 9e5, aminosaeure: 1.5e8 }, 3: { lipid: 1.8e6, aminosaeure: 3e8 } }, dur: 6000, yield: 1, need: 'wegBiotin' },
+  { id: 'b6', name: 'Pyridoxalphosphat', info: 'Aktive Form von Vitamin B6, aus Zucker-Bausteinen und Glutamin. Cofaktor der Transaminasen.', price: { 2: { biomasse: 1.5e7, aminosaeure: 7.5e7 }, 3: { biomasse: 3e7, aminosaeure: 1.5e8 } }, dur: 6000, yield: 1, need: 'wegB6' },
+  { id: 'folat', name: 'Folat', info: 'Vitamin B9 aus GTP, p-Aminobenzoesäure und Glutamat. Überträgt C1-Gruppen für den Bau von Nukleotiden.', price: { 2: { nukleotide: 3.6e7, aminosaeure: 1.5e8 }, 3: { nukleotide: 7.5e7, aminosaeure: 3e8 } }, dur: 9000, yield: 1, need: 'wegFolat' },
+  { id: 'b12', name: 'Cobalamin', info: 'Vitamin B12, einer der längsten Synthesewege der Natur (rund 30 Enzyme, Cobalt im Corrinring). Für die Methionin-Synthase.', price: { 2: { aminosaeure: 1.2e9, nukleotide: 9e7 }, 3: { aminosaeure: 1.2e9, nukleotide: 9e7 } }, dur: 18000, yield: 1, need: 'stage3' },
 ];
 export const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r])) as Record<CofactorId, Recipe>;
 
@@ -74,8 +79,10 @@ export interface SynthUp {
   base: number;
   ratio: number;
   max: number;
-  /** Wirkung je Stufe (Faktor 1 + per × Stufe bzw. Dauer ×(1 − per)^Stufe) */
+  /** Wirkung je Stufe: Faktor (1 + per × Stufe) × ms^⌊Stufe / 25⌋ (tempo: Tempo, Dauer ÷ Faktor) */
   per?: number;
+  /** v0.55.0: Sprung je Meilenstein (alle 25 Stufen) */
+  ms?: number;
   /** braucht dieses Upgrade (mindestens Stufe 1) */
   parent?: SynthUpId;
   /** nur als Eukaryot */
@@ -83,24 +90,28 @@ export interface SynthUp {
   group: 'ausbau' | 'wirkung';
 }
 
+/** v0.55.0 (Punkt 227): Meilenstein alle 25 Stufen; Anstieg der Preise je Stufe */
+export const SYNTH_MS = 25;
+export const SYNTH_RATIO = 1.07;
+
 export const SYNTH_UPS: SynthUp[] = [
   // Ausbau der Synthese
   { id: 'plaetze', name: 'Weiterer Syntheseplatz', info: 'Mehr Enzymsätze arbeiten nebeneinander: ein Auftrag mehr gleichzeitig.', cof: 'nad', base: 4, ratio: 3, max: 3, group: 'ausbau' },
-  { id: 'tempo', name: 'Mehr Synthese-Enzyme', info: 'Die Zelle bildet mehr Enzyme der Synthesewege. Dauer ×0,85 pro Stufe.', cof: 'fad', base: 3, ratio: 2.2, max: 5, per: 0.15, group: 'ausbau' },
-  { id: 'ertrag', name: 'Weniger Nebenprodukte', info: 'Zwischenprodukte gehen seltener verloren. Ertrag +25 % pro Stufe.', cof: 'coa', base: 3, ratio: 2.2, max: 5, per: 0.25, group: 'ausbau' },
+  { id: 'tempo', name: 'Mehr Synthese-Enzyme', info: 'Die Zelle bildet mehr Enzyme der Synthesewege: Aufträge laufen schneller. Tempo +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'fad', base: 3, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'ausbau' },
+  { id: 'ertrag', name: 'Weniger Nebenprodukte', info: 'Zwischenprodukte gehen seltener verloren. Ertrag aller Aufträge +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'coa', base: 3, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'ausbau' },
   { id: 'auto', name: 'Rückkopplung', info: 'Fehlt ein Cofaktor, schaltet die Zelle den Syntheseweg selbst wieder an: Fertige Aufträge starten von allein neu, wenn der Einsatz da ist.', cof: 'nad', base: 8, ratio: 1, max: 1, parent: 'plaetze', group: 'ausbau' },
   { id: 'wegBiotin', name: 'Biotin-Weg', info: 'Schaltet den Auftrag Biotin frei.', cof: 'coa', base: 4, ratio: 1, max: 1, group: 'ausbau' },
   { id: 'wegB6', name: 'Vitamin-B6-Weg', info: 'Schaltet den Auftrag Pyridoxalphosphat frei.', cof: 'nad', base: 6, ratio: 1, max: 1, group: 'ausbau' },
   { id: 'wegFolat', name: 'Folat-Weg', info: 'Schaltet den Auftrag Folat frei.', cof: 'fad', base: 6, ratio: 1, max: 1, parent: 'wegB6', group: 'ausbau' },
-  // Wirkung auf die Zelle (nur in dieser Generation)
-  { id: 'glykolyse', name: 'NAD⁺ für die Glykolyse', info: 'NAD⁺ nimmt in der Glykolyse Elektronen auf und muss ständig nachkommen. Mehr NAD⁺ erhöht den Durchsatz (nicht den Ertrag pro Glukose): Biomasse +6 % pro Stufe.', cof: 'nad', base: 2, ratio: 1.6, max: 10, per: 0.06, group: 'wirkung' },
-  { id: 'ero1', name: 'Ero1 (FAD)', info: 'Die FAD-abhängige Oxidase Ero1 knüpft im ER Disulfidbrücken in neue Proteine. Enzyme aus der Faltung +10 % pro Stufe.', cof: 'fad', base: 2, ratio: 1.6, max: 10, per: 0.1, group: 'wirkung' },
-  { id: 'acetyl', name: 'Acetyl-CoA', info: 'Coenzym A liefert Acetylgruppen für die Fettsäure-Synthese. Lipide +10 % pro Stufe.', cof: 'coa', base: 2, ratio: 1.6, max: 10, per: 0.1, group: 'wirkung' },
-  { id: 'cytochrom', name: 'Häm-Enzyme', info: 'Häm in Cytochromen und Katalase schützt vor Sauerstoffradikalen: Lebenspunkte der Jägerzellen +10 % pro Stufe.', cof: 'haem', base: 1, ratio: 1.7, max: 10, per: 0.1, group: 'wirkung' },
-  { id: 'carboxylase', name: 'Acetyl-CoA-Carboxylase', info: 'Das Biotin-Enzym für den ersten Schritt der Fettsäure-Synthese. Lipide +10 % pro Stufe.', cof: 'biotin', base: 1, ratio: 1.7, max: 10, per: 0.1, parent: 'wegBiotin', group: 'wirkung' },
-  { id: 'transaminase', name: 'Transaminasen', info: 'Pyridoxalphosphat-Enzyme verteilen Aminogruppen: Aminosäure-Bildung +10 % pro Stufe.', cof: 'b6', base: 1, ratio: 1.7, max: 10, per: 0.1, parent: 'wegB6', group: 'wirkung' },
-  { id: 'purin', name: 'Purin-Synthese', info: 'Folat liefert C1-Gruppen für den Bau neuer Nukleotide: Nukleotide +15 % pro Stufe.', cof: 'folat', base: 1, ratio: 1.8, max: 10, per: 0.15, parent: 'wegFolat', group: 'wirkung' },
-  { id: 'methyl', name: 'Methionin-Synthase', info: 'Cobalamin und Folat halten den Methyl-Kreislauf in Gang, den die Zelle für DNA und Chromatin braucht: DNA beim Generationswechsel +5 % pro Stufe.', cof: 'b12', base: 1, ratio: 2, max: 5, per: 0.05, stage3: true, group: 'wirkung' },
+  // Wirkung auf die Zelle (dauerhaft, v0.55.0)
+  { id: 'glykolyse', name: 'NAD⁺ für die Glykolyse', info: 'NAD⁺ nimmt in der Glykolyse Elektronen auf und muss ständig nachkommen. Mehr NAD⁺ erhöht den Durchsatz (nicht den Ertrag pro Glukose): Biomasse +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'nad', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
+  { id: 'ero1', name: 'Ero1 (FAD)', info: 'Die FAD-abhängige Oxidase Ero1 knüpft im ER Disulfidbrücken in neue Proteine. Enzyme aus der Faltung +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'fad', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
+  { id: 'acetyl', name: 'Acetyl-CoA', info: 'Coenzym A liefert Acetylgruppen für die Fettsäure-Synthese. Lipide +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'coa', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
+  { id: 'cytochrom', name: 'Häm-Enzyme', info: 'Häm in Cytochromen und Katalase schützt vor Sauerstoffradikalen: Lebenspunkte der Jägerzellen +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'haem', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
+  { id: 'carboxylase', name: 'Acetyl-CoA-Carboxylase', info: 'Das Biotin-Enzym für den ersten Schritt der Fettsäure-Synthese. Lipide +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'biotin', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, parent: 'wegBiotin', group: 'wirkung' },
+  { id: 'transaminase', name: 'Transaminasen', info: 'Pyridoxalphosphat-Enzyme verteilen Aminogruppen: Aminosäure-Bildung +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'b6', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, parent: 'wegB6', group: 'wirkung' },
+  { id: 'purin', name: 'Purin-Synthese', info: 'Folat liefert C1-Gruppen für den Bau neuer Nukleotide: Nukleotide +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'folat', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, parent: 'wegFolat', group: 'wirkung' },
+  { id: 'methyl', name: 'Methionin-Synthase', info: 'Cobalamin und Folat halten den Methyl-Kreislauf in Gang, den die Zelle für DNA und Chromatin braucht: DNA beim Generationswechsel +0,5 % pro Stufe, alle 25 Stufen ×1,05.', cof: 'b12', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.005, ms: 1.05, stage3: true, group: 'wirkung' },
 ];
 export const SYNTH_UP = Object.fromEntries(SYNTH_UPS.map((u) => [u.id, u])) as Record<SynthUpId, SynthUp>;
 
@@ -113,6 +124,7 @@ export function newSynth(): SynthState {
     slots: Array.from({ length: SLOT_MAX }, () => ({ order: null, left: 0, total: 0, last: null, repeat: true })),
     up: Object.fromEntries(SYNTH_UPS.map((u) => [u.id, 0])) as Record<SynthUpId, number>,
     done: 0,
+    exp: Object.fromEntries(RECIPES.map((r) => [r.id, 0])) as Record<CofactorId, number>,
   };
 }
 
@@ -127,11 +139,43 @@ export function synthOf(s: GameState): SynthState {
   return s.run.synth;
 }
 
+/** Faktor eines Synthese-Upgrades bei Stufe lvl: (1 + per × Stufe) × ms^⌊Stufe / 25⌋ */
+export function upMultAt(id: SynthUpId, lvl: number): number {
+  const u = SYNTH_UP[id];
+  if (lvl <= 0 || !u.per) return 1;
+  return (1 + u.per * lvl) * Math.pow(u.ms ?? 1, Math.floor(lvl / SYNTH_MS));
+}
 /** Wirkungsfaktor eines Synthese-Upgrades (1 ohne Biosynthese) */
 export function synthMult(s: GameState, id: SynthUpId): number {
-  const lvl = s.run.synth?.up?.[id] ?? 0;
-  if (lvl <= 0) return 1;
-  return 1 + (SYNTH_UP[id].per ?? 0) * lvl;
+  return upMultAt(id, s.run.synth?.up?.[id] ?? 0);
+}
+/** Nächster Meilenstein (Stufe) eines Upgrades mit vielen Stufen, sonst null */
+export function nextMilestone(id: SynthUpId, lvl: number): number | null {
+  const u = SYNTH_UP[id];
+  if (!u.ms || u.max < SYNTH_MS) return null;
+  const n = (Math.floor(lvl / SYNTH_MS) + 1) * SYNTH_MS;
+  return n <= u.max ? n : null;
+}
+
+// ---------- Gerichtete Evolution (Punkt 227) ----------
+
+/** Ertrag +x je fertiger Synthese eines Wegs, bei einem Auftrag von 30 min Grunddauer (länger: entsprechend mehr) */
+export const SYNTH_EXP = { per: 0.001, refDur: 1800, step: 0.1 };
+/** Ertrags-Bonus je fertiger Synthese dieses Wegs */
+export function expPer(id: CofactorId): number {
+  return SYNTH_EXP.per * (RECIPE[id].dur / SYNTH_EXP.refDur);
+}
+/** Faktor aus der Erfahrung eines Wegs (1 + Bonus × fertige Synthesen) */
+export function expMult(s: GameState, id: CofactorId): number {
+  return 1 + expPer(id) * (s.run.synth?.exp?.[id] ?? 0);
+}
+/** Anzeige: Fortschritt zum nächsten +10 % (0–1) und Synthesen bis dahin */
+export function expProgress(s: GameState, id: CofactorId): { bonus: number; frac: number; left: number } {
+  const bonus = expMult(s, id) - 1;
+  const step = SYNTH_EXP.step;
+  const frac = (bonus % step) / step;
+  const left = Math.ceil((step - (bonus % step)) / expPer(id) - 1e-9);
+  return { bonus, frac, left };
 }
 
 export function slotCount(s: GameState): number {
@@ -190,11 +234,15 @@ export function recipeCost(s: GameState, id: CofactorId): SynthCost[] {
 
 /** Dauer eines Auftrags mit den Tempo-Upgrades */
 export function recipeDur(s: GameState, id: CofactorId): number {
-  return RECIPE[id].dur * Math.pow(1 - (SYNTH_UP.tempo.per ?? 0), s.run.synth.up.tempo ?? 0);
+  return RECIPE[id].dur / synthMult(s, 'tempo');
 }
 
+/** Ertrag aller Aufträge aus dem Stammbaum (Punkt 227: Cofaktor-Recycling, Vitamin-Transporter) */
+export function labGeneMult(s: GameState): number {
+  return geneMult(s, 'recycling') * geneMult(s, 'vittrans');
+}
 export function recipeYield(s: GameState, id: CofactorId): number {
-  return Math.round(RECIPE[id].yield * synthMult(s, 'ertrag') * 100) / 100;
+  return Math.round(RECIPE[id].yield * synthMult(s, 'ertrag') * labGeneMult(s) * expMult(s, id) * 100) / 100;
 }
 
 export function canStart(s: GameState, slot: number, id: CofactorId): boolean {
@@ -304,6 +352,8 @@ export function synthTick(s: GameState, dt: number): number {
       t -= step;
       if (sl.left > 1e-9) break;
       sy.cof[sl.order] = Math.round((sy.cof[sl.order] + recipeYield(s, sl.order)) * 100) / 100;
+      // Punkt 227: gerichtete Evolution, jede fertige Synthese zählt für ihren Weg
+      sy.exp[sl.order] = (sy.exp[sl.order] ?? 0) + 1;
       sl.order = null;
       sl.left = 0;
       sl.total = 0;

@@ -6,7 +6,8 @@
   import { creatureStats } from '../../core/tick';
   import {
     RECIPES, RECIPE, SYNTH_UPS, SLOT_MAX, slotCount, recipeOpen, recipeCost, recipeDur, recipeYield, startOrder, cancelOrder,
-    upCost, upLock, labStocks, canBuyUp, buySynthUp, synthMult, type CofactorId, type SynthRes, type SynthUp,
+    upCost, upLock, labStocks, canBuyUp, buySynthUp, synthMult, upMultAt, nextMilestone, expProgress, expPer, labGeneMult, SYNTH_UP,
+    type CofactorId, type SynthRes, type SynthUp,
   } from '../../core/synth';
   import Membrane from '../components/Membrane.svelte';
   import Amt from '../components/Amt.svelte';
@@ -41,8 +42,9 @@
     if (buySynthUp(s, u.id)) { sfx('buy'); log('synthUp', { id: u.id, lvl: sy.up[u.id] }); }
   }
   const f2 = (x: number) => x.toFixed(2).replace('.', ',');
-  /** Faktor eines Upgrades bei Stufe lvl (1 + per × lvl) */
-  const multAt = (u: SynthUp, lvl: number) => 1 + (u.per ?? 0) * lvl;
+  /** Faktor eines Upgrades bei Stufe lvl (v0.55.0: mit Meilensteinen alle 25 Stufen) */
+  const multAt = (u: SynthUp, lvl: number) => upMultAt(u.id, lvl);
+  const pctOf = (x: number) => `${Math.round(x * 100)} %`;
   /**
    * Punkt 221 (v0.53.0): Wirkung klar in der Zeile, wo möglich als Rate jetzt → danach
    * (z. B. „Aminosäure-Bildung +10 %: 1,2 k/s → 1,32 k/s“). Die Erklärung steht grau darunter.
@@ -50,7 +52,8 @@
   interface Fx { label: string; now: string; next: string; res?: 'biomasse' | 'enzym' | 'lipid' | 'aminosaeure' | 'nukleotid' | 'dna' | 'cofaktor' }
   function upEffect(u: SynthUp, lvl: number): Fx {
     const L = s.live;
-    const pct = `+${Math.round((u.per ?? 0) * 100)} %`;
+    // Schritt dieser Stufe (an Meilensteinen größer)
+    const pct = `+${pctOf(multAt(u, lvl + 1) / multAt(u, lvl) - 1)}`;
     /** Rate, die heute schon den Faktor der jetzigen Stufe enthält, auf die nächste Stufe hochrechnen */
     const rate = (label: string, cur: number, fmtR: (x: number) => string, res: Fx['res']): Fx => {
       const nx = (cur / multAt(u, lvl)) * multAt(u, lvl + 1);
@@ -59,7 +62,7 @@
     const per = (x: number) => `${fmt(x)}/s`;
     switch (u.id) {
       case 'plaetze': return { label: 'Syntheseplätze', now: `${1 + lvl}`, next: `${2 + lvl}` };
-      case 'tempo': return { label: 'Dauer der Aufträge', now: `×${f2(Math.pow(1 - (u.per ?? 0), lvl))}`, next: `×${f2(Math.pow(1 - (u.per ?? 0), lvl + 1))}` };
+      case 'tempo': return { label: `Tempo der Aufträge ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}` };
       case 'ertrag': return { label: `Ertrag je Auftrag ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'cofaktor' };
       case 'auto': return { label: 'Aufträge starten von selbst neu', now: lvl > 0 ? 'an' : 'aus', next: 'an' };
       case 'wegBiotin': return { label: 'Auftrag Biotin', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
@@ -91,7 +94,7 @@
   </div>
 </div>
 
-<p class="small muted intro">Aufträge stellen in einigen Minuten Cofaktoren her, auch während du weg bist. Mit ihnen kaufst du Upgrades im Synthese-Baum. Alles hier gilt nur für diese Generation.</p>
+<p class="small muted intro">Aufträge stellen Cofaktoren her, auch während du weg bist. Mit ihnen kaufst du Upgrades im Synthese-Baum. Das Labor bleibt dauerhaft, auch über Generations- und Stufenwechsel.</p>
 
 <h3 class="h">Syntheseplätze <span class="small muted">({n} von {SLOT_MAX})</span></h3>
 {#each Array(SLOT_MAX) as _, i (i)}
@@ -157,6 +160,25 @@
   {/if}
 {/each}
 
+<!-- Punkt 227: gerichtete Evolution der Synthesewege -->
+<h3 class="h">Erfahrung der Synthesewege <button class="ib" class:on={open.exp} aria-expanded={!!open.exp} aria-label="Erklärung Erfahrung" onclick={() => toggle('exp')}>i</button></h3>
+{#if open.exp}<p class="tiny muted ri">Gerichtete Evolution: Jede fertige Synthese verbessert ihren Weg ein kleines Stück, dauerhaft. Pro Auftrag +{(expPer('nad') * 100).toFixed(1).replace('.', ',')} % Ertrag bei NAD⁺ (30 min); längere Aufträge zählen entsprechend mehr.{#if labGeneMult(s) > 1} Gene im Stammbaum: Ertrag aller Aufträge ×{f2(labGeneMult(s))}.{/if}</p>{/if}
+<Membrane tint="paper">
+  <div class="exps">
+    {#each shown.filter((r) => recipeOpen(s, r.id)) as r (r.id)}
+      {@const e = expProgress(s, r.id)}
+      <div class="exp">
+        <CofIcon id={r.id} size={22} />
+        <div class="grow">
+          <div class="small"><b>{r.name}</b> <span class="num gain">+{pctOf(e.bonus)}</span> <span class="tiny faint num">· {sy.exp[r.id] ?? 0} Synthesen</span></div>
+          <Bar value={e.frac} color={COF_STYLE[r.id].color} height={5} />
+          <div class="tiny faint num">noch {e.left} bis +{pctOf(e.bonus - (e.bonus % 0.1) + 0.1)}</div>
+        </div>
+      </div>
+    {/each}
+  </div>
+</Membrane>
+
 {#each [['ausbau', 'Synthese-Baum: Ausbau'], ['wirkung', 'Synthese-Baum: Wirkung auf die Zelle']] as [g, title] (g)}
   <h3 class="h">{title}</h3>
   {#each ups(g as SynthUp['group']) as u (u.id)}
@@ -175,6 +197,10 @@
             <span class="fl">{fx.label}:</span>
             {#if full}<b>{fx.now}</b>{:else}<span>{fx.now}</span> → <b class="gain">{fx.next}</b>{/if}
           </div>
+          {#if nextMilestone(u.id, lvl) !== null}
+            {@const ms = nextMilestone(u.id, lvl)!}
+            <div class="tiny muted msn">Meilenstein Stufe {ms}: ×{f2(SYNTH_UP[u.id].ms ?? 1).replace(/,?0+$/, '')} obendrauf{#if ms === lvl + 1} <b class="gain">· nächste Stufe!</b>{/if}</div>
+          {/if}
           {#if open[`u:${u.id}`]}<div class="small muted info">{u.info}</div>{/if}
         </div>
         {#if full}
@@ -190,7 +216,7 @@
     </Membrane>
   {/each}
 {/each}
-<p class="tiny faint">Aktuelle Wirkung: Biomasse ×{synthMult(s, 'glykolyse').toFixed(2).replace('.', ',')} · Enzyme ×{synthMult(s, 'ero1').toFixed(2).replace('.', ',')} · Lipide ×{(synthMult(s, 'acetyl') * synthMult(s, 'carboxylase')).toFixed(2).replace('.', ',')}</p>
+<p class="tiny faint">Aktuelle Wirkung: DNA ×{synthMult(s, 'methyl').toFixed(2).replace('.', ',')} · Aminosäuren ×{synthMult(s, 'transaminase').toFixed(2).replace('.', ',')} · Nukleotide ×{synthMult(s, 'purin').toFixed(2).replace('.', ',')} · Biomasse ×{synthMult(s, 'glykolyse').toFixed(2).replace('.', ',')} · Enzyme ×{synthMult(s, 'ero1').toFixed(2).replace('.', ',')} · Lipide ×{(synthMult(s, 'acetyl') * synthMult(s, 'carboxylase')).toFixed(2).replace('.', ',')}</p>
 
 <style>
   .lock { max-width: 9em; text-align: right; flex: none; }
@@ -205,6 +231,9 @@
   .yl { font-weight: 700; color: var(--ink); margin-left: 2px; }
   .ib { flex: none; width: 26px; height: 26px; min-height: 0; padding: 0; margin-left: 4px; border-radius: 50%; border: 1.3px solid var(--line-soft); background: none; color: var(--ink-2); font: italic 700 0.8rem/1 var(--serif); vertical-align: middle; }
   .ib.on { background: var(--ink-2); color: var(--paper); border-color: var(--ink-2); }
+  .exps { display: grid; gap: 8px; }
+  .exp { display: flex; align-items: center; gap: 8px; }
+  .msn { margin: 0 0 2px 9px; }
   .pnote { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
   .hint { margin: 6px 0 0; padding: 6px 10px; border: 1.3px dashed var(--r-cofaktor); border-radius: 12px; background: var(--r-cofaktor-soft); line-height: 1.4; }
   .fx { margin: 4px 0 3px; padding: 1px 8px 1px 6px; border-left: 3px solid var(--c); font-size: 0.92rem; line-height: 1.4; }

@@ -21,7 +21,8 @@
   import AutoTab from './tabs/AutoTab.svelte';
   import { confirmCancel } from '../core/confirm';
   import SynthTab from './tabs/SynthTab.svelte';
-  import { synthOpen, freeSlots } from '../core/synth';
+  import { synthOpen, freeSlots, RECIPE } from '../core/synth';
+  import CofIcon from './components/CofIcon.svelte';
 
   startLoop();
 
@@ -158,12 +159,23 @@
       {#if o.bought?.length}<li>Gekauft: {o.bought.slice(0, 4).map((b) => `${b.name} +${b.n}`).join(', ')}{#if o.bought.length > 4} + {o.bought.length - 4} weitere{/if}</li>{/if}
       {#if o.wins + o.losses > 0}<li>{o.wins} Siege, {o.losses} Niederlagen</li>{/if}
       {#if o.newHighest}<li>Neue Bestmarke: Welle {o.newHighest}</li>{/if}
+      <!-- Punkt 226: Labor -->
+      {#if o.lab && (o.lab.made.length || o.lab.free.length)}
+        <li class="lab">Labor:
+          {#if o.lab.made.length}{#each o.lab.made as m, k (m.id)}{k ? ', ' : ' '}<span class="labi"><CofIcon id={m.id} size={18} /> {RECIPE[m.id].name} +<b class="num">{fmt(m.n)}</b> <span class="muted">({m.orders} {m.orders === 1 ? 'Auftrag' : 'Aufträge'})</span></span>{/each}{:else} nichts fertig geworden{/if}
+          {#if o.lab.exp.length}<div class="small muted">Erfahrung: {o.lab.exp.map((e) => `${RECIPE[e.id].name} +${Math.round(e.from * 100)} % → +${Math.round(e.to * 100)} %`).join(', ')}</div>{/if}
+          {#if o.lab.free.length}<div class="small labfree">{o.lab.free.map((f) => `Platz ${f.slot} frei (${f.why})`).join(' · ')}</div>{/if}
+        </li>
+      {/if}
     </ul>
     <button class="btn green" onclick={() => (store.offline = null)}>Weiter</button>
   </Vesicle>
 {/if}
 
 <style>
+  .labi { white-space: nowrap; }
+  .labi :global(.cofi) { vertical-align: -3px; }
+  .labfree { color: var(--ochre); margin-top: 2px; }
   .app {
     /* fest auf den sichtbaren Bereich (Feedback 96) */
     position: fixed;

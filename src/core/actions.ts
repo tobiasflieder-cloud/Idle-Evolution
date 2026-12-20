@@ -866,7 +866,10 @@ export function prestige(s: GameState): number {
   if (hist.length > CHRONICLE_MAX) hist.splice(0, hist.length - CHRONICLE_MAX);
   s.prestige.generation += 1;
   rememberKnown(s);
+  // Punkt 227 (v0.55.0): Das Labor bleibt (Ausbauten, Vorräte, Plätze, laufende Aufträge, Erfahrung)
+  const lab = s.run.synth;
   s.run = newRun(s.prestige);
+  s.run.synth = lab;
   emit({ a: 'prestige', lvl: s.prestige.generation, n: gain });
   return gain;
 }
@@ -915,6 +918,8 @@ export function evolve(s: GameState): void {
 function freshRunKeepChronicle(s: GameState): void {
   const old = s.run;
   s.run = newRun(s.prestige);
+  // Punkt 227 (v0.55.0): Das Labor bleibt auch über den Stufenwechsel
+  s.run.synth = old.synth;
   s.run.events = [...(old.events ?? [])];
   s.run.carry = { time: (old.carry?.time ?? 0) + old.time, wave: Math.max(old.carry?.wave ?? 0, old.highestWave) };
   // Timer: Die Generation läuft weiter, auch über eine Evolution hinweg

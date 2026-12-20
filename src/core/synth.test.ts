@@ -86,20 +86,20 @@ describe('v0.32.0: Biosynthese', () => {
     expect(s.run.synth.slots[0].order).toBe('nad');
   });
 
-  it('Synthese-Baum wirkt nur in dieser Generation, das Gen bleibt', () => {
+  it('Synthese-Baum bleibt über den Generationswechsel (v0.55.0, Punkt 227), das Gen auch', () => {
     const s = proto();
     s.run.synth.cof.nad = 50;
     expect(buySynthUp(s, 'glykolyse')).toBe(true);
-    expect(synthMult(s, 'glykolyse')).toBeCloseTo(1.06);
+    expect(synthMult(s, 'glykolyse')).toBeCloseTo(1.02);
     startOrder(s, 0, 'coa');
     s.run.maxBiomass = D(1e30);
     s.run.biomass = D(1e30);
     expect(prestige(s)).toBeGreaterThan(0);
-    expect(s.run.synth.cof.nad).toBe(0);
-    expect(s.run.synth.up.glykolyse).toBe(0);
-    expect(s.run.synth.slots[0].order).toBeNull();
+    expect(s.run.synth.cof.nad).toBe(48);
+    expect(s.run.synth.up.glykolyse).toBe(1);
+    expect(s.run.synth.slots[0].order).toBe('coa');
     expect(s.prestige.genes.cofaktor).toBe(1);
-    expect(synthMult(s, 'glykolyse')).toBe(1);
+    expect(synthMult(s, 'glykolyse')).toBeCloseTo(1.02);
   });
 
   it('alter Spielstand ohne Biosynthese lädt mit leeren Werten', () => {

@@ -125,6 +125,8 @@
       case 'mito': return { label: 'Zellatmung (ATP je Glukose)', now: lvl > 0 ? '×30' : '×2', next: '×30, wirkt sofort' };
       case 'eukaryot': return { label: 'Evolution', now: lvl > 0 ? 'Eukaryot' : 'Proto-Eukaryot', next: 'Eukaryot' };
       case 'cofaktor': return { label: 'Reiter Labor', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
+      case 'recycling': return { label: 'Ertrag aller Labor-Aufträge', now: x(lvl), next: x(lvl + 1) };
+      case 'vittrans': return { label: 'Ertrag aller Labor-Aufträge', now: x(lvl), next: x(lvl + 1) };
       case 'globine': return { label: 'Globine (ATP der Atmung)', now: xe(lvl), next: xe(lvl + 1) };
       case 'cox': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };
       case 'myosin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };

@@ -6,7 +6,7 @@ import {
 } from './data';
 
 /** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) · 8: Replikationszyklen (v0.42.0) · 9: Fähigkeiten (v0.47.0) · 10: Fähigkeiten wieder entfernt (v0.48.0) */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 export interface StructureState {
   count: number;
@@ -88,7 +88,7 @@ export interface RunState {
   autoT?: number;
   maxBiomass: Num;
   time: number; // s im Run
-  /** Biosynthese (v0.32.0): Cofaktoren, Aufträge, Synthese-Baum; fällt beim Generationswechsel zurück */
+  /** Biosynthese (v0.32.0): Cofaktoren, Aufträge, Synthese-Baum; seit v0.55.0 dauerhaft (bleibt bei Generations- und Stufenwechsel) */
   synth: SynthState;
   /** Feedback 180 (Chronik): besondere Ereignisse dieser Generation (Boss-Siege, Evolutionsschritte) */
   events: string[];

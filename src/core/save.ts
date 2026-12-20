@@ -5,6 +5,7 @@ import { cycleNeed } from './cycles';
 import { steep, stageDnaOf, dropNonStructAuto } from './actions';
 import { scaleOf, stageOf } from './tick';
 import { estimateCounters } from './counts';
+import { SYNTH_UP, upMultAt, type SynthUpId } from './synth';
 
 const KEY = 'idle-evolution-save';
 
@@ -208,11 +209,37 @@ function abilityToLysozym(raw: Record<string, unknown>) {
   if (st) delete st.abSlots;
 }
 
+/** Bis v0.54.0: Wirkung je Stufe der Synthese-Upgrades (Faktor 1 + per × Stufe; Tempo: Dauer × 0,85^Stufe) */
+export const OLD_SYNTH_PER: Partial<Record<SynthUpId, number>> = { tempo: 0.15, ertrag: 0.25, glykolyse: 0.06, ero1: 0.1, acetyl: 0.1, cytochrom: 0.1, carboxylase: 0.1, transaminase: 0.1, purin: 0.15, methyl: 0.05 };
+/** Alte Wirkung eines Upgrades bei Stufe lvl (Tempo als Tempo-Faktor, wie die neue Skala) */
+export function oldSynthMult(id: SynthUpId, lvl: number): number {
+  const per = OLD_SYNTH_PER[id] ?? 0;
+  return id === 'tempo' ? 1 / Math.pow(1 - per, lvl) : 1 + per * lvl;
+}
+/**
+ * Version 11 → 12 (v0.55.0, Punkt 227): Labor dauerhaft mit ~100 Stufen. Alte Stufen (höchstens 10) werden auf die
+ * Stufe der neuen Skala umgerechnet, deren Wirkung der alten am nächsten liegt. Vorräte, Plätze, Wege, Rückkopplung
+ * und laufende Aufträge bleiben; die Erfahrung startet bei 0. Aufträge dauern jetzt etwa zehnmal so lang: der
+ * Gesamtzähler (Metabolon) wird durch 10 geteilt, damit dessen Bonus gleich bleibt (Wirkung je Auftrag ×10).
+ */
+function labPermanent(s: GameState): void {
+  const up = s.run.synth?.up;
+  if (up) for (const id of Object.keys(OLD_SYNTH_PER) as SynthUpId[]) {
+    const old = up[id] ?? 0;
+    if (old <= 0) continue;
+    const want = Math.log(oldSynthMult(id, old));
+    let best = 0;
+    for (let n = 0; n <= SYNTH_UP[id].max; n++) if (Math.abs(Math.log(upMultAt(id, n)) - want) < Math.abs(Math.log(upMultAt(id, best)) - want)) best = n;
+    up[id] = best;
+  }
+  s.prestige.orders = Math.round((s.prestige.orders ?? 0) / 10);
+}
+
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1 (roh, vor dem Auffüllen),
 // LATE[n] läuft danach auf dem vollständigen Spielstand.
 const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = { 4: carnitinToTomTim, 5: dropPhaC, 9: abilityToLysozym };
 /** Version 10 → 11 (v0.53.0, Punkt 220): Auto nur noch für Strukturen; andere Auto-Einträge aus */
-const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx, 6: rebalance037, 7: estimateCycles, 10: dropNonStructAuto };
+const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx, 6: rebalance037, 7: estimateCycles, 10: dropNonStructAuto, 11: labPermanent };
 
 export function fromJSON(json: string): GameState {
   const raw = JSON.parse(json, revive) as Record<string, unknown>;

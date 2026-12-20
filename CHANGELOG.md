@@ -49,7 +49,20 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.51.0 | `7470441` |
 | v0.52.0 | `5c9bb3d` |
 | v0.53.0 | `bc772fa` |
-| v0.54.0 | Commit „v0.54.0: …“ |
+| v0.54.0 | `2380ad0` |
+| v0.55.0 | Commit „v0.55.0: …“ |
+
+## v0.55.0 – Labor dauerhaft, Willkommen zurück mit Labor (Punkte 226, 227)
+
+- **Labor dauerhaft (227):** Ausbauten, Cofaktor-Vorräte, Plätze, laufende Aufträge und Erfahrung bleiben über Generations- und Stufenwechsel (`prestige`, `freshRunKeepChronicle`).
+- **100 Stufen:** Tempo, Ertrag und die Wirkungs-Ausbauten bis Stufe 100 mit +2 % je Stufe (Methylierung +0,5 %), Preise ×1,07 je Stufe, Meilenstein alle 25 Stufen ×1,2 (`upMultAt`, `SYNTH_MS`); der nächste Meilenstein steht unter dem Effekt.
+- **Gerichtete Evolution:** Jede fertige Synthese zählt je Weg (`synth.exp`) und erhöht dessen Ertrag dauerhaft um 0,1 % × Dauer / 30 min (`expMult`). Neuer Abschnitt „Erfahrung der Synthesewege“ mit Balken.
+- **Neue Gene:** *Cofaktor-Recycling* (Stufe 2) und *Vitamin-Transporter* (Stufe 3): Ertrag aller Aufträge ×1,15 je Stufe.
+- **Längere Aufträge:** ×10 (NAD⁺ 30 min … Cobalamin 5 h), Preise ×3; Metabolon zählt ×10 je Auftrag.
+- **Spielstand-Version 12:** alte Stufen auf die neue Skala mit gleicher Wirkung umgerechnet (`labPermanent`), Vorräte bleiben, Erfahrung startet bei 0.
+- **Willkommen zurück (226):** Labor-Zeile mit hergestellten Cofaktoren und Aufträgen, Erfahrungs-Zuwachs und freien Plätzen mit Grund (`labReport`).
+- **Balancing:** Ziel-Profil Proto-Eukaryot Tag 14,0, Mitochondrium 16,2, Eukaryot 25,1; Vielspieler 12,5 / 13,5 / 20,5. Erfahrung beim Wechsel zum Eukaryoten +71–80 %. Neue Sim-Zeile „Labor-Wirkung“ je Generation. Balancing-Stand v0.55.0 in GAME_DESIGN.md.
+- **Tests:** `src/core/v055.test.ts` (Labor bleibt über Generation und Stufe, Meilensteine bei 25/50/75/100, Erfahrung je Synthese, Gene heben den Ertrag, Migration mit gleicher Wirkung, Willkommen zurück listet das Labor).
 
 ## v0.54.0 – Labor aufgeräumt (Punkt 225)
 
