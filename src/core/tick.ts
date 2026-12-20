@@ -575,20 +575,24 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
   let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;
-  // Punkt 229 (v0.56.0): Reihenfolge Ribosomen → De-novo-Nukleotide → Labor-Aufträge. Die Ribosomen haben Vorrang,
-  // De novo und Labor dürfen sich aber zusammen bis zu AMINO_RESERVE des Zustroms nehmen (sonst bekämen sie nie etwas:
-  // die Ribosomen könnten fast immer mehr verarbeiten, als die Zelle bildet). Die Ribosomen erhalten so mindestens 75 %.
+  // Punkt 229 (v0.56.0): Die Ribosomen haben Vorrang, De novo und Labor dürfen sich aber zusammen bis zu AMINO_RESERVE
+  // des Zustroms nehmen (sonst bekämen sie nie etwas: die Ribosomen könnten fast immer mehr verarbeiten, als die Zelle
+  // bildet). Die Ribosomen erhalten so mindestens 75 %.
+  // Punkt 232 (v0.56.1): Innerhalb der Reserve kommt das Labor vor De novo (es braucht mit festen Preisen nur wenig).
+  // Reihenfolge: Ribosomen (≥ 75 %) → Labor (nur was die Aufträge brauchen) → De novo (Rest der Reserve).
   const nucWant = nucPot * eff.synthese;
   const synthDraw = synthAminoDraw(s);
-  const reserve = Math.min(nucWant + synthDraw, AMINO_RESERVE * (aminoProd + aminoImport));
-  const aminoUse = Math.max(0, Math.min(riboMax * riboLoad * eff.protein, amino / dt - reserve));
+  const resCap = AMINO_RESERVE * (aminoProd + aminoImport);
+  const labRes = Math.min(synthDraw, resCap);
+  const nucRes = Math.min(nucWant, resCap - labRes);
+  const aminoUse = Math.max(0, Math.min(riboMax * riboLoad * eff.protein, amino / dt - labRes - nucRes));
   amino -= aminoUse * dt;
+  // Labor-Aufträge zweigen ihre Aminosäuren nach und nach ab; reicht es nicht, laufen sie langsamer
+  const synthAa = Math.min(synthDraw, amino / dt);
+  amino -= synthAa * dt;
   // De-novo-Nukleotidsynthese (Feedback 184): verbraucht wirklich Aminosäuren (Glutamin, Glycin, Aspartat), 1 : 1
   const nucDeNovo = Math.min(nucWant, amino / dt);
   amino -= nucDeNovo * dt;
-  // Labor-Aufträge zweigen ihre Aminosäuren nach und nach aus dem Rest ab; reicht er nicht, laufen sie langsamer
-  const synthAa = Math.min(synthDraw, amino / dt);
-  amino -= synthAa * dt;
   const synthAaFrac = synthDraw > 0 ? synthAa / synthDraw : 1;
   const proteinRate = (aminoUse / aminoPerProtein(s)) * tox.eff * countBonus(s, 'protein');
 

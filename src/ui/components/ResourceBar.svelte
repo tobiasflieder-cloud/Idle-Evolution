@@ -92,6 +92,9 @@
         ...(L.aminoImport > 0 ? [{ label: 'Aufgenommen (Transporter)', value: per(L.aminoImport) }] : []),
         ...(L.aminoAtt > 1.001 ? [{ label: 'davon durch Attenuation (trpL)', value: `${fmtFactor(L.aminoAtt)}` }] : []),
         ...(hasRibo ? [{ label: 'Bedarf der Ribosomen', value: per(L.riboMax) }, { label: 'Verbraucht', value: per(L.aminoUse) }] : []),
+        // Punkt 232: wohin die übrigen Aminosäuren gehen
+        ...(L.synthAa > 0 ? [{ label: 'Labor (Aufträge)', value: per(L.synthAa) }] : []),
+        ...(L.nucDeNovo > 0 ? [{ label: 'De-novo-Nukleotide', value: per(L.nucDeNovo) }] : []),
       ],
       balance: !hasRibo
         ? { label: 'Überschuss', value: `+${per(aminoIn)}`, text: 'Wird gelagert (noch keine Ribosomen).', bad: false }
@@ -111,7 +114,9 @@
         // Feedback 169: Ausbeute als Verhältnis Aminosäuren : Protein
         { label: 'Aminosäuren je Protein', value: `aktuell ${fmtRatio(aminoPerProtein(s))} (bestenfalls ${fmtRatio(PROD.aminoPerProtein)})` },
         ...(L.foldUse > 0 ? [{ label: 'Gefaltet zu Enzymen (Chaperone)', value: per(L.foldUse) }, { label: 'Bleibt übrig', value: per(L.proteinNet) }] : []),
-        ...(stage2 ? [{ label: 'Aminosäuren gebildet', value: per(aminoIn) }, { label: 'Bedarf der Ribosomen', value: per(L.riboMax) }] : []),
+        ...(stage2 ? [{ label: 'Aminosäuren gebildet', value: per(aminoIn) }, { label: 'Bedarf der Ribosomen', value: per(L.riboMax) }, { label: 'Davon an die Ribosomen', value: per(L.aminoUse) }] : []),
+        ...(stage2 && L.synthAa > 0 ? [{ label: 'Aminosäuren ans Labor', value: per(L.synthAa) }] : []),
+        ...(stage2 && L.nucDeNovo > 0 ? [{ label: 'Aminosäuren an De-novo-Nukleotide', value: per(L.nucDeNovo) }] : []),
       ],
       balance: stage2 && aminoShort ? { label: 'Aminosäuren fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Aminosäuren. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL.', bad: true } : undefined,
       hint: s.run.enzymeEra ? 'Für Ertrag-Pfade, Enzym-Stufen, die meisten Stoffwechsel-Upgrades und Merkmale. Chaperone falten einen Teil zu Enzymen.' : 'Für Ertrag-Pfade, Enzyme, Enzym-Stufen, Stoffwechsel-Upgrades und Merkmale.',

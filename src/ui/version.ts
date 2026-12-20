@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.56.1': [
+    'Fehler behoben: Labor-Aufträge mit Aminosäuren (Häm, Biotin, B6) laufen wieder. Das Labor bekommt seinen Anteil jetzt vor den De-novo-Nukleotiden.',
+    'Im Ressourcen-Fenster siehst du, wie viele Aminosäuren an Ribosomen, Labor und De novo gehen.',
+  ],
   '0.56.0': [
     'Fehler behoben: Zu Beginn einer Generation gab es keine Proteine, weil das Labor alle Aminosäuren nahm. Jetzt haben die Ribosomen Vorrang, Labor-Aufträge laufen dann etwas langsamer.',
     'Enzyme zählen jetzt in Units (U), also nach ihrer Aktivität. Darum dürfen es mehr sein als Proteine.',

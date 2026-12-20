@@ -51,7 +51,15 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.53.0 | `bc772fa` |
 | v0.54.0 | `2380ad0` |
 | v0.55.0 | `278998b` |
-| v0.56.0 | Commit „v0.56.0: …“ |
+| v0.56.0 | `98b76bf` |
+| v0.56.1 | Commit „v0.56.1: …“ |
+
+## v0.56.1 – Labor vor De novo in der Aminosäure-Reserve (Punkt 232)
+
+- **Fehler behoben:** De-novo-Nukleotide nahmen die ganze Aminosäure-Reserve, Labor-Aufträge mit Aminosäuren (Häm, Biotin, B6) standen still. Jetzt: Ribosomen (≥ 75 %) → Labor (nur was die Aufträge brauchen) → De novo (Rest der Reserve). „Gebremst“ erscheint nur, wenn das Labor wirklich weniger bekommt.
+- **Ressourcen-Fenster:** Aminosäuren (und in Stufe 2 die Proteine) zeigen, wie viel an Ribosomen, Labor und De novo geht.
+- **Simulation** unverändert (Ziel-Profil Proto-Eukaryot Tag 14,0, Eukaryot 26,0).
+- **Tests:** `src/core/v0561.test.ts` (Auftrag mit Aminosäuren in normaler Dauer, obwohl De novo mehr als die Reserve will; Ribosomen wie ohne Auftrag; Ribosomen behalten ≥ 75 %).
 
 ## v0.56.0 – Ribosomen zuerst, Enzyme in U, Labor-Listen (Punkte 228–231)
 
