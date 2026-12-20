@@ -11,6 +11,7 @@
     type CofactorId, type SynthRes, type SynthUp, type SynthUpId,
   } from '../../core/synth';
   import { onMount } from 'svelte';
+  import { aminoFlowText } from '../resStatus';
   import Membrane from '../components/Membrane.svelte';
   import Amt from '../components/Amt.svelte';
   import Bar from '../components/Bar.svelte';
@@ -31,6 +32,9 @@
   const RES_OF: Record<SynthRes, 'biomasse' | 'nukleotid' | 'aminosaeure' | 'lipid'> = { biomasse: 'biomasse', nukleotide: 'nukleotid', aminosaeure: 'aminosaeure', lipid: 'lipid' };
   const val = (res: SynthRes, x: import('../../core/num').Num) => (res === 'biomasse' ? fmtMass(x) : fmt(x));
   const cofName = (id: CofactorId) => RECIPE[id].name;
+  /** Punkt 233: Aminosäuren als Rate aus dem Zufluss (Menge ÷ Dauer), alles andere als feste Menge */
+  const costVal = (c: { res: SynthRes; amount: Num; flow?: boolean }, id: CofactorId) =>
+    c.flow ? `${fmt(c.amount.toNumber() / recipeDur(s, id))}/s` : val(c.res, c.amount);
   const shown = $derived(RECIPES.filter((r) => r.need !== 'stage3' || (s.prestige.stage ?? 1) >= 3));
   /**
    * Punkt 230 (v0.56.0): Bezahlbares oben, dann zu teure, zuletzt gesperrte; innerhalb der Gruppen feste Reihenfolge.
@@ -73,7 +77,7 @@
    * Punkt 221 (v0.53.0): Wirkung klar in der Zeile, wo möglich als Rate jetzt → danach
    * (z. B. „Aminosäure-Bildung +10 %: 1,2 k/s → 1,32 k/s“). Die Erklärung steht grau darunter.
    */
-  interface Fx { label: string; now: string; next: string; res?: 'biomasse' | 'enzym' | 'lipid' | 'aminosaeure' | 'nukleotid' | 'dna' | 'cofaktor' }
+  interface Fx { label: string; now: string; next: string; res?: 'biomasse' | 'protein' | 'enzym' | 'lipid' | 'aminosaeure' | 'nukleotid' | 'dna' | 'cofaktor' }
   function upEffect(u: SynthUp, lvl: number): Fx {
     const L = s.live;
     // Schritt dieser Stufe (an Meilensteinen größer)
@@ -94,7 +98,8 @@
       case 'wegFolat': return { label: 'Auftrag Folat', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'glykolyse': return rate('Biomasse', (L.biomassRate as Num).toNumber(), (x) => `${fmtMass(x)}/s`, 'biomasse');
       case 'ero1': return rate('Enzyme', L.enzymeRate, (x) => `${fmt(x)} U/s`, 'enzym');
-      case 'acetyl': case 'carboxylase': return rate('Lipide', L.lipidRate, per, 'lipid');
+      case 'acetyl': return rate('Proteine', L.proteinRate, per, 'protein');
+      case 'carboxylase': return rate('Lipide', L.lipidRate, per, 'lipid');
       case 'transaminase': return rate('Aminosäure-Bildung', L.aminoProd, per, 'aminosaeure');
       case 'cytochrom': return s.run.creatures > 0
         ? rate('Lebenspunkte je Jägerzelle', creatureStats(s).hp, (x) => fmt(x), undefined)
@@ -105,7 +110,8 @@
   }
   /** Punkt 221: Vorräte der Einsatz-Ressourcen oben im Labor */
   const AMT = { biomasse: 'biomasse', nukleotide: 'nukleotid', aminosaeure: 'aminosaeure', lipid: 'lipid' } as const;
-  const stocks = $derived(labStocks(s).map((x) => ({ res: AMT[x.res], v: x.res === 'biomasse' ? fmtMass(x.v) : fmt(x.v) })));
+  // Punkt 233: Aminosäuren als Zufluss („⟳ 102 M/s“), die übrigen als Vorrat
+  const stocks = $derived(labStocks(s).map((x) => ({ res: AMT[x.res], v: x.res === 'biomasse' ? fmtMass(x.v) : x.res === 'aminosaeure' ? aminoFlowText(s) : fmt(x.v) })));
 </script>
 
 <!-- Punkt 225: feste Vorratszeile direkt unter der Ressourcenleiste (scrollt nicht mit) -->
@@ -139,7 +145,7 @@
         <!-- Punkt 231: Einsatz klein anzeigen, Aminosäuren mit Rate -->
         <div class="rc tiny run">
           {#each recipeCost(s, sl.order) as c (c.res)}
-            {#if c.flow}<span><Amt res={RES_OF[c.res]} value={`${fmt((sl.aa ?? 0) * (slow ? aaFrac : 1))}/s`} /><span class="faint"> nach und nach</span></span>
+            {#if c.flow}<span><Amt res={RES_OF[c.res]} value={`${fmt((sl.aa ?? 0) * (slow ? aaFrac : 1))}/s`} /><span class="faint"> aus dem Zufluss</span></span>
             {:else}<Amt res={RES_OF[c.res]} value={val(c.res, c.amount)} />{/if}
           {/each}
         </div>
@@ -158,7 +164,7 @@
           <!-- Punkt 231: Einsatz, Dauer und Ertrag des letzten Auftrags; fehlende Menge rot -->
           {@const miss = recipeMissing(s, sl.last)}
           <div class="lastcost">
-            <span class="rc">{#each recipeCost(s, sl.last) as c (c.res)}<span class:short={!c.ok}><Amt res={RES_OF[c.res]} value={val(c.res, c.amount)} />{#if c.flow}<span class="tiny faint"> nach und nach</span>{/if}</span>{/each}</span>
+            <span class="rc">{#each recipeCost(s, sl.last) as c (c.res)}<span class:short={!c.ok}><Amt res={RES_OF[c.res]} value={costVal(c, sl.last)} />{#if c.flow}<span class="tiny faint"> aus dem Zufluss</span>{/if}</span>{/each}</span>
             <span class="small muted num">{fmtTime(recipeDur(s, sl.last))} · <CofIcon id={sl.last} size={16} /> +{fmt(recipeYield(s, sl.last))}</span>
             {#if miss.length > 0}<span class="tiny miss">fehlen {#each miss as m (m.res)}<Amt res={RES_OF[m.res]} value={val(m.res, m.amount)} /> {/each}</span>{/if}
           </div>
@@ -180,7 +186,7 @@
               <button class="rmain" disabled={!ok} onclick={() => start(i, r.id)}>
                 <span class="rt"><CofIcon id={r.id} size={22} dim={!isOpen} /><b>{r.name}</b> <span class="yl num">+{fmt(recipeYield(s, r.id))}</span> <span class="small muted">{fmtTime(recipeDur(s, r.id))}</span></span>
                 {#if isOpen}
-                  <span class="rc">{#each cost as c (c.res)}<span class:short={!c.ok}><Amt res={RES_OF[c.res]} value={val(c.res, c.amount)} />{#if c.flow}<span class="tiny faint"> nach und nach</span>{/if}</span>{/each}</span>
+                  <span class="rc">{#each cost as c (c.res)}<span class:short={!c.ok}><Amt res={RES_OF[c.res]} value={costVal(c, r.id)} />{#if c.flow}<span class="tiny faint"> aus dem Zufluss</span>{/if}</span>{/each}</span>
                 {:else}
                   <span class="small faint">{r.need === 'stage3' ? 'Erst als Eukaryot' : 'Syntheseweg im Synthese-Baum freischalten'}</span>
                 {/if}
@@ -261,7 +267,7 @@
 {#if doneCount > 0}
   <button class="btn ghost small donebtn" aria-pressed={showDone} onclick={() => (showDone = !showDone)}>{showDone ? 'Erledigte ausblenden' : `Erledigte anzeigen (${doneCount})`}</button>
 {/if}
-<p class="tiny faint">Aktuelle Wirkung: DNA ×{synthMult(s, 'methyl').toFixed(2).replace('.', ',')} · Aminosäuren ×{synthMult(s, 'transaminase').toFixed(2).replace('.', ',')} · Nukleotide ×{synthMult(s, 'purin').toFixed(2).replace('.', ',')} · Biomasse ×{synthMult(s, 'glykolyse').toFixed(2).replace('.', ',')} · Enzyme ×{synthMult(s, 'ero1').toFixed(2).replace('.', ',')} · Lipide ×{(synthMult(s, 'acetyl') * synthMult(s, 'carboxylase')).toFixed(2).replace('.', ',')}</p>
+<p class="tiny faint">Aktuelle Wirkung: DNA ×{synthMult(s, 'methyl').toFixed(2).replace('.', ',')} · Aminosäuren ×{synthMult(s, 'transaminase').toFixed(2).replace('.', ',')} · Nukleotide ×{synthMult(s, 'purin').toFixed(2).replace('.', ',')} · Biomasse ×{synthMult(s, 'glykolyse').toFixed(2).replace('.', ',')} · Enzyme ×{synthMult(s, 'ero1').toFixed(2).replace('.', ',')} · Proteine ×{synthMult(s, 'acetyl').toFixed(2).replace('.', ',')} · Lipide ×{synthMult(s, 'carboxylase').toFixed(2).replace('.', ',')}</p>
 
 <style>
   .lock { max-width: 9em; text-align: right; flex: none; }

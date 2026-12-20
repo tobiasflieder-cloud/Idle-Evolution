@@ -206,7 +206,7 @@ export function lipidCostFor(s: GameState, id: StructureId, owned: number, n: nu
   let sum = 0;
   for (let k = owned; k < owned + n; k++) {
     if (k + 1 < LIPID.from) continue;
-    sum += base * Math.pow(LIPID.ratio, k + 1 - LIPID.from) * (k + 1 >= LIPID.bigFrom ? LIPID.bigMult : 1);
+    sum += base * LIPID.mult * (stageOf(s) >= 3 ? LIPID.mult3 : 1) * Math.pow(LIPID.ratio, k + 1 - LIPID.from) * (k + 1 >= LIPID.bigFrom ? LIPID.bigMult : 1);
   }
   return D(sum);
 }

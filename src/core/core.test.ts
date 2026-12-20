@@ -5,7 +5,7 @@ import { buyStructure, prestige, canPrestige, dnaGain, buyGene, tap, combatUnloc
 import { fromJSON, serialize } from './save';
 import { simulateOffline } from './offline';
 import { D, fmt, fmtMass } from './num';
-import { STRUCT, ENZ, GENE, STAGE2, OXY } from './data';
+import { STRUCT, ENZ, GENE, STAGE2, OXY, LIPID } from './data';
 import { pathUnlocked, buyPath, specialize, impactOf } from './actions';
 import { atpPerUnit, structMult, traitMult, energyPath } from './tick';
 
@@ -380,7 +380,7 @@ describe('Stufe 2: Proto-Eukaryot', () => {
     expect(minBiomassOf(s)).toBe(3e6 * STAGE2.scale.bio);
     // Lipide als Baumaterial erst ab dem 10. Stück
     expect(lipidCostFor(s, 'membran', 5, 1).toNumber()).toBe(0);
-    expect(lipidCostFor(s, 'membran', 9, 1).toNumber()).toBe(60);
+    expect(lipidCostFor(s, 'membran', 9, 1).toNumber()).toBe(60 * LIPID.mult); // v0.57.0: Lipid-Preise × LIPID.mult (Punkt 234)
     expect(lipidCostFor(s, 'zytoplasma', 20, 1).toNumber()).toBe(0);
   });
 

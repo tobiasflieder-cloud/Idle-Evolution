@@ -1,3 +1,4 @@
+import { fmt } from '../core/num';
 // Feedback 189: Zustand aller Ressourcen für die Ressourcenleiste (oben 4 feste je Stufe, aufklappbar alle).
 // Reine Funktionen, damit Warnpunkt und Spaltenwahl testbar sind.
 import type { GameState } from '../core/state';
@@ -66,4 +67,9 @@ export function resStatus(s: GameState): ResStat[] {
 export function hiddenWarn(s: GameState): ResId[] {
   const cols = barCols(stageOf(s), s.run.enzymeEra);
   return resStatus(s).filter((x) => x.show && !cols.includes(x.id) && (x.bad || x.empty)).map((x) => x.id);
+}
+
+/** Punkt 233 (v0.57.0): Aminosäuren sind ein Fluss; angezeigt wird der Zufluss („⟳ 102 M/s“) statt einer Menge */
+export function aminoFlowText(s: GameState): string {
+  return `⟳ ${fmt(s.live.aminoProd + s.live.aminoImport)}/s`;
 }

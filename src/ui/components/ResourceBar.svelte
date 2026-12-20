@@ -10,7 +10,7 @@
   import Icon from './Icon.svelte';
   import { stageOf, aminoPerProtein } from '../../core/tick';
   import { PROD } from '../../core/data';
-  import { barCols, hiddenWarn, resStatus } from '../resStatus';
+  import { barCols, hiddenWarn, resStatus, aminoFlowText } from '../resStatus';
   import { countParts, fmtShare } from '../../core/counts';
   import { GENE, type CountTarget } from '../../core/data';
 
@@ -84,10 +84,10 @@
     },
     {
       // Bilanz aus Bildung und Bedarf (Feedback 57): rot, wenn die Ribosomen mehr wollen als da ist
-      id: 'aminosaeure', short: fmt(s.run.amino), amount: `Vorrat ${fmt(s.run.amino)}`, rate: signed(aminoIn - (hasRibo ? L.riboMax : 0)), bad: hasRibo && aminoIn < L.riboMax * 0.995,
-      // Engpass: Vorrat unter 1 s Bedarf zählt als leer, damit nichts flackert
-      empty: hasRibo && aminoIn < L.riboMax * 0.995 && s.run.amino.toNumber() < L.riboMax ? { missing: L.riboMax - aminoIn } : undefined,
+      // Punkt 233 (v0.57.0): Aminosäuren sind ein Fluss, angezeigt wird der Zufluss statt einer Menge
+      id: 'aminosaeure', short: aminoFlowText(s), amount: `Zufluss ${per(aminoIn)}`, rate: signed(aminoIn - (hasRibo ? L.riboMax : 0)), bad: hasRibo && aminoIn < L.riboMax * 0.995,
       rows: [
+        ...(s.run.amino.toNumber() >= 1 ? [{ label: 'Kleiner Vorrat', value: fmt(s.run.amino) }] : []),
         { label: 'Gebildet im Zytoplasma', value: per(L.aminoProd) },
         ...(L.aminoImport > 0 ? [{ label: 'Aufgenommen (Transporter)', value: per(L.aminoImport) }] : []),
         ...(L.aminoAtt > 1.001 ? [{ label: 'davon durch Attenuation (trpL)', value: `${fmtFactor(L.aminoAtt)}` }] : []),
@@ -101,7 +101,7 @@
         : aminoIn < L.riboMax * 0.995
           ? { label: 'Es fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Nachschub. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL (Attenuation).', bad: true }
           : { label: 'Überschuss', value: `+${per(aminoIn - L.riboMax)}`, text: 'Wird gelagert.', bad: false },
-      hint: `Baustoff: Ribosomen verknüpfen Aminosäuren zu Proteinen (aktuell ${fmtRatio(aminoPerProtein(s))}, bestenfalls ${fmtRatio(PROD.aminoPerProtein)}).`,
+      hint: `Fluss: Aminosäuren werden sofort verbraucht (Ribosomen, dann Labor und De-novo-Nukleotide), ein Vorrat bildet sich kaum. Baustoff: Ribosomen verknüpfen Aminosäuren zu Proteinen (aktuell ${fmtRatio(aminoPerProtein(s))}, bestenfalls ${fmtRatio(PROD.aminoPerProtein)}).`,
       show: running,
     },
     {

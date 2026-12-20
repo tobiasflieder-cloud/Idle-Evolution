@@ -562,6 +562,10 @@ export const LIPID = {
   /** ab 50 Stück dreifacher Lipidbedarf */
   bigFrom: 50,
   bigMult: 3,
+  /** Punkt 234 (v0.57.0): Faktor auf alle Lipid-Preise (Lipide sollen bei Organellen öfter der Engpass sein) */
+  mult: 7000,
+  /** zusätzlicher Faktor im Eukaryoten (Stufe 3): dort wachsen die Lipide über das glatte ER langsamer mit */
+  mult3: 0.2,
 };
 
 /** Golgi-Apparat: Wirkung pro Stück (addiert, × Ausbau) */

@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.57.0': [
+    'Aminosäuren werden jetzt als Zufluss angezeigt (z. B. „⟳ 102 M/s“): Sie werden sofort verbraucht, ein Vorrat bildet sich kaum.',
+    'Lipide sind für Organellen deutlich teurer: Fettsäure-Transporter, Lipidtröpfchen und das glatte ER lohnen sich jetzt richtig. Der Kauf-Knopf zeigt, wenn Lipide fehlen.',
+    'Neuer Protein-Ausbau im Labor: Die „N-terminale Acetylierung“ schützt neue Proteine vor Abbau. Sie ersetzt den Acetyl-CoA-Ausbau, deine Stufen bleiben.',
+  ],
   '0.56.1': [
     'Fehler behoben: Labor-Aufträge mit Aminosäuren (Häm, Biotin, B6) laufen wieder. Das Labor bekommt seinen Anteil jetzt vor den De-novo-Nukleotiden.',
     'Im Ressourcen-Fenster siehst du, wie viele Aminosäuren an Ribosomen, Labor und De novo gehen.',

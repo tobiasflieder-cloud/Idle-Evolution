@@ -19,7 +19,7 @@ import {
 import * as DATA from './data';
 import { countShare } from './counts';
 import { META_VAL } from './data';
-import { STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, ASGARD, ALPHA, MIMI, WIMPER, FREMD, HYDRO_UP, type StructureId } from './data';
+import { LIPID, STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, ASGARD, ALPHA, MIMI, WIMPER, FREMD, HYDRO_UP, type StructureId } from './data';
 import { waveStrengthFor, toxinState, toxinStep, yieldFactor as proteinFactor } from './tick';
 import { stageOf, effMult, geneMult, structMult, foodMult, enzymePower } from './tick';
 import { fmtMass, fmtTime, fmt as fmtNum } from './num';
@@ -136,6 +136,9 @@ interface Tracker {
   w60?: number;
   rates?: string[];
   ord0?: number;
+  /** v0.57.0 (Punkt 234): Membran-Organellen, die am nächsten Stück scheitern – an Lipiden bzw. an Biomasse (je aktive 10 s) */
+  lipBlk?: number;
+  bioBlk?: number;
 }
 
 /** Ein Bot-Zug. Gibt zurück, wie viele Käufe er gemacht hat. */
@@ -505,7 +508,7 @@ function upgradeShare(s: GameState): { meta: string; up: number; atpLoad?: numbe
   return { meta: mx > 0 ? `${lv}/${mx}=${Math.round((100 * lv) / mx)}%` : '–', up };
 }
 /** Kennzahlen je Generation für die Übersicht am Ende */
-const stats: { load?: number[]; b15?: number; b30?: number; w10?: number; w60?: number; g: number; stage: number; day: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number; meta: string; up: number; atpLoad?: number; anab: string; cyc?: string; long?: string }[] = [];
+const stats: { lipBlk?: number; bioBlk?: number; load?: number[]; b15?: number; b30?: number; w10?: number; w60?: number; g: number; stage: number; day: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number; meta: string; up: number; atpLoad?: number; anab: string; cyc?: string; long?: string }[] = [];
 /** Punkt 193: Stufen je sichtbarem Stoffwechsel-Upgrade (Anteil an der Höchststufe) */
 function metaLevels(s: GameState): Record<string, number> {
   return Object.fromEntries(METAS.filter((m) => metaVisible(s, m.id)).map((m) => [m.id, s.run.meta[m.id]]));
@@ -569,6 +572,16 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     if (act === 600) tr.w10 = s.run.highestWave;
     if (act === 3600) tr.w60 = s.run.highestWave;
     if (act % 10 === 0 && s.live.atpSupply > 0) (tr.load ??= []).push(s.live.atpDemand / s.live.atpSupply);
+    // Punkt 234: Woran scheitert das nächste Stück einer Membran-Organelle (ab dem Stück, das Lipide kostet)?
+    if (act % 10 === 0 && stageOf(s) >= 2) {
+      for (const d of STRUCTURES) {
+        if (!d.lipid || !structureUnlocked(s, d.id) || s.run.structures[d.id].count + 1 < LIPID.from) continue;
+        const q1 = quoteStructure(s, d.id, 1);
+        if (q1.ok || q1.n === 0) continue;
+        if (q1.lipids && s.run.lipids.lt(q1.lipids)) tr.lipBlk = (tr.lipBlk ?? 0) + 1;
+        else tr.bioBlk = (tr.bioBlk ?? 0) + 1;
+      }
+    }
     // v0.54.0 (Punkt 225): Produktionsraten für die festen Labor-Preise
     if ([300, 600, 900, 1200, 1800, 3600, 4 * 3600].includes(act)) (tr.rates ??= []).push(labRates(act));
   };
@@ -693,7 +706,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     const bigTimes = [...new Set(tr.big ?? [])].filter((x) => active(x) && x >= startBuy).sort((a, b) => a - b);
     const late = gaps(bigTimes.filter((x) => x > startBuy + 1800));
     const bt = bio.bossTime ?? [];
-    stats.push({ load: tr.load ?? [], b15: tr.b15, b30: tr.b30, w10: tr.w10, w60: tr.w60, g, stage: stageOf(s), day: 1 + wall / DAY, hours: (TOBI ? wall - genWall0 : r.time) / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s), ...upgradeShare(s), anab: `${upgradeRes(s) === 'enzym' ? 'E' : 'P'} ${metaEnd.anabol === undefined ? '–' : `${meta1h?.anabol ?? '–'}→${metaEnd.anabol}`}`, cyc: `${r.cycles} (B${bio.cyc?.last.bio ?? 0}/Z${bio.cyc?.last.time ?? 0}/N${bio.cyc?.last.nuc ?? 0})`, atpLoad: (() => { const l = tr.cover.map((c) => 1 / c).sort((a, b) => a - b); return l[Math.floor(l.length / 2)] ?? 0; })(), long: longX });
+    stats.push({ lipBlk: tr.lipBlk ?? 0, bioBlk: tr.bioBlk ?? 0, load: tr.load ?? [], b15: tr.b15, b30: tr.b30, w10: tr.w10, w60: tr.w60, g, stage: stageOf(s), day: 1 + wall / DAY, hours: (TOBI ? wall - genWall0 : r.time) / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s), ...upgradeShare(s), anab: `${upgradeRes(s) === 'enzym' ? 'E' : 'P'} ${metaEnd.anabol === undefined ? '–' : `${meta1h?.anabol ?? '–'}→${metaEnd.anabol}`}`, cyc: `${r.cycles} (B${bio.cyc?.last.bio ?? 0}/Z${bio.cyc?.last.time ?? 0}/N${bio.cyc?.last.nuc ?? 0})`, atpLoad: (() => { const l = tr.cover.map((c) => 1 / c).sort((a, b) => a - b); return l[Math.floor(l.length / 2)] ?? 0; })(), long: longX });
     log.push(`  Käufe je aktiver Stunde ${(buyTimes.length / activeH).toFixed(0)} · Median-Wartezeit bis zum nächsten Upgrade (ab 30 min) ${fmtTime(med(late))} · 90-%-Wert ${fmtTime(stats[stats.length - 1].p90Gap)} · Bosse: ${bt.length}, davon < 1 min nach dem Stopp ${bt.filter((x) => x < 60).length}, Median ${fmtTime(med(bt))} · Proteinausbeute-Faktor ${proteinFactor(s).toFixed(1)}`);
   }
   log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
@@ -771,7 +784,7 @@ it('Balancing: fünf Generationen', async () => {
     if (wait > 0) log.push(`  Gewartet auf Wechsel-Schwelle: ${fmtTime(wait)}`);
     if (synthOpen(s)) {
       const f = (x: number) => x.toFixed(2);
-      log.push(`  Labor-Wirkung: Biomasse ×${f(synthMult(s, 'glykolyse'))} · Lipide ×${f(synthMult(s, 'acetyl') * synthMult(s, 'carboxylase'))} · Enzyme ×${f(synthMult(s, 'ero1'))} · AS ×${f(synthMult(s, 'transaminase'))} · Nukleotide ×${f(synthMult(s, 'purin'))} · LP ×${f(synthMult(s, 'cytochrom'))} · DNA ×${f(synthMult(s, 'methyl'))} · Ertrag ×${f(synthMult(s, 'ertrag'))} · Tempo ×${f(synthMult(s, 'tempo'))} · Gene ×${f(labGeneMult(s))} · Erfahrung ${JSON.stringify(Object.fromEntries(RECIPES.map((r) => [r.id, `${s.run.synth.exp[r.id] ?? 0}/+${Math.round((expMult(s, r.id) - 1) * 100)}%`])))}`);
+      log.push(`  Labor-Wirkung: Biomasse ×${f(synthMult(s, 'glykolyse'))} · Proteine ×${f(synthMult(s, 'acetyl'))} · Lipide ×${f(synthMult(s, 'carboxylase'))} · Enzyme ×${f(synthMult(s, 'ero1'))} · AS ×${f(synthMult(s, 'transaminase'))} · Nukleotide ×${f(synthMult(s, 'purin'))} · LP ×${f(synthMult(s, 'cytochrom'))} · DNA ×${f(synthMult(s, 'methyl'))} · Ertrag ×${f(synthMult(s, 'ertrag'))} · Tempo ×${f(synthMult(s, 'tempo'))} · Gene ×${f(labGeneMult(s))} · Erfahrung ${JSON.stringify(Object.fromEntries(RECIPES.map((r) => [r.id, `${s.run.synth.exp[r.id] ?? 0}/+${Math.round((expMult(s, r.id) - 1) * 100)}%`])))}`);
     }
     if (synthOpen(s)) log.push(`  Synthese: Stufen ${JSON.stringify(Object.fromEntries(Object.entries(s.run.synth.up).filter(([, v]) => v > 0)))} · Vorrat ${JSON.stringify(s.run.synth.cof)} · Aufträge fertig ${s.run.synth.done}`);
     // Tobi-Profil: kurz vor dem Wechsel alle Proteine in die DNA-Polymerase (Auswertung v0.35.0)
@@ -826,6 +839,13 @@ it('Balancing: fünf Generationen', async () => {
   for (const st of [1, 2, 3]) {
     const all = stats.filter((x) => x.stage === st).flatMap((x) => x.load ?? []);
     if (all.length) log.push(`ATP-Auslastung Stufe ${st}: Median ${Math.round(100 * q(all, 0.5))} % · 25–75 % ${Math.round(100 * q(all, 0.25))}–${Math.round(100 * q(all, 0.75))} % · Zeit > 95 %: ${Math.round((100 * all.filter((v) => v > 0.95).length) / all.length)} %`);
+  }
+  // v0.57.0 (Punkt 234): Anteil der Engpässe bei Membran-Organellen, an denen Lipide (statt Biomasse) fehlen
+  stats.forEach((x) => { if ((x.lipBlk ?? 0) + (x.bioBlk ?? 0) > 0) log.push(`  Lipid-Engpass Gen ${x.g}: ${Math.round((100 * (x.lipBlk ?? 0)) / ((x.lipBlk ?? 0) + (x.bioBlk ?? 0)))} % (Lipide ${x.lipBlk} / Biomasse ${x.bioBlk})`); });
+  for (const st of [2, 3]) {
+    const lb = stats.filter((x) => x.stage === st).reduce((a, x) => a + (x.lipBlk ?? 0), 0);
+    const bb = stats.filter((x) => x.stage === st).reduce((a, x) => a + (x.bioBlk ?? 0), 0);
+    if (lb + bb > 0) log.push(`Lipid-Engpass Stufe ${st}: ${Math.round((100 * lb) / (lb + bb))} % der fehlgeschlagenen Organellen-Käufe scheitern an Lipiden`);
   }
   console.log(log.join('\n'));
   expect(log.some((l) => l.includes('!!!'))).toBe(false);

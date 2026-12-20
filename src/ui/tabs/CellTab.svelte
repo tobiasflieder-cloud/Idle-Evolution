@@ -319,6 +319,8 @@
     {@const nm = nextMilestone(d.id, st.count, stage)}
     {@const h = ef.hint}
     {@const htext = !h ? '' : typeof h === 'string' ? h : `${h.label ? `${h.label}: ${h.value}. ` : ''}${h.text}`}
+    {@const lipShort = !!q.lipids && q.lipids.gt(s.run.lipids)}
+    {@const bioShort = s.run.biomass.lt(q.cost)}
     <!-- Der Name mit „›“ springt in den Reiter „Upgrades“ (Feedback 131, 158: nicht mehr die ganze Karte) -->
     <div class="row" data-focus="struct-{d.id}">
       <div class="r1">
@@ -328,9 +330,11 @@
         </button>
         <!-- zwei Preise (Biomasse und Lipide) übereinander: gleiche Breite und Höhe wie mit einem Preis (Feedback 178) -->
         <button class="btn green buy" disabled={!q.ok} onclick={() => buy(d.id)}>
-          +{q.n || 1} <span class="costs" class:two={q.lipids && q.lipids.gt(0)}><Amt res="biomasse" value={fmtMass(q.cost)} />{#if q.lipids && q.lipids.gt(0)}<Amt res="lipid" value={fmt(q.lipids)} />{/if}</span>
+          +{q.n || 1} <span class="costs" class:two={q.lipids && q.lipids.gt(0)}><span class:short={bioShort}><Amt res="biomasse" value={fmtMass(q.cost)} /></span>{#if q.lipids && q.lipids.gt(0)}<span class:short={lipShort}><Amt res="lipid" value={fmt(q.lipids)} /></span>{/if}</span>
         </button>
       </div>
+      <!-- Punkt 234 (v0.57.0): Lipide sind bei Organellen öfter der Engpass -->
+      {#if lipShort && !bioShort}<div class="lipmiss tiny">Lipide fehlen: noch {fmt(q.lipids!.sub(s.run.lipids))}. Mehr Lipide: Fettsäure-Transporter, Lipidtröpfchen{stage >= 3 ? ', glattes ER' : ''} oder Acetyl-CoA-Carboxylase im Labor.</div>{/if}
       <div class="r2 small">
         <div class="grow">
           <div class="main">
@@ -456,4 +460,6 @@
   .hint.tip { color: color-mix(in srgb, var(--good) 75%, var(--ink-2)); }
   .specbadge { font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 6px; font-size: 0.72rem; }
   p { line-height: 1.45; }
+  .costs .short :global(.amt) { border-color: var(--bad); }
+  .lipmiss { color: var(--bad); margin: 2px 0 0; text-align: right; }
 </style>

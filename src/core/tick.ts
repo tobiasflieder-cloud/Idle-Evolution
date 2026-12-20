@@ -258,7 +258,7 @@ export function golgiBonus(s: GameState): { enz: number; dmg: number } {
 
 /** Lipid-Bildung (Stufe 2, Feedback 124): Faktor aus Lipidtröpfchen und Gen Seipin; kein Speicher-Limit */
 export function lipidBoost(s: GameState): number {
-  return Math.pow(META_VAL.lipidDrop, s.run.meta.lipidtropfen ?? 0) * geneMult(s, 'seipin') * synthMult(s, 'acetyl') * synthMult(s, 'carboxylase');
+  return Math.pow(META_VAL.lipidDrop, s.run.meta.lipidtropfen ?? 0) * geneMult(s, 'seipin') * synthMult(s, 'carboxylase');
 }
 
 // ---------- Kampfwerte ----------
@@ -594,7 +594,8 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const nucDeNovo = Math.min(nucWant, amino / dt);
   amino -= nucDeNovo * dt;
   const synthAaFrac = synthDraw > 0 ? synthAa / synthDraw : 1;
-  const proteinRate = (aminoUse / aminoPerProtein(s)) * tox.eff * countBonus(s, 'protein');
+  // Punkt 235 (v0.57.0): N-terminale Acetylierung (Labor) schützt neue Proteine vor vorzeitigem Abbau
+  const proteinRate = (aminoUse / aminoPerProtein(s)) * tox.eff * countBonus(s, 'protein') * synthMult(s, 'acetyl');
 
   // Beutereste verdauen: nur noch Nukleotide (Nukleasen, Feedback 135)
   let lootDigest = 0;

@@ -52,7 +52,16 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.54.0 | `2380ad0` |
 | v0.55.0 | `278998b` |
 | v0.56.0 | `98b76bf` |
-| v0.56.1 | Commit „v0.56.1: …“ |
+| v0.56.1 | `4a45bcd` |
+| v0.57.0 | Commit „v0.57.0: …“ |
+
+## v0.57.0 – Aminosäuren als Fluss, Lipide teurer, N-terminale Acetylierung (Punkte 233–235)
+
+- **Aminosäuren als Fluss (233):** Leiste, Ressourcen-Fenster und Labor zeigen den Zufluss „⟳ 102 M/s“ statt einer Menge (`aminoFlowText`); Mangel weiter rot. Labor-Aufträge zeigen Aminosäuren als Rate „aus dem Zufluss“.
+- **N-terminale Acetylierung (235):** Der Labor-Ausbau „Acetyl-CoA“ (Coenzym A) wirkt jetzt auf Proteine (+2 % je Stufe, alle 25 Stufen ×1,2). Stufen bleiben erhalten (gleiche ID). Acetyl-CoA-Carboxylase bleibt für Lipide.
+- **Lipide teurer (234):** Lipid-Preise der Membran-Organellen ×7.000 (`LIPID.mult`), im Eukaryoten ×0,2 zusätzlich (`LIPID.mult3`). Kauf-Knopf mit rotem Preis und Hinweis „Lipide fehlen“.
+- **Balancing:** Ziel-Profil Proto-Eukaryot Tag 14,0, Mitochondrium 15,1, Eukaryot 26,6; Vielspieler 12,5 / 13,4 / 21,5. Lipide fehlen bei 31 % (Stufe 2) bzw. 36 % (Stufe 3) der gescheiterten Organellen-Käufe. ATP-Auslastung Median 70 / 68 / 71 %. Neue Sim-Kennzahl „Lipid-Engpass“. Balancing-Stand v0.57.0 in GAME_DESIGN.md.
+- **Tests:** `src/core/v057.test.ts` (Zufluss-Anzeige, Acetylierung erhöht Proteine und nicht Lipide, Stufen bleiben, Lipid-Preise höher, Zytoplasma ohne Lipide).
 
 ## v0.56.1 – Labor vor De novo in der Aminosäure-Reserve (Punkt 232)
 
