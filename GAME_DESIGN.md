@@ -755,6 +755,8 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
    - **Ganz abgeschlossene Einträge ausblenden:** Ausbauten im Synthese-Baum auf Maximalstufe (z. B. Biotin-/B6-/Folat-Weg, Rückkopplung, volle Plätze) verschwinden aus der Liste; unten ein kleiner Schalter „Erledigte anzeigen (n)“.
    - **Sortierung: Bezahlbares oben** – sowohl in der Auftragsauswahl (Aufträge, für die der Einsatz reicht) als auch bei den Ausbauten (genug Cofaktoren). Danach nicht bezahlbare, zuletzt gesperrte. Innerhalb der Gruppen feste Reihenfolge wie bisher, damit die Liste nicht ständig springt (Neusortierung nur beim Öffnen des Reiters bzw. nach einem Kauf, nicht jede Sekunde).
 
+231. **Kosten bei „Nochmal“ und laufenden Aufträgen nicht sichtbar (v0.55.0, Tobi 20.12., Screenshot):** Ein freier Platz zeigt „zuletzt Folat“ und den Knopf „Nochmal“, aber nicht, was der Auftrag kostet; erst über „Auftrag“ sieht man Preise. **Entschieden:** Unter „zuletzt …“ den **Einsatz als Ressourcen-Chips** (mit Farbcode, fehlende Menge rot), dazu Dauer und Ertrag; „Nochmal“ nur aktiv, wenn es reicht (sonst „fehlen …“). Bei laufenden Aufträgen klein den Einsatz anzeigen, bei Aminosäuren „nach und nach“ mit Rate.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
