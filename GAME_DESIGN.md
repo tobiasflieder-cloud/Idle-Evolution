@@ -747,6 +747,10 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
    - **Entschieden: Enzyme in Units (U) zählen** wie im Labor („Trypsin, 2.500 U“): Die Ressource bleibt ein normaler Vorrat, der gelagert und ausgegeben wird, gemessen in katalytischer Aktivität. Ein gefaltetes Protein bringt viele U, weil ein Enzymmolekül sehr viel umsetzt; „Ertrag 7“ der Chaperone heißt dann „7 U je gefaltetem Protein“. **Kein Balancing-Eingriff**, nur Einheit, Namen und Texte.
    - Anzeige: Leiste „273 T U“ (Einheit klein hinter der Zahl), Preise „500 U“, Raten „+12,8 G U/s“. Infotext zur Ressource: Was eine Unit ist (Enzymmenge, die 1 µmol Substrat pro Minute umsetzt) und warum die Zahl größer sein darf als die der Proteine. Alle Texte prüfen, die „Enzyme“ als Stückzahl beschreiben (Chaperone, Faltung, Gene dnaK/rpoH, Labor Ero1, Hilfe, Tipps).
 
+229. **Fehler v0.55: 0 Proteine zu Beginn einer Generation (Tobi, 20.12., Screenshot):** Stufe 2, neue Generation: Proteine 0, Enzyme 0, Warnung „AS −1,09k/s“, obwohl das Zytoplasma 30,3 k/s Aminosäuren bildet. Ursache (`tick.ts`): Aminosäuren gehen zuerst an De-novo-Nukleotide, dann an Labor-Aufträge „nach und nach“ (`synthAminoDraw`), erst der Rest an die Ribosomen. Seit v0.55 laufen Labor-Aufträge mit festen Preisen und Rückkopplung über den Wechsel weiter und saugen bei der noch kleinen Zelle alles ab.
+   - **Entschieden (Tobi): Ribosomen kommen an erster Stelle.** Reihenfolge: Ribosomen (Proteine) → De-novo-Nukleotide → Labor. Labor-Aufträge mit Aminosäuren laufen entsprechend langsamer, wenn wenig übrig bleibt; am Platz Hinweis „gebremst: Aminosäuren gehen an die Ribosomen“. Gleiches Prinzip prüfen für andere Ressourcen, die das Labor „nach und nach“ abzweigt.
+   - Test: neue Generation mit laufenden Labor-Aufträgen → Proteinproduktion > 0 ab dem ersten Tick.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
