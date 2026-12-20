@@ -743,6 +743,10 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 224. **Idee für später: mehr Auto, wenn das Labor mehr Gewicht hat (Tobi, 19.12.):** Nach Punkt 220 gibt es Auto nur für Strukturen. Später, wenn das Labor wichtiger wird und mehr Aufmerksamkeit braucht, könnten weitere Bereiche wieder Auto bekommen. Noch offen, was automatisiert werden soll. Leitidee (Vorschlag Claude): automatisieren, was Routine ohne Entscheidung ist; von Hand lassen, wo eine echte Wahl steckt. **Nicht bauen, erst wieder besprechen.**
 
+228. **Mehr Enzyme als Proteine ist unlogisch (v0.55.0, Tobi 20.12.):** Leiste zeigt z. B. Proteine 1,45 G (+28 M/s) und Enzyme 273 T (+12,8 G/s). Enzyme sind selbst Proteine; die Zahl entsteht, weil jede Faltung mehrere Enzyme liefert (Chaperon-Ertrag, Labor, Gene).
+   - **Entschieden: Enzyme in Units (U) zählen** wie im Labor („Trypsin, 2.500 U“): Die Ressource bleibt ein normaler Vorrat, der gelagert und ausgegeben wird, gemessen in katalytischer Aktivität. Ein gefaltetes Protein bringt viele U, weil ein Enzymmolekül sehr viel umsetzt; „Ertrag 7“ der Chaperone heißt dann „7 U je gefaltetem Protein“. **Kein Balancing-Eingriff**, nur Einheit, Namen und Texte.
+   - Anzeige: Leiste „273 T U“ (Einheit klein hinter der Zahl), Preise „500 U“, Raten „+12,8 G U/s“. Infotext zur Ressource: Was eine Unit ist (Enzymmenge, die 1 µmol Substrat pro Minute umsetzt) und warum die Zahl größer sein darf als die der Proteine. Alle Texte prüfen, die „Enzyme“ als Stückzahl beschreiben (Chaperone, Faltung, Gene dnaK/rpoH, Labor Ero1, Hilfe, Tipps).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
