@@ -733,6 +733,8 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 224. **Idee für später: mehr Auto, wenn das Labor mehr Gewicht hat (Tobi, 19.12.):** Nach Punkt 220 gibt es Auto nur für Strukturen. Später, wenn das Labor wichtiger wird und mehr Aufmerksamkeit braucht, könnten weitere Bereiche wieder Auto bekommen. Noch offen, was automatisiert werden soll. Leitidee (Vorschlag Claude): automatisieren, was Routine ohne Entscheidung ist; von Hand lassen, wo eine echte Wahl steckt. **Nicht bauen, erst wieder besprechen.**
 
+226. **„Willkommen zurück“ zeigt auch das Labor (Tobi, 20.12.):** Das Fenster nach einer Pause (Punkt 207, `offline.ts`, `App.svelte`) listet Biomasse, Proteine/Enzyme, Siege/Niederlagen und Auto-Käufe, aber nichts aus dem Labor. Ergänzen: **fertige Aufträge und hergestellte Cofaktoren** während der Abwesenheit (z. B. „Labor: NAD⁺ +6 (3 Aufträge), FAD +2“, mit den Cofaktor-Symbolen aus Punkt 225), und ob ein Platz jetzt **leer steht** (z. B. „Platz 2 frei, Einsatz fehlt“), damit man weiß, ob man ins Labor muss.
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
