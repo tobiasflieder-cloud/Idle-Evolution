@@ -763,6 +763,8 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 243. **Idee für Schritt 2 (später, nicht bauen):** Zelle reagiert aufs Spiel – Energie sichtbar (matt/langsam bei Mangel, leuchtend bei vollem ATP), Kauf-Puls bei neuer Struktur, Labor-Leuchten im Cofaktor-Farbton bei fertigem Auftrag, Kampf (Membran zuckt bei Treffern, Phagozytose sichtbar), Zellteilung beim Generationswechsel.
 
+245. **Proto-Eukaryot-Phase viel zu schnell vorbei (v0.60.0, Tobi 21.12.):** Kernhülle am 19.12. (Tag 6,0), am 21.12. abends (Tag ~8,4) ist Tobi schon beim Wechsel zum Eukaryoten – also nur gut **2 Tage** als Proto-Eukaryot. Laut „Balancing-Stand v0.58.0“ sollten es im Vielspieler-Profil ~10 Tage sein (12,5 → 22,5), im Ziel-Profil ~11 (14,0 → 25,0). Die Simulation trifft Tobis Verlauf in Stufe 2 also deutlich nicht. Verdacht: dauerhaftes Labor (seit v0.55, Tobi hatte schon viele Stufen und Erfahrung), DNA-Sprünge langer Generationen (Punkt 218), Abschwächung des Genom-Bonus wirkt anders als simuliert. **Vor dem Nachjustieren Protokoll auswerten** (Tobi schickt es): DNA je Generation in Stufe 2, Labor-Anteil an Produktion/DNA, Zeitpunkte Mitochondrium/Eukaryot-Gen; dann Simulation an Tobis echten Verlauf angleichen (wie Punkt 213) und Stufe 2 strecken. Ziel aus Tobis Sicht: spürbar länger als Proto-Eukaryot (Größenordnung eine Woche als Vielspieler).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
