@@ -760,6 +760,9 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 224. **Idee für später: mehr Auto, wenn das Labor mehr Gewicht hat (Tobi, 19.12.):** Nach Punkt 220 gibt es Auto nur für Strukturen. Später, wenn das Labor wichtiger wird und mehr Aufmerksamkeit braucht, könnten weitere Bereiche wieder Auto bekommen. Noch offen, was automatisiert werden soll. Leitidee (Vorschlag Claude): automatisieren, was Routine ohne Entscheidung ist; von Hand lassen, wo eine echte Wahl steckt. **Nicht bauen, erst wieder besprechen.**
 
+240. **Labor kompakter (Tobi, 21.12.):** Jeder Ausbau im Synthese-Baum ist ein sehr hoher Kasten, man muss viel scrollen. **Entschieden (Mockup im Chat):** eine Zeile je Ausbau – Cofaktor-Kästchen links, Name + „Stufe n“, darunter Wirkung „vorher → nachher“, rechts Kauf-Knopf mit Preis und Cofaktor-Symbol (gedimmt, wenn es nicht reicht), Erklärung hinter einem kleinen i. Gruppenüberschriften „Wirkung“ / „Ausbau“ klein. Syntheseplätze und Auftragsauswahl nach demselben Muster verdichten (ca. 3–4× so viele Einträge pro Bildschirm).
+241. **Auto für Ertrags-Upgrades ab Proto-Eukaryot (Tobi, 21.12.):** Auto-Kauf auch für die **Ertrag-Pfade** (Reiter Zelle → Upgrades → Ertrag), freischaltbar **ab Proto-Eukaryot** über ein neues Gen im Stammbaum der Stufe 2 (Name/Biologie offen, Vorschlag: Signalweg, der Wachstum koordiniert, z. B. „cAMP/Proteinkinase A“; nicht mit vorhandenem TOR doppeln; Einsortierung ohne lange Linien, Punkt 209). Sparsamkeit, Spezial, Stoffwechsel, Kampf bleiben ohne Auto (Punkt 220), siehe auch Idee 224. Im Menü „Automatisierung“ als eigene Gruppe „Ertrag“, mit Ausgabegrenze (Proteine). Zeilen in den Reitern zeigen nur das Auto-Abzeichen (Punkt 215).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
