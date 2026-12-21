@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelle – Look-Prototyp</title>
+<meta name="claude:search" content="Animierter Look-Prototyp einer eukaryotischen Zelle für ein biologisches Idle Game. Leuchtende, durchscheinende Membran, Zellkern mit Chromatin, ER, Golgi, Mitochondrien und Vesikel bewegen sich langsam auf dunklem Grund. Man schaut zu und kann Bewegung und Leuchten umschalten.">
+<style>
+:root{color-scheme:dark;--bg:#071418;--ink:#dceeee;--mut:#8fb0b2;--acc:#5de0cf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Inter",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:14px 16px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
+header p{margin:0;color:var(--mut);font-size:13px}
+#stage{position:relative;width:100%;aspect-ratio:2/1;margin:0 auto;max-width:900px}
+canvas{width:100%;height:100%;display:block;filter:saturate(1.4) brightness(1.12) contrast(1.05)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 20px;justify-content:center}
+button{font:inherit;font-size:14px;color:var(--ink);background:#0f2a30;border:1px solid #24525a;border-radius:10px;padding:10px 14px;min-height:44px}
+button[aria-pressed=true]{border-color:var(--acc);background:#123a3a}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.note{color:var(--mut);font-size:13px;text-align:center;margin:0 16px 18px}
+</style>
+<header><h1>Proto-Eukaryot · Look-Prototyp</h1><p>Vorlage für die Zelle im Spiel</p></header>
+<div id="stage"><canvas id="c" role="img" aria-label="Animierte Zelle mit Zellkern, ER, Golgi, Mitochondrien, Lipidtröpfchen und Vesikeln"></canvas></div>
+<div class="bar">
+<button id="bMove" aria-pressed="true">Bewegung</button>
+<button id="bGlow" aria-pressed="false">Leuchten</button>
+<button id="bMito" aria-pressed="false">Mitochondrien +</button>
+</div>
+<p class="note">Prototyp zum Anschauen – im Spiel richten sich Anzahl und Größe der Organellen nach dem Spielstand.</p>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const gl=document.createElement('canvas'),gx=gl.getContext('2d');
+let W=0,H=0,DPR=1,t=0,last=0,moving=!matchMedia('(prefers-reduced-motion: reduce)').matches,glow=false,extraMito=false;
+const TAU=Math.PI*2,R=(a,b)=>a+Math.random()*(b-a);
+function size(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;gl.width=Math.max(1,W*DPR/6|0);gl.height=Math.max(1,H*DPR/6|0);seed()}
+const ro=new ResizeObserver(size);ro.observe(cv);
+// Zellgeometrie
+let C,RX,RY,drops=[],parts=[],dust=[],mitos=[],ves=[],ribo=[];
+function seed(){
+ C={x:W*.47,y:H*.5};RX=W*.4;RY=H*.37;
+ parts=Array.from({length:240},()=>({a:R(0,TAU),r:Math.sqrt(Math.random())*.9,s:R(.02,.07)*(Math.random()<.5?1:1),z:Math.random(),h:Math.random()}));
+ dust=Array.from({length:60},()=>({x:R(0,W),y:R(0,H),z:Math.random(),p:R(0,TAU)}));
+ mitos=[[.42,.38],[.55,-.05],[.2,.62],[-.15,-.62],[-.5,.55],[.62,.3]].map(([u,v],i)=>({u,v,p:R(0,TAU),q:R(0,TAU),l:R(.15,.2),k:i}));
+ ves=Array.from({length:5},()=>newVes(Math.random()));
+ drops=[[.3,-.6,7],[.28,.6,9],[-.2,.7,6],[.72,-.2,5],[.75,.35,6]].map(([u,v,r],i)=>({u,v,r,p:R(0,TAU)}));
+ ribo=Array.from({length:70},()=>({k:Math.random(),a:R(-.95,.95),p:R(0,TAU)}));
+}
+function newVes(f){return {f:f??0,a:R(-.9,.9)*.6-1.2,sp:R(.05,.09)}}
+// Membranform: Ellipse mit überlagerten Wellen
+function mem(th,tt,k=1){const w=1+.022*Math.sin(3*th+tt*.6)+.016*Math.sin(5*th-tt*.9)+.009*Math.sin(8*th+tt*1.4);return {x:C.x+Math.cos(th)*RX*w*k,y:C.y+Math.sin(th)*RY*w*k}}
+function memPath(g,tt,k){g.beginPath();const N=72;let pts=[];for(let i=0;i<N;i++)pts.push(mem(i/N*TAU,tt,k));for(let i=0;i<N;i++){const a=pts[i],b=pts[(i+1)%N],m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(i==0)g.moveTo(m.x,m.y);else g.quadraticCurveTo(a.x,a.y,m.x,m.y)}const a=pts[0],b=pts[1];g.quadraticCurveTo(a.x,a.y,(a.x+b.x)/2,(a.y+b.y)/2);g.closePath()}
+const N0=()=>({x:C.x-RX*.22,y:C.y+RY*.02,r:RY*.38});
+function draw(){
+ const g=ctx;g.setTransform(DPR,0,0,DPR,0,0);g.globalCompositeOperation='source-over';
+ // Hintergrund
+ let bg=g.createRadialGradient(C.x,C.y,0,C.x,C.y,Math.max(W,H)*.75);bg.addColorStop(0,'#0c2328');bg.addColorStop(1,'#040c0f');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ // ferner Schwebstaub (unscharf, dunkel)
+ for(const d of dust){const x=(d.x+Math.sin(t*.05+d.p)*12)%W,y=(d.y-t*(2+d.z*4))%H;const yy=y<0?y+H:y;g.fillStyle=`rgba(120,200,200,${.05+d.z*.08})`;g.beginPath();g.arc(x,yy,.6+d.z*1.4,0,TAU);g.fill()}
+ // Zellinneres
+ memPath(g,t,1);g.save();g.clip();
+ let ig=g.createRadialGradient(C.x-RX*.2,C.y-RY*.2,RY*.1,C.x,C.y,RX*1.05);ig.addColorStop(0,'rgba(30,90,88,.38)');ig.addColorStop(.7,'rgba(14,52,56,.32)');ig.addColorStop(1,'rgba(70,200,190,.22)');g.fillStyle=ig;g.fillRect(0,0,W,H);
+ // Zytoplasma-Strömung, hinten (weich)
+ g.globalCompositeOperation='lighter';
+ for(const p of parts){if(p.z>.5)continue;const a=p.a+t*p.s,rr=p.r+.03*Math.sin(t*.4+p.h*9);const x=C.x+Math.cos(a)*RX*rr,y=C.y+Math.sin(a)*RY*rr;g.fillStyle=`rgba(90,210,190,${.08+p.z*.14})`;g.beginPath();g.arc(x,y,2.4+p.z*2.2,0,TAU);g.fill()}
+ // ER: Membranstapel um den Kern
+ const n=N0();
+ for(let i=0;i<5;i++){const rr=n.r*(1.28+i*.16);g.strokeStyle=`rgba(${i%2?'245,150,85':'110,225,205'},${.75-i*.08})`;g.lineWidth=2.6;g.beginPath();for(let s=0;s<=40;s++){const th=1.75+s/40*2.9,w=1+.03*Math.sin(th*6+t*.5+i);const x=n.x+Math.cos(th)*rr*w,y=n.y+Math.sin(th)*rr*w*.95;s?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+ // Ribosomen funkeln am ER
+ for(const r of ribo){const i=r.k*5|0,rr=n.r*(1.28+i*.16),th=1.75+(r.a*.5+.5)*2.9,x=n.x+Math.cos(th)*rr,y=n.y+Math.sin(th)*rr*.95,tw=.5+.5*Math.sin(t*2.2+r.p);g.fillStyle=`rgba(255,230,160,${.25+tw*.55})`;g.beginPath();g.arc(x,y,1+tw*.9,0,TAU);g.fill()}
+ // Golgi
+ const go={x:C.x+RX*.2,y:C.y-RY*.3};
+ for(let i=0;i<4;i++){g.strokeStyle=`rgba(250,175,105,${.95-i*.1})`;g.lineWidth=4.6-i*.5;g.lineCap='round';g.beginPath();g.ellipse(go.x,go.y+i*7,RY*.3-i*4,RY*.1,-.35,Math.PI*1.1,Math.PI*1.9);g.stroke()}
+ // Vesikel: Golgi → Membran, verschmelzen
+ for(const v of ves){if(moving)v.f+=v.sp/30;if(v.f>1){Object.assign(v,newVes(0))}const e=mem(v.a,t,.97),f=v.f,ease=f*f*(3-2*f),x=go.x+(e.x-go.x)*ease+Math.sin(f*6+v.a)*6,y=go.y+(e.y-go.y)*ease;const al=f<.85?.8:(1-f)/.15*.8,r=4+ (f>.85?(f-.85)*25:0);let vg=g.createRadialGradient(x,y,0,x,y,r*1.6);vg.addColorStop(0,`rgba(255,200,140,${al})`);vg.addColorStop(1,'rgba(255,160,90,0)');g.fillStyle=vg;g.beginPath();g.arc(x,y,r*1.6,0,TAU);g.fill();g.strokeStyle=`rgba(255,210,160,${al})`;g.lineWidth=1;g.beginPath();g.arc(x,y,r,0,TAU);g.stroke()}
+ // Mitochondrien gleiten
+ const mm=extraMito?mitos.length:4;
+ for(let i=0;i<mm;i++){const m=mitos[i];const x=C.x+RX*(m.u*.95+.12*Math.sin(t*.11+m.p)),y=C.y+RY*(m.v*.9+.14*Math.cos(t*.09+m.q)),ang=Math.sin(t*.07+m.p)*1.2+m.k,L=RY*m.l*1.6,Wd=L*.42;
+  // Abstand zum Kern halten
+    g.save();g.translate(x,y);g.rotate(ang);
+  let mg=g.createLinearGradient(0,-Wd,0,Wd);mg.addColorStop(0,'rgba(255,170,90,.18)');mg.addColorStop(.5,'rgba(240,120,60,.34)');mg.addColorStop(1,'rgba(255,170,90,.18)');g.fillStyle=mg;
+  g.beginPath();g.ellipse(0,0,L/2,Wd/2,0,0,TAU);g.fill();g.strokeStyle='rgba(255,190,120,.85)';g.lineWidth=1.4;g.stroke();
+  g.strokeStyle='rgba(255,210,150,.55)';g.lineWidth=1;g.beginPath();for(let s=0;s<=24;s++){const xx=-L*.4+s/24*L*.8,yy=Math.sin(s*1.1+t*.8)*Wd*.32;s?g.lineTo(xx,yy):g.moveTo(xx,yy)}g.stroke();g.restore()}
+ // Lipidtröpfchen: Fettspeicher mit einschichtiger Hülle, treiben langsam
+ for(const d of drops){const x=C.x+RX*(d.u+.04*Math.sin(t*.13+d.p)),y=C.y+RY*(d.v+.05*Math.cos(t*.11+d.p)),r=RY*d.r/100;
+  let lg=g.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);lg.addColorStop(0,'rgba(240,250,170,.85)');lg.addColorStop(.6,'rgba(200,225,90,.55)');lg.addColorStop(1,'rgba(170,205,60,.35)');
+  g.fillStyle=lg;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.strokeStyle='rgba(225,245,140,.9)';g.lineWidth=1.3;g.stroke();
+  g.fillStyle='rgba(255,255,230,.7)';g.beginPath();g.arc(x-r*.35,y-r*.38,r*.22,0,TAU);g.fill()}
+ // Zellkern: Doppelmembran, Chromatin, Nukleolus
+ let ng=g.createRadialGradient(n.x-n.r*.25,n.y-n.r*.25,n.r*.1,n.x,n.y,n.r);ng.addColorStop(0,'rgba(170,120,240,.35)');ng.addColorStop(1,'rgba(90,50,160,.22)');g.fillStyle=ng;g.beginPath();g.arc(n.x,n.y,n.r,0,TAU);g.fill();
+ g.strokeStyle='rgba(200,150,255,.65)';g.lineWidth=1.5;g.beginPath();g.arc(n.x,n.y,n.r,0,TAU);g.stroke();g.strokeStyle='rgba(200,150,255,.35)';g.lineWidth=1.2;g.beginPath();g.arc(n.x,n.y,n.r*1.07,0,TAU);g.stroke();
+ for(let k=0;k<12;k++){const pa=k*2.39;g.fillStyle=`rgba(230,200,255,${.35+.25*Math.sin(t+k)})`;g.beginPath();g.arc(n.x+Math.cos(pa)*n.r*1.035,n.y+Math.sin(pa)*n.r*1.035,1.4,0,TAU);g.fill()}
+ for(let c=0;c<7;c++){g.strokeStyle='rgba(220,170,255,.3)';g.lineWidth=1.2;let x=n.x+Math.cos(c*2.1)*n.r*.45,y=n.y+Math.sin(c*1.7)*n.r*.4,a=c*1.9;const P=[];for(let s=0;s<=26;s++){a+=Math.sin(s*.7+c*3)*.55+.035*Math.sin(t*.12+c*1.3+s*.15);x+=Math.cos(a)*n.r*.06;y+=Math.sin(a)*n.r*.06;const dx=x-n.x,dy=y-n.y,d=Math.hypot(dx,dy);if(d>n.r*.85){x=n.x+dx/d*n.r*.85;y=n.y+dy/d*n.r*.85;a+=2}P.push([x,y])}g.beginPath();g.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length-1;i++){const mx=(P[i][0]+P[i+1][0])/2,my=(P[i][1]+P[i+1][1])/2;g.quadraticCurveTo(P[i][0],P[i][1],mx,my)}g.stroke()}
+ const no={x:n.x+n.r*.22,y:n.y-n.r*.18};let nug=g.createRadialGradient(no.x,no.y,0,no.x,no.y,n.r*.32);nug.addColorStop(0,'rgba(255,220,255,.75)');nug.addColorStop(.4,'rgba(210,150,255,.35)');nug.addColorStop(1,'rgba(160,100,240,0)');g.fillStyle=nug;g.beginPath();g.arc(no.x,no.y,n.r*.32,0,TAU);g.fill();
+ // Zytoplasma-Strömung, vorne (scharf)
+ for(const p of parts){if(p.z<=.5)continue;const a=p.a+t*p.s,rr=p.r+.03*Math.sin(t*.4+p.h*9);const x=C.x+Math.cos(a)*RX*rr,y=C.y+Math.sin(a)*RY*rr;if(Math.hypot(x-n.x,y-n.y)<n.r)continue;const col=p.h<.6?'150,240,210':p.h<.85?'255,200,120':'140,190,255';const strong=p.h*7%1<.3;g.fillStyle=`rgba(${col},${strong?.9:.35+.4*(p.z-.5)})`;g.beginPath();g.arc(x,y,strong?1.8+p.z*1.2:.9+p.z*1.1,0,TAU);g.fill()}
+ g.restore();
+ // Membran: weicher Innenschein + scharfe Kante
+ g.globalCompositeOperation='lighter';
+ g.save();memPath(g,t,1);g.lineWidth=14;g.strokeStyle='rgba(60,190,180,.10)';g.stroke();g.lineWidth=6;g.strokeStyle='rgba(90,220,205,.18)';g.stroke();g.lineWidth=2;g.strokeStyle='rgba(170,255,240,.85)';g.stroke();g.restore();
+ g.save();memPath(g,t+.8,.975);g.lineWidth=1;g.strokeStyle='rgba(120,230,215,.35)';g.stroke();g.restore();
+ // Transporter: Kanäle quer durch die Membran, mit Zucker, der hindurchwandert
+ for(let i=0;i<24;i++){const th=i/24*TAU+.15,p=mem(th,t,1),q=mem(th+.01,t,1),tx=q.x-p.x,ty=q.y-p.y,tl=Math.hypot(tx,ty),nx=-ty/tl,ny=tx/tl,tw=.5+.5*Math.sin(t*1.2+i*1.7);
+  g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(ny,nx));
+  let tg=g.createRadialGradient(0,0,0,0,0,11);const fa=i%3==1,cc=fa?'200,235,100':'255,215,110';tg.addColorStop(0,`rgba(${cc},${.35+tw*.3})`);tg.addColorStop(1,'rgba(255,190,80,0)');g.fillStyle=tg;g.beginPath();g.arc(0,0,11,0,TAU);g.fill();
+  g.fillStyle=fa?'rgba(205,240,110,.95)':'rgba(255,215,120,.95)';for(const s of[-1,1]){g.beginPath();g.ellipse(0,s*2.6,5.5,1.9,0,0,TAU);g.fill()}
+  const f=((t*.35+i*.37)%1);if(f<.6){const u=f/.6;g.fillStyle=fa?`rgba(235,255,170,${Math.sin(u*Math.PI)})`:`rgba(255,250,210,${Math.sin(u*Math.PI)})`;g.beginPath();g.arc(9-u*18,0,1.8,0,TAU);g.fill()}
+  g.restore()}
+ // Geißel: weicher Schlag
+ const base=mem(0,t,1);g.lineCap='round';
+ for(const [w,a] of [[7,.1],[3,.25],[1.3,.8]]){g.strokeStyle=`rgba(170,255,240,${a})`;g.lineWidth=w;g.beginPath();for(let s=0;s<=40;s++){const u=s/40,x=base.x+u*Math.min(RX*.55,W-base.x-8),y=base.y+Math.sin(u*8-t*3.2)*RY*.09*u;s?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+ // Leuchten (Bloom): verkleinert und weich wieder drüber
+ if(glow){gx.setTransform(1,0,0,1,0,0);gx.clearRect(0,0,gl.width,gl.height);gx.drawImage(cv,0,0,gl.width,gl.height);g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='lighter';g.globalAlpha=.55;g.imageSmoothingEnabled=true;g.drawImage(gl,0,0,cv.width,cv.height);g.globalAlpha=1}
+ // Vignette
+ g.setTransform(DPR,0,0,DPR,0,0);g.globalCompositeOperation='source-over';let vg=g.createRadialGradient(C.x,C.y,Math.min(W,H)*.35,C.x,C.y,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.6)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+}
+function loop(ts){requestAnimationFrame(loop);if(document.hidden)return;if(ts-last<33)return;const dt=Math.min(.1,(ts-last)/1000);last=ts;if(moving)t+=dt;draw()}
+size();draw();requestAnimationFrame(loop);
+const tog=(b,f)=>b.addEventListener('click',()=>{const v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);f(v);draw()});
+const bm=document.getElementById('bMove');bm.setAttribute('aria-pressed',moving);
+tog(bm,v=>moving=v);tog(document.getElementById('bGlow'),v=>glow=v);tog(document.getElementById('bMito'),v=>extraMito=v);
+}
+</script>
+</body>
+</html>

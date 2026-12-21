@@ -763,6 +763,10 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 243. **Idee für Schritt 2 (später, nicht bauen):** Zelle reagiert aufs Spiel – Energie sichtbar (matt/langsam bei Mangel, leuchtend bei vollem ATP), Kauf-Puls bei neuer Struktur, Labor-Leuchten im Cofaktor-Farbton bei fertigem Auftrag, Kampf (Membran zuckt bei Treffern, Phagozytose sichtbar), Zellteilung beim Generationswechsel.
 
+244. **Neuer Zell-Look nach Prototyp (Tobi, 21.12.):** v0.59 brachte mehr Bewegung, aber der Look blieb flach (SVG, harte Flächen). Claude hat mit Tobi einen **Look-Prototyp** erarbeitet: `docs/prototyp-zelle.html` (Canvas 2D, Proto-Eukaryot, Querformat ~2 : 1; Artefakt https://claude.ai/artifact/4WKMmZFtjSJ5rJ9XZAzD8M).
+   - **Entschieden (Tobi):** Membran als leuchtender Rand mit weichem Innenschein, wabernd; **Transporter gut sichtbar** als Kanäle quer durch die Membran (Zucker gelb, Fettsäure-Transporter gelbgrün, Teilchen wandern hindurch); halbdurchsichtiges Zytoplasma mit Strömung auf zwei Ebenen, **mehr Partikel, ein Teil kräftiger**; Zellkern mit Doppelmembran, Poren, **langsam und weich bewegtem Chromatin**, Nukleolus; **ER und Golgi kräftig**; Vesikel Golgi → Membran; Mitochondrien mit Cristae; **Lipidtröpfchen** (gelbgrün, Glanzpunkt); Geißel weich schlagend; **kein Leucht-Effekt (Bloom aus)**; **Farben kräftig** (im Prototyp per `filter: saturate(1.4) brightness(1.12) contrast(1.05)` – im Spiel besser direkt in den Farben).
+   - Kopplung an den Spielstand bleibt wie bisher (Anzahl/Größe/Farbe/Stufe von Organellen, Geißeln bis 2 sichtbar und schneller mit mehr, Lipidtröpfchen nach Vorrat, Mitochondrien, Stufe 1/2/3-Strukturen, Mangel-Zustand).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
