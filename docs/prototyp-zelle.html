@@ -25,8 +25,9 @@ button[aria-pressed=true]{border-color:var(--acc);background:#123a3a}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .note{color:var(--mut);font-size:13px;text-align:center;margin:0 16px 18px}
 </style>
-<header><h1>Proto-Eukaryot · Look-Prototyp</h1><p>Vorlage für die Zelle im Spiel</p></header>
+<header><h1>Zelle · Look-Prototyp</h1><p>Vorlage für die Zelle im Spiel</p></header>
 <div id="stage"><canvas id="c" role="img" aria-label="Animierte Zelle mit Zellkern, ER, Golgi, Mitochondrien, Lipidtröpfchen, Zytoskelett und Vesikeln"></canvas></div>
+<div class="bar" id="stg"><button data-s="1" aria-pressed="false">Bakterium</button><button data-s="2" aria-pressed="true">Proto-Eukaryot</button><button data-s="3" aria-pressed="false">Eukaryot</button></div>
 <div class="bar">
 <button id="bMove" aria-pressed="true">Bewegung</button>
 <button id="bGlow" aria-pressed="false">Leuchten</button>
@@ -37,18 +38,23 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const gl=document.createElement('canvas'),gx=gl.getContext('2d');
-let W=0,H=0,DPR=1,t=0,last=0,moving=!matchMedia('(prefers-reduced-motion: reduce)').matches,glow=false,extraMito=false;
+let S=2,W=0,H=0,DPR=1,t=0,last=0,moving=!matchMedia('(prefers-reduced-motion: reduce)').matches,glow=false,extraMito=false;
 const TAU=Math.PI*2,R=(a,b)=>a+Math.random()*(b-a);
 function size(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;gl.width=Math.max(1,W*DPR/6|0);gl.height=Math.max(1,H*DPR/6|0);seed()}
 const ro=new ResizeObserver(size);ro.observe(cv);
 // Zellgeometrie
-let C,RX,RY,mts=[],cargo=[],drops=[],parts=[],dust=[],mitos=[],ves=[],ribo=[];
+let C,RX,RY,plas=[],chap=[],lyso=[],glob=[],fr=[],mts=[],cargo=[],drops=[],parts=[],dust=[],mitos=[],ves=[],ribo=[];
 function seed(){
- C={x:W*.47,y:H*.5};RX=W*.4;RY=H*.37;
+ C={x:W*.47,y:H*.5};RX=W*(S==1?.36:.4);RY=H*(S==1?.27:.37);
  parts=Array.from({length:240},()=>({a:R(0,TAU),r:Math.sqrt(Math.random())*.9,s:R(.02,.07)*(Math.random()<.5?1:1),z:Math.random(),h:Math.random()}));
  dust=Array.from({length:60},()=>({x:R(0,W),y:R(0,H),z:Math.random(),p:R(0,TAU)}));
  mitos=[[.42,.38],[.55,-.05],[.2,.62],[-.15,-.62],[-.5,.55],[.62,.3]].map(([u,v],i)=>({u,v,p:R(0,TAU),q:R(0,TAU),l:R(.15,.2),k:i}));
  ves=Array.from({length:5},()=>newVes(Math.random()));
+ plas=Array.from({length:4},()=>({u:R(-.6,.6),v:R(-.5,.5),p:R(0,TAU),r:R(5,8)}));
+ chap=Array.from({length:7},()=>({u:R(-.7,.7),v:R(-.6,.6),p:R(0,TAU),q:R(0,TAU)}));
+ lyso=[[.5,.55],[-.62,-.45],[.05,-.65],[.68,-.5]].map(([u,v])=>({u,v,p:R(0,TAU)}));
+ glob=Array.from({length:18},()=>({a:R(0,TAU),k:R(.8,.92),p:R(0,TAU)}));
+ fr=Array.from({length:90},()=>({a:R(0,TAU),r:Math.sqrt(Math.random())*.85,s:R(.02,.05),p:R(0,TAU)}));
  drops=[[.3,-.6,7],[.28,.6,9],[-.2,.7,6],[.72,-.2,5],[.75,.35,6]].map(([u,v,r],i)=>({u,v,r,p:R(0,TAU)}));
  mts=Array.from({length:12},(_,i)=>({a:-1.95+i/11*3.9+R(-.1,.1),p:R(0,TAU),sp:R(.05,.11),bend:R(-.25,.25)}));
  cargo=Array.from({length:8},()=>({k:R(0,12)|0,f:Math.random(),d:Math.random()<.6?1:-1,sp:R(.06,.12)}));
@@ -56,7 +62,7 @@ function seed(){
 }
 function newVes(f){return {f:f??0,a:R(-.9,.9)*.6-1.2,sp:R(.05,.09)}}
 // Membranform: Ellipse mit überlagerten Wellen
-function mem(th,tt,k=1){const w=1+.022*Math.sin(3*th+tt*.6)+.016*Math.sin(5*th-tt*.9)+.009*Math.sin(8*th+tt*1.4);return {x:C.x+Math.cos(th)*RX*w*k,y:C.y+Math.sin(th)*RY*w*k}}
+function mem(th,tt,k=1){const amp=S==1?.45:1,w=1+amp*(.022*Math.sin(3*th+tt*.6)+.016*Math.sin(5*th-tt*.9)+.009*Math.sin(8*th+tt*1.4));let c=Math.cos(th),s=Math.sin(th);if(S==1){c=Math.sign(c)*Math.abs(c)**.55;s=Math.sign(s)*Math.abs(s)**.8}return {x:C.x+c*RX*w*k,y:C.y+s*RY*w*k}}
 function memPath(g,tt,k){g.beginPath();const N=72;let pts=[];for(let i=0;i<N;i++)pts.push(mem(i/N*TAU,tt,k));for(let i=0;i<N;i++){const a=pts[i],b=pts[(i+1)%N],m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(i==0)g.moveTo(m.x,m.y);else g.quadraticCurveTo(a.x,a.y,m.x,m.y)}const a=pts[0],b=pts[1];g.quadraticCurveTo(a.x,a.y,(a.x+b.x)/2,(a.y+b.y)/2);g.closePath()}
 const N0=()=>({x:C.x-RX*.22,y:C.y+RY*.02,r:RY*.38});
 function draw(){
@@ -71,8 +77,19 @@ function draw(){
  // Zytoplasma-Strömung, hinten (weich)
  g.globalCompositeOperation='lighter';
  for(const p of parts){if(p.z>.5)continue;const a=p.a+t*p.s,rr=p.r+.03*Math.sin(t*.4+p.h*9);const x=C.x+Math.cos(a)*RX*rr,y=C.y+Math.sin(a)*RY*rr;g.fillStyle=`rgba(90,210,190,${.08+p.z*.14})`;g.beginPath();g.arc(x,y,2.4+p.z*2.2,0,TAU);g.fill()}
- // ER: Membranstapel um den Kern
  const n=N0();
+ if(S==1){
+  // Nukleoid: frei liegende, verknäulte DNA ohne Kernhülle
+  const nc={x:C.x-RX*.05,y:C.y};g.lineCap='round';
+  for(let c=0;c<6;c++){g.strokeStyle='rgba(210,160,255,.55)';g.lineWidth=1.4;let x=nc.x+Math.cos(c*2.1)*RY*.2,y=nc.y+Math.sin(c*1.7)*RY*.15,a=c*1.9;const P=[];for(let s=0;s<=34;s++){a+=Math.sin(s*.7+c*3)*.6+.035*Math.sin(t*.12+c*1.3+s*.15);x+=Math.cos(a)*RY*.05;y+=Math.sin(a)*RY*.045;const dx=(x-nc.x)/(RX*.45),dy=(y-nc.y)/(RY*.5),d=Math.hypot(dx,dy);if(d>1){x=nc.x+dx/d*RX*.45;y=nc.y+dy/d*RY*.5;a+=2}P.push([x,y])}g.beginPath();g.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length-1;i++){const mx=(P[i][0]+P[i+1][0])/2,my=(P[i][1]+P[i+1][1])/2;g.quadraticCurveTo(P[i][0],P[i][1],mx,my)}g.stroke()}
+  let ncg=g.createRadialGradient(nc.x,nc.y,0,nc.x,nc.y,RX*.45);ncg.addColorStop(0,'rgba(170,120,240,.18)');ncg.addColorStop(1,'rgba(170,120,240,0)');g.fillStyle=ncg;g.beginPath();g.ellipse(nc.x,nc.y,RX*.45,RY*.5,0,0,TAU);g.fill();
+  // Plasmide: kleine DNA-Ringe
+  for(const q of plas){const x=C.x+RX*(q.u+.05*Math.sin(t*.15+q.p)),y=C.y+RY*(q.v+.06*Math.cos(t*.13+q.p));g.strokeStyle='rgba(230,180,255,.85)';g.lineWidth=1.6;g.beginPath();g.ellipse(x,y,q.r,q.r*.8,t*.2+q.p,0,TAU);g.stroke();g.strokeStyle='rgba(230,180,255,.35)';g.lineWidth=.8;g.beginPath();g.ellipse(x,y,q.r*.6,q.r*.45,t*.2+q.p+1,0,TAU);g.stroke()}
+  // freie Ribosomen im Zytoplasma
+  for(const r of fr){const a=r.a+t*r.s,x=C.x+Math.cos(a)*RX*r.r,y=C.y+Math.sin(a)*RY*r.r,tw=.5+.5*Math.sin(t*2+r.p);g.fillStyle=`rgba(255,215,140,${.45+tw*.45})`;g.beginPath();g.arc(x,y,1.3+tw*.6,0,TAU);g.fill()}
+ }
+ if(S>1){
+ // ER: Membranstapel um den Kern
  // Zytoskelett: Mikrotubuli vom Zentrosom (wachsen und schrumpfen), Motorproteine tragen Fracht daran entlang
  const cs={x:n.x+n.r*1.45,y:n.y+n.r*.3};
  const mtEnd=m=>{const e=mem(m.a,t,.93),L=.55+.42*(.5+.5*Math.sin(t*m.sp+m.p));return {x:cs.x+(e.x-cs.x)*L,y:cs.y+(e.y-cs.y)*L,L}};
@@ -109,12 +126,28 @@ function draw(){
  for(let k=0;k<12;k++){const pa=k*2.39;g.fillStyle=`rgba(230,200,255,${.35+.25*Math.sin(t+k)})`;g.beginPath();g.arc(n.x+Math.cos(pa)*n.r*1.035,n.y+Math.sin(pa)*n.r*1.035,1.4,0,TAU);g.fill()}
  for(let c=0;c<7;c++){g.strokeStyle='rgba(220,170,255,.3)';g.lineWidth=1.2;let x=n.x+Math.cos(c*2.1)*n.r*.45,y=n.y+Math.sin(c*1.7)*n.r*.4,a=c*1.9;const P=[];for(let s=0;s<=26;s++){a+=Math.sin(s*.7+c*3)*.55+.035*Math.sin(t*.12+c*1.3+s*.15);x+=Math.cos(a)*n.r*.06;y+=Math.sin(a)*n.r*.06;const dx=x-n.x,dy=y-n.y,d=Math.hypot(dx,dy);if(d>n.r*.85){x=n.x+dx/d*n.r*.85;y=n.y+dy/d*n.r*.85;a+=2}P.push([x,y])}g.beginPath();g.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length-1;i++){const mx=(P[i][0]+P[i+1][0])/2,my=(P[i][1]+P[i+1][1])/2;g.quadraticCurveTo(P[i][0],P[i][1],mx,my)}g.stroke()}
  const no={x:n.x+n.r*.22,y:n.y-n.r*.18};let nug=g.createRadialGradient(no.x,no.y,0,no.x,no.y,n.r*.32);nug.addColorStop(0,'rgba(255,220,255,.75)');nug.addColorStop(.4,'rgba(210,150,255,.35)');nug.addColorStop(1,'rgba(160,100,240,0)');g.fillStyle=nug;g.beginPath();g.arc(no.x,no.y,n.r*.32,0,TAU);g.fill();
+ }
+ // Chaperone: fassartige Faltungskammern (GroEL/CCT)
+ for(const c of chap){const x=C.x+RX*(c.u+.04*Math.sin(t*.14+c.p)),y=C.y+RY*(c.v+.05*Math.cos(t*.12+c.q)),ang=t*.1+c.p;if(S>1&&Math.hypot(x-n.x,y-n.y)<n.r*1.15)continue;g.save();g.translate(x,y);g.rotate(ang);g.fillStyle='rgba(120,160,255,.25)';g.strokeStyle='rgba(150,185,255,.9)';g.lineWidth=1.1;for(const dy of[-2.8,2.8]){g.beginPath();g.ellipse(0,dy,4.6,2.6,0,0,TAU);g.fill();g.stroke()}g.restore()}
+ if(S==3){
+  // Glattes ER: verzweigte Röhren ohne Ribosomen
+  const se={x:n.x+n.r*.1,y:n.y+n.r*1.6};g.strokeStyle='rgba(120,235,200,.7)';g.lineWidth=2.6;g.lineCap='round';
+  for(let b=0;b<4;b++){const x0=se.x-n.r*.8+b*n.r*.5,y0=se.y+(b%2)*n.r*.12,w=.08*Math.sin(t*.15+b);g.beginPath();g.moveTo(x0,y0);g.bezierCurveTo(x0+n.r*.2,y0-n.r*(.35+w),x0+n.r*.45,y0+n.r*(.3-w),x0+n.r*.6,y0-n.r*.05);g.stroke();g.beginPath();g.moveTo(x0+n.r*.28,y0-n.r*.05);g.quadraticCurveTo(x0+n.r*.3,y0+n.r*(.35+w),x0+n.r*.12,y0+n.r*.45);g.stroke()}
+  // Lysosomen: dunkle Verdauungsbläschen mit Enzymen
+  for(const l of lyso){const x=C.x+RX*(l.u+.04*Math.sin(t*.12+l.p)),y=C.y+RY*(l.v+.05*Math.cos(t*.1+l.p)),r=RY*.075;let lg=g.createRadialGradient(x,y,0,x,y,r);lg.addColorStop(0,'rgba(120,40,110,.7)');lg.addColorStop(1,'rgba(200,80,170,.35)');g.fillStyle=lg;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.strokeStyle='rgba(240,120,210,.9)';g.lineWidth=1.3;g.stroke();for(let k=0;k<4;k++){g.fillStyle='rgba(255,180,235,.8)';g.beginPath();g.arc(x+Math.cos(k*1.7+t*.4)*r*.45,y+Math.sin(k*1.7+t*.4)*r*.45,1,0,TAU);g.fill()}}
+  // Globine: kleine rote Sauerstoffspeicher nahe der Membran
+  for(const q of glob){const p=mem(q.a+.02*Math.sin(t*.2+q.p),t,q.k),tw=.6+.4*Math.sin(t*1.3+q.p);g.fillStyle=`rgba(235,70,80,${tw})`;g.beginPath();g.arc(p.x,p.y,2.4,0,TAU);g.fill()}
+ }
  // Zytoplasma-Strömung, vorne (scharf)
- for(const p of parts){if(p.z<=.5)continue;const a=p.a+t*p.s,rr=p.r+.03*Math.sin(t*.4+p.h*9);const x=C.x+Math.cos(a)*RX*rr,y=C.y+Math.sin(a)*RY*rr;if(Math.hypot(x-n.x,y-n.y)<n.r)continue;const col=p.h<.6?'150,240,210':p.h<.85?'255,200,120':'140,190,255';const strong=p.h*7%1<.3;g.fillStyle=`rgba(${col},${strong?.9:.35+.4*(p.z-.5)})`;g.beginPath();g.arc(x,y,strong?1.8+p.z*1.2:.9+p.z*1.1,0,TAU);g.fill()}
- // Aktinkortex: zartes Netz direkt unter der Membran
+ for(const p of parts){if(p.z<=.5)continue;const a=p.a+t*p.s,rr=p.r+.03*Math.sin(t*.4+p.h*9);const x=C.x+Math.cos(a)*RX*rr,y=C.y+Math.sin(a)*RY*rr;if(S>1&&Math.hypot(x-n.x,y-n.y)<n.r)continue;const col=p.h<.6?'150,240,210':p.h<.85?'255,200,120':'140,190,255';const strong=p.h*7%1<.3;g.fillStyle=`rgba(${col},${strong?.9:.35+.4*(p.z-.5)})`;g.beginPath();g.arc(x,y,strong?1.8+p.z*1.2:.9+p.z*1.1,0,TAU);g.fill()}
+ if(S>1){ // Aktinkortex: zartes Netz direkt unter der Membran
  g.strokeStyle='rgba(255,140,170,.22)';g.lineWidth=.8;g.beginPath();for(let i=0;i<=96;i++){const th=i/96*TAU,p=mem(th,t,i%2?.955:.925);i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}g.stroke();
  g.beginPath();for(let i=0;i<=96;i++){const th=(i+.5)/96*TAU,p=mem(th,t,i%2?.925:.955);i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}g.stroke();
+ }
  g.restore();
+ // Zellwand (Bakterium) bzw. Glykokalyx (Eukaryot) außen
+ if(S==1){g.save();memPath(g,t,1.05);g.lineWidth=5;g.strokeStyle='rgba(120,190,170,.35)';g.setLineDash([3,3]);g.stroke();g.setLineDash([]);g.restore()}
+ else{for(let i=0;i<90;i++){const th=i/90*TAU,p=mem(th,t,1.02),q=mem(th+.01*Math.sin(t*.5+i),t,1.08+.02*Math.sin(i*1.3+t*.4));g.strokeStyle='rgba(150,230,210,.22)';g.lineWidth=1;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke()}}
  // Membran: weicher Innenschein + scharfe Kante
  g.globalCompositeOperation='lighter';
  g.save();memPath(g,t,1);g.lineWidth=14;g.strokeStyle='rgba(60,190,180,.10)';g.stroke();g.lineWidth=6;g.strokeStyle='rgba(90,220,205,.18)';g.stroke();g.lineWidth=2;g.strokeStyle='rgba(170,255,240,.85)';g.stroke();g.restore();
@@ -127,8 +160,7 @@ function draw(){
   const f=((t*.35+i*.37)%1);if(f<.6){const u=f/.6;g.fillStyle=fa?`rgba(235,255,170,${Math.sin(u*Math.PI)})`:`rgba(255,250,210,${Math.sin(u*Math.PI)})`;g.beginPath();g.arc(9-u*18,0,1.8,0,TAU);g.fill()}
   g.restore()}
  // Geißel: weicher Schlag
- const base=mem(0,t,1);g.lineCap='round';
- for(const [w,a] of [[7,.1],[3,.25],[1.3,.8]]){g.strokeStyle=`rgba(170,255,240,${a})`;g.lineWidth=w;g.beginPath();for(let s=0;s<=40;s++){const u=s/40,x=base.x+u*Math.min(RX*.55,W-base.x-8),y=base.y+Math.sin(u*8-t*3.2)*RY*.09*u;s?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+ g.lineCap='round';for(const off of (S==1?[-.25,.25]:[0])){const base=mem(off,t,1);for(const [w,a] of (S==1?[[3,.18],[1,.85]]:[[7,.1],[3,.25],[1.3,.8]])){g.strokeStyle=`rgba(170,255,240,${a})`;g.lineWidth=w;g.beginPath();for(let s=0;s<=50;s++){const u=s/50,x=base.x+u*Math.min(RX*(S==1?.75:.55),W-base.x-8),y=base.y+off*RY*.6*u+Math.sin(u*(S==1?14:8)-t*(S==1?5:3.2))*RY*(S==1?.06:.09)*u;s?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
  // Leuchten (Bloom): verkleinert und weich wieder drüber
  if(glow){gx.setTransform(1,0,0,1,0,0);gx.clearRect(0,0,gl.width,gl.height);gx.drawImage(cv,0,0,gl.width,gl.height);g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='lighter';g.globalAlpha=.55;g.imageSmoothingEnabled=true;g.drawImage(gl,0,0,cv.width,cv.height);g.globalAlpha=1}
  // Vignette
@@ -138,7 +170,8 @@ function loop(ts){requestAnimationFrame(loop);if(document.hidden)return;if(ts-la
 size();draw();requestAnimationFrame(loop);
 const tog=(b,f)=>b.addEventListener('click',()=>{const v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);f(v);draw()});
 const bm=document.getElementById('bMove');bm.setAttribute('aria-pressed',moving);
-tog(bm,v=>moving=v);tog(document.getElementById('bGlow'),v=>glow=v);tog(document.getElementById('bMito'),v=>extraMito=v);
+tog(bm,v=>moving=v);
+for(const b of document.querySelectorAll('#stg button'))b.addEventListener('click',()=>{S=+b.dataset.s;for(const o of document.querySelectorAll('#stg button'))o.setAttribute('aria-pressed',o===b);size();draw()});tog(document.getElementById('bGlow'),v=>glow=v);tog(document.getElementById('bMito'),v=>extraMito=v);
 }
 </script>
 </body>

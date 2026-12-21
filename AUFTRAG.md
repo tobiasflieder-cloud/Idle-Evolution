@@ -1,6 +1,6 @@
 # Bauauftrag v0.60.0 (Tobi, 21.12.2026): Neuer Zell-Look nach Prototyp
 
-Punkt **244** aus `GAME_DESIGN.md` → „Feedback-Liste (offen)“. **Vorlage:** `docs/prototyp-zelle.html` (im Browser öffnen und ansehen; Code als Referenz). Ziel: die Zelle im Reiter Zelle sieht aus wie dieser Prototyp – in allen Stufen.
+Punkt **244** aus `GAME_DESIGN.md` → „Feedback-Liste (offen)“. **Vorlage:** `docs/prototyp-zelle.html` (im Browser öffnen und ansehen; Code als Referenz). Ziel: die Zelle im Reiter Zelle sieht aus wie dieser Prototyp – in allen Stufen. **Der Prototyp hat oben einen Umschalter Bakterium / Proto-Eukaryot / Eukaryot**: jede Stufe dort ist die Vorlage für die jeweilige Stufe im Spiel.
 
 ## Einstieg (für eine neue Sitzung ohne Vorwissen)
 
@@ -21,7 +21,11 @@ Punkt **244** aus `GAME_DESIGN.md` → „Feedback-Liste (offen)“. **Vorlage:*
    - Zellkern: Doppelmembran, Kernporen, **Chromatin langsam und weich** (geglättete Kurven, sehr langsame Verformung), leuchtender Nukleolus. Stufe 1: Nukleoid/Plasmide im gleichen Stil.
    - **ER kräftig** (Membranstapel türkis/orange, funkelnde Ribosomen), **Golgi kräftig** (dicke, warme Bögen), Vesikel Golgi → Membran mit Verschmelzen.
    - **Zytoskelett (Tobi, 21.12.):** Mikrotubuli als feine, zurückhaltende Fäden vom Zentrosom neben dem Kern zur Membran, die langsam wachsen und schrumpfen (dynamische Instabilität); **Motorproteine** tragen kleine Fracht an ihnen entlang (nach außen warm, nach innen türkis); **Aktinkortex** als zartes Netz direkt unter der Membran. Sichtbarkeit nach Spielstand wie heute (Mikrotubuli über Zytoplasma-Meilensteine/Gen Tubulin, Kortex über Merkmal Zellkortex/Gen Aktin); in Stufe 1 kein Zytoskelett (nur FtsZ-Ring, falls vorhanden).
-   - Mitochondrien mit Cristae, gleitend; **Lipidtröpfchen** gelbgrün mit Hülle und Glanzpunkt (Anzahl nach Lipid-Vorrat); Geißeln weich schlagend; glattes ER, Lysosomen, Peroxisomen, Globine usw. der Stufe 3 im selben Stil ergänzen.
+   - Mitochondrien mit Cristae, gleitend; **Lipidtröpfchen** gelbgrün mit Hülle und Glanzpunkt (Anzahl nach Lipid-Vorrat); Geißeln weich schlagend.
+   - **Chaperone** (alle Stufen): fassartige Faltungskammern (zwei gestapelte Ringe, blau), treiben langsam.
+   - **Bakterium (Stufe 1, Vorlage im Prototyp):** Stäbchenform (Superellipse), weniger Wabern; **Zellwand** als gestrichelte Schicht außen; **Nukleoid** als freies, verknäultes DNA-Knäuel ohne Hülle mit leichtem Schein; **Plasmide** als kleine Doppelringe; **freie Ribosomen** als funkelnde Punkte im Zytoplasma; Geißeln dünn, länger, schnell schlagend (bis 2 sichtbar). Kein ER/Golgi/Kern/Mitochondrien/Zytoskelett.
+   - **Eukaryot (Stufe 3, Vorlage im Prototyp):** zusätzlich **glattes ER** (geschwungene Röhren ohne Ribosomen, unter dem Kern), **Lysosomen** (dunkle magentafarbene Bläschen mit Enzym-Punkten), **Globine** (kleine rote Punkte nahe der Membran).
+   - **Glykokalyx/Kapsel** (Merkmal): feiner Saum kurzer Härchen außen an der Membran (Eukaryot); beim Bakterium als Kapsel-Schein. Porenbildner und Spezialisierungen (Doppelmembran, Endozytose, Polysomen usw.) behalten ihre heutige Kennzeichnung, aber im neuen Stil (z. B. zweite Membranlinie, dichtere Ribosomen) – im Zweifel zurückhaltend.
    - **Farben kräftig:** wie der Prototyp mit `saturate(1.4) brightness(1.12) contrast(1.05)` – im Spiel die Farbwerte selbst so anheben (kein CSS-Filter nötig, falls teuer).
    - Hintergrund-Schwebstaub und weiche Vignette wie im Prototyp.
 3. **Kopplung an den Spielstand beibehalten:** Anzahl, Größe, Farbe/Stufe der Strukturen wie heute; Geißeln (bis 2 sichtbar, dicker/schneller mit mehr), Mitochondrien, Lipidtröpfchen, Mangel-Zustand (matter bei Energiemangel), Kauf-Pulse, Antippen einer Struktur zeigt weiter ihren Namen (falls heute vorhanden, `data-name` ersetzen durch Treffer-Test auf dem Canvas).
