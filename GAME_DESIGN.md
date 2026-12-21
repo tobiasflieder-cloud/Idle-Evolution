@@ -759,6 +759,11 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
 238. **Lipid-Mangel als langer roter Text in der Struktur-Karte (v0.57.0, Tobi 21.12., Screenshot):** Bei der Plasmamembran steht „Lipide fehlen: noch 37,5 G. Mehr Lipide: Fettsäure-Transporter, Lipidtröpfchen oder Acetyl-CoA-Carboxylase im Labor.“ quer über der Karte. Bei Biomasse-Mangel gibt es so etwas nicht, nur den gedimmten Kauf-Knopf. **Entschieden:** Lipid-Mangel genauso anzeigen wie Biomasse-Mangel: im Kauf-Knopf die fehlende Ressource rot markiert (Lipid-Chip rot), kein Text in der Karte. Tipps, woher Lipide kommen, gehören in das Ressourcen-Fenster der Lipide (Antippen der Lipide in der Leiste), nicht in jede Karte.
 
+239. **Kein Energie-Ausbau im Labor (Tobi, 21.12.):** „NAD⁺ für die Glykolyse“ (`glykolyse`) klingt nach Energie, erhöht aber nur die Biomasse (`tick.ts`, `bioRate`); kein Labor-Ausbau wirkt auf ATP.
+   - **Entschieden:** Neuer Wirkungs-Ausbau mit NAD⁺ **„NAD⁺-Pool“: ATP +x % je Stufe** (Schrittgröße wie die übrigen nach Punkt 227). Biologie: Glykolyse und Atmungskette brauchen ständig NAD⁺ als Elektronenträger; ein größerer Pool hält den Fluss am Laufen. Wirkt vor und nach dem Mitochondrium (auf das gesamte ATP-Angebot). In der Energie-Übersicht (236) als eigener Faktor sichtbar und in der Kauf-Empfehlung berücksichtigt.
+   - „NAD⁺ für die Glykolyse“ umbenennen in **„Glykolyse-Zwischenprodukte“** (Wirkung Biomasse, Infotext klarstellen), Stufen bleiben.
+   - Mit Punkt 237 balancieren (Energie 50–90 %).
+
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
