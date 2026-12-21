@@ -380,7 +380,7 @@ describe('Stufe 2: Proto-Eukaryot', () => {
     expect(minBiomassOf(s)).toBe(3e6 * STAGE2.scale.bio);
     // Lipide als Baumaterial erst ab dem 10. Stück
     expect(lipidCostFor(s, 'membran', 5, 1).toNumber()).toBe(0);
-    expect(lipidCostFor(s, 'membran', 9, 1).toNumber()).toBe(60 * LIPID.mult); // v0.57.0: Lipid-Preise × LIPID.mult (Punkt 234)
+    expect(lipidCostFor(s, 'membran', 9, 1).toNumber()).toBe(STRUCT.membran.lipid! * LIPID.mult); // v0.57.0: Lipid-Preise × LIPID.mult (Punkt 234); v0.58.0: Membran 60 → 5 (Punkt 237)
     expect(lipidCostFor(s, 'zytoplasma', 20, 1).toNumber()).toBe(0);
   });
 

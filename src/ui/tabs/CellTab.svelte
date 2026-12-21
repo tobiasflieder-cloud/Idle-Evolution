@@ -333,8 +333,6 @@
           +{q.n || 1} <span class="costs" class:two={q.lipids && q.lipids.gt(0)}><span class:short={bioShort}><Amt res="biomasse" value={fmtMass(q.cost)} /></span>{#if q.lipids && q.lipids.gt(0)}<span class:short={lipShort}><Amt res="lipid" value={fmt(q.lipids)} /></span>{/if}</span>
         </button>
       </div>
-      <!-- Punkt 234 (v0.57.0): Lipide sind bei Organellen öfter der Engpass -->
-      {#if lipShort && !bioShort}<div class="lipmiss tiny">Lipide fehlen: noch {fmt(q.lipids!.sub(s.run.lipids))}. Mehr Lipide: Fettsäure-Transporter, Lipidtröpfchen{stage >= 3 ? ', glattes ER' : ''} oder Acetyl-CoA-Carboxylase im Labor.</div>{/if}
       <div class="r2 small">
         <div class="grow">
           <div class="main">
@@ -460,6 +458,6 @@
   .hint.tip { color: color-mix(in srgb, var(--good) 75%, var(--ink-2)); }
   .specbadge { font-family: var(--sans); color: var(--accent); border: 1px solid var(--violet); border-radius: 999px; padding: 0 6px; font-size: 0.72rem; }
   p { line-height: 1.45; }
-  .costs .short :global(.amt) { border-color: var(--bad); }
-  .lipmiss { color: var(--bad); margin: 2px 0 0; text-align: right; }
+  /* Punkt 238 (v0.58.0): fehlende Ressource im Kauf-Knopf rot markiert, kein Text in der Karte */
+  .costs .short :global(.amt) { border-color: var(--bad); color: var(--bad); }
 </style>

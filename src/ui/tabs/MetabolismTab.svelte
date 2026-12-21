@@ -20,6 +20,9 @@
   import { RES, type ResId } from '../resources';
   import { synthOpen } from '../../core/synth';
   import { cycleStatus } from '../../core/cycles';
+  import { energyOptions, bestEnergyOpt, type EnergyOpt, type EnergyCostRes } from '../../core/energy';
+  import { countBonus } from '../../core/counts';
+  import { synthMult } from '../../core/synth';
 
   const unitRes: Record<string, ResId> = { 'Glukose/s': 'glukose', 'ATP/s': 'atp', 'Aminosäuren/s': 'aminosaeure', 'Nukleotide/s': 'nukleotid' };
 
@@ -43,22 +46,26 @@
     (id === 'faltung' && s.run.structures.chaperon.count > 0);
 
   // ---------- Energiekette (Feedback 138): Umgebung → Aufnahme → Umwandlung → ATP ----------
-  type Jump = { label: string; tab: 'zelle' | 'stoffwechsel' | 'generation'; focus: string };
+  type Jump = { label: string; tab: 'zelle' | 'stoffwechsel' | 'generation' | 'labor'; focus: string };
   const short = $derived(L.atpDemand > 0 && ratio < 0.995);
   /**
-   * Begrenzendes Glied mit Satz und Sprungzielen (Feedback 143). Seit Punkt 223 (v0.53.0) treibt nur die Membran die
-   * Energie (die Umgebung begrenzt nicht mehr); mit dem Mitochondrium kann zusätzlich dessen Kapazität begrenzen.
-   * Ein anderer Gärungsweg steht höchstens als neutrale Alternative darunter.
+   * Punkt 236 (v0.58.0): Die Empfehlung wird gerechnet statt geraten. Jeder mögliche Energie-Kauf wird auf einer Kopie
+   * des Zustands ausprobiert (`energyOptions`); das Glied mit dem besten Zuwachs je Kosten gilt als Engstelle. Der Satz
+   * „Engpass: die Mitochondrien“ erscheint nur noch, wenn Cristae rechnerisch am meisten bringen.
    */
+  const opts = $derived(energyOptions(s));
+  const bestOpt = $derived(bestEnergyOpt(opts));
+  const pctTxt = (x: number) => `${x >= 0 ? '+' : '−'}${fmt(Math.abs(x) * 100, Math.abs(x) < 0.1 ? 1 : 0)}\u00a0%`;
+  const optFx = (o: EnergyOpt) => `${pctTxt(o.gain)} ATP${o.demandGain > 0.0005 ? `, Bedarf ${pctTxt(o.demandGain)}` : ''}`;
   const limit = $derived.by((): { link: 'mem' | 'mito'; text: string; jumps: Jump[] } => {
-    if (mitoFull) return {
-      link: 'mito',
-      text: `Engpass: die Mitochondrien. Es kommt mehr Zucker an, als sie veratmen können (${fmt(L.mitoCap)} Glukose/s); der Rest wird nur vergoren (2 statt ${fmt(L.respAtp)} ATP je Glukose).`,
-      jumps: [{ label: 'Cristae', tab: 'stoffwechsel', focus: 'meta-cristae' }],
-    };
-    const j: Jump[] = [{ label: 'Membran', tab: 'zelle', focus: 'struct-membran' }, { label: 'Membran-Upgrades', tab: 'zelle', focus: 'up-membran' }];
-    if (!s.run.enzymes.amylase) j.push({ label: 'Amylase', tab: 'stoffwechsel', focus: 'enz-amylase' });
-    return { link: 'mem', text: `Engpass: Aufnahme der Membran. Mehr Membran und Transporter-Upgrades bringen mehr Zucker${s.run.enzymes.amylase ? '' : ', Amylase macht Stärke nutzbar'}.`, jumps: j };
+    const link = bestOpt && bestOpt.link !== 'aufnahme' ? 'mito' : 'mem';
+    const jumps: Jump[] = [];
+    for (const o of opts) if (!jumps.some((j) => j.focus === o.jump.focus)) jumps.push({ label: o.label.replace(/ \+1$/, ''), tab: o.jump.tab, focus: o.jump.focus });
+    if (!bestOpt) return { link, text: 'Kein Energie-Kauf möglich, der mehr ATP bringt.', jumps };
+    const why = bestOpt.id === 'cristae' && mitoFull
+      ? `Engpass: die Mitochondrien. Sie veratmen nur ${fmt(L.respired)} von ${fmt(L.sugarUptake)} Glukose/s, der Rest wird vergoren. `
+      : '';
+    return { link, text: `${why}Am meisten lohnt gerade: ${bestOpt.label} (${optFx(bestOpt)}).`, jumps };
   });
   /** Neutrale Alternative: anderer Gärungsweg mit Vor- und Nachteil, wenn er spürbar mehr ATP brächte */
   const alt = $derived.by((): string | null => {
@@ -105,7 +112,7 @@
   const bottleText = $derived(
     bottleneck === 'aufbau' ? `Engpass: Aminosäuren. Die Ribosomen könnten ${fmt(L.riboMax)}/s verarbeiten, es kommen ${fmt(aminoIn)}/s an.`
     : bottleneck === 'entgiftung' ? `Engpass: Giftlast. Die ganze Produktion läuft nur mit ${fmt((tox?.eff ?? 1) * 100, 0)} %.`
-    : bottleneck ? limit.text
+    : bottleneck ? `Engpass: Energie, nur ${fmt(ratio * 100, 0)} % des Bedarfs gedeckt. ${limit.text}`
     : 'Kein Engpass: Energie und Bausteine reichen.',
   );
   type NodeInfo = { label: string; value: string; res: ResId; sub: string; show: boolean; afford: boolean };
@@ -202,11 +209,8 @@
       out.push({ key: 'ser', label: structDef(s, 'ser').name, note: 'entgiftet (Cytochrom P450)', go: () => jumpTo('zelle', 'struct-ser') });
       out.push({ key: 'ser-up', label: `${structDef(s, 'ser').name}-Upgrades`, go: () => jumpTo('zelle', 'up-ser') });
     } else if (helpNode) {
-      for (const j of limit.jumps) {
-        const m = j.focus.startsWith('meta-') ? metaLever(j.focus.slice(5) as MetaId, 'mehr Kapazität') : null;
-        out.push(m ?? { key: j.focus, label: j.label, go: () => jumpTo(j.tab, j.focus) });
-      }
-      if (limit.link === 'mito' && s3) for (const g of ['cox', 'tomtim', 'mitoteil'] as GeneId[]) out.push(geneLever(g, 'Kapazität der Zellatmung'));
+      // Punkt 236: die Energie-Käufe stehen gerechnet in „Was bringt mehr ATP“ darüber
+      if (bestOpt?.id === 'cristae' && s3) for (const g of ['cox', 'tomtim', 'mitoteil'] as GeneId[]) out.push(geneLever(g, 'Kapazität der Zellatmung'));
       // Sparsamkeit der größten Verbraucher (weniger ATP-Bedarf); gesperrte mit ihrer Bedingung
       const vis = SINKS.filter((x) => sinkVisible(x.id) && L.sinkDemand[x.id] > 0).sort((a, b) => L.sinkDemand[b.id] - L.sinkDemand[a.id]);
       for (const k of vis) {
@@ -230,12 +234,31 @@
       const tot = rows.reduce((a, x) => a + x.v, 0);
       return rows.map((x) => ({ name: x.name, value: `${x.note ? x.note + ' ' : ''}${fmt(x.v, 2)} AS/s`, share: tot > 0 ? x.v / tot : 0 }));
     }
-    if (helpNode && helpNode !== 'entgiftung') {
+    if (helpNode && helpNode !== 'entgiftung' && !energyNode) {
       return SINKS.filter((x) => sinkVisible(x.id) && L.sinkDemand[x.id] > 0).sort((a, b) => L.sinkDemand[b.id] - L.sinkDemand[a.id])
         .map((k) => ({ name: k.name, value: `${fmt(L.sinkDemand[k.id])} ATP/s`, share: L.atpDemand > 0 ? L.sinkDemand[k.id] / L.atpDemand : 0 }));
     }
     return [];
   });
+  // ---------- Punkt 236: Energiefluss mit Mengen an jedem Glied und jedem Verbraucher ----------
+  const energyNode = $derived(open === 'energie' || open === 'aufnahme');
+  const nadM = $derived(synthMult(s, 'nadpool'));
+  const geneM = $derived(countBonus(s, 'atp'));
+  const fermented = $derived(Math.max(0, L.sugarUptake - L.respired));
+  const fermAtp = $derived(mito ? FERMENTS[0].atp : L.atpPerGlucose);
+  const glyAtp = $derived(L.glyFlow < -0.001 ? -L.glyFlow * L.atpPerGlucose * geneM * nadM : 0);
+  const bestLink = $derived(bestOpt?.link ?? 'aufnahme');
+  /** Organellen im Verbraucher „Synthese & Transport“ */
+  const SYN_PARTS: StructureId[] = ['fettsaeure', 'golgi', 'globin', 'lysosom', 'ser'];
+  const synParts = $derived.by(() => {
+    const parts = SYN_PARTS.map((id) => ({ name: structDef(s, id).name, v: L.structAtp[id] ?? 0 })).filter((x) => x.v > 0.0005);
+    const rest = L.sinkDemand.synthese - parts.reduce((a, x) => a + x.v, 0);
+    if (rest > 0.0005) parts.unshift({ name: 'Transporter und Nukleotidsynthese', v: rest });
+    return parts;
+  });
+  const COST_RES: Record<EnergyCostRes, ResId> = { biomasse: 'biomasse', lipid: 'lipid', protein: 'protein', enzym: 'enzym', nad: 'cofaktor' };
+  const costVal = (c: { res: EnergyCostRes; amount: number }) => (c.res === 'nad' ? `${fmt(c.amount)} NAD⁺` : fmt(c.amount));
+  const secsTxt = (x: number) => (x < 90 ? `${fmt(Math.max(1, x), 0)} s` : x < 5400 ? `${fmt(x / 60, 0)} min` : x < 172800 ? `${fmt(x / 3600, 1)} h` : `${fmt(x / 86400, 0)} Tage`);
   /** Statuszeile oben im geöffneten Glied (Feedback 181) */
   const statusOf = (n: FlowNode) => `${nodes[n].value} · ${nodes[n].sub}`;
 
@@ -351,7 +374,8 @@
   <p class="statl small" class:warn={bottleneck === open}>
     <b class="num">{statusOf(open)}</b> · {bottleneck === open ? 'Engpass' : soft === open ? 'begrenzt als Nächstes' : 'kein Engpass'}
   </p>
-  {#if helpNode}{@render helpS()}{/if}
+  {#if energyNode}{@render flussS()}{@render recoS()}{/if}
+  {#if helpNode && !(energyNode && levers.length === 0)}{@render helpS()}{/if}
   {#if open === 'nukleotide'}{@render nukS()}{/if}
   {#if open === 'verdauung'}
     {@render enzS()}
@@ -377,16 +401,15 @@
   <details class="more" open={!hasUp}>
     <summary class="small">{hasUp ? 'Erklärung und Aufschlüsselung' : 'Aufschlüsselung'}</summary>
     {#if open === 'umgebung'}
-      {@render chainS()}
       {@render quellenS()}
     {:else if open === 'verdauung'}
       {@render quellenS()}
     {:else if open === 'aufnahme'}
       <p class="small muted lead">Transporter in der Membran holen fertige Bausteine aus der Umgebung.</p>
-      {@render chainS()}
+      {@render chainNoteS()}
     {:else if open === 'energie'}
       {@render energieS()}
-      {@render chainS()}
+      {@render chainNoteS()}
       {@render verbrauchS()}
     {:else if open === 'entgiftung'}
       {@render toxS()}
@@ -497,36 +520,88 @@
 
 {/snippet}
 
-{#snippet chainS()}
-  <!-- Energiekette (Feedback 138): wo verbessern, um mehr ATP zu bekommen? -->
+{#snippet flussS()}
+  <!-- Punkt 236: wo wie viel Energie fließt und wo die Engstelle ist (Vorlage: Energiekette Stufe 1, v0.52.0) -->
   <h3 class="h">Woher das ATP kommt</h3>
   <div data-focus="energy">
   <Membrane tint={short ? 'rose' : 'paper'}>
-    <div class="chain">
-      <div class="link" class:lim={limit.link === 'mem'} class:bad={short && limit.link === 'mem'}>
-        <span class="lk">Aufnahme</span><Amt res="glukose" value="{fmt(L.sugarUptake)}/s" />
-        <span class="tiny faint">{structDef(s, 'membran').name} · Nahrung ×{fmt(L.foodMult, 2)}{L.envFactor > 1.08 ? ' (gerade reichlich)' : L.envFactor < 0.92 ? ' (gerade weniger)' : ''}</span>
+    <div class="flow">
+      <div class="fl" class:lim={!short && bestLink === 'aufnahme'} class:bad={short && bestLink === 'aufnahme'}>
+        <span class="fk">Membran-Aufnahme</span><Amt res="glukose" value="{fmt(L.sugarUptake)}/s" />
+        <span class="fs tiny">Transport {fmt(L.transportCap)}/s × Nahrung ×{fmt(L.foodMult, 2)}{s.run.enzymes.amylase ? ' (Stärke durch Amylase)' : ', ohne Amylase keine Stärke'}{L.envFactor > 1.08 ? ', gerade reichlich' : L.envFactor < 0.92 ? ', gerade weniger' : ''}</span>
       </div>
-      <span class="arr">→</span>
-      <div class="link" class:lim={limit.link === 'mito'} class:bad={short && limit.link === 'mito'}>
-        <span class="lk">Umwandlung</span><b class="num">×{fmt(L.atpPerGlucose)}</b>
-        <span class="tiny faint">ATP je Glukose · {mito ? `veratmet ${fmt(L.respired)} von ${fmt(L.mitoCap)}/s` : 'Gärung'}</span>
-      </div>
-      <span class="arr">→</span>
-      <div class="link out" class:bad={short}>
-        <span class="lk">ATP</span><Amt res="atp" value="{fmt(L.atpSupply)}/s" />
-        <span class="tiny faint">Bedarf {fmt(L.atpDemand)}/s</span>
+      <span class="fa" aria-hidden="true">↓</span>
+      {#if mito}
+        <div class="fl" class:lim={!short && bestLink === 'umwandlung'} class:bad={short && bestLink === 'umwandlung'}>
+          <span class="fk">Mitochondrien (Atmung)</span><Amt res="atp" value="{fmt(L.respired * L.respAtp)}/s" />
+          <span class="fs tiny">veratmen {fmt(L.respired)} Glukose/s × {fmt(L.respAtp)} ATP · Kapazität {fmt(L.mitoCap)}/s = {fmt(L.sugarUptake > 0 ? (100 * L.mitoCap) / L.sugarUptake : 0, 0)} % der Aufnahme</span>
+        </div>
+        <div class="fl">
+          <span class="fk">Gärung (Rest)</span><Amt res="atp" value="{fmt(fermented * fermAtp)}/s" />
+          <span class="fs tiny">{fermented > 0.0005 ? `${fmt(fermented)} Glukose/s × ${fmt(fermAtp)} ATP` : 'alles wird veratmet'}</span>
+        </div>
+      {:else}
+        <div class="fl" class:lim={!short && bestLink === 'umwandlung'} class:bad={short && bestLink === 'umwandlung'}>
+          <span class="fk">Gärung (Glykolyse)</span><Amt res="atp" value="{fmt(L.sugarUptake * L.atpPerGlucose)}/s" />
+          <span class="fs tiny">{fmt(L.sugarUptake)} Glukose/s × {fmt(L.atpPerGlucose)} ATP · {FERMENTS.find((f) => f.id === (s.run.ferment ?? 'keine'))?.name}</span>
+        </div>
+      {/if}
+      {#if glyAtp > 0}
+        <div class="fl"><span class="fk">Glykogen</span><Amt res="atp" value="+{fmt(glyAtp)}/s" /><span class="fs tiny">baut {fmt(-L.glyFlow)} Glukose/s ab</span></div>
+      {/if}
+      {#if geneM > 1.0005 || nadM > 1.0005 || bestLink === 'bonus'}
+        <div class="fl" class:lim={!short && bestLink === 'bonus'} class:bad={short && bestLink === 'bonus'}>
+          <span class="fk">Boni</span><b class="num">×{fmt(geneM * nadM, 2)}</b>
+          <span class="fs tiny">{[geneM > 1.0005 ? `Gene ×${fmt(geneM, 2)}` : '', `NAD⁺-Pool ×${fmt(nadM, 2)}`].filter(Boolean).join(' · ')}</span>
+        </div>
+      {/if}
+      <span class="fa" aria-hidden="true">↓</span>
+      <div class="fl out" class:bad={short}>
+        <span class="fk">ATP</span><Amt res="atp" value="{fmt(L.atpSupply)}/s" strong />
+        <span class="fs tiny">Bedarf {fmt(L.atpDemand)}/s · Auslastung {fmt(L.atpSupply > 0 ? (100 * L.atpDemand) / L.atpSupply : 0, 0)} %</span>
       </div>
     </div>
-    <p class="small limtext" class:warn={short}>{short ? limit.text : `Kein Mangel. Für noch mehr ATP gilt: ${limit.text}`}</p>
-    <div class="jumps">
-      {#each limit.jumps as j (j.focus)}<button class="btn ghost small" onclick={() => jumpTo(j.tab, j.focus)}>{j.label} ›</button>{/each}
-    </div>
+    <h4 class="hh2 small">Verbraucher (Bedarf)</h4>
+    {#each SINKS.filter((x) => sinkVisible(x.id) && L.sinkDemand[x.id] > 0.0005).sort((a, b) => L.sinkDemand[b.id] - L.sinkDemand[a.id]) as k (k.id)}
+      {@const share = L.atpDemand > 0 ? L.sinkDemand[k.id] / L.atpDemand : 0}
+      <div class="cons small"><span class="cn">{k.name}{#if topSink === k.id}<span class="chip top">größter</span>{/if}</span><span class="num cv">{fmt(L.sinkDemand[k.id])} ATP/s · {fmt(share * 100, 0)} %</span></div>
+      <Bar value={share} color={short ? 'var(--bad)' : 'var(--ochre)'} height={5} />
+      {#if k.id === 'synthese' && synParts.length > 1}
+        {#each synParts as p (p.name)}<div class="cons tiny sub"><span class="cn">{p.name}</span><span class="num cv">{fmt(p.v)} ATP/s</span></div>{/each}
+      {/if}
+    {/each}
+    <p class="small limtext" class:warn={short}>{short ? `ATP fehlt: ${fmt(L.atpDemand - L.atpSupply)}/s. ${limit.text}` : `Kein Mangel. ${limit.text}`}</p>
     {#if alt}<p class="tiny muted alt">{alt} <button class="linkb" onclick={() => jumpTo('stoffwechsel', 'ferment')}>Gärungsweg ›</button></p>{/if}
-    <p class="tiny faint">Nur die Membran bestimmt die Aufnahme: Transport {fmt(L.transportCap)} Glukose/s × Nahrung {fmt(L.foodMult, 2)} (Stärke nach Amylase, Nährstoffpulse{s3 ? ', giftige Lebensräume mit P450' : ''}).{#if mito}{' '}Die Mitochondrien veratmen bis {fmt(L.mitoCap)} Glukose/s mit {fmt(L.respAtp)} ATP je Glukose{L.globinMult > 1.001 ? ` (Globine ${fmtFactor(L.globinMult)})` : ''}, den Rest vergärt die Zelle (2 ATP).{#if s3}{' '}{s.prestige.o2Event ? `Sauerstoffkatastrophe: mehr O₂ in der Umgebung, Kapazität ${fmtFactor(OXY.eventMult)}.` : `Ab Welle ${OXY.eventWave} ändert sich die Umgebung.`}{/if}{/if}{#if L.glyCap > 0}{' '}Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}.{/if}</p>
   </Membrane>
   </div>
+{/snippet}
 
+{#snippet recoS()}
+  <!-- Punkt 236: jeder Energie-Kauf als Probe-Rechnung; der beste Zuwachs je Kosten „lohnt am meisten“ -->
+  <h3 class="h">Was bringt mehr ATP</h3>
+  <div data-focus="energy-reco">
+  <Membrane tint="paper">
+    <div class="recos">
+      {#each opts as o (o.id)}
+        <button class="reco" class:best={bestOpt === o} onclick={() => jumpTo(o.jump.tab, o.jump.focus)}>
+          <span class="rl"><b>{o.label}</b>{#if bestOpt === o}<span class="chip best">lohnt am meisten</span>{/if}<span class="go" aria-hidden="true">›</span></span>
+          <span class="rf small"><span class="gain">{pctTxt(o.gain)} ATP</span>{#if o.demandGain > 0.0005}<span class="warn">&nbsp;· Bedarf {pctTxt(o.demandGain)}</span><span class="muted">&nbsp;· Deckung {pctTxt(o.net)}</span>{/if}</span>
+          <span class="rc">
+            {#if o.swap}<span class="tiny muted">kostenloser Tausch, kein Ausbau</span>
+            {:else}{#each o.cost as c (c.res)}<Amt res={COST_RES[c.res]} value={costVal(c)} />{/each}<span class="tiny" class:ok={o.ok} class:faint={!o.ok}>{o.ok ? 'bezahlbar' : `≈ ${secsTxt(o.secs)} Einkommen`}</span>{/if}
+          </span>
+        </button>
+      {:else}
+        <p class="small muted">Gerade ist kein Energie-Kauf möglich.</p>
+      {/each}
+    </div>
+    <p class="tiny faint">Probe-Rechnung: Jeder Kauf wird an einer Kopie der Zelle ausprobiert. „Lohnt am meisten“ ist der größte Zuwachs der Deckung je Kosten (Kosten in Zeit gerechnet: Einkommen der Währung, der Vorrat zählt wie 10 min).</p>
+  </Membrane>
+  </div>
+{/snippet}
+
+{#snippet chainNoteS()}
+  <p class="tiny faint">Nur die Membran bestimmt die Aufnahme: Transport {fmt(L.transportCap)} Glukose/s × Nahrung {fmt(L.foodMult, 2)} (Stärke nach Amylase, Nährstoffpulse{s3 ? ', giftige Lebensräume mit P450' : ''}).{#if mito}{' '}Die Mitochondrien veratmen bis {fmt(L.mitoCap)} Glukose/s mit {fmt(L.respAtp)} ATP je Glukose{L.globinMult > 1.001 ? ` (Globine ${fmtFactor(L.globinMult)})` : ''}, den Rest vergärt die Zelle (2 ATP). Ihre Kapazität ist ein Anteil der Aufnahme: Mehr Membran und Amylase vergrößern sie mit, Cristae erhöhen den Anteil, aber auch den Bedarf (mehr Atmung, mehr Gene und Proteine).{#if s3}{' '}{s.prestige.o2Event ? `Sauerstoffkatastrophe: mehr O₂ in der Umgebung, Kapazität ${fmtFactor(OXY.eventMult)}.` : `Ab Welle ${OXY.eventWave} ändert sich die Umgebung.`}{/if}{/if}{#if L.glyCap > 0}{' '}Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}.{/if}</p>
 {/snippet}
 
 
@@ -811,16 +886,23 @@
   .arrows .same { color: var(--ink-3); font-weight: 500; }
   .tiny { font-size: 0.75rem; line-height: 1.35; }
   .need-text { color: var(--r-atp-low); font-weight: 700; }
-  .chain { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; align-items: stretch; gap: 2px; }
-  .link { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 5px 2px; border: 1.3px solid var(--line-soft); border-radius: 12px; min-width: 0; }
-  .link .lk { font-size: 0.72rem; font-weight: 700; color: var(--ink-2); }
-  .link :global(.amt) { font-size: 0.78rem; padding: 0 4px 0 2px; }
-  .link.lim { border-color: var(--warn); box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 30%, transparent); }
-  .link.bad { border-color: var(--bad); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 35%, transparent); }
-  .link.out { border-style: dashed; }
-  .link.out.bad { border-style: solid; }
-  .arr { align-self: center; color: var(--ink-3); font-weight: 700; }
   .limtext { margin: 8px 0 4px; font-weight: 600; }
+  .flow { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+  .fl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1px 8px; padding: 5px 9px; border: 1.3px solid var(--line-soft); border-radius: 12px; }
+  .fl .fk { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); }
+  .fl .fs { grid-column: 1 / -1; color: var(--ink-3); }
+  .fl.lim { border-color: var(--warn); box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 30%, transparent); }
+  .fl.bad { border-color: var(--bad); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 35%, transparent); }
+  .fl.out { border-style: dashed; }
+  .fl.out.bad { border-style: solid; }
+  .fa { text-align: center; color: var(--ink-3); font-weight: 700; line-height: 1; }
+  .cons.sub { padding-left: 12px; color: var(--ink-3); margin-top: 1px; }
+  .recos { display: flex; flex-direction: column; gap: 6px; }
+  .reco { display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left; padding: 7px 10px; border: 1.3px solid var(--line-soft); border-radius: 12px; background: transparent; color: inherit; font: inherit; cursor: pointer; min-height: 44px; }
+  .reco.best { border-color: var(--good); box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 30%, transparent); }
+  .reco .rl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .reco .go { margin-left: auto; color: var(--ink-3); font-weight: 700; }
+  .reco .rc { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
   .alt { margin: 0 0 6px; }
   .linkb { background: none; border: none; padding: 0; color: var(--ink-2); text-decoration: underline; font: inherit; min-height: 0; }

@@ -160,7 +160,7 @@ export const STRUCTURES: StructureDef[] = [
       info: 'Bindeproteine fangen Zucker auch bei niedriger Konzentration ein und reichen ihn an die Transporter weiter: mehr Zuckeraufnahme.',
     },
     milestones: MILESTONES.membran,
-    lipid: 60,
+    lipid: 5, // v0.58.0 (Punkt 237): 60 → 5, sonst blieb die Membran in Stufe 2 bei 10 Stück und die Energie brach ein
     spec: {
       gate: { type: 'enzyme', id: 'amylase', level: 2 },
       name: 'Doppelmembran', at: 20, biomass: SPEC_COST.membran.bio, proteins: SPEC_COST.membran.prot, boosts: { uptake: 1.5 },
@@ -1267,7 +1267,7 @@ export const STAGE2 = {
   // v0.53.0 (Punkt 219): bio 3 → 6, prot 2 → 5, enz 2 → 4 (Start in Stufe 2 langsamer)
   scale: { bio: 6, prot: 5, enz: 4, meta: 3e4, upProt: 0.01 },
   /** v0.53.0 (Punkt 222): ATP-Bedarf aller Verbraucher außer Kampf (größere Zelle; wie STAGE3.atp) */
-  atp: 1.3,
+  atp: 1.6, // v0.58.0 (Punkt 237): 1,3 → 1,6 (mehr Membran durch billigere Lipide, NAD⁺-Pool im Labor)
   /** v0.53.0 (Punkt 219): Genom-Bonus ab Stufe 2 nur hoch diese Potenz (abgeschwächt) */
   genomePow: 0.8,
   /**
@@ -1288,7 +1288,7 @@ export const STAGE3 = {
    * in Betrieb (Energie je Gen weit über der eines Bakteriums). Darum reicht Gärung allein nicht mehr: Ohne genug
    * Kapazität der Mitochondrien fehlt ATP.
    */
-  atp: 3.5, // v0.53.0: 6 → 3,5, dazu ×(1 + OXY.atpPerShare × veratmeter Anteil) (Punkt 222)
+  atp: 7, // v0.58.0 (Punkt 237): 3,5 → 7 (billigere Membran-Lipide, NAD⁺-Pool bis ×1,8); v0.53.0: 6 → 3,5, dazu ×(1 + OXY.atpPerShare × veratmeter Anteil) (Punkt 222)
 };
 
 /** Sichtbarkeit von Tabs/Systemen nach maximaler Biomasse im Run (Kampf: nach Amylase) */

@@ -53,7 +53,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.55.0 | `278998b` |
 | v0.56.0 | `98b76bf` |
 | v0.56.1 | `4a45bcd` |
-| v0.57.0 | Commit „v0.57.0: …“ |
+| v0.57.0 | `0fed90e` |
+| v0.58.0 | Commit „v0.58.0: …“ |
+
+## v0.58.0 – Energie nachvollziehbar, NAD⁺-Pool, Lipid-Anzeige (Punkte 236–239)
+
+- **Energie-Übersicht (236):** Der Stoffwechsel-Reiter zeigt bei Energie und Aufnahme „Woher das ATP kommt“ mit Mengen an jedem Glied (Membran-Aufnahme, Mitochondrien, Gärung, Glykogen, Boni, ATP mit Bedarf und Auslastung), die Engstelle markiert, und alle Verbraucher mit Bedarf und Anteil („Synthese & Transport“ nach Organellen aufgeschlüsselt).
+- **Kauf-Empfehlung gerechnet (236):** Neues Modul `src/core/energy.ts` (`energyOptions`, `bestEnergyOpt`): Jeder Energie-Kauf wird an einer Kopie des Zustands mit `energyBudget` durchgerechnet. „Was bringt mehr ATP“ zeigt „+x % ATP“ (bei Cristae auch den Mehrbedarf), Kosten und „lohnt am meisten“ für den besten Zuwachs je Kosten (Kosten in Sekunden Einkommen). „Engpass: die Mitochondrien“ nur noch, wenn Cristae rechnerisch vorn liegen. `structAtp` der Organellen jetzt mit dem Stufen-Bedarf.
+- **NAD⁺-Pool (239):** neuer Labor-Ausbau, ATP +2 % je Stufe, bei Stufe 25 ×1,2, höchstens 25 Stufen. „NAD⁺ für die Glykolyse“ heißt „Glykolyse-Zwischenprodukte“ (Biomasse); Stufen bleiben.
+- **Lipid-Anzeige (238):** kein roter Text mehr in der Struktur-Karte; der Lipid-Chip im Kauf-Knopf ist rot wie bei Biomasse. Tipps im Lipid-Fenster der Ressourcenleiste.
+- **Balancing (237):** Ursache der Überlast in Stufe 2: Die Plasmamembran blieb wegen teurer Lipide bei 10 Stück, die Proteinsynthese überstieg das ATP um ein Vielfaches. Membran-Lipide 60 → 5, Bedarf Stufe 2 ×1,6, Stufe 3 ×7. Ziel-Profil Proto 14,0, Mito 15,1, Eukaryot 25,0; Vielspieler 12,5 / 13,3 / 22,5. Neue Sim-Kennzahlen: Zeit > 100 %, Auslastung offline, höchste Spitze je Generation. Balancing-Stand v0.58.0 in GAME_DESIGN.md.
+- **Tests:** `src/core/v058.test.ts`. Screenshot `docs/energie.png`.
 
 ## v0.57.0 – Aminosäuren als Fluss, Lipide teurer, N-terminale Acetylierung (Punkte 233–235)
 

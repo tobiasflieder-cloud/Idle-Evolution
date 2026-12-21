@@ -5,6 +5,13 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.58.0': [
+    'Energie nachvollziehbar: Im Stoffwechsel siehst du, wie viel Zucker reinkommt, was Mitochondrien und Gärung daraus machen und wer das ATP verbraucht. Die Engstelle ist markiert.',
+    '„Was bringt mehr ATP“ rechnet jeden Energie-Kauf durch (+x % ATP) und zeigt, was am meisten lohnt.',
+    'Neu im Labor: der NAD⁺-Pool bringt mehr ATP. Der bisherige NAD⁺-Ausbau heißt jetzt „Glykolyse-Zwischenprodukte“, deine Stufen bleiben.',
+    'Fehlen Lipide, ist das Lipid-Feld im Kauf-Knopf rot. Woher Lipide kommen, steht im Lipid-Fenster oben.',
+    'Plasmamembranen brauchen viel weniger Lipide: Als Proto-Eukaryot reicht die Energie wieder.',
+  ],
   '0.57.0': [
     'Aminosäuren werden jetzt als Zufluss angezeigt (z. B. „⟳ 102 M/s“): Sie werden sofort verbraucht, ein Vorrat bildet sich kaum.',
     'Lipide sind für Organellen deutlich teurer: Fettsäure-Transporter, Lipidtröpfchen und das glatte ER lohnen sich jetzt richtig. Der Kauf-Knopf zeigt, wenn Lipide fehlen.',

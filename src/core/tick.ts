@@ -541,7 +541,7 @@ export function energyBudget(s: GameState, dt: number) {
   const stageAtp = (s3 ? STAGE3.atp : stage2 ? STAGE2.atp : 1) * (1 + OXY.atpPerShare * share);
   if (stageAtp !== 1) for (const k of Object.keys(demand) as SinkId[]) if (k !== 'kampf') demand[k] *= stageAtp;
   const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung;
-  return { cap, food, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, respired, mitoCap, o2Glc, o2Used, respAtp };
+  return { cap, food, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, respired, mitoCap, o2Glc, o2Used, respAtp, stageAtp };
 }
 
 export function tick(s: GameState, dt: number): GameEvent[] {
@@ -552,7 +552,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const gm = globalMult(s);
   const prevMax = r.maxBiomass;
 
-  const { cap, food, uptake, apg, zytoMult, nukBio, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, respired, mitoCap, o2Glc, o2Used, respAtp } = energyBudget(s, dt);
+  const { cap, food, uptake, apg, zytoMult, nukBio, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, respired, mitoCap, o2Glc, o2Used, respAtp, stageAtp } = energyBudget(s, dt);
   const tox = toxinState(s);
   const meta = r.meta;
 
@@ -567,7 +567,8 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     gly += glyFlow * dt;
   }
   r.glycogen = gly;
-  const supply = (uptake + Math.max(0, -glyFlow)) * apg * countBonus(s, 'atp');
+  // Punkt 239 (v0.58.0): NAD⁺-Pool im Labor, ATP auf das gesamte Angebot
+  const supply = (uptake + Math.max(0, -glyFlow)) * apg * countBonus(s, 'atp') * synthMult(s, 'nadpool');
   const eff = allocate(supply, demand);
 
   // Produktion
@@ -679,7 +680,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.enzymeRate = enzymeRate;
   live.proteinNet = proteinRate - foldUse;
   live.sinkDemand = demand;
-  live.structAtp = { zytoplasma: demand.wachstum, ribosom: demand.protein, geissel: demand.bewegung, chaperon: demand.faltung, fettsaeure: fatAtp, golgi: golgiAtp, globin: globinAtp, lysosom: lysoAtp, ser: serAtp };
+  live.structAtp = { zytoplasma: demand.wachstum, ribosom: demand.protein, geissel: demand.bewegung, chaperon: demand.faltung, fettsaeure: fatAtp * stageAtp, golgi: golgiAtp * stageAtp, globin: globinAtp * stageAtp, lysosom: lysoAtp * stageAtp, ser: serAtp * stageAtp };
   live.sinkEff = eff;
   live.biomassRate = bioRate;
   live.aminoRate = aminoProd + aminoImport - nucDeNovo - synthAa - aminoUse;

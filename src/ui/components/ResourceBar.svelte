@@ -140,7 +140,8 @@
         { label: 'Aus dem Zytoplasma', value: per(L.lipidZyto) },
         ...(L.lipidSer > 0 ? [{ label: 'Glattes ER', value: per(L.lipidSer) }] : []),
       ],
-      hint: 'Baumaterial für Membranen: Membran-Strukturen brauchen ab dem 10. Stück zusätzlich Lipide. Lipidtröpfchen (Stoffwechsel) und das Gen Seipin steigern die Bildung.',
+      // Punkt 238 (v0.58.0): Tipps, woher Lipide kommen, stehen hier statt in jeder Struktur-Karte
+      hint: `Baumaterial für Membranen: Membran-Organellen brauchen ab dem 10. Stück zusätzlich Lipide. Mehr Lipide: Fettsäure-Transporter (Zelle)${stageOf(s) >= 3 ? ', glattes ER (Zelle)' : ''}, Lipidtröpfchen (Stoffwechsel), das Gen Seipin und die Acetyl-CoA-Carboxylase im Labor.`,
       show: stage2,
     },
     {

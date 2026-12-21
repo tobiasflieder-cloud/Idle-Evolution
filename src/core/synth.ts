@@ -13,7 +13,7 @@ export type CofactorId = 'nad' | 'fad' | 'coa' | 'haem' | 'biotin' | 'b6' | 'fol
 export type SynthRes = 'biomasse' | 'nukleotide' | 'aminosaeure' | 'lipid';
 export type SynthUpId =
   | 'plaetze' | 'tempo' | 'ertrag' | 'auto' | 'wegBiotin' | 'wegB6' | 'wegFolat'
-  | 'glykolyse' | 'ero1' | 'acetyl' | 'cytochrom' | 'carboxylase' | 'transaminase' | 'purin' | 'methyl';
+  | 'glykolyse' | 'nadpool' | 'ero1' | 'acetyl' | 'cytochrom' | 'carboxylase' | 'transaminase' | 'purin' | 'methyl';
 
 export interface SynthSlot {
   /** laufender Auftrag (null = Platz frei) */
@@ -104,7 +104,9 @@ export const SYNTH_UPS: SynthUp[] = [
   { id: 'wegB6', name: 'Vitamin-B6-Weg', info: 'Schaltet den Auftrag Pyridoxalphosphat frei.', cof: 'nad', base: 6, ratio: 1, max: 1, group: 'ausbau' },
   { id: 'wegFolat', name: 'Folat-Weg', info: 'Schaltet den Auftrag Folat frei.', cof: 'fad', base: 6, ratio: 1, max: 1, parent: 'wegB6', group: 'ausbau' },
   // Wirkung auf die Zelle (dauerhaft, v0.55.0)
-  { id: 'glykolyse', name: 'NAD⁺ für die Glykolyse', info: 'NAD⁺ nimmt in der Glykolyse Elektronen auf und muss ständig nachkommen. Mehr NAD⁺ erhöht den Durchsatz (nicht den Ertrag pro Glukose): Biomasse +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'nad', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
+  { id: 'glykolyse', name: 'Glykolyse-Zwischenprodukte', info: 'NAD⁺ hält die Glykolyse am Laufen; ihre Zwischenprodukte (z. B. Glycerinaldehyd-3-phosphat, Pyruvat) sind Bausteine für neue Zellmasse. Wirkt auf die Biomasse, nicht auf ATP. Biomasse +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'nad', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
+  // Punkt 239 (v0.58.0): einziger Labor-Ausbau, der auf Energie wirkt
+  { id: 'nadpool', name: 'NAD⁺-Pool', info: 'Glykolyse und Atmungskette brauchen ständig NAD⁺ als Elektronenträger: Es nimmt in der Glykolyse Elektronen auf (NADH) und gibt sie an die Atmungskette ab, bei der Gärung an Pyruvat. Ein größerer Pool hält den Fluss am Laufen. ATP +2 % pro Stufe (vor und nach dem Mitochondrium), bei Stufe 25 zusätzlich ×1,2; höchstens 25 Stufen.', cof: 'nad', base: 3, ratio: SYNTH_RATIO, max: 25, per: 0.02, ms: 1.2, group: 'wirkung' }, // v0.58.0 (Punkt 237): bis 25 Stufen (×1,8), sonst wird Energie bedeutungslos
   { id: 'ero1', name: 'Ero1 (FAD)', info: 'Die FAD-abhängige Oxidase Ero1 knüpft im ER Disulfidbrücken in neue Proteine. Enzyme aus der Faltung +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'fad', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
   { id: 'acetyl', name: 'N-terminale Acetylierung', info: 'N-Acetyltransferasen hängen mit Acetyl-CoA eine Acetylgruppe an den Anfang neuer Proteine. Das schützt viele vor vorzeitigem Abbau; die meisten Proteine der Eukaryoten tragen sie. Proteine +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'coa', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
   { id: 'cytochrom', name: 'Häm-Enzyme', info: 'Häm in Cytochromen und Katalase schützt vor Sauerstoffradikalen: Lebenspunkte der Jägerzellen +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'haem', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
