@@ -83,16 +83,21 @@ export function genomeMult(s: GameState): number {
   return Math.pow(genomeMultFor(s.prestige.genome.toNumber()), pow) * geneMult(s, 'isel') * geneMult(s, 'spliceo') * geneMult(s, 'kohesin');
 }
 
+/** Wirkung eines Gens bei Stufe n (höchstens bis zur Maximalstufe): mult^n, bei `add` 1 + add × n (Punkt 245) */
+export function geneFactor(id: GeneId, n: number): number {
+  const g = GENE[id];
+  const k = Math.max(0, Math.min(n, g.max));
+  return g.add ? 1 + g.add * k : Math.pow(g.mult, k);
+}
+
 /** Gen, dessen erste Stufe etwas freischaltet: Wirkung erst ab der zweiten Stufe */
 export function geneExtra(s: GameState, id: GeneId): number {
-  const g = GENE[id];
-  return Math.pow(g.mult, Math.max(0, Math.min(s.prestige.genes[id] ?? 0, g.max) - 1));
+  return geneFactor(id, (s.prestige.genes[id] ?? 0) - 1);
 }
 
 /** Wirkung eines Gens: Multiplikator hoch Stufe (höchstens bis zur Maximalstufe) */
 export function geneMult(s: GameState, id: GeneId): number {
-  const g = GENE[id];
-  return Math.pow(g.mult, Math.min(s.prestige.genes[id] ?? 0, g.max));
+  return geneFactor(id, s.prestige.genes[id] ?? 0);
 }
 
 /** Enzym-Stufe (0 = nicht gebildet) */

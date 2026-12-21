@@ -5,7 +5,7 @@
   import { store } from '../game.svelte';
   import { GENE, BRANCHES, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
   import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText, dnaGoalBar } from '../../core/actions';
-  import { stageOf } from '../../core/tick';
+  import { stageOf, geneFactor } from '../../core/tick';
   import { treeEdges, farParents } from '../../core/treeLayout';
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Vesicle from './Vesicle.svelte';
@@ -84,9 +84,9 @@
   /** Wirkung jetzt und nach der nächsten Stufe */
   function geneFx(id: GeneId, lvl: number): { label: string; now: string; next?: string } {
     const g = GENE[id];
-    const x = (n: number) => `${fmtFactor(Math.pow(g.mult, Math.min(n, g.max)))}`;
+    const x = (n: number) => `${fmtFactor(geneFactor(id, n))}`;
     /** Gene, die mit Stufe 1 etwas freischalten: jede weitere Stufe verstärkt */
-    const xe = (n: number) => (n <= 0 ? 'gesperrt' : `frei, ${fmtFactor(Math.pow(g.mult, Math.min(n, g.max) - 1))}`);
+    const xe = (n: number) => (n <= 0 ? 'gesperrt' : `frei, ${fmtFactor(geneFactor(id, n - 1))}`);
     // Zählende Boni (Feedback 188): derzeitiger Wert, ohne Deckel
     if (g.count) return { label: COUNT_TARGET[g.count.to], now: lvl > 0 ? `derzeit ${fmtShare(countShare(s, id))}` : '–', next: `derzeit ${fmtShare(countShare(s, id))}` };
     switch (id) {

@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.61.0': [
+    'DNA-Gene flacher: dnaE, gyrA, Histone und Telomerase zählen jetzt pro Stufe einen festen Betrag dazu, statt sich zu vervielfachen (gyrA +1 je Stufe, ×11 bei Stufe 10). Deine Stufen bleiben, die DNA beim Wechsel fällt dadurch kleiner aus.',
+    'Dafür bringt das größere Genom des Proto-Eukaryoten deutlich mehr DNA (×50 statt ×3).',
+    'Stufe 2 dauert länger und hat mehr Gen-Stufen: Sec61, Fettsäure-Transporter, COPII, Seipin, Topo II, SRP, Dynein, Spleißosom, TOR und Recycling gehen jetzt bis 12–25 Stufen. Jede Stufe wirkt schwächer, voll ausgebaut sind sie etwas stärker als bisher. Deine gekauften Stufen bleiben, z. B. Sec61 7/20.',
+    'Mitochondrium und Eukaryot kosten weniger DNA, weil es insgesamt weniger DNA gibt. Bis zum Eukaryoten dauert es trotzdem länger.',
+  ],
   '0.60.0': [
     'Neuer Look für deine Zelle: leuchtende Membran mit Transport-Kanälen, strömendes Zytoplasma, Zellkern mit Poren, kräftiges ER und Golgi, Zytoskelett mit Motorproteinen. Als Bakterium mit Zellwand, Nukleoid und Plasmiden.',
     'Wie viel du siehst, hängt weiter von deinen Käufen ab. Bei Mangel wird die Zelle matter. In der Vollbild-Ansicht zeigt Antippen den Namen.',

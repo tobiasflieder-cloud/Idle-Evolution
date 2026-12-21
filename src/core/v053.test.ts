@@ -114,7 +114,7 @@ describe('v0.53.0: Labor (Punkt 221)', () => {
 describe('v0.53.0: Balancing (Punkte 218, 219, 222)', () => {
   it('Mitochondrium und Gentransfer deutlich teurer (rund 1–2 Tage als Proto-Eukaryot)', () => {
     const g = (id: 'mito' | 'endogen') => GENE[id];
-    expect(g('mito').baseCost).toBeGreaterThanOrEqual(2e10); // v0.52: 3e9
+    expect(g('mito').baseCost).toBeGreaterThanOrEqual(1e10); // v0.52: 3e9; v0.61.0: 1e10 bei flacheren DNA-Genen (Punkt 245)
     expect(g('endogen').baseCost).toBeGreaterThanOrEqual(1e11); // v0.52: 5e9
   });
 

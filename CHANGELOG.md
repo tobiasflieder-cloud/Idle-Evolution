@@ -56,7 +56,15 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.57.0 | `0fed90e` |
 | v0.58.0 | `3a2e846` |
 | v0.59.0 | `0b73a93` |
-| v0.60.0 | Commit „v0.60.0: …“ |
+| v0.60.0 | `f6cf607` |
+| v0.61.0 | Commit „v0.61.0: …“ |
+
+## v0.61.0 – DNA-Gene flacher, Stufe 2 länger und tiefer (Punkt 245)
+- **DNA-Gene additiv:** dnaE, gyrA, Histone und Telomerase wirken mit `1 + add × Stufe` (neues Feld `add`, `geneFactor` in `tick.ts`). gyrA ×11 bei Stufe 10 statt ×110, Histone ×1,9 bei 20 Stufen statt ×11,4 bei 6. Produkt aller DNA-Gene bei Maximum ≈ ×99. Eukaryotisches Genom ×3 → ×50, Stufe 3 ×10 → ×150.
+- **Stufe-2-Gene tiefer:** zehn Gene mit 12–25 statt 4–10 Stufen, schwächer je Stufe, Preise reichen bis über 100 M DNA. Bestehende Stufen bleiben.
+- **Preise:** Kernhülle 5e5, Mitochondrium 1e10, Eukaryot 1,5e12 DNA (Grundpreise).
+- **Simulation:** Kennzahl „Stufe 2 ohne Gen-Kauf“, Prüfung der Tagesziele bei vollen Läufen von Ziel- und Vielspieler-Profil, `SIM_TOBI_MITO`, Schnappschuss nach allen Gen-Käufen; Vielspieler gibt in Stufe 2 bis zur Hälfte der DNA für Gene aus. Ergebnis: Ziel-Profil Proto Tag 14,0, Mitochondrium 16,1, Eukaryot 25,6; Vielspieler 9,8 Tage als Proto-Eukaryot. Details in GAME_DESIGN.md „Balancing-Stand v0.61.0“.
+- Tests `v061.test.ts`; `v053`/`v055` an neue Preise und Werte angepasst.
 
 ## v0.60.0 – Neuer Zell-Look nach Prototyp (Punkt 244)
 - **Canvas statt SVG:** Die Zelle im Reiter Zelle und im Vollbild wird mit Canvas 2D gezeichnet, in allen Stufen nach `docs/prototyp-zelle.html`: leuchtende, wabernde Membran mit Transporter-Kanälen, Strömung auf zwei Ebenen, Zellkern mit Poren und Chromatin, kräftiges ER und Golgi, Vesikel, Mitochondrien mit Cristae, Lipidtröpfchen, Zytoskelett mit Motorproteinen, Aktinkortex. Bakterium mit gestrichelter Zellwand, Nukleoid, Plasmiden und freien Ribosomen; Eukaryot zusätzlich mit glattem ER, Lysosomen und Globinen. Kein Bloom, Farben „kräftig“ direkt in den Werten.

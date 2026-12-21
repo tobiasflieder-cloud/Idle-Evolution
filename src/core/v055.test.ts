@@ -5,6 +5,7 @@ import { D } from './num';
 import { prestige, evolve3 } from './actions';
 import { fromJSON, serialize, oldSynthMult, OLD_SYNTH_PER } from './save';
 import { simulateOffline } from './offline';
+import { GENE } from './data';
 import {
   RECIPE, startOrder, synthTick, buySynthUp, synthMult, upMultAt, nextMilestone, recipeYield, expMult, SYNTH_UP,
   SYNTH_MS, type SynthUpId,
@@ -109,7 +110,7 @@ describe('v0.55.0: Gene für das Labor', () => {
     const y0 = recipeYield(s, 'coa');
     s.prestige.genes.recycling = 2;
     const y1 = recipeYield(s, 'coa');
-    expect(y1 / y0).toBeCloseTo(1.15 * 1.15, 1);
+    expect(y1 / y0).toBeCloseTo(GENE.recycling.mult ** 2, 2); // v0.61.0: 20 flachere Stufen (Punkt 245)
     s.prestige.genes.vittrans = 1;
     expect(recipeYield(s, 'coa') / y1).toBeCloseTo(1.15, 1);
   });

@@ -238,6 +238,8 @@ function sessionAt(w: number): { in: boolean; end: number; next: number } {
 /** Tag (ab 1,0) und Generation beim Erreichen von Stufen und Bossen */
 const reached = new Map<string, string>();
 let curGen = 1;
+/** v0.61.0 (Punkt 245): Phasen in Stufe 2 ohne bezahlbares Gen */
+let noBuyRun = 0, noBuyMax = 0, noBuyTime = 0, st2Time = 0;
 function reach(k: string, cond: boolean) { if (cond && !reached.has(k)) reached.set(k, `Tag ${(1 + wall / DAY).toFixed(1)} (Gen. ${curGen})`); }
 function milestones(s: GameState) {
   reach('Asgard besiegt', !!s.prestige.asgard);
@@ -773,7 +775,7 @@ it('Balancing: fünf Generationen', async () => {
   fsMod = (await import('node:' + 'fs')) as unknown as typeof fsMod;
   let s = newGame(0);
   let g0 = 1;
-  if (SNAP_IN) { const j = JSON.parse(fsMod!.readFileSync(SNAP_IN, 'utf8')); s = fromJSON(j.save); g0 = j.g + 1; }
+  if (SNAP_IN) { const j = JSON.parse(fsMod!.readFileSync(SNAP_IN, 'utf8')); s = fromJSON(j.save); g0 = j.g + 1; if (j.dna) lastGenDna = j.dna; }
   const log: string[] = [];
   let total = 0;
   const GENS = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_GENS ?? 5);
@@ -802,21 +804,32 @@ it('Balancing: fünf Generationen', async () => {
     const gain = prestige(s);
     if (stats.length) stats[stats.length - 1].dna = gain;
     if (gain <= 0) { log.push(`  !!! Kein Generationswechsel möglich (max ${fmtMass(s.run.maxBiomass)}, jetzt ${fmtMass(s.run.biomass)})`); break; }
+    // v0.61.0 (Punkt 245): Gibt es im Stammbaum der Stufe 2 etwas, das die DNA dieses Wechsels bezahlen kann? (mehrstufige Gene)
+    if (stageOf(s) === 2) {
+      const can = GENES.some((x) => x.stage === 2 && x.max > 1 && geneOpen(s, x.id) && geneCost(s, x.id).lte(gain));
+      // Phase = aufeinanderfolgende Generationen, nach denen nichts Neues bezahlbar war
+      if (can) noBuyRun = 0; else { noBuyRun += res.seconds; noBuyTime += res.seconds; noBuyMax = Math.max(noBuyMax, noBuyRun); }
+      st2Time += res.seconds;
+    }
     // Gene kaufen: billigstes zuerst
     const before = Object.values(s.prestige.genes).reduce((a, b) => a + b, 0);
     const dnaHad = s.prestige.dna.toNumber();
+    let evolved2 = false;
+    // v0.61.0 (Punkt 245): Gegenprobe zu Tobis Spielstand: Mitochondrium nach der ersten Proto-Generation zum alten Preis (vor v0.53)
+    if (ENV.SIM_TOBI_MITO && stageOf(s) === 2 && !s.prestige.genes.mito) { s.prestige.alpha = true; s.prestige.genes.mito = 1; reach('Mitochondrium (alter Preis)', true); log.push(`  >>> Mitochondrium zum alten Preis nach Generation ${g}`); }
     for (let k = 0; k < 50; k++) {
       // Erbgut zuerst: dnaE erhöht die DNA jeder weiteren Generation (so würde ein Spieler es auch machen)
       // Evolution zum Proto-Eukaryoten bzw. Endosymbiose, sobald möglich
-      if (geneOpen(s, 'kernhuelle') && buyGene(s, 'kernhuelle')) { log.push(`  >>> Evolution zum Proto-Eukaryoten nach Generation ${g}`); if (ENV.SIM_SNAP2_OUT) fsMod?.writeFileSync(ENV.SIM_SNAP2_OUT, JSON.stringify({ g, save: serialize(s) })); continue; }
+      if (geneOpen(s, 'kernhuelle') && buyGene(s, 'kernhuelle')) { log.push(`  >>> Evolution zum Proto-Eukaryoten nach Generation ${g}`); evolved2 = true; continue; }
       if (geneOpen(s, 'mito') && buyGene(s, 'mito')) { log.push(`  >>> Endosymbiose: Mitochondrium nach Generation ${g}`); continue; }
       if (geneOpen(s, 'eukaryot') && buyGene(s, 'eukaryot')) { log.push(`  >>> Evolution zum Eukaryoten nach Generation ${g}`); if (SNAP_OUT) saveSnap(s, g); continue; }
       if (s.prestige.genes.dnaE < GENES.find((x) => x.id === 'dnaE')!.max && geneCost(s, 'dnaE').lte(s.prestige.dna.mul(0.5)) && buyGene(s, 'dnaE')) continue;
-      if (stageOf(s) === 2 && s.prestige.genes.histon < 6 && geneCost(s, 'histon').lte(s.prestige.dna.mul(0.5)) && buyGene(s, 'histon')) continue;
+      if (stageOf(s) === 2 && s.prestige.genes.histon < DATA.GENE.histon.max && geneCost(s, 'histon').lte(s.prestige.dna.mul(0.5)) && buyGene(s, 'histon')) continue;
       // Neue Knoten zuerst (Spieler schalten gern Neues frei), sonst das billigste
-      // Ab Stufe 2 mit Mitochondrium: auf das Aktomyosin sparen (der Bot kauft sonst Stammbaum-2-Gene endlos)
+      // Ab Stufe 2 mit Mitochondrium: auf das Aktomyosin sparen (der Bot kauft sonst Stammbaum-2-Gene endlos).
+      // v0.61.0 (Punkt 245): wie Tobi auch billige Gene aus Stammbaum 1 (gyrA), höchstens 2 % der DNA
       if (stageOf(s) === 2 && s.prestige.genes.mito > 0 && !s.prestige.genes.eukaryot && GENES.find((x) => x.id === 'eukaryot') && s.prestige.alpha) {
-        const c2 = GENES.filter((x) => geneOpen(s, x.id) && x.stage === 2 && x.id !== 'eukaryot' && geneCost(s, x.id).lte(s.prestige.dna.mul(0.02))).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
+        const c2 = GENES.filter((x) => geneOpen(s, x.id) && (x.stage ?? 1) <= 2 && x.id !== 'eukaryot' && geneCost(s, x.id).lte(s.prestige.dna.mul(Number(ENV.SIM_BUY2_SHARE ?? (VIEL ? 0.5 : 0.02))))).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
         if (!c2 || !buyGene(s, c2.id)) break;
         continue;
       }
@@ -829,6 +842,9 @@ it('Balancing: fünf Generationen', async () => {
       const c = GENES.filter((x) => geneOpen(s, x.id) && x.id !== 'kernhuelle' && x.id !== 'mito' && x.id !== 'eukaryot').sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
       if (!c || !buyGene(s, c.id)) break;
     }
+    // Spielstand zu Beginn der Stufe 2 (nach allen Gen-Käufen) für Läufe ab dem Proto-Eukaryoten
+    if (evolved2 && ENV.SIM_SNAP2_OUT) fsMod?.writeFileSync(ENV.SIM_SNAP2_OUT, JSON.stringify({ g, dna: gain, save: serialize(s) }));
+    evolved2 = false;
     milestones(s);
     const bought = Object.values(s.prestige.genes).reduce((a, b) => a + b, 0) - before;
     log.push(`  Gene nach Wechsel ${g}: ${bought} Käufe mit ${Math.round(dnaHad)} DNA (neu ${gain}) · ${JSON.stringify(Object.fromEntries(Object.entries(s.prestige.genes).filter(([, v]) => v > 0)))} · Spielzeit gesamt ${fmtTime(total)} · Tag ${(1 + wall / DAY).toFixed(1)}`);
@@ -860,6 +876,17 @@ it('Balancing: fünf Generationen', async () => {
     const bb = stats.filter((x) => x.stage === st).reduce((a, x) => a + (x.bioBlk ?? 0), 0);
     if (lb + bb > 0) log.push(`Lipid-Engpass Stufe ${st}: ${Math.round((100 * lb) / (lb + bb))} % der fehlgeschlagenen Organellen-Käufe scheitern an Lipiden`);
   }
+  if (st2Time > 0) log.push(`Stufe 2 ohne Gen-Kauf aus der DNA eines Wechsels: ${Math.round((100 * noBuyTime) / st2Time)} % der Zeit, längste Phase ${(noBuyMax / DAY).toFixed(1)} Tage`);
   console.log(log.join('\n'));
+  // v0.61.0 (Punkt 245): Tagesziele der Stufe 2 (nur bei vollen Läufen der Kalender-Profile ab Spielbeginn)
+  const dayOf = (k: string) => { const v = reached.get(k); return v ? Number(/Tag ([0-9.]+)/.exec(v)![1]) : Infinity; };
+  if (TOBI && !SNAP_IN && GENS >= 18 && !ENV.SIM_SET) {
+    const proto = dayOf('Proto-Eukaryot'), euk = dayOf('Eukaryot');
+    expect(proto).toBeGreaterThanOrEqual(10);
+    expect(proto).toBeLessThanOrEqual(14.5);
+    if (VIEL) expect(euk - proto).toBeGreaterThanOrEqual(7); // Vielspieler (Tobi): etwa eine Woche als Proto-Eukaryot oder mehr
+    else { expect(euk).toBeGreaterThanOrEqual(21); expect(euk).toBeLessThanOrEqual(28); }
+    expect(noBuyMax).toBeLessThanOrEqual(DAY); // keine Phase über 1 Tag ohne Kaufmöglichkeit im Stammbaum
+  }
   expect(log.some((l) => l.includes('!!!'))).toBe(false);
 }, 600_000);
