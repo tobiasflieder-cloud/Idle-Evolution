@@ -190,6 +190,18 @@ export interface Settings {
   restriction: boolean;
   /** Bewegung in der Zellansicht (Feedback 166): an, reduziert (wenige, langsame Partikel) oder aus (ruhiges Bild) */
   anim: 'an' | 'reduziert' | 'aus';
+  /** v0.59.0 (Punkt 242): vom Spieler gewählt. Solange nicht, folgt der Standard dem Gerät („Bewegung reduzieren“ → reduziert) */
+  animSet?: boolean;
+}
+
+/**
+ * v0.59.0 (Punkt 242): wirksame Stufe der Animationen. „an“ heißt in den Optionen „voll“. Ohne eigene Wahl gilt
+ * „reduziert“, wenn das Gerät weniger Bewegung wünscht; eine eigene Wahl gilt immer. Energiesparen schaltet ab.
+ */
+export function animModeOf(st: Settings, reduce: boolean): 'an' | 'reduziert' | 'aus' {
+  if (st.energySaver || st.anim === 'aus') return 'aus';
+  if (st.anim === 'reduziert') return 'reduziert';
+  return !st.animSet && reduce ? 'reduziert' : 'an';
 }
 
 export interface GameState {

@@ -1231,12 +1231,27 @@ export function autoUnlocked(s: GameState): boolean {
  */
 export const autoKey = {
   struct: (id: StructureId) => id as string,
+  /** v0.59.0 (Punkt 241): Ertrag-Pfad einer Struktur, freigeschaltet mit dem Gen Ras/MAPK */
+  eff: (id: StructureId) => `eff:${id}`,
 };
 /** Gehört der Schlüssel zu einer Struktur? (alles mit Doppelpunkt stammt aus den zurückgenommenen Bereichen) */
 export function isStructAutoKey(key: string): boolean { return !key.includes(':') && key in STRUCT; }
-export function autoOn(s: GameState, key: string): boolean { return isStructAutoKey(key) && !!s.settings.auto?.[key]; }
+/** Punkt 241: Schlüssel eines Ertrag-Pfads (`eff:<Struktur>`) */
+export function isEffAutoKey(key: string): boolean {
+  if (!key.startsWith('eff:')) return false;
+  const id = key.slice(4);
+  return id in STRUCT && !!STRUCT[id as StructureId].eff;
+}
+/** Punkt 241: Auto für die Ertrag-Pfade (Gen Ras/MAPK, Stammbaum des Proto-Eukaryoten) */
+export function effAutoUnlocked(s: GameState): boolean {
+  return (s.prestige.genes.mapk ?? 0) > 0;
+}
+export function autoOn(s: GameState, key: string): boolean {
+  if (isEffAutoKey(key)) return effAutoUnlocked(s) && !!s.settings.auto?.[key];
+  return isStructAutoKey(key) && !!s.settings.auto?.[key];
+}
 export function setAuto(s: GameState, key: string, on: boolean): void {
-  if (!isStructAutoKey(key)) return;
+  if (!isStructAutoKey(key) && !isEffAutoKey(key)) return;
   if (!s.settings.auto) s.settings.auto = {};
   s.settings.auto[key] = on;
 }
@@ -1247,6 +1262,7 @@ export function dropNonStructAuto(s: GameState): void {
 }
 /** Anzeigename eines Auto-Eintrags (Willkommen zurück, Punkt 207) */
 export function autoLabel(s: GameState, key: string): string {
+  if (isEffAutoKey(key)) { const id = key.slice(4) as StructureId; return `${structDef(s, id).name}: ${STRUCT[id].eff?.label ?? 'Ertrag'}`; }
   return STRUCT[key as StructureId] ? structDef(s, key as StructureId).name : key;
 }
 /**
@@ -1280,21 +1296,51 @@ export function autoEntries(s: GameState): AutoEntry[] {
     return { key, name: autoLabel(s, key), lock, on, paused: !lock && on && autoPointless(s, key) };
   });
 }
+/**
+ * Punkt 241 (v0.59.0): Gruppe „Ertrag“ im Menü, nur mit dem Gen Ras/MAPK. Je sichtbare Struktur mit Ertrag-Pfad ein
+ * Eintrag; gesperrt, solange die Struktur nicht freigeschaltet ist; „pausiert“, solange ein Tor die nächste Stufe sperrt.
+ */
+export function autoEffEntries(s: GameState): AutoEntry[] {
+  if (!effAutoUnlocked(s)) return [];
+  return structuresOf(s).filter((d) => d.eff && structureVisible(s, d.id)).map((d) => {
+    const key = autoKey.eff(d.id);
+    const lock = !structureUnlocked(s, d.id) ? 'erst freischalten' : !pathUnlocked(s, d.id, 'eff') ? (pathLock(s, d.id, 'eff') ?? 'gesperrt') : null;
+    const on = autoOn(s, key);
+    return { key, name: autoLabel(s, key), lock, on, paused: !lock && on && !!pathGate(s, d.id, 'eff') };
+  });
+}
+/** Abzeichen „Auto“ an einer Zeile: läuft der Eintrag automatisch, und ist er gerade pausiert? */
+export function autoBadgeOf(s: GameState, key: string): { on: boolean; paused: boolean } {
+  if (isEffAutoKey(key)) {
+    const id = key.slice(4) as StructureId;
+    const on = autoOn(s, key);
+    return { on, paused: on && !!pathGate(s, id, 'eff') };
+  }
+  const on = autoUnlocked(s) && autoOn(s, key);
+  return { on, paused: on && autoPointless(s, key) };
+}
+/** Menü und Knopf „Auto“ sichtbar: lac-Operon (Strukturen) oder Ras/MAPK (Ertrag) */
+export function autoMenuOpen(s: GameState): boolean {
+  return autoUnlocked(s) || effAutoUnlocked(s);
+}
 /** Zahl der aktiven Einträge (eingeschaltet und frei) für den Auto-Knopf */
 export function autoActiveCount(s: GameState): number {
-  if (!autoUnlocked(s)) return 0;
-  return autoEntries(s).filter((e) => e.on && !e.lock).length;
+  return [...(autoUnlocked(s) ? autoEntries(s) : []), ...autoEffEntries(s)].filter((e) => e.on && !e.lock).length;
 }
-/** „Alle an/aus“: nur freie Einträge; gesperrte bleiben, wie sie sind */
-export function setAutoAll(s: GameState, on: boolean): void {
-  for (const e of autoEntries(s)) if (!e.lock) setAuto(s, e.key, on);
+/** „Alle an/aus“ einer Gruppe: nur freie Einträge; gesperrte bleiben, wie sie sind */
+export function setAutoAll(s: GameState, on: boolean, group: 'struct' | 'eff' = 'struct'): void {
+  for (const e of group === 'eff' ? autoEffEntries(s) : autoEntries(s)) if (!e.lock) setAuto(s, e.key, on);
 }
-/** Ausgabegrenze für Biomasse (und die Lipide, die Strukturen ab Stufe 2 mitkosten); ohne eigene Wahl das alte `autoLimit` */
-export function autoLimitOf(s: GameState): 'none' | 'half' {
+/**
+ * Ausgabegrenze je Währung: Biomasse (und die Lipide, die Strukturen ab Stufe 2 mitkosten; ohne eigene Wahl das alte
+ * `autoLimit`) und seit Punkt 241 Proteine für die Ertrag-Pfade (Standard 50 %).
+ */
+export function autoLimitOf(s: GameState, res: 'biomasse' | 'protein' = 'biomasse'): 'none' | 'half' {
+  if (res === 'protein') return s.settings.autoLimits?.protein ?? 'half';
   return s.settings.autoLimits?.biomasse ?? s.settings.autoLimit ?? 'half';
 }
-export function setAutoLimit(s: GameState, v: 'none' | 'half'): void {
-  s.settings.autoLimits = { ...(s.settings.autoLimits ?? {}), biomasse: v };
+export function setAutoLimit(s: GameState, v: 'none' | 'half', res: 'biomasse' | 'protein' = 'biomasse'): void {
+  s.settings.autoLimits = { ...(s.settings.autoLimits ?? {}), [res]: v };
 }
 /** Was der Auto-Kauf ausgegeben und gekauft hat (Willkommen zurück, Punkt 207) */
 export interface AutoStats { spent: Record<BulkRes, Num>; genes: Num; bought: Record<string, number> }
@@ -1324,13 +1370,13 @@ function autoCands(s: GameState): AutoCand[] {
  * wenn das Stück höchstens die Hälfte des Vorrats an Biomasse (und Lipiden) kostet.
  */
 export function autoBuy(s: GameState, dt: number, stats?: AutoStats): number {
-  if (!autoUnlocked(s)) return 0;
+  if (!autoUnlocked(s) && !effAutoUnlocked(s)) return 0;
   const r = s.run;
   r.autoT = (r.autoT ?? 0) + dt;
   if (r.autoT < AUTO.every) return 0;
   r.autoT = 0;
   const half = autoLimitOf(s) !== 'none';
-  const cands = autoCands(s).sort((a, b) => a.cost.cmp(b.cost));
+  const cands = autoUnlocked(s) ? autoCands(s).sort((a, b) => a.cost.cmp(b.cost)) : [];
   let n = 0;
   autoCtx = true;
   try {
@@ -1345,7 +1391,42 @@ export function autoBuy(s: GameState, dt: number, stats?: AutoStats): number {
         stats.bought[c.key] = (stats.bought[c.key] ?? 0) + 1;
       }
     }
+    n += autoBuyEff(s, stats);
   } finally { autoCtx = false; }
+  return n;
+}
+/**
+ * Punkt 241: Ertrag-Pfade (Gen Ras/MAPK). Je eingeschaltetem Pfad höchstens eine Stufe, die günstigste zuerst, mit der
+ * Proteingrenze (50 %: nur, wenn die Stufe höchstens die Hälfte des Vorrats kostet). Tore (z. B. Welle, Enzymstufe) werden
+ * beachtet.
+ */
+function autoBuyEff(s: GameState, stats?: AutoStats): number {
+  if (!effAutoUnlocked(s)) return 0;
+  const r = s.run;
+  const half = autoLimitOf(s, 'protein') !== 'none';
+  const res = upRes('eff');
+  const cands: { id: StructureId; cost: Num }[] = [];
+  for (const d of Object.values(STRUCT)) {
+    if (!d.eff || !structureVisible(s, d.id) || !structureUnlocked(s, d.id)) continue;
+    if (!autoOn(s, autoKey.eff(d.id)) || !pathUnlocked(s, d.id, 'eff') || pathGate(s, d.id, 'eff')) continue;
+    const q = quotePath(s, d.id, 'eff', 1);
+    if (!q || q.n === 0) continue;
+    cands.push({ id: d.id, cost: q.cost });
+  }
+  cands.sort((a, b) => a.cost.cmp(b.cost));
+  let n = 0;
+  for (const c of cands) {
+    const have = upBudget(s, res);
+    if ((half ? have.mul(0.5) : have).lt(c.cost)) continue;
+    upPay(s, res, c.cost);
+    r.structures[c.id].eff = (r.structures[c.id].eff ?? 0) + 1;
+    n++;
+    if (stats) {
+      stats.spent[res] = stats.spent[res].add(c.cost);
+      const k = autoKey.eff(c.id);
+      stats.bought[k] = (stats.bought[k] ?? 0) + 1;
+    }
+  }
   return n;
 }
 

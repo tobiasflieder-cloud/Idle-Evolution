@@ -1,6 +1,8 @@
 <script lang="ts">
   import { store, animMode } from '../game.svelte';
   import CellLife from './CellLife.svelte';
+  import CellMotion from './CellMotion.svelte';
+  import CellAmbient from './CellAmbient.svelte';
   import { tap, milestonesReached } from '../../core/actions';
   import { fmtMass } from '../../core/num';
   import { looks, type Look } from '../../core/visual';
@@ -58,6 +60,10 @@
     const r = Math.sqrt(rand(i + 500));
     return { x: 165 + Math.cos(a) * r * 122, y: 95 + Math.sin(a) * r * 48 };
   });
+  /** Punkt 242: Stadion-Form (Rechteck mit halbrunden Enden) als Pfad, damit die Membran wabern kann */
+  const stadium = (x: number, y: number, w: number, h: number) => { const r = h / 2; return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
+  const WALL = stadium(22, 30, 286, 130);
+  const PLASMA = stadium(30, 38, 270, 114);
   /** Geißel-Form: Welle, ab 1000 Stück zackig, dann eng gewunden */
   function flagPath(y: number, form: number): string {
     if (form % 3 === 1) return `M300 ${y} l 8 -7 l 8 14 l 8 -14 l 8 14 l 8 -14 l 8 14 l 8 -7`;
@@ -153,6 +159,7 @@
     }
   }}
 >
+<CellAmbient />
 <svg viewBox="0 0 370 190" class="cell" class:starved={eff < 0.6} class:still={mode === 'aus'} class:slow={mode === 'reduziert'} style:--flag-dur="{flagDur}s" role="img" aria-label="Querschnitt durch die Bakterienzelle">{@render picture()}</svg>
   {#each bubbles as b (b.id)}
     <span class="bubble" style:left="{b.x}px" style:top="{b.y}px" style:--dx="{b.dx}px" style:--dy="{b.dy}px"></span>
@@ -175,11 +182,17 @@
       <stop offset="0.7" style="stop-color: var(--cell-plasma-2)" />
       <stop offset="1" style="stop-color: var(--cell-plasma-3)" />
     </radialGradient>
+    <!-- Punkt 242: sparsames Leuchten um das Erbgut -->
+    <radialGradient id="kern-glow">
+      <stop offset="0" style="stop-color: var(--cell-dna); stop-opacity: 0.22" />
+      <stop offset="1" style="stop-color: var(--cell-dna); stop-opacity: 0" />
+    </radialGradient>
   </defs>
 
   <!-- Kapsel (Merkmal): Schleimhülle aus Zuckerketten außen um die Zellwand, dicker mit der Stufe -->
   {#if kapsel > 0}
-    <rect class="pop caps" data-name="Kapsel (Schleimhülle aus Zuckerketten)" x={14 - kapsel * 2} y={22 - kapsel * 2} width={302 + kapsel * 4} height={146 + kapsel * 4} rx={73 + kapsel * 2}
+    {@const cd = stadium(14 - kapsel * 2, 22 - kapsel * 2, 302 + kapsel * 4, 146 + kapsel * 4)}
+    <path class="pop caps" data-name="Kapsel (Schleimhülle aus Zuckerketten)" data-memb={cd} d={cd}
       fill="var(--cell-capsule)" fill-opacity={0.1 + kapsel * 0.03} stroke="var(--cell-capsule)" stroke-width={2 + kapsel * 1.6} stroke-opacity="0.55" />
   {/if}
   <!-- Bakteriozine (Merkmal Toxin): ausgeschleuste Gift-Peptide vor der Zelle -->
@@ -213,34 +226,38 @@
     <!-- Zellwand + Membran (doppelte Kontur) -->
     {#if st.membran.spec}
       <!-- Doppelmembran: äußere Membran mit Periplasma-Raum -->
-      <rect x="14" y="22" width="302" height="146" rx="73" fill="var(--cell-outer)" stroke="var(--cell-line)" stroke-width="1.4" stroke-dasharray="5 2" opacity="0.9" />
+      {@const od = stadium(14, 22, 302, 146)}
+      <path data-memb={od} d={od} fill="var(--cell-outer)" fill-opacity="0.75" stroke="var(--cell-line)" stroke-width="1.4" stroke-dasharray="5 2" opacity="0.9" />
     {/if}
-    <rect data-name="Zellwand" x="22" y="30" width="286" height="130" rx="65" fill="var(--cell-wall)" opacity="0.85" />
-    <!-- Leuchten ohne Filter: breite, durchsichtige Linie (Feedback 83) -->
-    <rect x="22" y="30" width="286" height="130" rx="65" fill="none" stroke="var(--cell-line)" stroke-width="7" style="opacity: var(--cell-glow, 0.35)" />
-    <rect x="22" y="30" width="286" height="130" rx="65" fill="none" stroke="var(--cell-line)" stroke-width="1.8" />
-    <rect data-name="Zytoplasma" x="30" y="38" width="270" height="114" rx="57" fill={st.zytoplasma.spec ? 'url(#plasma-dicht)' : 'url(#plasma)'} stroke="var(--cell-line)" stroke-width="1.2" opacity="0.95" />
+    <!-- Punkt 242: durchscheinende Schichten (Zellwand, Zytoplasma, hellere Innenzone), Membran wabert (data-memb) -->
+    <path data-name="Zellwand" data-memb={WALL} d={WALL} fill="var(--cell-wall)" opacity="0.7" />
+    <!-- Leuchten ohne Filter: breite, durchsichtige Linie (Feedback 83), additiv an der Kante -->
+    <path class="add" data-memb={WALL} d={WALL} fill="none" stroke="var(--cell-line)" stroke-width="7" style="opacity: var(--cell-glow, 0.35)" />
+    <path data-memb={WALL} d={WALL} fill="none" stroke="var(--cell-line)" stroke-width="1.8" />
+    <path data-name="Zytoplasma" data-memb={PLASMA} d={PLASMA} fill={st.zytoplasma.spec ? 'url(#plasma-dicht)' : 'url(#plasma)'} fill-opacity="0.84" stroke="var(--cell-line)" stroke-width="1.2" stroke-opacity="0.8" />
+    <path data-memb={PLASMA} d={PLASMA} transform="translate(165 95) scale(0.86 0.8) translate(-165 -95)" fill="var(--cell-plasma-1)" opacity="0.22" />
     {#if st.zytoplasma.spec}
       <!-- Dichtes Zytoplasma: viele Makromoleküle -->
       {#each crowd as c}<circle cx={c.x} cy={c.y} r="1.3" fill="var(--cell-crowd)" opacity="0.45" />{/each}
     {/if}
     <!-- Verstärkte Zellwand (Merkmal): Peptidoglykan-Netz, mehr Lagen mit der Stufe -->
     {#if wallUp > 0}
-      <rect class="pop" data-name="Peptidoglykan (verstärkte Zellwand)" x="26" y="34" width="278" height="122" rx="61" fill="none" stroke="var(--cell-line)" stroke-width={1 + wallUp * 0.9} stroke-dasharray="3 2" opacity="0.7" />
+      {@const pd = stadium(26, 34, 278, 122)}
+      <path class="pop" data-name="Peptidoglykan (verstärkte Zellwand)" data-memb={pd} d={pd} fill="none" stroke="var(--cell-line)" stroke-width={1 + wallUp * 0.9} stroke-dasharray="3 2" opacity="0.7" />
     {/if}
     <!-- Zytoplasma: jedes Stück ein kleines Enzym-Partikel -->
     {#each zytoLooks as l, i (i + ':' + l.stage)}
-      <circle data-name="Enzyme im Zytoplasma" class="pop" class:pulse={l.pulse} cx={zytoPos[i].x} cy={zytoPos[i].y} r={1.2 * l.w * l.len} fill={col(l, 'var(--cell-crowd)')} opacity="0.85" />
+      <g data-move="jitter" data-i={i}><circle data-name="Enzyme im Zytoplasma" class="pop" class:pulse={l.pulse} cx={zytoPos[i].x} cy={zytoPos[i].y} r={1.2 * l.w * l.len} fill={col(l, 'var(--cell-crowd)')} opacity="0.85" /></g>
     {/each}
     <!-- Meilensteine Zytoplasma: Enzymkomplexe (Metabolon), ab 300 Glykogen-Körnchen -->
     {#each metaPos.slice(0, msZyto) as p, i (i)}
-      <g class="pop" data-name="Enzymkomplex (Metabolon)" fill="var(--cell-crowd)" stroke="var(--cell-line)" stroke-width="0.5">
+      <g data-move="drift" data-i={i + 40}><g class="pop" data-name="Enzymkomplex (Metabolon)" fill="var(--cell-crowd)" stroke="var(--cell-line)" stroke-width="0.5">
         {#each Array(6) as _, k}<circle cx={p[0] + Math.cos((k * Math.PI) / 3) * 4} cy={p[1] + Math.sin((k * Math.PI) / 3) * 4} r="1.9" />{/each}
         <circle cx={p[0]} cy={p[1]} r="1.4" fill="var(--rank-1)" stroke="none" />
-      </g>
+      </g></g>
     {/each}
     {#if glycogen}
-      {#each granPos as g, i (i)}<circle class="pop" data-name="Glykogen-Körnchen (Zuckerspeicher)" cx={g.x} cy={g.y} r="2.6" fill="var(--cell-glycogen)" opacity="0.8" />{/each}
+      {#each granPos as g, i (i)}<g data-move="jitter" data-i={i + 60}><circle class="pop" data-name="Glykogen-Körnchen (Zuckerspeicher)" cx={g.x} cy={g.y} r="2.6" fill="var(--cell-glycogen)" opacity="0.8" /></g>{/each}
     {/if}
 
     <!-- Membran-Transporter -->
@@ -262,31 +279,33 @@
       </g>
     {/each}
     <!-- Nukleoid: Grundschleife + eine je Nukleoid, danach dichter und farbig -->
-    <g class="drift" fill="none" opacity="0.95" data-name="Nukleoid (Erbgut)">
+    <circle class="add" cx="168" cy="93" r="30" fill="url(#kern-glow)" />
+    <g data-move="sway" data-i="3" data-c="168 93"><g fill="none" opacity="0.95" data-name="Nukleoid (Erbgut)">
       <circle cx="168" cy="92" r="26" fill="transparent" stroke="none" />
       <path d="M150 95 c -10 -24 30 -30 34 -8 s -30 26 -40 4 s 26 -30 40 -12 s -10 28 -34 16" stroke="var(--cell-dna)" stroke-width="1.4" />
       {#each nukLooks as l, i (i + ':' + l.stage)}
         <path class:pulse={l.pulse} d="M{156 + i * 6} 95 c -10 -24 30 -30 34 -8 s -30 26 -40 4 s 26 -30 40 -12 s -10 28 -34 16" transform="rotate({(i + 1) * 40} 168 95) translate(168 95) scale({l.len}) translate(-168 -95)" stroke={col(l, 'var(--cell-dna)')} stroke-width={1.4 * l.w} />
       {/each}
-    </g>
+    </g></g>
 
     <!-- Plasmide -->
     {#each plasLooks as l, i (i + ':' + l.stage)}
-      <circle data-name="Plasmid" class="pop" class:pulse={l.pulse} cx={plasPos[i].x} cy={plasPos[i].y} r={6 * l.len} fill="none" stroke={col(l, 'var(--cell-dna)')} stroke-width={1.3 * l.w} />
+      <g data-move="drift" data-i={i + 10} data-c="{plasPos[i].x} {plasPos[i].y}"><circle data-name="Plasmid" class="pop" class:pulse={l.pulse} cx={plasPos[i].x} cy={plasPos[i].y} r={6 * l.len} fill="none" stroke={col(l, 'var(--cell-dna)')} stroke-width={1.3 * l.w} /></g>
     {/each}
 
     <!-- Chaperone (GroEL/GroES): kleine Fässer -->
     {#each chapLooks as l, i (i + ':' + l.stage)}
       {@const p = chapPos[i]}
-      <g class="pop" class:pulse={l.pulse} data-name="Chaperon (GroEL/GroES)" stroke={col(l, 'var(--r-enzym)')} stroke-width={0.9 * l.w} fill="var(--r-enzym)" fill-opacity="0.25">
+      <g data-move="jitter" data-i={i + 80}><g class="pop" class:pulse={l.pulse} data-name="Chaperon (GroEL/GroES)" stroke={col(l, 'var(--r-enzym)')} stroke-width={0.9 * l.w} fill="var(--r-enzym)" fill-opacity="0.25">
         <rect x={p.x - 3} y={p.y - 4 * l.len} width="6" height={8 * l.len} rx="1.6" />
         <path d="M{p.x - 3} {p.y}h6" fill="none" />
-      </g>
+      </g></g>
     {/each}
 
     <!-- Ribosomen: ab „länger“ als Polysomen-Kette -->
     {#each riboLooks as l, i (i + ':' + l.stage)}
       {@const p = riboPos[i]}
+      <g data-move="jitter" data-i={i + 20}>
       {#if st.ribosom.spec}
         <circle cx={p.x} cy={p.y} r="4.2" fill="var(--cell-ribo-glow)" opacity="0.45" class="glow" />
       {/if}
@@ -297,18 +316,21 @@
           <circle cx={p.x - 4.5 * l.w} cy={p.y - 1.5} r={1.6 * l.w} />
         {/if}
       </g>
+      </g>
     {/each}
     <!-- Meilensteine Ribosomen: Polysomen (mRNA mit mehreren Ribosomen) -->
     {#each polyPos.slice(0, msRibo) as p, i (i)}
-      <g class="pop" data-name="Polysom (mehrere Ribosomen an einer mRNA)">
+      <g data-move="drift" data-i={i + 30}><g class="pop" data-name="Polysom (mehrere Ribosomen an einer mRNA)">
         <path d="M{p[0]} {p[1]} c 6 -6 12 6 18 0 s 12 6 18 0 s 12 6 18 0" fill="none" stroke="var(--cell-mrna)" stroke-width="0.9" />
         {#each Array(5) as _, k}<circle cx={p[0] + 4 + k * 11.5} cy={p[1] + (k % 2 ? 2.4 : -2.4)} r="2.5" fill="var(--cell-ribo)" stroke="var(--cell-ribo-glow)" stroke-width="0.5" />{/each}
-      </g>
+      </g></g>
     {/each}
     <!-- Bewegung: Bausteine, Glukose-Aufnahme, Aminosäure-Ketten, ATP-Funken (Feedback 166) -->
     {#if mode !== 'aus'}
       <CellLife inner={{ cx: 165, cy: 95, rx: 128, ry: 51 }} ports={lifePorts} ribos={lifeRibos} atp={{ cx: 165, cy: 95, rx: 110, ry: 42 }} />
     {/if}
+    <!-- Punkt 242: Membran wabert, Teilchen zittern (Brownsche Bewegung; Bakterien haben keine Zytoplasma-Strömung) -->
+    <CellMotion calm={eff < 0.6} />
     <!-- Meilensteine Geißel: Geißelmotor (Basalkörper mit Ringen) in der Membran -->
     {#if msFlag > 0}
       {#each flagLooks as _, i (i)}
@@ -335,6 +357,7 @@
 <style>
   .wrap {
     position: relative;
+    isolation: isolate;
     cursor: pointer;
     touch-action: manipulation;
     user-select: none;
@@ -346,6 +369,7 @@
   .wrap:focus-visible { outline: 2px dashed var(--ochre); outline-offset: 4px; border-radius: 40px; }
   .float {
     position: absolute;
+    z-index: 3;
     transform: translate(-50%, -50%);
     font-weight: 700;
     font-family: var(--serif);
@@ -361,6 +385,7 @@
   }
   .bubble {
     position: absolute;
+    z-index: 3;
     width: 9px;
     height: 9px;
     margin: -4.5px 0 0 -4.5px;
@@ -377,22 +402,14 @@
   .cell { width: 100%; height: auto; display: block; pointer-events: none; }
   .cell.zoomed { height: 100%; pointer-events: auto; animation: none; will-change: auto; }
   /* Pulsieren auf der ganzen Grafik statt auf der SVG-Gruppe: läuft als eigene Ebene ohne Neuzeichnen (Feedback 83) */
-  .cell { animation: pulse 4.5s ease-in-out infinite; transform-origin: 45% 50%; will-change: transform; }
-  .cell.starved { animation-duration: 9s; }
+  /* Punkt 242: das Atmen übernimmt die Membran selbst (CellMotion); das SVG liegt zwischen den Canvas-Ebenen */
+  .cell { position: relative; z-index: 1; }
+  .add { mix-blend-mode: var(--cell-blend, normal); }
   .starved .body { filter: saturate(0.5); }
   .flag { animation: wiggle var(--flag-dur, 0.9s) ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
-  /* Nukleoid bewegt sich leicht (Feedback 166) */
-  .drift { transform-box: fill-box; transform-origin: center; animation: drift 9s ease-in-out infinite; }
-  @keyframes drift { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 33% { transform: translate(1.5px, -1px) rotate(2deg); } 66% { transform: translate(-1px, 1px) rotate(-1.5deg); } }
   /* Animationen reduziert / aus (Optionen, Feedback 166); Kauf- und Meilenstein-Effekte bleiben */
-  .slow { animation-duration: 11s; }
-  .slow .drift { animation-duration: 20s; }
   .slow .glow, .slow .pulse { animation-duration: 3.5s; }
-  .still, .still .flag, .still .drift, .still .glow, .still .pulse { animation: none; }
-  @keyframes pulse {
-    0%, 100% { transform: scale(1, 1); }
-    50% { transform: scale(1.012, 0.985); }
-  }
+  .still, .still .flag, .still .glow, .still .pulse { animation: none; }
   /* Dunkelfeld: Organellen leuchten leicht (Fluoreszenz) */
   /* Neue Organellen tauchen mit kleiner Animation auf */
   .pop { transform-box: fill-box; transform-origin: center; animation: pop 0.6s ease-out; }

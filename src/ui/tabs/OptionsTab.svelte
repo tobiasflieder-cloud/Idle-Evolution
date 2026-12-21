@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { store, saveNow, replaceState, hardReset, toast, openOptions } from '../game.svelte';
+  import { store, saveNow, replaceState, hardReset, toast, openOptions, prefersLessMotion } from '../game.svelte';
   import { exportSave, importSave } from '../../core/save';
   import { offlineCapHours } from '../../core/actions';
   import Membrane from '../components/Membrane.svelte';
@@ -24,6 +24,8 @@
   }
   import { sfx } from '../sound';
   import { shareLog, clearLog, logStats } from '../log';
+  // Punkt 242: ohne eigene Wahl zeigt die Auswahl den Standard des Geräts
+  const animShown = $derived(store.s.settings.animSet || store.s.settings.anim !== 'an' ? store.s.settings.anim : prefersLessMotion() ? 'reduziert' : 'an');
   let stats = $state(logStats());
   let clearAsk = $state(false);
 </script>
@@ -88,10 +90,10 @@
 
 <Membrane>
   <h3>Animationen</h3>
-  <p class="small muted">Bewegung in der Zellansicht: Bausteine schwirren herum, Glukose wird aufgenommen, Ribosomen bauen Ketten. „Reduziert“ zeigt wenige, langsame Teilchen, „aus“ ein ruhiges Bild. Ist auf dem Handy „Bewegung reduzieren“ eingestellt, gilt „an“ als „reduziert“.</p>
+  <p class="small muted">Die Zelle lebt: Die Membran wabert, das Zytoplasma strömt, Organellen gleiten, Vesikel wandern, Bausteine schwirren herum. „Reduziert“ zeigt weniger und langsamere Bewegung, „aus“ ein ruhiges Bild. Wünscht dein Handy weniger Bewegung, ist „reduziert“ voreingestellt.</p>
   <div class="seg3" role="radiogroup" aria-label="Animationen">
-    {#each [['an', 'An'], ['reduziert', 'Reduziert'], ['aus', 'Aus']] as [v, l] (v)}
-      <button role="radio" aria-checked={(store.s.settings.anim ?? 'an') === v} class:on={(store.s.settings.anim ?? 'an') === v} onclick={() => (store.s.settings.anim = v as 'an' | 'reduziert' | 'aus')}>{l}</button>
+    {#each [['an', 'Voll'], ['reduziert', 'Reduziert'], ['aus', 'Aus']] as [v, l] (v)}
+      <button role="radio" aria-checked={animShown === v} class:on={animShown === v} onclick={() => { store.s.settings.anim = v as 'an' | 'reduziert' | 'aus'; store.s.settings.animSet = true; }}>{l}</button>
     {/each}
   </div>
 </Membrane>

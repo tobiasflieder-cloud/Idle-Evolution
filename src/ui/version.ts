@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.59.0': [
+    'Die Zelle lebt: Die Membran wabert und atmet, das Zytoplasma strömt, Mitochondrien gleiten, Vesikel wandern vom Golgi zur Membran und verschmelzen, Ribosomen funkeln am ER.',
+    'Neue Einstellung „Animationen: voll / reduziert / aus“. Wünscht dein Handy weniger Bewegung, ist „reduziert“ voreingestellt. Die Bewegung pausiert, wenn du die Zelle nicht siehst.',
+    'Labor kompakter: eine Zeile je Ausbau mit Wirkung „vorher → nachher“ und Preis rechts. So passen viel mehr Einträge auf den Bildschirm.',
+    'Neues Gen Ras/MAPK beim Proto-Eukaryoten (unter TOR): Auto-Kauf für die Ertrag-Upgrades. Ein- und ausschalten im Menü „Automatisierung“, Gruppe „Ertrag“, mit eigener Grenze für Proteine.',
+  ],
   '0.58.0': [
     'Energie nachvollziehbar: Im Stoffwechsel siehst du, wie viel Zucker reinkommt, was Mitochondrien und Gärung daraus machen und wer das ATP verbraucht. Die Engstelle ist markiert.',
     '„Was bringt mehr ATP“ rechnet jeden Energie-Kauf durch (+x % ATP) und zeigt, was am meisten lohnt.',

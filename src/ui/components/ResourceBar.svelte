@@ -4,7 +4,7 @@
   // Roter Punkt: eine nicht angezeigte Ressource läuft ins Minus oder ist leer. DNA steht nur im Reiter Evolution.
   import { slide } from 'svelte/transition';
   import { store, openOptions, openAuto } from '../game.svelte';
-  import { autoUnlocked, autoActiveCount } from '../../core/actions';
+  import { autoMenuOpen, autoActiveCount } from '../../core/actions';
   import { fmt, fmtMass, fmtFactor, fmtRatio } from '../../core/num';
   import { RES, RES_UNIT, splitRate, type ResId } from '../resources';
   import Icon from './Icon.svelte';
@@ -20,8 +20,8 @@
   /** Auslastung der ATP-Bildung (Feedback 128): Bedarf geteilt durch Bildung, über 100 % = Mangel */
   const atpLoad = $derived(L.atpSupply > 0 ? L.atpDemand / L.atpSupply : 0);
   const running = $derived(s.run.structures.zytoplasma.count > 0);
-  /** Punkt 215: Auto-Knopf unter dem Zahnrad, ab lac-Operon */
-  const autoOpen = $derived(autoUnlocked(s));
+  /** Punkt 215: Auto-Knopf unter dem Zahnrad, ab lac-Operon (Punkt 241: oder Ras/MAPK) */
+  const autoOpen = $derived(autoMenuOpen(s));
   const autoN = $derived(autoOpen ? autoActiveCount(s) : 0);
 
 

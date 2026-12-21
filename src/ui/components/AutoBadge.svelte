@@ -3,12 +3,13 @@
   // ausgeschaltet wird nur im Menü „Automatisierung“ (Auto-Knopf unter dem Zahnrad), damit kein Tipp beim Kaufen
   // versehentlich etwas einschaltet. Bringt der Kauf gerade nichts, steht klein „pausiert“ daneben (Punkt 208).
   import { store } from '../game.svelte';
-  import { autoUnlocked, autoOn, autoPointless } from '../../core/actions';
+  import { autoBadgeOf } from '../../core/actions';
 
   let { k }: { k: string } = $props();
   const s = $derived(store.s);
-  const on = $derived(autoUnlocked(s) && autoOn(s, k));
-  const paused = $derived(on && autoPointless(s, k));
+  const st = $derived(autoBadgeOf(s, k));
+  const on = $derived(st.on);
+  const paused = $derived(st.paused);
 </script>
 
 {#if on}

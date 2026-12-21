@@ -992,7 +992,7 @@ export type GeneId =
   | 'ptsG' | 'rrn' | 'amyE' | 'bacteriocin' | 'mur' | 'spo0A' | 'relA' | 'paralog'
   | 'trpL' | 'rpoS' | 'groEL' | 'dnaK' | 'rpoH' | 'isel' | 'crp' | 'ilv' | 'exo' | 'quorum' | 'dnaE' | 'tra' | 'gyrA' | 'kernhuelle' | 'operon'
   // Stufe 2 (Proto-Eukaryot), Wurzel Kernhülle
-  | 'sec61' | 'fatp' | 'aktin' | 'histon' | 'copii' | 'seipin' | 'tubulin' | 'topo2' | 'srp' | 'dynein' | 'spliceo' | 'mito' | 'eukaryot' | 'cofaktor' | 'recycling'
+  | 'sec61' | 'fatp' | 'aktin' | 'histon' | 'copii' | 'seipin' | 'tubulin' | 'topo2' | 'srp' | 'dynein' | 'spliceo' | 'mito' | 'eukaryot' | 'cofaktor' | 'recycling' | 'mapk'
   // Stufe 3 (Eukaryot), Wurzel Aktomyosin
   | 'globine' | 'cox' | 'myosin' | 'telomer' | 'vatpase' | 'spektrin' | 'nup' | 'm6p' | 'tomtim' | 'arp23' | 'kohesin'
   | 'rnai' | 'genomdup' | 'fas' | 'mitoteil' | 'p450' | 'zellverbund' | 'vittrans'
@@ -1122,6 +1122,8 @@ export const GENES: GeneDef[] = [
   // v0.55.0 (Punkt 227): Labor-Ertrag über den Stammbaum. Mitochondrien bauen Häm und Fe-S-Cluster und tragen den C1-Stoffwechsel; nach dem Gentransfer steuert der Kern auch die Salvage-Wege, die verbrauchte Cofaktoren wiederverwerten.
   { id: 'recycling', stage: 2, name: 'Cofaktor-Recycling', title: 'Salvage-Wege für Cofaktoren', info: 'Verbrauchte Cofaktoren werden nicht abgebaut, sondern wiederverwertet: NAD⁺ etwa über Nicotinamid (NAMPT), Häm-Eisen über die Hämoxygenase. Bauteile aus dem Mitochondrium sparen der Zelle ganze Synthesewege. Ertrag aller Labor-Aufträge ×1,15 pro Stufe.', baseCost: 2e11, ratio: 3, max: 8, mult: 1.15, branch: 'stoffwechsel', tier: 6, col: 3, parents: ['endogen'] },
   { id: 'tor', stage: 2, name: 'TOR-Kinase', title: 'Wachstumsschalter', info: 'Die Kinase TOR (target of rapamycin) misst Nährstoffe und Energie. Ist genug da, schaltet sie die Zelle auf Aufbau: mehr Ribosomen, mehr Proteine und Lipide, weniger Abbau. Biomasse ×1,2 pro Stufe.', baseCost: 2e9, ratio: 3, max: 5, mult: 1.2, branch: 'wachstum', tier: 5, col: 0, parents: ['altspleiss'], gate: { type: 'generation', level: 4, stage: 2 } },
+  // v0.59.0 (Punkt 241): Auto-Kauf für die Ertrag-Pfade ab Proto-Eukaryot (nicht cAMP: für den Zellverbund vorgesehen; kein zweites TOR)
+  { id: 'mapk', stage: 2, name: 'Ras/MAPK', title: 'Signalkaskade: Aufbau koordinieren', info: 'Das kleine G-Protein Ras gibt Wachstumssignale von der Membran über eine Kette von Kinasen (Raf → MEK → ERK) in den Zellkern weiter. Dort schalten sie Gene an, die den Aufbau der Zelle aufeinander abstimmen. Schaltet den Auto-Kauf für die Ertrag-Upgrades frei (Reiter Zelle → Upgrades → Ertrag). Ein- und ausschalten im Menü „Automatisierung“ (Knopf „Auto“ unter dem Zahnrad); neue Einträge starten aus.', baseCost: 4e9, ratio: 1, max: 1, mult: 1, branch: 'wachstum', tier: 6, col: 0, parents: ['tor'] },
 
   // ---------- Stammbaum Stufe 3 (Eukaryot), Wurzel „Aktomyosin“ (Planung Tobi, 9.12.) ----------
   // Ebene 1

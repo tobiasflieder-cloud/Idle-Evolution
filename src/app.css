@@ -57,6 +57,8 @@
   --cell-transporter: #ffd83d;
   --cell-capsule: #8fd8ff;
   --cell-glow: .4;
+  /* Punkt 242: additives Leuchten an Kanten und Kernstrukturen (nur im Dunkelfeld) */
+  --cell-blend: screen;
   --cell-toxin: #ff5c8a;
   --cell-glycogen: #fff2b3;
   --cell-mrna: #c6a8ff;

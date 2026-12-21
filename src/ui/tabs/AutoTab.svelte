@@ -1,58 +1,67 @@
 <script lang="ts">
   // Punkt 215 (v0.52.0): Menü „Automatisierung“. Öffnet über den Auto-Knopf unter dem Zahnrad. Seit v0.53.0
-  // (Punkt 220) nur noch für die Strukturen bzw. Organellen: Schalter je Struktur, „Alle an/aus“, Ausgabegrenze für
-  // Biomasse. Gesperrte Einträge ausgegraut mit Grund; „pausiert“ (Punkt 208), wenn ein Kauf gerade nichts bringt.
+  // (Punkt 220) für die Strukturen bzw. Organellen: Schalter je Struktur, „Alle an/aus“, Ausgabegrenze für
+  // Biomasse. Seit v0.59.0 (Punkt 241) mit dem Gen Ras/MAPK zusätzlich die Gruppe „Ertrag“ mit Proteingrenze. Gesperrte Einträge ausgegraut mit Grund; „pausiert“ (Punkt 208), wenn ein Kauf gerade nichts bringt.
   // Nur hier wird ein- und ausgeschaltet; im Reiter Zelle steht nur ein Abzeichen „Auto“.
   import { store, closeSheet } from '../game.svelte';
-  import { autoEntries, setAuto, setAutoAll, autoLimitOf, setAutoLimit, AUTO, autoActiveCount } from '../../core/actions';
+  import { autoEntries, autoEffEntries, autoUnlocked, setAuto, setAutoAll, autoLimitOf, setAutoLimit, AUTO, autoActiveCount, type AutoEntry } from '../../core/actions';
   import { RES } from '../resources';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import { log } from '../log';
 
   const s = $derived(store.s);
-  const entries = $derived(autoEntries(s));
-  const free = $derived(entries.filter((e) => !e.lock));
-  const allOn = $derived(free.length > 0 && free.every((e) => e.on));
+  // Punkt 241 (v0.59.0): zweite Gruppe „Ertrag“ (Gen Ras/MAPK) mit eigener Proteingrenze
+  const structOpen = $derived(autoUnlocked(s));
+  const entries = $derived(structOpen ? autoEntries(s) : []);
+  const effEntries = $derived(autoEffEntries(s));
+  const freeOf = (l: AutoEntry[]) => l.filter((e) => !e.lock);
+  const allOnOf = (l: AutoEntry[]) => freeOf(l).length > 0 && freeOf(l).every((e) => e.on);
   const lipids = $derived((s.prestige.stage ?? 1) >= 2);
   function toggle(key: string, on: boolean) { setAuto(store.s, key, on); log('auto', { id: key, on }); }
-  function all(on: boolean) { setAutoAll(store.s, on); log('auto', { id: 'alle', on }); }
+  function all(on: boolean, group: 'struct' | 'eff') { setAutoAll(store.s, on, group); log('auto', { id: group === 'eff' ? 'alle-ertrag' : 'alle', on }); }
 </script>
 
 <div class="ohead"><h2 class="h">Automatisierung</h2><button class="btn ghost small" onclick={closeSheet}>‹ Zurück</button></div>
-<p class="small muted intro">Etwa alle {AUTO.every} s kauft der Auto-Kauf je eingeschalteter Struktur ein Stück, die günstigste zuerst. Aktiv: <b class="num">{autoActiveCount(s)}</b>. Neu freigeschaltete Strukturen starten aus. Upgrades, Stoffwechsel und Kampf kaufst du selbst.</p>
+<p class="small muted intro">Etwa alle {AUTO.every} s kauft der Auto-Kauf {structOpen ? 'je eingeschalteter Struktur ein Stück' : ''}{structOpen && effEntries.length ? ' und ' : ''}{effEntries.length ? 'je eingeschaltetem Ertrag-Pfad eine Stufe' : ''}, das Günstigste zuerst. Aktiv: <b class="num">{autoActiveCount(s)}</b>. Neu freigeschaltete Einträge starten aus. {effEntries.length ? 'Sparsamkeit, Spezial' : 'Upgrades'}, Stoffwechsel und Kampf kaufst du selbst.</p>
 
-<Membrane>
-  <h3>Ausgabegrenze</h3>
-  <div class="lims">
-    <span class="lres small" style:--c={RES.biomasse.color}><Icon id={RES.biomasse.icon} size={18} />{RES.biomasse.name}{lipids ? ' und Lipide' : ''}</span>
-    <div class="seg2 mini" role="group" aria-label="Ausgabegrenze Biomasse">
-      <button class:on={autoLimitOf(s) === 'none'} onclick={() => setAutoLimit(store.s, 'none')}>Ohne Limit</button>
-      <button class:on={autoLimitOf(s) !== 'none'} onclick={() => setAutoLimit(store.s, 'half')}>50 %</button>
+{#if structOpen}
+  {@render group('Strukturen', 'struct', entries)}
+{/if}
+{#if effEntries.length}
+  {@render group('Ertrag', 'eff', effEntries)}
+{/if}
+
+{#snippet group(title: string, g: 'struct' | 'eff', list: AutoEntry[])}
+  {@const res = g === 'eff' ? 'protein' : 'biomasse'}
+  <Membrane>
+    <div class="ghead">
+      <h3>{title} <span class="small muted num">{freeOf(list).filter((e) => e.on).length}/{freeOf(list).length}</span></h3>
+      <button class="all small" disabled={freeOf(list).length === 0} onclick={() => all(!allOnOf(list), g)}>Alle {allOnOf(list) ? 'aus' : 'an'}</button>
     </div>
-  </div>
-  <p class="small muted">Mit „50 %“ gibt der Auto-Kauf höchstens die Hälfte des Vorrats aus.</p>
-</Membrane>
-
-<Membrane>
-  <div class="ghead">
-    <h3>Strukturen <span class="small muted num">{free.filter((e) => e.on).length}/{free.length}</span></h3>
-    <button class="all small" disabled={free.length === 0} onclick={() => all(!allOn)}>Alle {allOn ? 'aus' : 'an'}</button>
-  </div>
-  <ul class="list">
-    {#each entries as e (e.key)}
-      <li class:locked={!!e.lock}>
-        <label class="row">
-          <span class="name">{e.name}
-            {#if e.lock}<span class="why tiny">gesperrt: {e.lock}</span>
-            {:else if e.paused}<span class="why tiny">pausiert: bringt gerade nichts</span>{/if}
-          </span>
-          <input type="checkbox" role="switch" checked={e.on} disabled={!!e.lock} onchange={(ev) => toggle(e.key, ev.currentTarget.checked)} />
-        </label>
-      </li>
-    {/each}
-  </ul>
-</Membrane>
+    <div class="lims">
+      <span class="lres small" style:--c={RES[res].color}><Icon id={RES[res].icon} size={18} />Grenze {RES[res].name}{g === 'struct' && lipids ? ' und Lipide' : ''}</span>
+      <div class="seg2 mini" role="group" aria-label="Ausgabegrenze {RES[res].name}">
+        <button class:on={autoLimitOf(s, res) === 'none'} onclick={() => setAutoLimit(store.s, 'none', res)}>Ohne Limit</button>
+        <button class:on={autoLimitOf(s, res) !== 'none'} onclick={() => setAutoLimit(store.s, 'half', res)}>50 %</button>
+      </div>
+    </div>
+    <ul class="list">
+      {#each list as e (e.key)}
+        <li class:locked={!!e.lock}>
+          <label class="row">
+            <span class="name">{e.name}
+              {#if e.lock}<span class="why tiny">gesperrt: {e.lock}</span>
+              {:else if e.paused}<span class="why tiny">{g === 'eff' ? 'pausiert: nächste Stufe noch gesperrt' : 'pausiert: bringt gerade nichts'}</span>{/if}
+            </span>
+            <input type="checkbox" role="switch" checked={e.on} disabled={!!e.lock} onchange={(ev) => toggle(e.key, ev.currentTarget.checked)} />
+          </label>
+        </li>
+      {/each}
+    </ul>
+  </Membrane>
+{/snippet}
+<p class="small muted lim">Mit „50 %“ gibt der Auto-Kauf höchstens die Hälfte des Vorrats aus.</p>
 
 <style>
   .ohead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -78,4 +87,5 @@
   .locked { opacity: 0.7; }
   .row input { flex: none; width: 22px; height: 22px; accent-color: var(--sage); }
   .tiny { font-size: 0.72rem; }
+  .lim { margin: 0 2px 12px; }
 </style>

@@ -13,7 +13,7 @@ import {
   quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, gateMissing, chooseFerment, fermentAvailable,
   geneMissingParents, upgradeRes, upRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
-  unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, autoUnlocked, autoKey, metaVisible, offlineCapHours,
+  unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, autoUnlocked, effAutoUnlocked, autoKey, metaVisible, offlineCapHours,
   phagoOpen, quotePhago, buyPhago, hydroOpen, hydroGate, quoteHydro, buyHydro,
 } from './actions';
 import * as DATA from './data';
@@ -252,6 +252,8 @@ function milestones(s: GameState) {
 const LONG = ENV0().SIM_LONG === '1';
 /** Auto-Schalter wie ein Spieler: alle Strukturen an, außer beim Sparen auf eine Spezialisierung (seit v0.53.0 nur Strukturen, Punkt 220) */
 function setAutos(s: GameState, on: boolean) {
+  // v0.59.0 (Punkt 241): mit Ras/MAPK zusätzlich die Ertrag-Pfade
+  if (effAutoUnlocked(s)) for (const d of STRUCTURES) if (d.eff) s.settings.auto[autoKey.eff(d.id)] = on;
   if (!autoUnlocked(s)) return;
   for (const d of STRUCTURES) s.settings.auto[autoKey.struct(d.id)] = on;
 }

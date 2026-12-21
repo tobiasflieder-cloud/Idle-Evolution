@@ -11,6 +11,7 @@
   import Amt from './Amt.svelte';
   import ImpactLine from './ImpactLine.svelte';
   import { sfx } from '../sound';
+  import AutoBadge from './AutoBadge.svelte';
 
   let { id, p, onjump }: { id: StructureId; p: PathId; onjump?: () => void } = $props();
   const s = $derived(store.s);
@@ -38,6 +39,8 @@
       <b>{NAME[p]}</b> <span class="small muted">· {e.label} · Stufe {lvl}</span>
       {#if p === 'eco'}<div class="small faint">jetzt {fmt(atpPerUnit(s, id))} ATP/s pro Stück</div>{/if}
     </div>
+    <!-- Punkt 241: Ertrag-Pfade laufen mit Ras/MAPK automatisch; hier nur das Abzeichen -->
+    {#if p === 'eff'}<AutoBadge k={'eff:' + id} />{/if}
   </div>
   {#if lock === GROEL_LOCK}
     <!-- Punkt 200: vor groEL Enzym-Symbol und Hinweis statt eines Preises -->

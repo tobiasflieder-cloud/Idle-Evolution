@@ -54,7 +54,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.56.0 | `98b76bf` |
 | v0.56.1 | `4a45bcd` |
 | v0.57.0 | `0fed90e` |
-| v0.58.0 | Commit „v0.58.0: …“ |
+| v0.58.0 | `3a2e846` |
+| v0.59.0 | Commit „v0.59.0: …“ |
+
+## v0.59.0 – Lebendige Zelle, kompaktes Labor, Auto für Ertrag (Punkte 240–242)
+
+- **Lebendige Zelle (242, Schritt 1):** Neue Bewegungsebene für alle Stufen. Die Membran wabert und atmet: Ihre Pfade (data-memb) werden je Bild aus überlagerten Wellen neu berechnet, alle Schichten im selben Takt. Organellen bewegen sich (data-move): Mitochondrien gleiten, Lysosomen, Tröpfchen und Plasmide treiben, Golgi und ER schwanken, Ribosomen am rauen ER funkeln. Kleine Teilchen zittern beim Prokaryoten (Brownsche Bewegung, keine Strömung). Bei Eukaryoten und Proto-Eukaryoten kreisen sie mit der Zytoplasma-Strömung. Vesikel wandern vom Golgi zur Membran und verschmelzen (Exozytose). Bildregie: durchscheinende Schichten, sparsames additives Leuchten an Membran, Kern und Mitochondrium, hinten unscharfe dunkle Teilchen und vorne feiner Schwebstaub (Canvas 2D), weiche Vignette. Gemeinsame Bildschleife `frameLoop` mit höchstens 30 Bildern/s; sie pausiert außerhalb des Bildes, im Hintergrund und unter Fenstern. CellLife ist ebenfalls auf 30 Bilder/s begrenzt. Einstellung „Animationen: voll / reduziert / aus“: Ohne eigene Wahl gilt „reduziert“, wenn das Gerät weniger Bewegung wünscht (`animSet`, `animModeOf`). Zoom bleibt möglich. Screenshots: docs/zelle-stufe1.png, docs/zelle-stufe2.png.
+- **Labor kompakter (240):** Eine Zeile je Ausbau: Cofaktor-Kästchen, Name und Stufe, darunter „vorher → nachher“, rechts der Preis mit Cofaktor-Symbol (gedimmt, wenn es nicht reicht). Erklärung hinter dem i, Gruppen „Ausbau“ / „Wirkung“. Syntheseplätze in einer Karte mit je einer Zeile, Wiederholen und Abbrechen als runde Knöpfe. Die Auftragsauswahl ist eine dichte Liste. Sortierung und Ausblenden (230) bleiben. docs/labor.png aktualisiert.
+- **Auto für Ertrag (241):** Neues Gen Ras/MAPK im Stammbaum des Proto-Eukaryoten (Stufe 6 unter TOR, Spalte 0, kurze Linie). Es schaltet den Auto-Kauf nur für die Ertrag-Pfade frei. Menü „Automatisierung“ mit eigener Gruppe „Ertrag“, „Alle an/aus“ und Proteingrenze (Standard 50 %). Zeilen zeigen nur das Auto-Abzeichen, neue Einträge starten aus, der Auto-Knopf zählt mit. Sim im Ziel-Profil: Proto 14,0, Mito 15,1, Eukaryot 24,6 (Tagesziele gehalten).
 
 ## v0.58.0 – Energie nachvollziehbar, NAD⁺-Pool, Lipid-Anzeige (Punkte 236–239)
 

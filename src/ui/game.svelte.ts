@@ -1,5 +1,5 @@
 // Verbindung zwischen Spielkern und Oberfläche: Spielschleife, Speichern, Meldungen.
-import { newGame, type GameState } from '../core/state';
+import { newGame, animModeOf, type GameState } from '../core/state';
 import { tick, type GameEvent } from '../core/tick';
 import { simulateOffline, type OfflineReport } from '../core/offline';
 import { load, save, serialize, fromJSON, clearSave } from '../core/save';
@@ -251,8 +251,9 @@ export function hardReset() {
  * und „Bewegung reduzieren“ des Geräts (an → reduziert).
  */
 export function animMode(): 'an' | 'reduziert' | 'aus' {
-  const st = store.s.settings;
-  if (st.energySaver || st.anim === 'aus') return 'aus';
-  const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return st.anim === 'reduziert' || reduce ? 'reduziert' : 'an';
+  return animModeOf(store.s.settings, prefersLessMotion());
+}
+/** Gerät wünscht weniger Bewegung (prefers-reduced-motion) */
+export function prefersLessMotion(): boolean {
+  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

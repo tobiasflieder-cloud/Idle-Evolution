@@ -150,8 +150,12 @@
       });
     }
 
+    let drawnAt = 0;
     function frame(now: number) {
       raf = 0;
+      // v0.59.0 (Punkt 242): höchstens rund 30 Bilder pro Sekunde (Akku)
+      if (now - drawnAt < 31) { if (visible && document.visibilityState === 'visible') raf = requestAnimationFrame(frame); return; }
+      drawnAt = now;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       since += dt;
@@ -164,7 +168,7 @@
       }
       const slow = mode === 'reduziert' ? 0.4 : 1;
       const T = dt * slow;
-      const omega = stream ? 0.22 : 0;
+      const omega = stream ? 0.12 : 0; // v0.59.0: langsamer, im selben Drehsinn wie die Strömung der Organellen (CellMotion)
       for (const p of pool) {
         if (!p.on) continue;
         p.age += T;
