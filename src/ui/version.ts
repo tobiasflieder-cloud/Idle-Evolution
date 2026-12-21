@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.60.0': [
+    'Neuer Look für deine Zelle: leuchtende Membran mit Transport-Kanälen, strömendes Zytoplasma, Zellkern mit Poren, kräftiges ER und Golgi, Zytoskelett mit Motorproteinen. Als Bakterium mit Zellwand, Nukleoid und Plasmiden.',
+    'Wie viel du siehst, hängt weiter von deinen Käufen ab. Bei Mangel wird die Zelle matter. In der Vollbild-Ansicht zeigt Antippen den Namen.',
+  ],
   '0.59.0': [
     'Die Zelle lebt: Die Membran wabert und atmet, das Zytoplasma strömt, Mitochondrien gleiten, Vesikel wandern vom Golgi zur Membran und verschmelzen, Ribosomen funkeln am ER.',
     'Neue Einstellung „Animationen: voll / reduziert / aus“. Wünscht dein Handy weniger Bewegung, ist „reduziert“ voreingestellt. Die Bewegung pausiert, wenn du die Zelle nicht siehst.',

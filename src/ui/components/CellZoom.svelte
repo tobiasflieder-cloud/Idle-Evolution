@@ -1,10 +1,11 @@
 <script lang="ts">
-  // Vollbild-Ansicht der Zelle (Feedback 159): Pinch-Zoom und Verschieben über den Bildausschnitt (viewBox),
+  // Vollbild-Ansicht der Zelle (Feedback 159): Pinch-Zoom und Verschieben über den Bildausschnitt,
   // damit die Grafik bei jeder Vergrößerung scharf bleibt. Antippen einer Struktur zeigt ihren Namen.
-  import CellView from './CellView.svelte';
-  import CellView2 from './CellView2.svelte';
+  import CellCanvas from './CellCanvas.svelte';
+  import type { CellPainter } from '../cellDraw';
 
-  let { stage, onclose }: { stage: number; onclose: () => void } = $props();
+  let { onclose }: { stage?: number; onclose: () => void } = $props();
+  let painter = $state<CellPainter>();
 
   // Bildausschnitt in Grafik-Einheiten (die Zelle liegt in 0..370 × 0..190)
   const CX = 185, CY = 95, W0 = 370;
@@ -15,7 +16,7 @@
   /** Sichtbare Breite/Höhe in Grafik-Einheiten: bei scale 1 passt die Zelle in die Breite */
   const vw = $derived(W0 / scale);
   const vh = $derived((W0 / scale) * (bh / Math.max(1, bw)));
-  const vb = $derived(`${(cx - vw / 2).toFixed(2)} ${(cy - vh / 2).toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`);
+  const vb = $derived({ x: cx - vw / 2, y: cy - vh / 2, w: vw, h: vh });
   /** Pixel pro Grafik-Einheit */
   const k = $derived(bw / vw);
 
@@ -85,9 +86,9 @@
     if (pts.size < 2) pinch = null;
     if (!p || pts.size > 0 || moved > 8) return;
     // Tippen: Struktur unter dem Finger benennen
-    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-name]') as SVGElement | null;
+    const name = painter?.nameAt(p.x, p.y) ?? null;
     clearTimeout(labelTimer);
-    label = el ? { text: el.dataset.name ?? '', x: p.x, y: p.y } : null;
+    label = name ? { text: name, x: p.x, y: p.y } : null;
     if (label) labelTimer = setTimeout(() => (label = null), 2600);
   }
   function wheel(e: WheelEvent) {
@@ -110,7 +111,7 @@
   </div>
   <div class="box" bind:this={box} bind:clientWidth={bw} bind:clientHeight={bh}
     onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onwheel={wheel} role="presentation">
-    {#if stage >= 2}<CellView2 zoom {vb} />{:else}<CellView zoom {vb} />{/if}
+    <CellCanvas zoom {vb} bind:painter />
     {#if label}<span class="label small" style:left="{clamp(label.x, 100, bw - 100)}px" style:top="{label.y}px">{label.text}</span>{/if}
   </div>
   <div class="tools">
@@ -130,7 +131,6 @@
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; }
   .close { min-width: 44px; min-height: 44px; font-size: 1.2rem; }
   .box { position: relative; flex: 1; overflow: hidden; touch-action: none; cursor: grab; }
-  .box :global(svg) { width: 100%; height: 100%; display: block; }
   .label {
     position: absolute; transform: translate(-50%, calc(-100% - 14px)); pointer-events: none; white-space: nowrap;
     padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--paper) 88%, transparent);

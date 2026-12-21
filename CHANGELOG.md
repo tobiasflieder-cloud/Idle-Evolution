@@ -55,7 +55,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.56.1 | `4a45bcd` |
 | v0.57.0 | `0fed90e` |
 | v0.58.0 | `3a2e846` |
-| v0.59.0 | Commit „v0.59.0: …“ |
+| v0.59.0 | `0b73a93` |
+| v0.60.0 | Commit „v0.60.0: …“ |
+
+## v0.60.0 – Neuer Zell-Look nach Prototyp (Punkt 244)
+- **Canvas statt SVG:** Die Zelle im Reiter Zelle und im Vollbild wird mit Canvas 2D gezeichnet, in allen Stufen nach `docs/prototyp-zelle.html`: leuchtende, wabernde Membran mit Transporter-Kanälen, Strömung auf zwei Ebenen, Zellkern mit Poren und Chromatin, kräftiges ER und Golgi, Vesikel, Mitochondrien mit Cristae, Lipidtröpfchen, Zytoskelett mit Motorproteinen, Aktinkortex. Bakterium mit gestrichelter Zellwand, Nukleoid, Plasmiden und freien Ribosomen; Eukaryot zusätzlich mit glattem ER, Lysosomen und Globinen. Kein Bloom, Farben „kräftig“ direkt in den Werten.
+- **Spielstand:** `src/core/cellScene.ts` leitet Anzahl, Größe, Farbstufe und Stufe der Strukturen ab (Tests `v060.test.ts`). Mangel macht das Bild matter und langsamer, Kauf-Puls und Spezialisierungs-Ring bleiben. Im Vollbild benennt ein Treffer-Test auf dem Canvas die angetippte Struktur.
+- **Akku:** 30 Bilder/s, Pause außer Sicht, im Hintergrund und unter Fenstern; „reduziert“ halbes Tempo, weniger Teilchen; „aus“ als Standbild; Pixeldichte höchstens 2.
+- Entfallen: `CellView`, `CellView2`, `CellLife`, `CellMotion`, `CellAmbient`. Screenshots `docs/zelle-stufe1.png` bis `docs/zelle-stufe3.png`.
 
 ## v0.59.0 – Lebendige Zelle, kompaktes Labor, Auto für Ertrag (Punkte 240–242)
 

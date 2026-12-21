@@ -4,7 +4,6 @@
   import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGate, structuresOf, unlockCostOf, type PathId } from '../../core/actions';
   import { structMult, plasmidBonus, stageOf, golgiBonus, golgiWork, preyMult, geneMult } from '../../core/tick';
   import { GOLGI } from '../../core/data';
-  import CellView2 from '../components/CellView2.svelte';
   import { structIcon } from '../resources';
   import { toast, flashRes, cellFx, keepFilterFor } from '../game.svelte';
   import { sfx } from '../sound';
@@ -12,7 +11,7 @@
   import { fmt, fmtMass, fmtFactor } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
-  import CellView from '../components/CellView.svelte';
+  import CellCanvas from '../components/CellCanvas.svelte';
   import CellZoom from '../components/CellZoom.svelte';
   import BuyAmount from '../components/BuyAmount.svelte';
   import Vesicle from '../components/Vesicle.svelte';
@@ -257,7 +256,7 @@
 </script>
 
 <div class="cellpin" class:compact bind:clientHeight={pinH}>
-  {#if stage >= 2}<CellView2 />{:else}<CellView />{/if}
+  <CellCanvas />
   <!-- Lupe: Zelle im Vollbild betrachten (Feedback 159); Antippen der Zelle selbst nimmt weiter Nahrung auf -->
   <button class="zoombtn" onclick={() => { zoomOpen = true; log('win', { name: 'zellzoom' }); }} aria-label="Zelle vergrößert ansehen">
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M15 15l6 6M10 7v6M7 10h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
@@ -374,8 +373,8 @@
     background-image: var(--bg-image);
     border-bottom: 1px solid var(--line-soft);
   }
-  .cellpin :global(svg.cell) { height: 24dvh; width: 100%; max-height: 220px; }
-  .cellpin.compact :global(svg.cell) { height: 15.6dvh; max-height: 143px; }
+  .cellpin :global(.cellbox) { height: 24dvh; width: 100%; max-height: 220px; }
+  .cellpin.compact :global(.cellbox) { height: 15.6dvh; max-height: 143px; }
   .prog { margin-top: 4px; text-align: right; }
   .zoombtn {
     position: absolute; right: 10px; top: 10px; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center;
