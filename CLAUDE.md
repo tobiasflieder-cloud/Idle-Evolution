@@ -1,10 +1,66 @@
 # Idle Evolution
 
-Lies zuerst **GAME_DESIGN.md**. Das ist die Referenz für Spielidee, Systeme und den ersten Meilenstein.
+Handy-Idle-Spiel über Evolution (Svelte 5, TypeScript, Vite-PWA). Sprache im Spiel, im Code und in Commits: Deutsch.
 
 ## Regeln
 - Tobi erklärt, was er will. Bei Unklarheiten stellst du Rückfragen.
 - **Programmiert wird erst auf das Kommando „bauen bitte“.**
-- Neue Design-Entscheidungen trägst du in GAME_DESIGN.md nach.
+- Neue Design-Entscheidungen trägst du nach (wohin: siehe unten).
 - Zielplattform ist das Handy (mobile-first, Hochformat, Touch).
 - Die Biologie soll stimmen: vereinfacht, aber nicht falsch.
+
+## Was lesen?
+Nur lesen, was die Aufgabe braucht. Immer: diese Datei und **GAME_DESIGN.md** (kurz: Vision, Systeme, Fahrplan).
+
+| Thema | Datei |
+|---|---|
+| Offene Punkte, nächste freie Nummer | `FEEDBACK.md` |
+| Aussehen, Anzeige-Regeln, Bedienung | `docs/design/optik.md` |
+| Wie die gebauten Systeme funktionieren und warum | `docs/design/umsetzung.md` |
+| Balancing: Ziele und aktueller Stand | `docs/design/balancing.md` |
+| Proto-Eukaryot und Eukaryot | `docs/design/eukaryot.md` |
+| Labor (Biosynthese) | `docs/design/biosynthese.md` |
+| Zellverbund (nächste Stufe, Planung) | `docs/design/zellverbund.md` |
+| Ideen für später | `docs/design/ideen.md` |
+| Was welche Version geändert hat | `CHANGELOG.md` |
+
+`docs/archiv/` ist groß und nur zum Suchen da, nie ganz lesen. Einen erledigten Punkt findet
+`grep -n "^123\." docs/archiv/erledigt.md`.
+
+## Wo steht was im Code?
+Spiellogik ohne Oberfläche in `src/core`, Oberfläche in `src/ui`. Importiert wird immer über `core/data`, `core/actions`, `core/tick`
+(nicht über die einzelnen Dateien darin). Neue Datei in einem dieser Ordner: auch in dessen `index.ts` eintragen.
+
+| Ordner/Datei | Inhalt |
+|---|---|
+| `core/data/` | Alle Inhalte und Zahlen: `structures`, `production`, `metabolism`, `combat`, `waves`, `genes`, `progress` (DNA, Zyklen, Stufen-Maßstab) |
+| `core/milestones.ts` | Meilensteine der Strukturen |
+| `core/tick/` | Simulation: `loop` (der Tick), `budget` (ATP-Angebot und -Bedarf), `mults`, `eukaryote` (Atmung, Stufe 3), `fight` (Kampfwerte), `battle` (Kampfablauf), `stage` |
+| `core/actions/` | Käufe und Preise: `structures`, `upgrades`, `metabolism`, `combat`, `prestige` (DNA, Gene, Evolution), `bulk` („Alle +1“), `auto`, `gates` (Tore), `quotes` (Kaufmengen), `impact` (Vorschau), `log` |
+| `core/synth.ts` | Labor · `core/cycles.ts` Replikationszyklen · `core/counts.ts` zählende Boni · `core/energy.ts` Energie-Empfehlung |
+| `core/state.ts`, `save.ts`, `offline.ts` | Spielstand, Speichern und Migrationen, Offline-Nachrechnung |
+| `ui/game.svelte.ts` | Zentraler Zustand, Spielschleife, Speichern im Takt |
+| `ui/tabs/`, `ui/components/` | Reiter und Bausteine |
+| `ui/cellDraw.ts`, `core/cellScene.ts` | Gezeichnete Zelle |
+| `ui/version.ts` | Texte „Was ist neu“ |
+| `core/tests/` | Tests: `grundlagen`, `sim` (Balancing-Bot), sonst je Version `vXXX-thema.test.ts`; Punkt-Nummern stehen in den Testnamen |
+
+Neues Feld im Spielstand: Standardwert in `state.ts` genügt (`save.ts` füllt auf). Ändert sich die Bedeutung alter Werte:
+`SAVE_VERSION` erhöhen und Migration in `save.ts` ergänzen.
+
+## Befehle
+```bash
+npm run check       # Typen und Svelte, auch ungenutzte Importe
+npm run test:fast   # alle Tests ohne Simulation, wenige Sekunden: beim Arbeiten
+npm test            # alles: vor dem Commit
+npm run sim         # Balancing-Bot; Ziel-Profil: SIM_PROFILE=ziel SIM_GENS=20 npm run sim
+npm run build
+npm run analyze -- datei.json   # Spielprotokoll auswerten
+```
+
+## Ablauf
+1. **Feedback sammeln:** nummeriert in `FEEDBACK.md`, mit Ursache, Code-Stelle und Entscheidung.
+2. **„bauen bitte“:** Punkte umsetzen, mit Tests. Bei Zahlen-Änderungen die Simulation laufen lassen und den Stand in `docs/design/balancing.md` ersetzen (alter Stand nach `docs/archiv/balancing-verlauf.md`).
+3. **Abschluss:** Version in `package.json`, `CHANGELOG.md`, `src/ui/version.ts`; Punkte mit ✅ nach `docs/archiv/erledigt.md`; betroffene Datei in `docs/design/` nachziehen; `AUFTRAG.md` löschen, falls vorhanden.
+
+**Achtung:** Jeder Push auf `main` oder `claude/**` veröffentlicht das Spiel sofort (`.github/workflows/deploy.yml`), auch von Nebenzweigen. Der letzte Push gewinnt.

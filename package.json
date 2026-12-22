@@ -9,7 +9,8 @@
     "preview": "vite preview --host",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
-    "sim": "vitest run src/core/sim.test.ts --reporter=verbose",
+    "test:fast": "vitest run --exclude '**/sim.test.ts'",
+    "sim": "vitest run src/core/tests/sim.test.ts --reporter=verbose",
     "analyze": "node scripts/analyze.mjs"
   },
   "dependencies": {

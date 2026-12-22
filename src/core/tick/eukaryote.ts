@@ -1,0 +1,81 @@
+// Atmung und Stufe 3: Sauerstoff, Mitochondrium, Globine, Entgiftung, Lysosomen
+import { FERMENT, HYDRO, META_VAL, MITO, OXY, TOX } from '../data';
+import type { GameState } from '../state';
+import { effMult, geneExtra, geneMult, globalMult, structMult, sugarUptakeOf } from './mults';
+import { stageOf } from './stage';
+
+/** Hat die Zelle ein Mitochondrium? (Feedback 148: wirkt sofort und dauerhaft) */
+export function hasMito(s: GameState): boolean {
+  return (s.prestige.genes.mito ?? 0) > 0;
+}
+/** Zellatmung als Energieweg: ersetzt die Gärung, sobald das Mitochondrium da ist */
+export const RESPIRATION = { id: 'atmung', name: 'Zellatmung', info: '', atp: MITO.atp, uptake: 1, damage: 1, growth: MITO.biomass, hp: 1 } as const;
+/** Aktiver Energieweg: Zellatmung mit Mitochondrium, sonst der gewählte Gärungsweg */
+export function energyPath(s: GameState): { atp: number; uptake: number; damage: number; growth: number; hp: number } {
+  return hasMito(s) ? RESPIRATION : FERMENT[s.run.ferment ?? 'keine'];
+}
+
+// ---------- Stufe 3: Sauerstoff, Mitochondrium, Lysosomen, Entgiftung ----------
+
+/** Sauerstoffkatastrophe (Stufe 3): mehr Sauerstoff in der Umgebung, die Mitochondrien veratmen dauerhaft mehr */
+export function envO2(s: GameState): number {
+  return s.prestige.o2Event ? OXY.eventMult : 1;
+}
+/** Sauerstoff je veratmeter Glukose (C₆H₁₂O₆ + 6 O₂); nur noch Anzeige, kein Engpass (Punkt 223) */
+export function o2PerGlucose(_s: GameState): number {
+  return OXY.o2PerGlc;
+}
+/**
+ * Anteil der aufgenommenen Glukose, den die Mitochondrien veratmen können (0–1). Seit v0.53.0 (Punkt 222/223) der
+ * einzige Engpass der Atmung, ab dem Gen Mitochondrium in Stufe 2 und 3. Die Zahl der Mitochondrien wächst mit der
+ * Zelle mit; ausgebaut wird über Cristae (Fläche der Atmungskette, je Generation neu), Gene (Cytochrom-c-Oxidase,
+ * TOM/TIM, Mitochondriale Teilung) und die Sauerstoffkatastrophe. Der Schub startet klein und wächst (Punkt 222).
+ */
+export function mitoShare(s: GameState): number {
+  const st = stageOf(s);
+  const raw = OXY.mitoShare * (st >= 3 ? OXY.mitoShare3 : 1) * Math.pow(META_VAL.cristae, s.run.meta.cristae ?? 0) * geneMult(s, 'cox') * geneMult(s, 'tomtim') * geneMult(s, 'mitoteil') * envO2(s);
+  return Math.min(1, raw);
+}
+/** Kapazität der Zellatmung (Glukose/s) = Anteil × Zuckeraufnahme */
+export function mitoCapacity(s: GameState): number {
+  return mitoShare(s) * sugarUptakeOf(s);
+}
+/**
+ * Punkt 223: Globine halten Sauerstoff an den Mitochondrien bereit, so läuft die Atmungskette überall voll aus: mehr ATP
+ * je veratmeter Glukose (wirkt immer, Faktor wie bei den Plasmiden additiv je Stück).
+ */
+export function globinMult(s: GameState): number {
+  if (stageOf(s) < 3) return 1;
+  const n = s.run.structures.globin?.count ?? 0;
+  // abflachend (ln): hilft immer etwas, kann die Energie aber nicht entwerten (Punkt 222)
+  return 1 + OXY.globinAtp * Math.log(1 + n * effMult(s, 'globin') * structMult(s, 'globin', 'o2') * geneExtra(s, 'globine'));
+}
+/** ATP je veratmeter Glukose */
+export function respirationAtp(s: GameState): number {
+  return MITO.atp * globinMult(s);
+}
+/** Entgiftung aktiv (Gen Cytochrom P450, Stufe 3) */
+export function toxinActive(s: GameState): boolean {
+  return stageOf(s) === 3 && (s.prestige.genes.p450 ?? 0) > 0;
+}
+/** Giftlast-Stufe nach höchster Welle und die nächste (angekündigte) Stufe */
+export function toxinStep(s: GameState): { step: (typeof TOX.steps)[number]; next: (typeof TOX.steps)[number] | null } {
+  const w = s.run.highestWave;
+  let i = 0;
+  for (let k = 0; k < TOX.steps.length; k++) if (w >= TOX.steps[k].wave) i = k;
+  return { step: TOX.steps[i], next: TOX.steps[i + 1] ?? null };
+}
+/** Giftlast gegen Entgiftung: Deckung und Wirkung auf die Produktion */
+export function toxinState(s: GameState): { load: number; detox: number; cover: number; eff: number } {
+  if (!toxinActive(s)) return { load: 0, detox: 0, cover: 1, eff: 1 };
+  const gm = globalMult(s);
+  const load = toxinStep(s).step.load * gm;
+  const n = s.run.structures.ser?.count ?? 0;
+  const detox = n * TOX.perSer * effMult(s, 'ser') * structMult(s, 'ser', 'detox') * geneExtra(s, 'p450') * gm;
+  const cover = load > 0 ? Math.min(1, detox / load) : 1;
+  return { load, detox, cover, eff: TOX.floor + (1 - TOX.floor) * cover };
+}
+/** Hydrolasen-Upgrade (Stufe) */
+export function hydroLevel(s: GameState, id: keyof typeof HYDRO): number {
+  return s.run.hydro?.[id] ?? 0;
+}

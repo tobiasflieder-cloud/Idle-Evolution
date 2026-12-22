@@ -1,7 +1,7 @@
 # Idle Evolution
 
 Ein Idle-Spiel über Evolution: von der ersten Zelle in der Ursuppe bis zur Besiedlung des Planeten.
-Design und Entscheidungen stehen in [GAME_DESIGN.md](GAME_DESIGN.md).
+Design: [GAME_DESIGN.md](GAME_DESIGN.md) · Einzelheiten: [docs/design](docs/design) · Offene Punkte: [FEEDBACK.md](FEEDBACK.md) · Wegweiser durch Code und Dokumente: [CLAUDE.md](CLAUDE.md)
 
 ## Spielen
 Die aktuelle Version wird automatisch auf GitHub Pages veröffentlicht.
@@ -11,7 +11,8 @@ Auf dem Handy im Browser öffnen und „Zum Home-Bildschirm hinzufügen“, dann
 ```bash
 npm install
 npm run dev      # lokaler Server
-npm test         # Tests des Spielkerns
+npm run test:fast  # Tests ohne Simulation (wenige Sekunden)
+npm test         # alle Tests
 npm run sim      # Balancing-Simulation (Bot spielt drei Generationen)
 npm run build    # fertige Seite nach dist/
 ```

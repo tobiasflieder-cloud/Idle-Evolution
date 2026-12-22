@@ -1,6 +1,6 @@
 <script lang="ts">
   import { store, toast, saveNow, jumpTo } from '../game.svelte';
-  import { CYCLE, DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
+  import { DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
   import { dnaBoostMult, dnaBoostStep, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle, dnaGoalBar } from '../../core/actions';
   import { cycleStatus, cycleDnaMult, cycleDnaStep } from '../../core/cycles';
   import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';

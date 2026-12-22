@@ -1,0 +1,117 @@
+// Stoffwechsel-Upgrades, Gärungswege und Enzyme
+import type { Gate, GateAt, Stage } from './structures';
+
+// ---------- Stoffwechsel-Upgrades (Feedback 53) ----------
+export type MetaId = 'glykogen' | 'denovo' | 'aaTransport' | 'qualitaet' | 'lipidtropfen' | 'cristae' | 'anabol';
+export interface MetaDef {
+  id: MetaId;
+  name: string;
+  short: string;
+  info: string;
+  baseCost: number; // Proteine
+  ratio: number;
+  /** Höchststufe */
+  max: number;
+  gate?: Gate;
+  stages?: Stage[];
+  /** Bezahlt mit Enzymen auch außerhalb der Enzym-Ära (Mitochondrium) */
+  group?: 'mito';
+}
+export const METAS: MetaDef[] = [
+  {
+    // Feedback 191 (Variante D): Biomasse-Hebel am Glied Wachstum, kostet zusätzlich ATP
+    id: 'anabol', name: 'Anabolismus-Enzyme', short: 'Mehr Glukose wird zu Zellmasse, kostet ATP',
+    info: 'Mehr Enzyme der Aufbauwege (Synthese von Zellwand, Membranlipiden und Speicherstoffen) setzen mehr Glukose in Zellmasse um. Aufbau kostet Energie: Jede Stufe bringt Biomasse +10 % und erhöht den ATP-Bedarf des Wachstums um 20 % (Stufen addieren sich). Ein langfristiger Hebel: Jede Stufe kostet mehr als das Doppelte der vorigen. Lohnt sich, solange ATP übrig ist.',
+    baseCost: 100, ratio: 2.2, max: 40, gate: { type: 'enzyme', id: 'amylase', level: 2 }, // v0.42.0: 50 × 1,4 → 100 × 2,2 (Punkt 193)
+  },
+  {
+    id: 'aaTransport', name: 'Aminosäure-Transporter', short: 'Aminosäuren direkt aus der Umgebung aufnehmen',
+    info: 'ABC-Transporter holen freie Aminosäuren aus der Umgebung (z. B. aus zerfallenen Zellen). Jede Stufe: Aminosäure-Bildung ×1,02 (Stufen addieren sich); der Transport kostet ATP (Wachstums-Bedarf ×1,01 je Stufe).',
+    baseCost: 60, ratio: 1.75, max: 25, gate: { type: 'enzyme', id: 'amylase', level: 3 }, // billig; nacheinander (Feedback 122); v0.42.0 steiler (1,55 → 1,75, Punkt 193)
+  },
+  {
+    id: 'glykogen', name: 'Glykogenspeicher', short: 'Puffert Phasen mit knapper Nahrung',
+    info: 'Überschüssige Glukose wird als Glykogen eingelagert und bei Nahrungsmangel wieder abgebaut. Viele Bakterien legen so Vorräte für schlechte Zeiten an.',
+    baseCost: 400, ratio: 2.2, max: 10, gate: { type: 'enzyme', id: 'amylase', level: 4 },
+  },
+  {
+    id: 'denovo', name: 'De-novo-Nukleotidsynthese', short: 'Nukleotide ohne Beute, langsam und ATP-hungrig',
+    info: 'Die Zelle baut Purine und Pyrimidine aus Ribose-5-phosphat, Aminosäuren und CO₂ selbst auf. Je Stufe wird ein kleiner Teil der Aminosäure-Bausteine (2 je 1.000) zu Nukleotiden; das kostet viel ATP (×1,01 des Wachstums-Bedarfs je Stufe), läuft aber stetig.',
+    baseCost: 800, ratio: 2.6, max: 20, gate: { type: 'structure', id: 'nukleoid', level: 1 },
+  },
+  {
+    id: 'qualitaet', name: 'Proteinqualitätskontrolle', short: 'Mehr Enzyme pro gefaltetem Protein',
+    info: 'Proteasen wie Lon und ClpXP bauen fehlgefaltete Proteine ab, bevor sie verklumpen; ihre Bausteine gehen in neue Faltungsversuche. Jede Stufe: Enzyme pro gefaltetem Protein ×1,02 (Stufen addieren sich).',
+    baseCost: 600, ratio: 1.8, max: 25, gate: { type: 'structure', id: 'chaperon', level: 1 }, // v0.42.0: 1,6 → 1,8 (Punkt 193)
+  },
+  {
+    id: 'lipidtropfen', name: 'Lipidtröpfchen', short: 'Mehr Lipide pro Sekunde',
+    info: 'Fettsäuren werden als Neutralfette in Tröpfchen eingelagert, umhüllt von einer einzelnen Lipidschicht. So nimmt die Zelle mehr auf, ohne dass freie Fettsäuren die Membranen stören. Jede Stufe: Lipide ×1,1.',
+    baseCost: 300, ratio: 1.9, max: 20, stages: [2, 3], gate: { type: 'structure', id: 'fettsaeure', level: 1 },
+  },
+  // ---------- Mitochondrium (ab dem Gen Mitochondrium, Stufe 2 und 3): Ausbau nur über Upgrades und Gene ----------
+  {
+    id: 'cristae', name: 'Cristae', short: 'Mehr Atmungskette: Kapazität der Zellatmung', group: 'mito',
+    info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen: Die Mitochondrien können einen größeren Teil der Glukose veratmen. Jede Stufe: Kapazität ×1,12.',
+    baseCost: 400, ratio: 3, max: 40, stages: [2, 3], // v0.53.0: ratio 1,8 → 3 (Atmung wächst langsamer, Punkt 222)
+  },
+];
+export const META = Object.fromEntries(METAS.map((m) => [m.id, m])) as Record<MetaId, MetaDef>;
+/** Werte der Stoffwechsel-Upgrades pro Stufe */
+export const META_VAL = {
+  aaPerLevel: 0.02, // +2 % der Aminosäure-Bildung pro Stufe
+  aaAtpShare: 0.01, // ATP-Kosten je Stufe: Wachstums-Bedarf ×1,01
+  glyStoreSeconds: 60, // Speicher pro Stufe: so viele Sekunden der Transportkapazität (Glukose)
+  glyMobilize: 0.5, // höchstens so viel des ATP-Bedarfs kann aus Glykogen kommen
+  nucPerLevel: 0.002, // Nukleotide/s je Stufe: 0,2 % der Aminosäure-Bildung
+  qualPerLevel: 0.02, // Enzyme pro gefaltetem Protein ×1,02 je Stufe
+  nucAtpShare: 0.01, // ATP-Kosten je Stufe: +1 % des ATP-Bedarfs fürs Wachstum (de novo ist teuer)
+  lipidDrop: 1.1, // Lipide/s ×1,1 je Stufe Lipidtröpfchen (Feedback 124: kein Speicher-Limit mehr)
+  cristae: 1.12, // Kapazität der Zellatmung je Stufe Cristae (v0.53.0: kleiner, der Schub wächst über die Generation)
+  anabBio: 0.1, // Biomasse +10 % je Stufe Anabolismus (addiert; v0.42.0: weniger, dafür größere Stufen, Punkt 193)
+  anabAtp: 0.2, // ATP-Bedarf des Wachstums +20 % je Stufe
+};
+
+// ---------- Gärungswege (Wahl) ----------
+export type FermentId = 'keine' | 'milch' | 'gemischt' | 'ethanol';
+/** Gärungswege mit Vor- und Nachteil (Feedback 76): growth = Biomasse-Wachstum, hp = Lebenspunkte der Jägerzellen */
+export const FERMENTS: { id: FermentId; name: string; info: string; atp: number; uptake: number; damage: number; growth: number; hp: number }[] = [
+  { id: 'keine', name: 'Einfache Gärung', info: 'Glykolyse mit Rückgewinnung von NAD⁺: 2 ATP pro Glukose. Kein Bonus, kein Nachteil: die sichere Wahl.', atp: 2, uptake: 1, damage: 1, growth: 1, hp: 1 },
+  // Feedback 127: Milchsäure etwas schwächer, damit sie bei ATP-Mangel nicht immer gewinnt
+  { id: 'milch', name: 'Milchsäuregärung', info: 'Pyruvat wird zu Lactat. Der Zucker läuft rascher durch die Glykolyse (Aufnahme ×1,2), aber das Lactat säuert die Umgebung an: Biomasse-Wachstum ×0,85. Lohnt sich, wenn die Membran der Engpass ist.', atp: 2, uptake: 1.2, damage: 1, growth: 0.85, hp: 1 },
+  { id: 'gemischt', name: 'Gemischte Säuregärung', info: 'Wie bei E. coli: Ein Teil des Pyruvats wird über Acetyl-CoA zu Acetat, die Acetatkinase liefert dabei zusätzliches ATP (2,5 pro Glukose). Der Umweg bremst die Aufnahme etwas (×0,9). Lohnt sich, wenn der erreichbare Zucker der Engpass ist.', atp: 2.5, uptake: 0.9, damage: 1, growth: 1, hp: 1 },
+  { id: 'ethanol', name: 'Ethanolgärung', info: 'Pyruvat wird zu Ethanol und CO₂. Ethanol schädigt Konkurrenten (Schaden der Jägerzellen ×1,3), ist aber auch für die eigenen Zellen giftig: Lebenspunkte der Jägerzellen ×0,85.', atp: 2, uptake: 1, damage: 1.3, growth: 1, hp: 0.85 },
+];
+export const FERMENT = Object.fromEntries(FERMENTS.map((f) => [f.id, f])) as Record<FermentId, (typeof FERMENTS)[number]>;
+
+// ---------- Enzyme ----------
+// Feedback 135: Proteasen entfallen (Beute liefert nur noch Nukleotide, die Produktion bleibt gleichmäßig)
+export type EnzymeId = 'amylase' | 'nuklease';
+export interface EnzymeDef {
+  id: EnzymeId;
+  name: string;
+  info: string;
+  cost: number; // Proteine
+  requiresWave: number; // höchste besiegte Welle
+  /** Weitere Stufen (Stufe 2, 3, …): Kosten, Wirkung pro Stufe und Tore */
+  lvl: { baseCost: number; ratio: number; mult: number; label: string; gates?: GateAt[] };
+}
+export const ENZYMES: EnzymeDef[] = [
+  {
+    id: 'amylase',
+    name: 'Amylase',
+    info: 'Wird nach außen abgegeben und spaltet Stärke zu Maltose und Glukose. Erschließt eine große, neue Zuckerquelle. Mehr Nahrung lockt allerdings Konkurrenten an.',
+    cost: 1500,
+    requiresWave: 0,
+    lvl: { baseCost: 2500, ratio: 2.6, mult: 1.1, label: 'Stärke-Angebot', gates: [{ from: 5, need: { type: 'wave', level: 20 } }] },
+  },
+  {
+    id: 'nuklease',
+    name: 'Nukleasen',
+    info: 'Bauen die Nukleinsäuren in Beuteresten zu Nukleotiden ab. Nukleotide erhöhen die DNA-Ausbeute beim Generationswechsel.',
+    cost: 2500,
+    requiresWave: 3,
+    lvl: { baseCost: 3000, ratio: 2.6, mult: 1.15, label: 'Nukleotide aus Beute', gates: [{ from: 3, need: { type: 'structure', id: 'nukleoid', level: 3 } }] },
+  },
+];
+export const ENZ = Object.fromEntries(ENZYMES.map((e) => [e.id, e])) as Record<EnzymeId, EnzymeDef>;

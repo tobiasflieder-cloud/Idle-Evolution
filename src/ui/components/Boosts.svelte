@@ -1,7 +1,7 @@
 <script lang="ts">
   // Boosts farbcodiert: „Biomasse [×1,5]“
   import { BOOST_LABEL, type BoostKind } from '../../core/data';
-  import { fmt, fmtFactor } from '../../core/num';
+  import { fmtFactor } from '../../core/num';
   import type { ResId } from '../resources';
   import Amt from './Amt.svelte';
 

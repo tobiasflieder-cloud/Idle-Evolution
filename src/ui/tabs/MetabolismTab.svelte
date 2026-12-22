@@ -5,7 +5,7 @@
   import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, MITO, OXY, TOX, GENE, type GeneId, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
   import {
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
-    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, metaRes, enzymeCost, structDef, pathLock, structureUnlocked,
+    quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, metaRes, enzymeCost, structDef, pathLock,
   } from '../../core/actions';
   import { enzymeLevel, enzymePower, stageOf, ECO_MAX, hasMito, toxinActive, toxinState, toxinStep, aminoPerProtein } from '../../core/tick';
   import type { StructureId } from '../../core/data';
@@ -322,7 +322,7 @@
 
   // ---------- Gärungswege: Vorschau mit Pfeilen (Feedback 58) ----------
   type Arrow = { label: string; dir: 'up' | 'down' | 'same'; text: string };
-  function arrow(label: string, now: number, then: number, asPct = true): Arrow {
+  function arrow(label: string, now: number, then: number): Arrow {
     const r = now > 0 ? then / now : 1;
     if (Math.abs(r - 1) < 0.005) return { label, dir: 'same', text: '=' };
     const t = fmtFactor(r);
@@ -337,7 +337,7 @@
     const cur = FERMENTS.find((x) => x.id === (s.run.ferment ?? 'keine'))!;
     const arrows = [
       arrow('ATP', base.atp, p.atp),
-      arrow('Zuckeraufnahme', cur.uptake, f.uptake, false),
+      arrow('Zuckeraufnahme', cur.uptake, f.uptake),
       arrow('Wachstum', cur.growth, f.growth),
       arrow('Schaden', cur.damage, f.damage),
       arrow('Lebenspunkte', cur.hp, f.hp),

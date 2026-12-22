@@ -1,0 +1,172 @@
+// Kampfwerte: Jägerzelle, Wellen, Prognose, Phagozytose, Fremdgene
+import { countBonus } from '../counts';
+import { CENZ, CREATURE, FREMD, HYDRO, PHAGO, TRAIT, TRAIT_BLOCK, wave, type Stage, type TraitId, type WaveDef } from '../data';
+import { D } from '../num';
+import type { GameState } from '../state';
+import { synthMult } from '../synth';
+import { energyPath, hydroLevel } from './eukaryote';
+import { geneMult, golgiBonus, preyMult } from './mults';
+import { stageOf } from './stage';
+
+/** Welle in der aktuellen Stufe */
+export function waveOf(s: GameState, n: number): WaveDef {
+  return wave(n, stageOf(s));
+}
+
+// ---------- Kampfwerte ----------
+
+export interface CreatureStats {
+  hp: number;
+  dps: number;
+  /** Anteil des Schadens, der ankommt (Kapsel senkt ihn) */
+  taken: number;
+}
+
+/** Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche). */
+export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>): CreatureStats {
+  const m = (t: TraitId) => traitMult(t, traits[t]);
+  const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur') * geneMult(s, 'rpoH') * geneMult(s, 'tubulin') * geneMult(s, 'spektrin') * energyPath(s).hp * synthMult(s, 'cytochrom');
+  let dpsOut = CREATURE.dps * m('geissel') * m('toxin') * geneMult(s, 'bacteriocin') * geneMult(s, 'aktin') * geneMult(s, 'myosin') * golgiBonus(s).dmg * energyPath(s).damage;
+  // Kampf-Enzyme: Stufenwirkung mit dem Meilenstein-System der Merkmale (alle 10 Stufen ×2)
+  const ce = s.run.cEnz ?? { lysozym: 0, katalase: 0 };
+  const lys = Math.pow(CENZ.lysozym.mult, ce.lysozym) * Math.pow(TRAIT_BLOCK.mult, Math.floor(ce.lysozym / TRAIT_BLOCK.size));
+  const kat = Math.pow(CENZ.katalase.mult, ce.katalase) / Math.pow(TRAIT_BLOCK.mult, Math.floor(ce.katalase / TRAIT_BLOCK.size));
+  dpsOut *= lys;
+  const taken = kat / m('kapsel');
+  // Feedback 188: zählende Boni auf die Kampfkraft (Lebenspunkte und Schaden gleich)
+  const cb = countBonus(s, 'kampf');
+  return { hp: hp * cb, dps: dpsOut * cb, taken };
+}
+
+/** Merkmal-Wirkung: kleiner Bonus pro Stufe, alle 10 Stufen ein großer Meilenstein-Bonus. */
+export function traitMult(t: TraitId, level: number): number {
+  return Math.pow(TRAIT[t].mult, level) * Math.pow(TRAIT_BLOCK.mult, Math.floor(level / TRAIT_BLOCK.size));
+}
+
+export function creatureStats(s: GameState): CreatureStats {
+  return creatureStatsFor(s, s.run.traits);
+}
+
+/**
+ * Kampfstärke des Schwarms. Im Kampfmodell gewinnt, wer das größere Produkt aus
+ * Gesamt-Lebenspunkten und Gesamt-Schaden hat (Lanchester). Angezeigt wird die Wurzel.
+ */
+export function squadStrength(s: GameState, cs: CreatureStats = creatureStats(s), creatures = s.run.creatures): number {
+  return Math.sqrt(creatures * (cs.hp / cs.taken) * creatures * cs.dps);
+}
+
+/** Beutereste einer Welle: Geißeln (Chemotaxis, Punkt 223) und Spezial-Pfad der Geißel */
+export function waveLoot(s: GameState, n: number): number {
+  return waveOf(s, n).loot * preyMult(s) * geneMult(s, 'exo');
+}
+
+/** Fremdgene einer Welle (Feedback 136), mit dem Beute-Faktor der Geißeln (Punkt 223). Wellen geben keine Biomasse mehr (Feedback 135). */
+export function waveGenes(s: GameState, n: number): number {
+  return waveOf(s, n).genes * preyMult(s) * countBonus(s, 'fremdgen');
+}
+
+/**
+ * Gegner einer Welle mit den Wirkungen der Stufe 3: Lipasen gegen die Wachshülle der Mykobakterien (LP),
+ * RNA-Interferenz und Nukleasen im Endosom gegen Viren (Schaden).
+ */
+export function effectiveWave(s: GameState, n: number): WaveDef {
+  const w = waveOf(s, n);
+  if (!w.kind) return w;
+  let hp = w.hp, dps = w.dps;
+  if (w.kind === 'myko') hp *= Math.pow(HYDRO.wachs.mult, hydroLevel(s, 'wachs'));
+  if (w.kind === 'virus') dps *= geneMult(s, 'rnai') * Math.pow(HYDRO.virus.mult, hydroLevel(s, 'virus'));
+  return { ...w, hp, dps };
+}
+/** Größte Gegnergröße, die verschlungen werden kann (0 = keine Phagozytose) */
+export function phagoSize(s: GameState): number {
+  if ((s.run.phago ?? 0) <= 0) return 0;
+  return hydroLevel(s, 'gross') > 0 ? 2 : 1;
+}
+/** Phagozytose: Ist diese Welle klein genug und der Schwarm stark genug, wird der Gegner sofort verschlungen */
+export function engulfs(s: GameState, n: number, strength = squadStrength(s)): boolean {
+  const w = effectiveWave(s, n);
+  const size = phagoSize(s);
+  if (size <= 0 || w.boss || (w.size ?? 3) > size) return false;
+  return strength >= phagoNeed(s) * Math.sqrt(w.hp * w.dps);
+}
+/** Nötige Stärke für die Phagozytose (Anteil der Gegnerstärke) */
+export function phagoNeed(s: GameState, lvl = s.run.phago ?? 0): number {
+  return PHAGO.need * Math.pow(PHAGO.step, Math.max(0, lvl - 1));
+}
+
+/**
+ * Kampf-Vorhersage für eine Welle (Feedback 141, 145), mit denselben Größen wie `combat`: Schaden und
+ * Lebenspunkte der Jägerzellen (Merkmale, Kampf-Enzyme, Gene, Gärungsweg), Lysozym gegen Bosse, ATP im Kampf.
+ * `kill`: so lange bräuchten die Zellen, um den Gegner aufzulösen; `hold`: so lange halten sie durch
+ * (jeweils bei voller Stärke beider Seiten). Weil im Kampf beide Seiten mit ihren Lebenspunkten schwächer
+ * werden (Lanchester), gilt genau: Sieg, wenn `hold` > `kill`.
+ */
+export function battleForecast(s: GameState, n: number, energy?: number, cs: CreatureStats = creatureStats(s), creatures = s.run.creatures): { kill: number; hold: number; win: boolean } {
+  const w = effectiveWave(s, n);
+  const e = energy ?? (s.live.sinkEff?.kampf ?? 1);
+  const bossBonus = w.boss ? Math.pow(CENZ.lysozym.boss ?? 1, s.run.cEnz?.lysozym ?? 0) : 1;
+  const pace = w.boss ? CREATURE.bossPace : CREATURE.pace;
+  const ourDps = creatures * cs.dps * bossBonus * e * pace;
+  const theirDps = w.dps * cs.taken * pace;
+  const kill = ourDps > 0 ? w.hp / ourDps : Infinity;
+  const hold = theirDps > 0 ? (creatures * cs.hp) / theirDps : Infinity;
+  return { kill, hold, win: creatures > 0 && hold > kill };
+}
+
+/** Fremdgen-Preis einer Stufe (Feedback 136, 142): base × g × ratio^Stufe, g wächst je Generation bis genMax */
+export function fremdPrice(s: GameState, c: { base: number; ratio: number }, level: number): number {
+  const g = Math.min(FREMD.genMax, 1 + FREMD.genStep * Math.max(0, s.prestige.generation - 1));
+  return Math.ceil(c.base * g * Math.pow(c.ratio, level));
+}
+
+/** Fremdgen-Preise aller nächsten Kampf-Upgrades (Merkmale, Phagozytose; Kampf-Enzyme ohne Fremdgene seit v0.46.0) */
+export function fremdNextPrices(s: GameState): number[] {
+  const r = s.run;
+  if (r.creatures <= 0) return [];
+  const out = Object.values(r.traits).map((lvl) => fremdPrice(s, FREMD.trait, lvl));
+  const ph = r.phago ?? 0;
+  if (stageOf(s) === 3 && (s.prestige.genes.arp23 ?? 0) > 0 && ph < PHAGO.max) out.push(fremdPrice(s, PHAGO.fremd, ph));
+  return out;
+}
+
+/**
+ * Schwelle der Restriktionsenzyme (Feedback 153): je eine weitere Stufe aller Kampf-Upgrades, mindestens
+ * capMin × billigster Preis. Ohne Jägerzellen 0 (kein Abbau, es kommen ohnehin keine Fremdgene herein).
+ */
+export function fremdCap(s: GameState): number {
+  const p = fremdNextPrices(s);
+  if (!p.length) return 0;
+  return Math.max(FREMD.capMin * Math.min(...p), p.reduce((a, b) => a + b, 0));
+}
+
+/** Restriktionsenzyme bauen überzählige Fremdgene ab; gibt die daraus gewonnenen Nukleotide je Sekunde zurück (Feedback 160) */
+export function restriction(s: GameState, dt: number): number {
+  const r = s.run;
+  const cap = fremdCap(s);
+  s.live.fremdCap = cap;
+  s.live.fremdDecay = 0;
+  s.live.fremdNuc = 0;
+  // Schalter in Kampf-Reiter und Optionen (Feedback 154): aus = kein Abbau
+  if (s.settings.restriction === false) return 0;
+  if (cap <= 0 || !r.fremdgene || r.fremdgene.lte(cap)) return 0;
+  const excess = r.fremdgene.sub(cap);
+  const keep = excess.mul(Math.pow(0.5, dt / FREMD.halfLife));
+  const gone = excess.sub(keep);
+  s.live.fremdDecay = dt > 0 ? gone.toNumber() / dt : 0;
+  r.fremdgene = D(cap).add(keep);
+  // Exonukleasen zerlegen die Schnipsel zu Nukleotiden, die die Zelle wiederverwertet
+  r.nucleotides = r.nucleotides.add(gone.mul(FREMD.nucPer));
+  s.live.fremdNuc = s.live.fremdDecay * FREMD.nucPer;
+  return s.live.fremdNuc;
+}
+
+/** Stärke einer Welle mit den Wirkungen der Stufe 3 (Wachs, Viren) */
+export function waveStrengthFor(s: GameState, n: number): number {
+  const w = effectiveWave(s, n);
+  return Math.sqrt(w.hp * w.dps);
+}
+
+export function waveStrength(n: number, stage: Stage = 1): number {
+  const w = wave(n, stage);
+  return Math.sqrt(w.hp * w.dps);
+}

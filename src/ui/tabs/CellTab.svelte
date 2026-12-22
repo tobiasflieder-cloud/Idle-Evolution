@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store } from '../game.svelte';
-  import { STRUCTURES, PROD, BOOST_LABEL, type StructureDef, type StructureId, type BoostKind } from '../../core/data';
-  import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, buyPath, pathLevel, pathUnlocked, pathGate, structuresOf, unlockCostOf, type PathId } from '../../core/actions';
+  import { PROD, BOOST_LABEL, type StructureDef, type StructureId, type BoostKind } from '../../core/data';
+  import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, pathLevel, pathUnlocked, pathGate, structuresOf, unlockCostOf, type PathId } from '../../core/actions';
   import { structMult, plasmidBonus, stageOf, golgiBonus, golgiWork, preyMult, geneMult } from '../../core/tick';
   import { GOLGI } from '../../core/data';
   import { structIcon } from '../resources';
@@ -14,7 +14,6 @@
   import CellCanvas from '../components/CellCanvas.svelte';
   import CellZoom from '../components/CellZoom.svelte';
   import BuyAmount from '../components/BuyAmount.svelte';
-  import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
   import type { ResId } from '../resources';
   import UpgradesView from '../components/UpgradesView.svelte';
@@ -150,13 +149,12 @@
   }
 
   type Seg = string | { res: ResId; value: string };
+  /** Hinweis: fester Satz, Live-Zahl getrennt an fester Stelle (Feedback 81); rot nur bei echten Problemen; `tip` = Ausbau-Möglichkeit, `neutral` = Info (Feedback 101) */
+  type Hint = string | { text: string; label?: string; value?: string; neutral?: boolean; tip?: boolean };
   /**
    * Was die Struktur gerade tut, als Satz aus Text und farbigen Kästchen.
    * Regel: ein Kästchen enthält immer nur eine Menge; Kapazitäten stehen als Text daneben.
    */
-  /** Hinweis: fester Satz, Live-Zahl getrennt an fester Stelle (Feedback 81) */
-  /** Hinweis: rot nur bei echten Problemen; `tip` = Ausbau-Möglichkeit, `neutral` = Info (Feedback 101) */
-  type Hint = string | { text: string; label?: string; value?: string; neutral?: boolean; tip?: boolean };
   function effectOf(d: StructureDef): { segs: Seg[]; hint?: Hint } {
     const st = s.run.structures[d.id];
     const L = s.live;

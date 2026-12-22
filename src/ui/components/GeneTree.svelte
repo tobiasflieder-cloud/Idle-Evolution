@@ -7,7 +7,7 @@
   import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText, dnaGoalBar } from '../../core/actions';
   import { stageOf, geneFactor } from '../../core/tick';
   import { treeEdges, farParents } from '../../core/treeLayout';
-  import { fmt, fmtMass, fmtFactor } from '../../core/num';
+  import { fmt, fmtFactor } from '../../core/num';
   import Vesicle from './Vesicle.svelte';
   import Amt from './Amt.svelte';
   import DnaBuy from './DnaBuy.svelte';

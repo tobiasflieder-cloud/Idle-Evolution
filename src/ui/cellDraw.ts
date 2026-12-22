@@ -530,7 +530,7 @@ export class CellPainter {
   private drawTransporters(g: CanvasRenderingContext2D, sc: CellScene, t: number) {
     type T = { fat: boolean; isle: boolean; l?: Look };
     const list: T[] = [];
-    const nS = Math.min(24, sc.sugarT.length * 2), nF = sc.fatT.length;
+    const nS = Math.min(24, sc.sugarT.length * 2);
     for (let i = 0; i < nS; i++) list.push({ fat: false, isle: false, l: sc.sugarT[i >> 1] });
     // Fettsäure-Transporter und Inseln gleichmäßig dazwischen
     const extra: T[] = [...sc.fatT.map((l) => ({ fat: true, isle: false, l })), ...Array.from({ length: sc.islands }, () => ({ fat: false, isle: true }))];

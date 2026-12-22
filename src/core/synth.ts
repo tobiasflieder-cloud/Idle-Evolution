@@ -1,4 +1,4 @@
-// Biosynthese (v0.32.0, Planung „Neuer Zweig: Biosynthese“ in GAME_DESIGN.md): zeitbasierte Aufträge in
+// Biosynthese (v0.32.0, Planung in docs/design/biosynthese.md): zeitbasierte Aufträge in
 // Syntheseplätzen stellen Cofaktoren her; mit ihnen kauft man Upgrades im Synthese-Baum. Ab dem
 // Proto-Eukaryoten über das Gen „Cofaktor-Synthese“ (Stammbaum 2).
 // v0.55.0 (Punkt 227): Das Labor bleibt dauerhaft (über Generations- und Stufenwechsel): Ausbauten mit ~100 Stufen

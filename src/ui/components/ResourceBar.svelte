@@ -34,7 +34,6 @@
     rate?: string;
     /** Gebildet / Bedarf / Verbraucht … */
     rows?: Row[];
-    /** Bilanz in Worten: was fehlt oder übrig ist */
     /** Bilanz: Zahl an fester Stelle (label + value), erklärender Satz darunter (Feedback 81) */
     balance?: { label: string; value: string; text: string; bad: boolean };
     /** Engpass: Vorrat praktisch leer, Bedarf größer als Bildung (Feedback 86) */
