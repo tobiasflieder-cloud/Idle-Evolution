@@ -112,7 +112,9 @@
         ...cnt('protein'),
         // Feedback 169: Ausbeute als Verhältnis Aminosäuren : Protein
         { label: 'Aminosäuren je Protein', value: `aktuell ${fmtRatio(aminoPerProtein(s))} (bestenfalls ${fmtRatio(PROD.aminoPerProtein)})` },
-        ...(L.foldUse > 0 ? [{ label: 'Gefaltet zu Enzymen (Chaperone)', value: per(L.foldUse) }, { label: 'Bleibt übrig', value: per(L.proteinNet) }] : []),
+        ...(L.foldUse > 0 ? [{ label: 'Gefaltet zu Enzymen (Chaperone)', value: per(L.foldUse) }] : []),
+        ...(L.lysoProtein > 0 ? [{ label: 'Zu Hydrolasen (Lysosomen)', value: per(L.lysoProtein) }] : []),
+        ...(L.foldUse > 0 || L.lysoProtein > 0 ? [{ label: 'Bleibt übrig', value: per(L.proteinNet) }] : []),
         ...(stage2 ? [{ label: 'Aminosäuren gebildet', value: per(aminoIn) }, { label: 'Bedarf der Ribosomen', value: per(L.riboMax) }, { label: 'Davon an die Ribosomen', value: per(L.aminoUse) }] : []),
         ...(stage2 && L.synthAa > 0 ? [{ label: 'Aminosäuren ans Labor', value: per(L.synthAa) }] : []),
         ...(stage2 && L.nucDeNovo > 0 ? [{ label: 'Aminosäuren an De-novo-Nukleotide', value: per(L.nucDeNovo) }] : []),

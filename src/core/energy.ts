@@ -86,7 +86,7 @@ function rateOf(s: GameState, res: EnergyCostRes): number {
   switch (res) {
     case 'biomasse': return num(L.biomassRate);
     case 'lipid': return L.lipidRate;
-    case 'protein': return L.proteinRate;
+    case 'protein': return Math.max(0, L.proteinNet); // was nach Faltung und Lysosomen übrig bleibt
     case 'enzym': return L.enzymeRate;
     case 'nad': {
       // laufende NAD⁺-Aufträge; ohne Auftrag: was ein Platz liefern würde

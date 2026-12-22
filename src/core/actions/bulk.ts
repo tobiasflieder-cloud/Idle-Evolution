@@ -58,9 +58,9 @@ function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: B
     case 'eff': case 'eco': case 'special':
       for (const d of Object.values(STRUCT)) {
         if (!d[id] || r.structures[d.id].count <= 0 || !pathUnlocked(s, d.id, id) || pathGate(s, d.id, id)) continue;
-        const q = quotePath(s, d.id, id);
+        const q = quotePath(s, d.id, id, 1); // Punkt 254: immer genau +1, unabhängig von der Kaufmenge
         if (!q || q.n <= 0) continue;
-        items.push({ cost: q.cost, buy: () => buyPath(s, d.id, id) });
+        items.push({ cost: q.cost, buy: () => buyPath(s, d.id, id, 1) });
       }
       return { res: upRes(id), items };
     case 'trait':

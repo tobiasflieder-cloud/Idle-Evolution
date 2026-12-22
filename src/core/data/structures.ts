@@ -399,6 +399,6 @@ export const SINKS: { id: SinkId; name: string; info: string }[] = [
   { id: 'protein', name: 'Proteinsynthese', info: 'Ribosomen: Aminosäuren → Proteine' },
   { id: 'bewegung', name: 'Bewegung', info: 'Geißeln: Chemotaxis zur Beute (mehr Beutereste und Fremdgene je Sieg)' },
   { id: 'kampf', name: 'Kampf', info: 'Jägerzellen im Gefecht' },
-  { id: 'synthese', name: 'Synthese & Transport', info: 'Aminosäure-Transporter, De-novo-Nukleotide, Fettsäure-Transporter und Golgi' },
+  { id: 'synthese', name: 'Synthese & Transport', info: 'Aminosäure-Transporter, De-novo-Nukleotide, Fettsäure-Transporter, Golgi, Globine, Lysosomen und glattes ER' },
   { id: 'faltung', name: 'Faltung', info: 'Chaperone falten Proteine zu Enzymen' },
 ];

@@ -114,7 +114,7 @@ export function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]
       if (b.lastBoss && b.lastBoss.wave === b.wave) b.lastBoss = { wave: 0, hp: 0 };
       if (s.settings.autoAdvance) {
         if (b.farm > 0) b.farm -= 1;
-        else if (b.bossWait) { /* wartet auf „Kampf beginnen“: Welle davor weiter spielen */ }
+        else if (b.bossWait && b.wave + 1 >= b.bossWait) { /* wartet auf „Kampf beginnen“: Welle davor weiter spielen (Punkt 255: von weiter unten erst dorthin) */ }
         else if (bossPauseFor(s, b.wave + 1)) { b.bossWait = b.wave + 1; ev.push({ type: 'bossWait', wave: b.wave + 1 }); }
         else b.wave += 1;
       }

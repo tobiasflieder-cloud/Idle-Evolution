@@ -9,6 +9,10 @@ Handy-Idle-Spiel über Evolution (Svelte 5, TypeScript, Vite-PWA). Sprache im Sp
 - Zielplattform ist das Handy (mobile-first, Hochformat, Touch).
 - Die Biologie soll stimmen: vereinfacht, aber nicht falsch.
 
+## Arbeitszweig
+**Gearbeitet wird auf `claude/affectionate-brown-wnyxzi`** (seit 22.12.2026). Den alten Zweig `claude/confident-bohr-844pwg` nicht mehr benutzen: Er kennt die neue Aufteilung nicht, und ein Push von dort überschreibt das veröffentlichte Spiel. `main` enthält nur eine README.
+Startet eine Sitzung auf einem anderen Zweig: vom neuesten Stand des Arbeitszweigs ausgehen und Tobi darauf hinweisen. Zieht die Arbeit auf einen anderen Zweig um, diese Stelle anpassen.
+
 ## Was lesen?
 Nur lesen, was die Aufgabe braucht. Immer: diese Datei und **GAME_DESIGN.md** (kurz: Vision, Systeme, Fahrplan).
 

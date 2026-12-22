@@ -4,6 +4,7 @@ Für einen Chat, in dem Tobi Design bespricht und Spieltest-Feedback gibt. Über
 
 - **Tobi** ist Molekularbiologe und testet auf dem Handy. Antworten: Deutsch, knapp, handytauglich.
 - **Im Chat wird nicht programmiert.** Code nur lesen, um Ursachen zu finden. Gebaut wird in einer Claude-Code-Sitzung.
+- **Arbeitszweig: `claude/affectionate-brown-wnyxzi`**, nicht mehr `claude/confident-bohr-844pwg`.
 - Vor jeder Änderung den Arbeitszweig holen (`git fetch`, `git merge --ff-only`), danach committen und pushen („Feedback 262: …“).
 - Sagt Tobi im Chat „bauen bitte“: `AUFTRAG.md` schreiben (Punkte, Reihenfolge, Version, Abschluss wie in `CLAUDE.md`), so dass eine neue Sitzung ohne Vorwissen damit arbeiten kann.
 

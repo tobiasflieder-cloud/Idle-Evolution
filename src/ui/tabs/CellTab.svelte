@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store } from '../game.svelte';
   import { PROD, BOOST_LABEL, type StructureDef, type StructureId, type BoostKind } from '../../core/data';
-  import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, pathLevel, pathUnlocked, pathGate, structuresOf, unlockCostOf, type PathId } from '../../core/actions';
+  import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, pathLevel, pathUnlocked, pathGate, structuresOf, unlockCostOf, nukDnaPer, type PathId } from '../../core/actions';
   import { structMult, plasmidBonus, stageOf, golgiBonus, golgiWork, preyMult, geneMult } from '../../core/tick';
   import { GOLGI } from '../../core/data';
   import { structIcon } from '../resources';
@@ -138,7 +138,7 @@
       case 'ribosom': return [{ res: 'protein', value: `${fmt(L.proteinRate)}/s` }];
       case 'geissel': return [`Beute ${fmtFactor(preyMult(s))}`];
       case 'plasmid': return [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`];
-      case 'nukleoid': return [`DNA ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`];
+      case 'nukleoid': return [`DNA ${fmtFactor(1 + st.count * nukDnaPer(s))}`];
       case 'chaperon': return ['faltet ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' → ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · Kapazität ${fmt(L.foldMax)}/s`, ...(L.foldUse > 0 ? [` · ${fmt(L.enzymeRate / L.foldUse, 1)} U je gefaltetem Protein`] : [])];
       case 'fettsaeure': return [{ res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }];
       case 'golgi': { const g = golgiBonus(s); return [`Enzyme ${fmtFactor(g.enz)} · Schaden ${fmtFactor(g.dmg)}`]; }
@@ -219,7 +219,7 @@
               : half > 0 ? { text: 'Mehr Enzyme gibt es nur mit mehr Ribosomen.', label: 'Falten die Hälfte aller neuen Proteine', value: 'Höchstwert', neutral: true } : undefined,
         };
       }
-      case 'nukleoid': return { segs: [`DNA beim Generationswechsel ${fmtFactor(1 + st.count * PROD.nukleoidDna * structMult(s, 'nukleoid', 'nukDna'))}`] };
+      case 'nukleoid': return { segs: [`DNA beim Generationswechsel ${fmtFactor(1 + st.count * nukDnaPer(s))}`] };
       case 'fettsaeure': {
         return {
           segs: ['Nehmen auf: ', { res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }, ` · aus dem Zytoplasma ${fmt(L.lipidZyto)}/s`],

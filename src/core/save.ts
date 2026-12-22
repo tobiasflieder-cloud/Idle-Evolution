@@ -268,21 +268,74 @@ export function fromJSON(json: string): GameState {
   return s;
 }
 
-export function save(s: GameState, now = Date.now()): void {
-  s.lastSaved = now;
-  try {
-    localStorage.setItem(KEY, toJSON(s));
-  } catch {
-    /* Speicher voll oder gesperrt */
+/**
+ * Fremden oder gespeicherten Text lesen (Punkt 259): Gültiges JSON allein ist noch kein Spielstand. `fromJSON` füllt
+ * Lücken auf und würde aus `{}` still ein neues Spiel machen.
+ */
+function readSave(json: string): GameState {
+  const raw = JSON.parse(json) as Record<string, unknown> | null;
+  const obj = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x);
+  if (!obj(raw) || !obj(raw!.run) || !obj(raw!.prestige)) throw new Error('Kein Spielstand');
+  return fromJSON(json);
+}
+
+/**
+ * Schreiben mit zweitem Versuch (Punkt 253): Ist der Speicher voll, gibt `free` Platz frei (Protokolltage) und meldet,
+ * ob das ging. false = nicht gespeichert.
+ */
+function put(key: string, value: string, free?: () => boolean): boolean {
+  for (;;) {
+    try { localStorage.setItem(key, value); return true; } catch { if (!free?.()) return false; }
   }
 }
 
-export function load(): GameState | null {
+/** Speichern. `now` ist der Zeitpunkt, bis zu dem gerechnet ist: Ab da zählt die Offline-Zeit (Punkt 252). */
+export function save(s: GameState, now = Date.now(), free?: () => boolean): boolean {
+  // Ein unlesbarer Stand wird erst überschrieben, wenn seine Kopie sicher liegt (Punkt 251)
+  if (pending !== null && !keepBroken(pending, free)) return false;
+  s.lastSaved = now;
+  return put(KEY, toJSON(s), free);
+}
+
+// ---------- Unlesbare Spielstände (Punkt 251): aufheben statt überschreiben ----------
+const BROKEN = KEY + '-defekt-';
+/** Unlesbarer Stand, dessen Kopie noch nicht geschrieben werden konnte */
+let pending: string | null = null;
+
+export interface BrokenSave { key: string; at: number; raw: string }
+/** Aufgehobene unlesbare Spielstände, neueste zuerst */
+export function brokenSaves(): BrokenSave[] {
+  const out: BrokenSave[] = [];
   try {
-    const j = localStorage.getItem(KEY);
-    return j ? fromJSON(j) : null;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(BROKEN)) out.push({ key, at: Number(key.slice(BROKEN.length)) || 0, raw: localStorage.getItem(key) ?? '' });
+    }
+  } catch { /* gesperrt */ }
+  return out.sort((a, b) => b.at - a.at);
+}
+function keepBroken(raw: string, free?: () => boolean): boolean {
+  const ok = brokenSaves().some((b) => b.raw === raw) || put(BROKEN + Date.now(), raw, free);
+  pending = ok ? null : raw;
+  return ok;
+}
+export function dropBroken(key: string): void {
+  try { localStorage.removeItem(key); } catch { /* egal */ }
+}
+/** Aufgehobenen Stand noch einmal lesen (z. B. nach einem Update); wirft, wenn er weiter unlesbar ist */
+export const readBroken = (b: BrokenSave): GameState => readSave(b.raw);
+export const exportBroken = (b: BrokenSave): string => encode(b.raw);
+
+/** Spielstand laden; `failed`: Es gab einen, er war aber nicht lesbar (Kopie liegt in `brokenSaves`) */
+export function load(free?: () => boolean): { s: GameState | null; failed: boolean } {
+  let j: string | null;
+  try { j = localStorage.getItem(KEY); } catch { return { s: null, failed: false }; }
+  if (!j) return { s: null, failed: false };
+  try {
+    return { s: readSave(j), failed: false };
   } catch {
-    return null;
+    keepBroken(j, free);
+    return { s: null, failed: true };
   }
 }
 
@@ -290,17 +343,20 @@ export function clearSave(): void {
   try { localStorage.removeItem(KEY); } catch { /* egal */ }
 }
 
-export function exportSave(s: GameState): string {
-  const bytes = new TextEncoder().encode(toJSON(s));
+function encode(json: string): string {
+  const bytes = new TextEncoder().encode(json);
   let bin = '';
   bytes.forEach((b) => (bin += String.fromCharCode(b)));
   return btoa(bin);
+}
+export function exportSave(s: GameState): string {
+  return encode(toJSON(s));
 }
 
 export function importSave(text: string): GameState {
   const bin = atob(text.trim());
   const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-  return fromJSON(new TextDecoder().decode(bytes));
+  return readSave(new TextDecoder().decode(bytes));
 }
 
 export function serialize(s: GameState): string {

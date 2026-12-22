@@ -157,7 +157,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.foldUse = foldUse;
   live.foldMax = foldMax;
   live.enzymeRate = enzymeRate;
-  live.proteinNet = proteinRate - foldUse;
+  live.proteinNet = proteinRate - foldUse - lysoProt;
   live.sinkDemand = demand;
   live.structAtp = { zytoplasma: demand.wachstum, ribosom: demand.protein, geissel: demand.bewegung, chaperon: demand.faltung, fettsaeure: fatAtp * stageAtp, golgi: golgiAtp * stageAtp, globin: globinAtp * stageAtp, lysosom: lysoAtp * stageAtp, ser: serAtp * stageAtp };
   live.sinkEff = eff;

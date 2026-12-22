@@ -64,11 +64,13 @@ export function fmtMass(pgIn: NumLike): string {
   const pg = D(pgIn);
   if (pg.lte(0)) return '0 pg';
   const e = pg.exponent;
-  for (const [exp, unit] of MASS_UNITS) {
+  for (const [i, [exp, unit]] of MASS_UNITS.entries()) {
     if (e >= exp) {
       const v = pg.div(D(10).pow(exp));
       if (exp === 27 && v.gte(1e4)) return `${fmt(v)} Gt`;
       const n = v.toNumber();
+      // Rundung auf 1000 → nächste Einheit (999,7 pg → 1 ng), wie bei `fmt`
+      if (i > 0 && n >= 999.5) return `1 ${MASS_UNITS[i - 1][1]}`;
       return `${fmtSmall(n, n >= 100 ? 0 : n >= 10 ? 1 : 2)} ${unit}`;
     }
   }

@@ -3,6 +3,7 @@
   import { exportSave, importSave } from '../../core/save';
   import { offlineCapHours } from '../../core/actions';
   import Membrane from '../components/Membrane.svelte';
+  import BrokenSaves from '../components/BrokenSaves.svelte';
   import Vesicle from '../components/Vesicle.svelte';
   import { VERSION, COMMIT, BUILD_DATE } from '../version';
 
@@ -31,6 +32,7 @@
 </script>
 
 <div class="ohead"><h2 class="h">Optionen</h2><button class="btn ghost small" onclick={openOptions}>‹ Zurück</button></div>
+<BrokenSaves />
 <Membrane tint="rose">
   <h3>Neues Spiel starten</h3>
   <p class="small muted">Beginnt ganz von vorn: Generation 1, ohne DNA, Gene und Fortschritt. Tipp: Vorher unten den Spielstand exportieren, falls du zurück willst.</p>
@@ -43,7 +45,7 @@
     Das Spiel speichert automatisch alle 10 Sekunden und beim Verlassen, direkt auf diesem Gerät.
     Offline-Fortschritt: bis zu {offlineCapHours(store.s)} Stunden.
   </p>
-  <button class="btn green" onclick={() => { saveNow(); toast('Gespeichert', 'good'); }}>Jetzt speichern</button>
+  <button class="btn green" onclick={() => { if (saveNow()) toast('Gespeichert', 'good'); else store.saveAlert = true; }}>Jetzt speichern</button>
 </Membrane>
 
 <Membrane>
@@ -59,7 +61,7 @@
 <Membrane>
   <h3>Spielprotokoll</h3>
   <p class="small muted">
-    Das Spiel zeichnet auf diesem Gerät auf, was du tust (Käufe, Reiter, Kämpfe, Generationswechsel) und jede Minute einen kurzen Stand
+    Das Spiel zeichnet auf diesem Gerät auf, was du tust (Käufe, Reiter, Kämpfe, Generationswechsel) und alle 5 Minuten einen kurzen Stand
     der Ressourcen. Nichts wird verschickt. Exportiere die Datei, um sie zur Auswertung weiterzugeben. Gespeichert werden die letzten 7 Tage.
   </p>
   <p class="small num">{stats.entries.toLocaleString('de-DE')} Einträge aus {stats.days} {stats.days === 1 ? 'Tag' : 'Tagen'}</p>
@@ -126,7 +128,7 @@
 
 
 
-<p class="small faint about">Idle Evolution · Prototyp (Prokaryot)<br />Version <b>v{VERSION}</b> · Build {COMMIT || "–"} · {BUILD_DATE}</p>
+<p class="small faint about">Idle Evolution<br />Version <b>v{VERSION}</b> · Build {COMMIT || "–"} · {BUILD_DATE}</p>
 
 {#if resetAsk}
   <Vesicle onclose={() => (resetAsk = false)}>

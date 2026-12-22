@@ -58,12 +58,19 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.59.0 | `0b73a93` |
 | v0.60.0 | `f6cf607` |
 | v0.61.0 | `17909d7` |
+| v0.61.1 | Commit „v0.61.1: …“ |
+
+## v0.61.1 – Fehlerbehebung (Punkte 251–261)
+- **Speichern:** Unlesbarer Spielstand wird aufgehoben statt überschrieben, mit Meldung und eigenem Kasten in den Optionen (251). Offline-Zeit zählt ab dem Zeitpunkt, bis zu dem gerechnet ist (252). Voller Speicher: älteste Protokolltage löschen, sonst Meldung (253). Import verlangt einen echten Spielstand (259). „Neues Spiel“ setzt alle Merker zurück (258).
+- **Regeln:** „Alle +1“ kauft genau eine Stufe je Struktur (254). Bei wartendem Boss rückt der Schwarm bis zur Welle davor auf (255).
+- **Anzeige:** Netto-Rate der Proteine mit Lysosomen (256), DNA-Bonus von Nukleoid und Zellkern mit *topo2* und *nup* (257), Texte zu Transaminasen und Protokoll (260), Massen-Rundung, Verbraucher „Synthese“, Energie-Empfehlung mit Netto-Proteinen (261).
+- **Balancing:** unverändert. Ziel-Profil über 20 Generationen: alle Stufen und Endbosse am selben Tag wie in v0.61.0 (Proto-Eukaryot 14,0, Mitochondrium 16,1, Eukaryot 25,6).
 
 ## Aufgeräumt am 22.12. (keine neue Version, Spiel unverändert)
 - **Dokumente:** GAME_DESIGN.md (493 KB) aufgeteilt: Überblick (12 KB), Themen in `docs/design/`, offene Punkte in `FEEDBACK.md`, Erledigtes und alte Balancing-Stände in `docs/archiv/`. `CLAUDE.md` ist jetzt der Wegweiser.
 - **Code:** `data.ts`, `actions.ts` und `tick.ts` in Ordner mit Themen-Dateien aufgeteilt, Import-Pfade gleich. Ungenutztes entfernt, `npm run check` meldet es künftig.
 - **Tests:** in `src/core/tests/` mit Thema im Namen; `npm run test:fast` ohne Simulation.
-- **Fehlersuche:** Punkte 251–261 in `FEEDBACK.md`, noch nicht gebaut.
+- **Fehlersuche:** Punkte 251–261, behoben in v0.61.1.
 
 ## v0.61.0 – DNA-Gene flacher, Stufe 2 länger und tiefer (Punkt 245)
 - **DNA-Gene additiv:** dnaE, gyrA, Histone und Telomerase wirken mit `1 + add × Stufe` (neues Feld `add`, `geneFactor` in `tick.ts`). gyrA ×11 bei Stufe 10 statt ×110, Histone ×1,9 bei 20 Stufen statt ×11,4 bei 6. Produkt aller DNA-Gene bei Maximum ≈ ×99. Eukaryotisches Genom ×3 → ×50, Stufe 3 ×10 → ×150.

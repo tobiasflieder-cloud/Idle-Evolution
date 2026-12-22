@@ -42,7 +42,7 @@
     (id === 'protein' && s.run.structures.ribosom.count > 0) ||
     (id === 'bewegung' && s.run.structures.geissel.count > 0) ||
     (id === 'kampf' && s.run.creatures > 0) ||
-    (id === 'synthese' && (s.run.meta.aaTransport > 0 || s.run.meta.denovo > 0 || s.run.structures.fettsaeure.count > 0 || s.run.structures.golgi.count > 0)) ||
+    (id === 'synthese' && (s.run.meta.aaTransport > 0 || s.run.meta.denovo > 0 || (['fettsaeure', 'golgi', 'globin', 'lysosom', 'ser'] as const).some((k) => s.run.structures[k].count > 0))) ||
     (id === 'faltung' && s.run.structures.chaperon.count > 0);
 
   // ---------- Energiekette (Feedback 138): Umgebung → Aufnahme → Umwandlung → ATP ----------
@@ -202,7 +202,7 @@
       out.push(metaLever('aaTransport', 'holt Aminosäuren von außen'));
       out.push(geneLever('trpL', 'fährt die Synthese hoch, wenn Ribosomen warten'));
       out.push(geneLever('ilv', 'Aminosäure-Bildung ×1,25 je Stufe'));
-      if (synthOpen(s)) out.push({ key: 'transam', label: 'Transaminasen', note: 'Labor: Aminosäure-Bildung +10 % je Stufe', go: () => jumpTo('labor', 'synth') });
+      if (synthOpen(s)) out.push({ key: 'transam', label: 'Transaminasen', note: 'Labor: Aminosäure-Bildung +2 % je Stufe', go: () => jumpTo('labor', 'synth') });
       if (aminoPerProtein(s) > PROD.aminoPerProtein) out.push({ key: 'yield', label: `${structDef(s, 'ribosom').name}-Upgrades`, note: `sparsamer: mehr Protein je Aminosäure (jetzt ${fmtRatio(aminoPerProtein(s))})`, go: () => jumpTo('zelle', 'up-ribosom') });
       if ((s.run.meta.denovo ?? 0) > 0) out.push({ key: 'nuc', label: 'Nukleotidsynthese', note: 'zieht Aminosäuren ab; im Glied Nukleotide', go: () => (store.metaOpen = 'nukleotide') });
     } else if (helpNode === 'entgiftung') {

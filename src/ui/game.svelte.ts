@@ -2,27 +2,29 @@
 import { newGame, animModeOf, type GameState } from '../core/state';
 import { tick, type GameEvent } from '../core/tick';
 import { simulateOffline, type OfflineReport } from '../core/offline';
-import { load, save, serialize, fromJSON, clearSave } from '../core/save';
+import { load, save, serialize, fromJSON, clearSave, brokenSaves, type BrokenSave } from '../core/save';
 import { sfx, unlockAudio, pauseAudio } from './sound';
 import { ASGARD, ALPHA, WIMPER, MIMI } from '../core/data';
 import { setActionHook, autoBuy, structDef, specialPathsActive } from '../core/actions';
 import type { StructureId } from '../core/data';
-import { log, flush as flushLog, snapshot, startLog, SNAP_EVERY_MS } from './log';
+import { log, flush as flushLog, snapshot, startLog, dropOldestDay, SNAP_EVERY_MS } from './log';
+import { VERSION } from './version';
 
 import { normTab, flowNodeFor, type Tab, type EvoTab, type FlowNode } from './nav';
 import type { Pending } from '../core/confirm';
 export type { Tab, EvoTab };
 
-function boot(): { s: GameState; report: OfflineReport | null; first: GameEvent[] } {
+function boot(): { s: GameState; report: OfflineReport | null; first: GameEvent[]; failed: boolean } {
   startLog();
-  const s = load() ?? newGame();
+  const loaded = load(dropOldestDay);
+  const s = loaded.s ?? newGame();
   const away = (Date.now() - s.lastSaved) / 1000;
   log('open', { away: Math.round(away), gen: s.prestige.generation, stage: s.prestige.stage ?? 1 });
   const report = simulateOffline(s, away);
   const first = report ? [] : tick(s, 0.01); // Live-Werte füllen
   logCycles(report, s);
   for (const e of first) if (e.type === 'cycle') log('cycle', { n: e.n, gen: s.prestige.generation });
-  return { s, report, first };
+  return { s, report, first, failed: loaded.failed };
 }
 
 /** Punkt 194: offline abgeschlossene Replikationszyklen ins Protokoll */
@@ -67,6 +69,12 @@ export const store = $state({
   endosymbiosis: false,
   /** Punkt 217: vorgemerkter DNA-Kauf (wartet auf „Bestätigen“) */
   dnaPend: { key: null } as Pending,
+  /** Punkt 251: unlesbare Spielstände, die aufgehoben wurden, und die Meldung dazu beim Start */
+  broken: brokenSaves() as BrokenSave[],
+  brokenAlert: start.failed,
+  /** Punkt 253: Speichern klappt gerade nicht, und die Meldung dazu */
+  saveFail: false,
+  saveAlert: false,
 });
 
 /** Zahnrad (Feedback 180): Optionen öffnen; nochmals antippen führt zurück zum vorigen Reiter */
@@ -209,13 +217,13 @@ export function startLoop() {
   running = true;
   last = Date.now();
   loopTimer = setInterval(frame, store.s.settings.energySaver ? 500 : 200);
-  setInterval(() => save(store.s), 10_000);
+  setInterval(saveNow, 10_000);
   // Protokoll: alle Spieleraktionen aus dem Kern, Schnappschüsse aus der Spielschleife (alle 5 min), alle 30 s sichern
   setActionHook((e) => log('act', { ...e }));
   snapshot(store.s);
   lastSnap = Date.now();
   setInterval(flushLog, 30_000);
-  const persist = () => { save(store.s); flushLog(); };
+  const persist = () => { saveNow(); flushLog(); };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { snapshot(store.s); log('close'); persist(); }
     pauseAudio(document.visibilityState === 'hidden');
@@ -228,21 +236,46 @@ export function startLoop() {
   navigator.storage?.persist?.().catch(() => {});
 }
 
-export function saveNow() {
-  save(store.s);
+/**
+ * Speichern mit dem Zeitpunkt, bis zu dem gerechnet ist (`last`), nicht mit „jetzt“ (Punkt 252): Im Hintergrund ruht
+ * das Spiel, diese Zeit muss beim nächsten Öffnen als Offline-Zeit zählen. Meldet einmal, wenn es nicht klappt.
+ */
+export function saveNow(): boolean {
+  const ok = save(store.s, last, dropOldestDay);
+  if (!ok && !store.saveFail) store.saveAlert = true;
+  store.saveFail = !ok;
+  // Kopie eines unlesbaren Stands kann erst jetzt gelungen sein
+  if (ok && start.failed && !store.broken.length) store.broken = brokenSaves();
+  return ok;
+}
+
+/** Merker der Oberfläche, die zum bisherigen Spielstand gehören, zurücksetzen (Punkt 258) */
+function resetUi() {
+  Object.assign(store, {
+    offline: null, asgardReached: false, alphaReached: false, wimperReached: false, mimiReached: false, cycleNew: false,
+    evolving: false, endosymbiosis: false, showTree: false, focus: null, metaOpen: null, cellFx: null,
+    evoTab: 'generation', cellView: 'struct', upFilter: 'eff',
+  });
+  store.dnaPend.key = null;
+  last = Date.now();
+  acc = 0;
 }
 
 export function replaceState(s: GameState) {
   store.s = s;
+  resetUi();
   tick(store.s, 0.01);
-  save(store.s);
+  saveNow();
 }
 
 export function hardReset() {
   clearSave();
   store.s = newGame();
+  // Ein neues Spiel ist kein Update: „Was ist neu“ nicht zeigen
+  store.s.settings.lastSeenVersion = VERSION;
+  resetUi();
   tick(store.s, 0.01);
-  save(store.s);
+  saveNow();
   store.tab = 'zelle';
 }
 

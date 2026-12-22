@@ -5,6 +5,13 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.61.1': [
+    'Dein Spielstand ist besser geschützt: Lässt er sich einmal nicht lesen, wird er aufgehoben statt überschrieben. Du findest ihn dann oben in den Optionen. Klappt das Speichern nicht, sagt dir das Spiel Bescheid.',
+    'Offline-Zeit geht nicht mehr verloren, wenn die App im Hintergrund beendet wird.',
+    '„Alle +1“ kauft jetzt immer genau eine Stufe, auch wenn ×10 oder Max eingestellt ist.',
+    'Wartet ein Boss, rückt dein Schwarm von allein wieder bis zur Welle davor auf.',
+    'Richtig angezeigt: die Protein-Rate beim Eukaryoten (ohne den Teil für die Lysosomen) und der DNA-Bonus von Nukleoid und Zellkern (mit Topo II und Kernporen).',
+  ],
   '0.61.0': [
     'DNA-Gene flacher: dnaE, gyrA, Histone und Telomerase zählen jetzt pro Stufe einen festen Betrag dazu, statt sich zu vervielfachen (gyrA +1 je Stufe, ×11 bei Stufe 10). Deine Stufen bleiben, die DNA beim Wechsel fällt dadurch kleiner aus.',
     'Dafür bringt das größere Genom des Proto-Eukaryoten deutlich mehr DNA (×50 statt ×3).',

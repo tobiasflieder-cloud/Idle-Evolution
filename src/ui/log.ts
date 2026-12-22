@@ -86,6 +86,15 @@ export function flush() {
   }
 }
 
+/** Platz für den Spielstand schaffen (Punkt 253): ältesten Tag löschen, zuletzt auch den heutigen. false = nichts mehr da. */
+export function dropOldestDay(): boolean {
+  const k = allKeys().filter((x) => /^\d{4}-/.test(x))[0];
+  if (!k) return false;
+  try { localStorage.removeItem(PREFIX + k); } catch { return false; }
+  if (k === day) { entries = []; dirty = false; }
+  return true;
+}
+
 /** Kurzer Schnappschuss des Spielstands (alle 5 Minuten, solange das Spiel offen ist, dazu beim Schließen) */
 export function snapshot(s: GameState) {
   const r = s.run;
