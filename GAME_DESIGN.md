@@ -793,6 +793,7 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
      - Stufe 2: **Kinesin** (Wachstum) +1 % Biomasse und Lipide je 10 gekaufte Upgrades · **Ubiquitin** (Stoffwechsel) +2 % Enzyme je Labor-Auftrag im Lauf · **Hsp90** (Stoffwechsel) +1 % Proteine und Enzyme je 10 Chaperone · **Clathrin** (Kampf) +1 % Fremdgene je besiegtem Gegnertyp · **NAD⁺-Kinase** (Labor) +1 % Labor-Ertrag je Generation · **Lamin** (Erbgut) +0,5 % DNA je Replikationszyklus.
      - Stufe 3: **Peroxine** (Stoffwechsel) +1 % ATP und Lipide je 10 Strukturen · **Integrin** (Kampf) +1 % Kampf je Boss-Sieg · **Kinetochor (CENP)** (Erbgut) +1 % DNA je Generation · **Calmodulin** (Wachstum) +1 % auf alle Ressourcen je 25 Labor-Aufträge · **AMPK** (Stoffwechsel) +1 % ATP je 10 Ertrag-Stufen.
 
+249. **NAD⁺-Pool zu früh fertig (Tobi, 22.12.):** Tobi hatte die 25 Stufen voll, ausgebaute Labor-Upgrades sind ausgeblendet → im Labor gibt es danach keinen ATP-Ausbau mehr. **Entschieden: mehr Stufen.** Vorschlag Claude: max 100 statt 25, weiter +2 % je Stufe (additiv), Meilenstein ×1,2 bei 25, 50, 75 und 100 (voll: ×3,0 × 2,07 ≈ ×6,2); Kosten laufen mit SYNTH_RATIO weiter. Mit Sim prüfen, zusammen mit 246 (Cristae), damit Energie nicht kippt; ggf. Meilenstein ×1,1.
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
