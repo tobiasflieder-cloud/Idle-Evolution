@@ -8,7 +8,7 @@ Die aktuelle Version wird automatisch auf GitHub Pages veröffentlicht.
 Auf dem Handy im Browser öffnen und „Zum Home-Bildschirm hinzufügen“, dann läuft es wie eine App (auch offline).
 
 ## Entwickeln
-Arbeitszweig: `claude/affectionate-brown-wnyxzi` (nicht mehr `claude/confident-bohr-844pwg`).
+Aktueller Stand: `main` (`claude/confident-bohr-844pwg` ist veraltet).
 
 ```bash
 npm install

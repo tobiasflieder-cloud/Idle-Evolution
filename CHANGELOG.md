@@ -58,7 +58,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.59.0 | `0b73a93` |
 | v0.60.0 | `f6cf607` |
 | v0.61.0 | `17909d7` |
-| v0.61.1 | Commit „v0.61.1: …“ |
+| v0.61.1 | `8b73b12` |
 
 ## v0.61.1 – Fehlerbehebung (Punkte 251–261)
 - **Speichern:** Unlesbarer Spielstand wird aufgehoben statt überschrieben, mit Meldung und eigenem Kasten in den Optionen (251). Offline-Zeit zählt ab dem Zeitpunkt, bis zu dem gerechnet ist (252). Voller Speicher: älteste Protokolltage löschen, sonst Meldung (253). Import verlangt einen echten Spielstand (259). „Neues Spiel“ setzt alle Merker zurück (258).
