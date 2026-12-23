@@ -47,7 +47,7 @@ describe('v0.61.0: DNA-Gene flacher (Punkt 245)', () => {
 describe('v0.61.0: Stufe-2-Gene tiefer (Punkt 245)', () => {
   it('mehrstufige Gene des Proto-Eukaryoten haben mindestens 12 Stufen und reichen preislich bis weit in die Stufe', () => {
     const s = newGame(0);
-    for (const g of GENES.filter((x) => x.stage === 2 && x.max > 1)) {
+    for (const g of GENES.filter((x) => x.stage === 2 && x.max > 1 && !x.count)) { // kleine zählende Gene (Punkt 248) haben bewusst nur 5–10 Stufen
       expect(g.max, g.id).toBeGreaterThanOrEqual(12);
       s.prestige.genes[g.id] = g.max - 1;
       // letzte Stufe kostet mindestens 100 M DNA (Eukaryot-Bereich)

@@ -1,8 +1,9 @@
 // Energie verteilen: ATP-Angebot, Bedarf und Raten eines Ticks
-import { CREATURE, FERMENT, GENE, META_VAL, OXY, PROD, SINKS, STAGE2, STAGE3, type SinkId } from '../data';
+import { CREATURE, FERMENT, GENE, META_VAL, PROD, SINKS, STAGE2, STAGE3, type SinkId } from '../data';
+import { countBonus } from '../counts';
 import type { GameState } from '../state';
 import { synthMult } from '../synth';
-import { energyPath, hasMito, mitoCapacity, mitoShare, o2PerGlucose, respirationAtp } from './eukaryote';
+import { energyPath, hasMito, mitoCapacity, o2PerGlucose, respirationAtp } from './eukaryote';
 import { atpPerUnit, effMult, foodMult, geneMult, genomeMult, globalMult, structMult, transportCap } from './mults';
 import { stageOf } from './stage';
 
@@ -96,7 +97,9 @@ export function energyBudget(s: GameState, dt: number) {
   // Chaperone (Enzym-Ära): falten einen Teil der neu gebildeten Proteine zu Enzymen
   const chapWork = effMult(s, 'chaperon') * structMult(s, 'chaperon', 'fold') * geneMult(s, 'dnaK') * geneMult(s, 'rpoH');
   const foldMax = r.enzymeEra ? st.chaperon.count * PROD.chapProtein * chapWork * gm : 0;
-  const zytoGrowthAtp = st.zytoplasma.count * atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork, W) * gm;
+  // Punkt 248 (v0.62.0): Zählende Gene auf Biomasse und Proteine kosten ATP wie jede andere Mehrarbeit (rrn, Sec61 …),
+  // sonst wäre Energie in späten Generationen bedeutungslos
+  const zytoGrowthAtp = st.zytoplasma.count * atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork * countBonus(s, 'biomasse'), W) * gm;
   // Stufe 2: Fettsäure-Transporter und Golgi arbeiten mit ATP (Verbraucher „Synthese & Transport“)
   const stage2 = stageOf(s) >= 2;
   const fatWork = effMult(s, 'fettsaeure') * structMult(s, 'fettsaeure', 'lipid') * geneMult(s, 'fatp');
@@ -109,18 +112,17 @@ export function energyBudget(s: GameState, dt: number) {
   const fightingNow = r.battle.active && r.battle.cooldown <= 0;
   const demand: Record<SinkId, number> = {
     wachstum: zytoGrowthAtp * (1 + META_VAL.anabAtp * anabLvl),
-    protein: st.ribosom.count * atpPerUnit(s, 'ribosom') * riboLoad * Math.pow(riboWork, W) * gen,
+    protein: st.ribosom.count * atpPerUnit(s, 'ribosom') * riboLoad * Math.pow(riboWork * countBonus(s, 'protein'), W) * gen,
     bewegung: st.geissel.count * atpPerUnit(s, 'geissel') * Math.pow(geisselWork, W),
     kampf: fightingNow ? r.creatures * CREATURE.atp : 0,
     // Kosten als Anteil am ATP des Wachstums, damit sie mit der Zelle mitwachsen, aber nicht explodieren
     synthese: zytoGrowthAtp * (META_VAL.aaAtpShare * aaLvl + META_VAL.nucAtpShare * nucLvl) + s2Atp,
     faltung: r.enzymeEra ? st.chaperon.count * atpPerUnit(s, 'chaperon') * Math.pow(chapWork, W) * gm : 0,
   };
-  // Punkt 222 (v0.53.0): Mit der Atmung leistet sich die Zelle mehr Gene, Proteine und Membranen (Energie je Gen,
-  // Lane & Martin 2010): Der Bedarf wächst mit dem veratmeten Anteil mit. So hilft jeder Ausbau der Mitochondrien,
-  // Energie bleibt aber ein spürbares Budget.
-  const share = hasMito(s) ? mitoShare(s) : 0;
-  const stageAtp = (s3 ? STAGE3.atp : stage2 ? STAGE2.atp : 1) * (1 + OXY.atpPerShare * share);
+  // Mit der Atmung leistet sich die Zelle mehr Gene, Proteine und Membranen (Energie je Gen, Lane & Martin 2010).
+  // Punkt 246 (v0.62.0): fester Faktor je Stufe, nicht mehr am veratmeten Anteil. Vorher fraß der Mehrbedarf den Gewinn
+  // jedes Ausbaus der Atmung fast ganz auf.
+  const stageAtp = s3 ? STAGE3.atp : stage2 ? STAGE2.atp * (hasMito(s) ? STAGE2.atpMito : 1) : 1;
   if (stageAtp !== 1) for (const k of Object.keys(demand) as SinkId[]) if (k !== 'kampf') demand[k] *= stageAtp;
   const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung;
   return { cap, food, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, respired, mitoCap, o2Glc, o2Used, respAtp, stageAtp };

@@ -5,7 +5,7 @@ import { buyStructure, prestige, canPrestige, dnaGain, buyGene, tap, combatUnloc
 import { fromJSON, serialize } from '../save';
 import { simulateOffline } from '../offline';
 import { D, fmt, fmtMass } from '../num';
-import { STRUCT, ENZ, GENE, STAGE2, OXY, LIPID } from '../data';
+import { STRUCT, ENZ, GENE, STAGE2, OXY, LIPID, META_VAL } from '../data';
 import { pathUnlocked, buyPath, specialize, impactOf } from '../actions';
 import { atpPerUnit, structMult, traitMult, energyPath } from '../tick';
 
@@ -687,10 +687,16 @@ describe('v0.26.0: Stufe Eukaryot', () => {
     tick(s, 1);
     // viel Aufnahme, wenig Kapazität: ein Teil wird nur vergoren
     expect(s.live.respired).toBeLessThan(s.live.sugarUptake);
+    const uptake = s.live.sugarUptake, atp0 = s.live.respAtp;
     const before = s.live.respired;
-    s.run.meta.cristae = 20;
+    s.run.meta.cristae = 10;
     tick(s, 1);
-    expect(s.live.respired).toBeGreaterThan(before);
+    // v0.62.0 (Punkt 246): Cristae ändern die Kapazität nicht, sondern das ATP je Glukose; mehr Kapazität bringen Gene
+    expect(s.live.respired / s.live.sugarUptake).toBeCloseTo(before / uptake);
+    expect(s.live.respAtp).toBeCloseTo(atp0 * Math.pow(META_VAL.cristae, 10));
+    s.prestige.genes.cox = 2;
+    tick(s, 1);
+    expect(s.live.respired / s.live.sugarUptake).toBeGreaterThan(before / uptake);
     const atp = s.live.respAtp;
     s.prestige.genes.globine = 1;
     s.run.structures.globin.count = 40;

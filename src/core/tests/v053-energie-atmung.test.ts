@@ -53,12 +53,14 @@ describe('v0.53.0: Atmung nur durch die Mitochondrien begrenzt (Punkt 222, 223)'
     expect(e.respired).toBeGreaterThan(0);
   });
 
-  it('Cristae erhöhen den veratmeten Anteil, der Schub startet klein', () => {
+  it('Gene erhöhen den veratmeten Anteil, der Schub startet klein (v0.62.0: nicht mehr die Cristae, Punkt 246)', () => {
     const s = cell(2);
     s.prestige.genes.mito = 1;
     const a = mitoShare(s);
-    expect(a).toBeLessThan(0.1);
+    expect(a).toBeLessThan(0.25);
     s.run.meta.cristae = 5;
+    expect(mitoShare(s)).toBe(a);
+    s.prestige.genes.cox = 2;
     expect(mitoShare(s)).toBeGreaterThan(a);
   });
 
@@ -76,12 +78,15 @@ describe('v0.53.0: Atmung nur durch die Mitochondrien begrenzt (Punkt 222, 223)'
     expect(g100 - 1).toBeLessThan(10 * (g10 - 1)); // ln: zehnmal so viele Globine, weit weniger als zehnmal die Wirkung
   });
 
-  it('mehr veratmeter Anteil, mehr Bedarf (Energie bleibt ein Budget)', () => {
+  it('mit dem Mitochondrium fester Mehrbedarf, Ausbau der Atmung erhöht ihn nicht (v0.62.0, Punkt 246)', () => {
     const s = cell(2);
+    const ohne = energyBudget(s, 1).totalDemand;
     s.prestige.genes.mito = 1;
     const a = energyBudget(s, 1).totalDemand;
+    expect(a / ohne).toBeCloseTo(STAGE2.atpMito);
     s.run.meta.cristae = 8;
-    expect(energyBudget(s, 1).totalDemand).toBeGreaterThan(a);
+    s.prestige.genes.cox = 2;
+    expect(energyBudget(s, 1).totalDemand).toBeCloseTo(a);
   });
 });
 

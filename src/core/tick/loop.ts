@@ -88,12 +88,12 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     const d = l * (1 - Math.exp(-rate * dt));
     lootDigest = d / dt;
     r.loot = D(Math.max(0, l - d));
-    const nn = PROD.nukleaseNuc * (r.enzymes.nuklease ? enzymePower(s, 'nuklease') : 1) * synthMult(s, 'purin');
+    const nn = PROD.nukleaseNuc * (r.enzymes.nuklease ? enzymePower(s, 'nuklease') : 1) * synthMult(s, 'purin') * countBonus(s, 'nukleotid');
     r.nucleotides = r.nucleotides.add(d * nn);
     nucRate = lootDigest * nn;
   }
   if (nucDeNovo > 0) {
-    const nd = nucDeNovo * synthMult(s, 'purin');
+    const nd = nucDeNovo * synthMult(s, 'purin') * countBonus(s, 'nukleotid');
     r.nucleotides = r.nucleotides.add(nd * dt);
     nucRate += nd;
   }

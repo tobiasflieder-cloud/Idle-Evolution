@@ -59,6 +59,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.60.0 | `f6cf607` |
 | v0.61.0 | `17909d7` |
 | v0.61.1 | `8b73b12` |
+| v0.62.0 | siehe Commit „v0.62.0“ |
+
+## v0.62.0 – Zählende Gene, Cristae, NAD⁺-Pool (Punkte 246, 248–250)
+- **Stammbaum (248):** 17 kleine zählende Gene, Stufe 1: Sigma-70, ppGpp, Hfq, Siderophore, Toxin-Antitoxin, Porine; Stufe 2: Kinesin, Ubiquitin, Hsp90, Clathrin, NAD⁺-Kinase, Lamin; Stufe 3: Peroxine, Integrin, Kinetochor, Calmodulin, AMPK. Neue Zähler (Strukturen, Zyklen, Upgrades, Labor-Aufträge und höchste Welle der Generation, Membranen, Chaperone), neue Ziele (Lipide, Nukleotide, Labor-Ertrag, DNA), mehrere Ziele je Gen. Kernhülle 5e5 → 8e5, Eukaryot 1,5e12 → 1,5e13.
+- **Energie (246):** Cristae erhöhen das ATP je veratmeter Glukose (×1,2 je Stufe, höchstens 12) statt der Kapazität. Der ATP-Bedarf hängt nicht mehr am veratmeten Anteil, sondern fest an der Stufe. Zählende Gene auf Biomasse und Proteine kosten ATP.
+- **Labor (249):** NAD⁺-Pool mit 100 Stufen, ab Stufe 26 +1 % je Stufe.
+- **Anzeige (250):** Protein-Kachel zeigt immer die Rate, Mangel als orange Rate mit „AS“.
+- **Simulation:** Kennzahl „Energie-Kauf“: welcher Kauf je Generation am meisten lohnt. Balancing: `docs/design/balancing.md`.
 
 ## v0.61.1 – Fehlerbehebung (Punkte 251–261)
 - **Speichern:** Unlesbarer Spielstand wird aufgehoben statt überschrieben, mit Meldung und eigenem Kasten in den Optionen (251). Offline-Zeit zählt ab dem Zeitpunkt, bis zu dem gerechnet ist (252). Voller Speicher: älteste Protokolltage löschen, sonst Meldung (253). Import verlangt einen echten Spielstand (259). „Neues Spiel“ setzt alle Merker zurück (258).

@@ -5,6 +5,13 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.62.0': [
+    '17 neue Gene mit kleinen Stufen in allen drei Stammbäumen. Ihre Wirkung wächst mit dem, was du tust: Strukturen, Replikationszyklen, gekaufte Upgrades, Labor-Aufträge, Wellen, Generationen. Einige wirken auf mehrere Größen zugleich, alle Boni addieren sich.',
+    'Cristae lohnen sich: Jede Stufe bringt 20 % mehr ATP aus der Zellatmung und erhöht den Bedarf nicht mehr. Es gibt jetzt 12 größere statt 40 kleine Stufen.',
+    'Der NAD⁺-Pool im Labor geht bis Stufe 100: ab Stufe 26 +1 % ATP je Stufe, dazu alle 25 Stufen ×1,2. Deine Stufen bleiben.',
+    'Die Protein-Kachel zeigt immer die Rate. Fehlen Aminosäuren, wird sie orange und bekommt ein kleines „AS“.',
+    'Kernhülle und Eukaryot kosten mehr DNA, weil die neuen Gene auch mehr DNA bringen.',
+  ],
   '0.61.1': [
     'Dein Spielstand ist besser geschützt: Lässt er sich einmal nicht lesen, wird er aufgehoben statt überschrieben. Du findest ihn dann oben in den Optionen. Klappt das Speichern nicht, sagt dir das Spiel Bescheid.',
     'Offline-Zeit geht nicht mehr verloren, wenn die App im Hintergrund beendet wird.',

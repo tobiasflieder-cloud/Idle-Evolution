@@ -8,6 +8,15 @@ import type { GameState } from './state';
 /** Schlüssel eines Gegnertyps: gleiche Namen in verschiedenen Stufen zählen getrennt */
 export const foeKey = (stage: Stage, name: string) => `${stage}:${name}`;
 
+/** Gekaufte Upgrade-Stufen dieser Generation: Pfade, Enzym-Stufen, Stoffwechsel, Merkmale, Kampf und DNA (ohne Strukturen und Jägerzellen) */
+export function upgradesBought(s: GameState): number {
+  const r = s.run;
+  let n = r.phago ?? 0;
+  for (const st of Object.values(r.structures)) n += (st.eff ?? 0) + (st.eff2 ?? 0) + (st.eco ?? 0) + (st.spec ? Math.max(1, st.specLvl ?? 1) : 0);
+  for (const rec of [r.enzLvl, r.meta, r.traits, r.cEnz, r.hydro, r.dnaBoost]) for (const v of Object.values(rec ?? {})) n += v ?? 0;
+  return n;
+}
+
 /** Aktueller Stand eines Zählers */
 export function counterValue(s: GameState, id: CounterId): number {
   const p = s.prestige;
@@ -28,26 +37,38 @@ export function counterValue(s: GameState, id: CounterId): number {
     case 'bosses': return p.bossWins ?? 0;
     case 'viruses': return p.virusWins ?? 0;
     case 'orders': return p.orders ?? 0;
+    // Punkt 248: Zähler der laufenden Generation
+    case 'structs': {
+      let n = 0;
+      for (const st of Object.values(s.run.structures)) n += st.count ?? 0;
+      return n;
+    }
+    case 'cycles': return s.run.cycles ?? 0;
+    case 'ups': return upgradesBought(s);
+    case 'labRun': return s.run.labOrders ?? 0;
+    case 'waveMax': return s.run.highestWave ?? 0;
+    case 'membran': return s.run.structures.membran.count;
+    case 'chaperon': return s.run.structures.chaperon.count;
   }
 }
 
-/** Anteil (0,045 = +4,5 %) eines zählenden Gens, ob gekauft oder nicht */
-export function countShare(s: GameState, id: GeneId): number {
+/** Anteil (0,045 = +4,5 %) eines zählenden Gens bei Stufe `lvl`; ohne Angabe die gekaufte, sonst Stufe 1 (Vorschau) */
+export function countShare(s: GameState, id: GeneId, lvl = Math.max(1, s.prestige.genes[id] ?? 0)): number {
   const c = GENE[id].count;
-  return c ? c.per * counterValue(s, c.on) : 0;
+  return c ? (Math.min(lvl, GENE[id].max) * c.per * counterValue(s, c.on)) / (c.every ?? 1) : 0;
 }
 
 const COUNT_GENES = GENES.filter((g) => g.count);
 
 /** Zählende Boni auf eine Größe: gekaufte Gene mit ihrem Anteil */
 export function countParts(s: GameState, to: CountTarget): { id: GeneId; share: number }[] {
-  return COUNT_GENES.filter((g) => g.count!.to === to && (s.prestige.genes[g.id] ?? 0) > 0).map((g) => ({ id: g.id, share: countShare(s, g.id) }));
+  return COUNT_GENES.filter((g) => g.count!.to.includes(to) && (s.prestige.genes[g.id] ?? 0) > 0).map((g) => ({ id: g.id, share: countShare(s, g.id) }));
 }
 
 /** Faktor aller zählenden Boni auf eine Größe (1 + Summe der Anteile) */
 export function countBonus(s: GameState, to: CountTarget): number {
   let sum = 0;
-  for (const g of COUNT_GENES) if (g.count!.to === to && (s.prestige.genes[g.id] ?? 0) > 0) sum += g.count!.per * counterValue(s, g.count!.on);
+  for (const g of COUNT_GENES) if (g.count!.to.includes(to) && (s.prestige.genes[g.id] ?? 0) > 0) sum += countShare(s, g.id);
   return 1 + sum;
 }
 
@@ -102,9 +123,16 @@ export function fmtShare(share: number): string {
   return `+${v.toLocaleString('de-DE', { maximumFractionDigits: d, minimumFractionDigits: 0 })} %`;
 }
 
-/** Erklärzeile eines zählenden Gens: „+2 % je besiegtem Gegnertyp (gesamt)“ */
+/** Worauf ein zählendes Gen wirkt: „Biomasse und Lipide“ */
+export function countTargets(id: GeneId): string {
+  const n = (GENE[id].count?.to ?? []).map((x) => COUNT_TARGET_TEXT[x]);
+  return n.length > 1 ? `${n.slice(0, -1).join(', ')} und ${n[n.length - 1]}` : (n[0] ?? '');
+}
+
+/** Erklärzeile eines zählenden Gens: „+2 % Kampfkraft je besiegtem Gegnertyp (gesamt, bleibt)“, „Pro Stufe +1 % Biomasse je 10 Strukturen …“ */
 export function countRule(id: GeneId): string {
   const c = GENE[id].count;
   if (!c) return '';
-  return `${fmtShare(c.per)} ${COUNT_TARGET_TEXT[c.to]} je ${COUNTERS_TEXT[c.on].text} (${COUNTERS_TEXT[c.on].scope === 'gesamt' ? 'gesamt, bleibt' : 'diese Generation'})`;
+  const what = (c.every ?? 1) > 1 ? `${c.every} ${COUNTERS_TEXT[c.on].many}` : COUNTERS_TEXT[c.on].text;
+  return `${GENE[id].max > 1 ? 'Pro Stufe ' : ''}${fmtShare(c.per)} ${countTargets(id)} je ${what} (${COUNTERS_TEXT[c.on].scope === 'gesamt' ? 'gesamt, bleibt' : 'diese Generation'})`;
 }

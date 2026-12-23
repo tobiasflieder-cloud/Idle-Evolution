@@ -49,7 +49,8 @@ export const PROD = {
 /**
  * Zellatmung (ab dem Gen Mitochondrium, Stufe 2 und 3), seit v0.53.0 (Punkt 223):
  * - Die Membran bestimmt allein, wie viel Zucker hereinkommt. Sauerstoff diffundiert frei und ist kein Engpass.
- * - Veratmet wird bis zur Kapazität der Mitochondrien: Anteil `mitoShare` der Aufnahme × Cristae × Gene (Cytochrom-c-Oxidase,
+ * - Cristae (Stoffwechsel, v0.62.0, Punkt 246): mehr ATP je veratmeter Glukose; Membran = mehr Zucker, Cristae = mehr ATP je Zucker.
+ * - Veratmet wird bis zur Kapazität der Mitochondrien: Anteil `mitoShare` der Aufnahme × Gene (Cytochrom-c-Oxidase,
  *   TOM/TIM, Mitochondriale Teilung) × Genom-Bonus. Was darüber hinaus aufgenommen wird, wird vergoren (2 ATP).
  * - `o2PerGlc` (C₆H₁₂O₆ + 6 O₂) dient nur der Anzeige des Sauerstoffverbrauchs.
  * - Globine (Stufe 3): ATP je veratmeter Glukose ×(1 + `globinAtp` × ln(1 + Globine × Ertrag × Meilensteine)), hilft immer, flacht ab.
@@ -59,13 +60,11 @@ export const PROD = {
 export const OXY = {
   o2PerGlc: 6,
   /** Anteil der Zuckeraufnahme, den die Mitochondrien ohne Ausbau veratmen (ab dem Gen Mitochondrium, Stufe 2 und 3) */
-  mitoShare: 0.04,
+  mitoShare: 0.15,
   /** Stufe 3: Anteil × (größere Zelle, mehr Mitochondrien) */
-  mitoShare3: 3,
+  mitoShare3: 1,
   /** Punkt 223: ATP der Atmung ×(1 + globinAtp × ln(1 + Globine × Ertrag × Meilensteine × Gen)) */
   globinAtp: 0.15,
-  /** Punkt 222: ATP-Bedarf aller Verbraucher (außer Kampf) ×(1 + atpPerShare × veratmeter Anteil) */
-  atpPerShare: 8,
   eventWave: 15,
   /** Sauerstoffkatastrophe: Kapazität der Zellatmung × */
   eventMult: 1.5,

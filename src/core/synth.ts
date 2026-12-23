@@ -6,6 +6,7 @@
 // den Ertrag aller Aufträge, Aufträge etwa zehnmal so lang.
 import { D, type Num } from './num';
 import type { GameState } from './state';
+import { countBonus } from './counts';
 import { geneMult } from './tick';
 
 export type CofactorId = 'nad' | 'fad' | 'coa' | 'haem' | 'biotin' | 'b6' | 'folat' | 'b12';
@@ -81,6 +82,9 @@ export interface SynthUp {
   max: number;
   /** Wirkung je Stufe: Faktor (1 + per × Stufe) × ms^⌊Stufe / 25⌋ (tempo: Tempo, Dauer ÷ Faktor) */
   per?: number;
+  /** Punkt 249: ab Stufe knee + 1 nur noch +perLate je Stufe */
+  knee?: number;
+  perLate?: number;
   /** v0.55.0: Sprung je Meilenstein (alle 25 Stufen) */
   ms?: number;
   /** braucht dieses Upgrade (mindestens Stufe 1) */
@@ -106,7 +110,7 @@ export const SYNTH_UPS: SynthUp[] = [
   // Wirkung auf die Zelle (dauerhaft, v0.55.0)
   { id: 'glykolyse', name: 'Glykolyse-Zwischenprodukte', info: 'NAD⁺ hält die Glykolyse am Laufen; ihre Zwischenprodukte (z. B. Glycerinaldehyd-3-phosphat, Pyruvat) sind Bausteine für neue Zellmasse. Wirkt auf die Biomasse, nicht auf ATP. Biomasse +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'nad', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
   // Punkt 239 (v0.58.0): einziger Labor-Ausbau, der auf Energie wirkt
-  { id: 'nadpool', name: 'NAD⁺-Pool', info: 'Glykolyse und Atmungskette brauchen ständig NAD⁺ als Elektronenträger: Es nimmt in der Glykolyse Elektronen auf (NADH) und gibt sie an die Atmungskette ab, bei der Gärung an Pyruvat. Ein größerer Pool hält den Fluss am Laufen. ATP +2 % pro Stufe (vor und nach dem Mitochondrium), bei Stufe 25 zusätzlich ×1,2; höchstens 25 Stufen.', cof: 'nad', base: 3, ratio: SYNTH_RATIO, max: 25, per: 0.02, ms: 1.2, group: 'wirkung' }, // v0.58.0 (Punkt 237): bis 25 Stufen (×1,8), sonst wird Energie bedeutungslos
+  { id: 'nadpool', name: 'NAD⁺-Pool', info: 'Glykolyse und Atmungskette brauchen ständig NAD⁺ als Elektronenträger: Es nimmt in der Glykolyse Elektronen auf (NADH) und gibt sie an die Atmungskette ab, bei der Gärung an Pyruvat. Ein größerer Pool hält den Fluss am Laufen. ATP +2 % pro Stufe, ab Stufe 26 +1 % (vor und nach dem Mitochondrium), alle 25 Stufen ×1,2.', cof: 'nad', base: 3, ratio: SYNTH_RATIO, max: 100, per: 0.02, knee: 25, perLate: 0.01, ms: 1.2, group: 'wirkung' }, // v0.58.0 (Punkt 237): bis 25 Stufen (×1,8), sonst wird Energie bedeutungslos
   { id: 'ero1', name: 'Ero1 (FAD)', info: 'Die FAD-abhängige Oxidase Ero1 knüpft im ER Disulfidbrücken in neue Proteine. Enzyme aus der Faltung +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'fad', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
   { id: 'acetyl', name: 'N-terminale Acetylierung', info: 'N-Acetyltransferasen hängen mit Acetyl-CoA eine Acetylgruppe an den Anfang neuer Proteine. Das schützt viele vor vorzeitigem Abbau; die meisten Proteine der Eukaryoten tragen sie. Proteine +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'coa', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
   { id: 'cytochrom', name: 'Häm-Enzyme', info: 'Häm in Cytochromen und Katalase schützt vor Sauerstoffradikalen: Lebenspunkte der Jägerzellen +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'haem', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, group: 'wirkung' },
@@ -145,7 +149,8 @@ export function synthOf(s: GameState): SynthState {
 export function upMultAt(id: SynthUpId, lvl: number): number {
   const u = SYNTH_UP[id];
   if (lvl <= 0 || !u.per) return 1;
-  return (1 + u.per * lvl) * Math.pow(u.ms ?? 1, Math.floor(lvl / SYNTH_MS));
+  const early = Math.min(lvl, u.knee ?? lvl);
+  return (1 + u.per * early + (u.perLate ?? 0) * (lvl - early)) * Math.pow(u.ms ?? 1, Math.floor(lvl / SYNTH_MS));
 }
 /** Wirkungsfaktor eines Synthese-Upgrades (1 ohne Biosynthese) */
 export function synthMult(s: GameState, id: SynthUpId): number {
@@ -241,7 +246,7 @@ export function recipeDur(s: GameState, id: CofactorId): number {
 
 /** Ertrag aller Aufträge aus dem Stammbaum (Punkt 227: Cofaktor-Recycling, Vitamin-Transporter) */
 export function labGeneMult(s: GameState): number {
-  return geneMult(s, 'recycling') * geneMult(s, 'vittrans');
+  return geneMult(s, 'recycling') * geneMult(s, 'vittrans') * countBonus(s, 'labor');
 }
 export function recipeYield(s: GameState, id: CofactorId): number {
   return Math.round(RECIPE[id].yield * synthMult(s, 'ertrag') * labGeneMult(s) * expMult(s, id) * 100) / 100;
@@ -395,6 +400,9 @@ export function synthTick(s: GameState, dt: number, aaFrac = 1): number {
   }
   sy.done += finished;
   // Feedback 188: Gesamtzähler der fertigen Aufträge (Metabolon)
-  if (finished > 0) s.prestige.orders = (s.prestige.orders ?? 0) + finished;
+  if (finished > 0) {
+    s.prestige.orders = (s.prestige.orders ?? 0) + finished;
+    s.run.labOrders = (s.run.labOrders ?? 0) + finished;
+  }
   return finished;
 }

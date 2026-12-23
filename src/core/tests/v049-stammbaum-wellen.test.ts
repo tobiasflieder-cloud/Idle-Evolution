@@ -38,9 +38,11 @@ describe('v0.49.0: Stammbaum aufgeräumt (Punkt 209)', () => {
 
   it('je Stufe nur wenige Schilder', () => {
     const shields = STAGES.map((st) => genesOf(st).reduce((n, g) => n + farParents(g.id).length, 0));
-    expect(shields[0]).toBeLessThanOrEqual(5);
-    expect(shields[1]).toBe(0);
-    expect(shields[2]).toBeLessThanOrEqual(1);
+    // v0.62.0 (Punkt 248): 17 Gene mehr. Die neuen stehen oben im Baum, hängen aber teils an frühen Genen (Schild statt
+    // langer Linie), damit sie früh kaufbar sind. Vorher 5 / 0 / 1.
+    expect(shields[0]).toBeLessThanOrEqual(9);
+    expect(shields[1]).toBeLessThanOrEqual(2);
+    expect(shields[2]).toBeLessThanOrEqual(5);
   });
 
   it('Gen-Karten überlappen nicht', () => {

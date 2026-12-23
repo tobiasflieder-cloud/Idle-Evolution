@@ -145,3 +145,11 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
   8. *Generationswechsel möglich:* „Ein Generationswechsel ist möglich. Alles wird zurückgesetzt außer der DNA. Mit ihr kaufst du Gene, die jede neue Generation stärker machen.“
 - **Tempo (Startwerte):** Strukturen, Effizienz-Level, Enzyme, Jägerzellen und Merkmale sind teurer geworden, die Produktion ist gleich geblieben. Ziel: Ribosomen nach ca. 5 min, Amylase nach 20–30 min, erster Kampf nach ca. 1 h.
 - **Sparsamkeit (Feedback 68):** Startkosten 150/200/250 statt 20/25/30, Anstieg ×1,8; kaum Einfluss auf die Simulation (Gen. 1 unverändert).
+
+**Zählende Gene und Cristae (v0.62.0, Punkte 246, 248, 249)**
+- **Zählende Gene:** `count: { per, on, to, every }` in `core/data/genes.ts`. Anteil = Stufe × `per` × Zählerstand ÷ `every`; alle Anteile auf dieselbe Größe addieren sich (`countBonus`, 1 + Summe). `to` ist eine Liste, so entstehen Kombi-Gene. Zähler für immer: `foes`, `gens`, `geneLv`, `bosses`, `viruses`, `orders`. Zähler der laufenden Generation: `yield`, `cristae`, `structs`, `cycles`, `ups` (`upgradesBought`: Pfade, Enzym-Stufen, Stoffwechsel, Merkmale, Kampf, DNA), `labRun` (`run.labOrders`), `waveMax`, `membran`, `chaperon`.
+- **Ziel DNA:** ein gemeinsamer Faktor „Gene, die mitzählen“ in der Aufschlüsselung (`dnaBreakdown`).
+- **Energie:** Zählende Gene auf Biomasse und Proteine erhöhen den ATP-Bedarf von Wachstum und Proteinsynthese im selben Maß. Ohne das fiel die ATP-Auslastung in späten Generationen auf unter 5 %.
+- **Vorsicht bei schnellen Zählern:** Labor-Aufträge erreichen in Stufe 3 Hunderte je Generation und Tausende insgesamt. Neue Gene darauf brauchen ein großes `every`.
+- **Stammbaum:** Die 17 Gene stehen über ihrem Ast und hängen teils an frühen Genen. Weite Eltern zeigt ein Schild („braucht auch“) statt einer langen Linie (höchstens 9 / 2 / 5 Schilder je Baum, vorher 5 / 0 / 1).
+- **Cristae:** ATP je veratmeter Glukose ×1,2 je Stufe, höchstens 12 (`cristaeMult`). Den veratmeten Anteil bestimmen nur noch `OXY.mitoShare` (15 %), Gene (Cytochrom-c-Oxidase, TOM/TIM, Mitochondriale Teilung) und die Sauerstoffkatastrophe. Das ATP je Glukose liegt dadurch weit über den echten rund 30; der Text im Spiel sagt das. *Gentransfer* zählt +2 % ATP je Stufe Cristae (vorher +1 % bei bis zu 40 Stufen).

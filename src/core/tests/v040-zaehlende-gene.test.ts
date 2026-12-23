@@ -46,7 +46,7 @@ describe('v0.40.0', () => {
     expect(waveGenes(s, 3) / g0).toBeCloseTo(1.2);
     // Biomasse: Netzwerk (Ertrag-Stufen der laufenden Generation) und Generationen
     s.run.structures.zytoplasma.count = 10;
-    s.run.structures.membran.count = 5;
+    s.run.structures.membran.count = 200; // genug ATP: der Zuwachs kostet seit v0.62.0 selbst Energie (Punkt 248)
     tick(s, 1);
     const b0 = s.live.biomassRate.toNumber();
     s.prestige.generation = 21; // 20 abgeschlossene
@@ -58,7 +58,8 @@ describe('v0.40.0', () => {
 
   it('188: jedes zählende Gen hat Zähler, Ziel und Platz ohne Überlappung im Baum', () => {
     const cnt = GENES.filter((g) => g.count);
-    expect(cnt.length).toBe(8);
+    expect(cnt.length).toBe(8 + 17); // v0.62.0: 17 kleine Gene dazu (Punkt 248)
+    for (const g of cnt) expect(g.count!.to.length, g.id).toBeGreaterThan(0);
     for (const st of [1, 2, 3] as const) {
       const gs = GENES.filter((g) => (g.stage ?? 1) === st);
       for (const a of gs) for (const b of gs) {

@@ -49,24 +49,19 @@ Das Spiel soll deutlich länger tragen. Zeiten sind **Kalendertage** (echte Zeit
 
 ## Aktueller Balancing-Stand
 
-- **Balancing-Stand v0.61.0 (Punkt 245; Ziel-Profil `SIM_PROFILE=ziel SIM_GENS=20 npm run sim`, Vielspieler `SIM_PROFILE=viel SIM_GENS=20 npm run sim`):** DNA-Gene flacher, Stufe 2 länger und tiefer.
-  - **DNA-Gene addieren statt multiplizieren:** Neues Feld `add` in `GeneDef`: Wirkung `1 + add × Stufe` statt `mult^Stufe` (`geneFactor` in `tick.ts`). dnaE +0,5 je Stufe (×4 bei 6), gyrA +1 (×11 bei 10, vorher ×1,6 je Stufe = ×110), Histone +4,5 % bis 20 Stufen (×1,9, vorher ×1,5 je Stufe), Telomerase +3 % (×1,18). Produkt aller DNA-Gene bei Maximum ≈ ×99 (Test `v061.test.ts`: höchstens ×100, kein Gen über ×11). Den Sprung beim Eintritt trägt jetzt das größere Genom: **Eukaryotisches Genom ×3 → ×50**, Stufe 3 ×10 → ×150.
-  - **Stufe-2-Gene tiefer:** sec61 7 → 20 Stufen, Fettsäure-Transporter und COPII 10 → 25, Seipin 4 → 12, Topo II, SRP, Dynein, Spleißosom und TOR 5 → 15, Recycling 8 → 20. Wirkung je Stufe kleiner (z. B. sec61 ×1,4 → ×1,21), Preisanstieg je Stufe flacher (z. B. COPII 2,8 → 1,65), sodass die letzten Stufen über 100 M DNA kosten und bis zum Eukaryoten reichen. Die volle Wirkung liegt etwas über der alten (sec61 ×43 statt ×10,5), damit die späte Stufe 2 weiter wächst. Bestehende Stufen bleiben erhalten (Tobis 7/7 werden 7/20).
-  - **Preise:** Kernhülle 1e6 → 5e5 DNA (Stufe 1 hielt ohne den gyrA-Hebel sonst nicht Tag 14), Mitochondrium 2,5e10 → 1e10, Eukaryot 2,5e12 → 1,5e12.
-  - **Kalibrierung an Tobis Verlauf (alte Werte):** Mit Spielstand am Start der Stufe 2, Mitochondrium zum alten Preis und frühem Wechsel (`SIM_SNAP_IN`, `SIM_TOBI_MITO=1`, `SIM_TOBI_MIN_H=6`) lieferte die Simulation 4,8 M → 12,4 M → 33,5 M → 99 M und den Eukaryoten nach 4 Tagen; Tobi: 4,2 M → 28 M → 67 M, Eukaryot nach ~4 Generationen. Passt ungefähr. Derselbe Lauf mit v0.61.0: 2,3 M → 6,7 M → 15,9 M → 45 M → 71 M → 146 M, Eukaryot nach **8,5 Tagen**.
+- **Balancing-Stand v0.62.0 (Punkte 246, 248, 249; Ziel-Profil `SIM_PROFILE=ziel SIM_GENS=20 npm run sim`, Vielspieler `SIM_PROFILE=viel SIM_GENS=20 npm run sim`):** 17 zählende Gene, Cristae neu, Energie-Bedarf fest je Stufe.
   - **Tagesziele:**
 
     | | Asgard | Proto-Eukaryot | Mitochondrium | Eukaryot | Tage als Proto |
     |---|---|---|---|---|---|
-    | Ziel-Profil v0.58.0 | – | 14,0 | 15,1 | 25,0 | 11,0 |
-    | Ziel-Profil v0.60.0 | 12,0 | 14,0 | 15,1 | 24,6 | 10,6 |
-    | **Ziel-Profil v0.61.0** | 11,0 | **14,0** ✔ | **16,1** ✔ | **25,6** ✔ | 11,6 |
-    | Vielspieler v0.58.0 | – | 12,5 | 13,3 | 22,5 | 10,0 |
-    | Vielspieler v0.60.0 | 10,4 | 12,5 | 13,3 | 21,5 | 9,0 |
-    | **Vielspieler v0.61.0** | 9,0 | 12,7 | 14,6 | 22,5 | **9,8** ✔ |
+    | Ziel-Profil v0.61.0 | 11,0 | 14,0 | 16,1 | 25,6 | 11,6 |
+    | **Ziel-Profil v0.62.0** | 10,0 | **13,1** ✔ | **15,0** | **24,0** ✔ | 10,9 |
+    | Vielspieler v0.61.0 | 9,0 | 12,7 | 14,6 | 22,5 | 9,8 |
+    | **Vielspieler v0.62.0** | 8,5 | 11,5 | 12,6 | 20,1 | **8,6** ✔ |
 
-    Die Simulation lag auch vorher im Ziel; der Unterschied zu Tobis Spiel kam aus dem gyrA-Hebel (×69 bei gyrA 9), den der Bot nicht nachkaufte, und den alten Preisen in Tobis Spielstand. Jetzt hat gyrA höchstens ×11, auch Tobis Weg verlängert sich darum deutlich.
-  - **DNA je Wechsel in Stufe 2:** Ziel-Profil 1,57 M → 4,1 M → 12 M → 30 M → 60 M → 130 M (×2,0–3,0); Vielspieler 1,32 M → 3,5 M → 8,8 M → 24,8 M → 61 M → 89 M → 174 M (×1,4–2,8). v0.60.0 Vielspieler: 4,3 M → 10,9 M → 29,8 M → 53 M → 84 M → 139 M.
-  - **Kaufmöglichkeit:** Neue Messung „Stufe 2 ohne Gen-Kauf aus der DNA eines Wechsels“ (ein mehrstufiges Stufe-2-Gen, das die DNA dieses Wechsels bezahlen kann): in beiden Profilen 0 % der Zeit, längste Phase 0 Tage. Die Simulation prüft bei vollen Läufen beider Profile die Tagesziele und diese Kennzahl.
-  - **DNA-Aufschlüsselung eines typischen Wechsels (Vielspieler, Gen. 13, 24,8 M):** Maximale Biomasse ×184 · Replikationszyklen ×2,95 · Zellkern ×3,25 · DNA-Polymerase ×2,30 · Replikation vorbereiten ×2,40 · dnaE ×4 · gyrA ×8 · Eukaryotisches Genom ×50 · Histone ×1,5. Zum Vergleich Tobis Wechsel in v0.60.0 (215 M): Biomasse ×308 · Zyklen ×2,65 · Zellkern ×4,3 · Polymerase ×2,25 · Replikation ×2,4 · dnaE ×4,83 · **gyrA ×68,7 · Histone ×11,4** · Genom ×3. Die Gene trugen damals ×3.780, jetzt ×48.
-  - **Stufe 1:** Proto-Eukaryot unverändert an Tag 14,0 (Vielspieler 12,7 statt 12,5). Asgard kommt einen Tag früher (Kernhülle billiger), weiter etwa zusammen mit der DNA. DNA je Wechsel ×1,5–3,9 wie bisher.
+  - **Preise:** Kernhülle 5e5 → 8e5, Eukaryot 1,5e12 → 1,5e13 DNA (× `GENE_SCALE`). Mit den alten Preisen kam der Eukaryot an Tag 17. Ohne die neuen Gene (alle auf max 0) bleibt es mit dem Cristae-Umbau bei Tag 14,0 / 26,6: Das Tempo kommt allein aus den Genen.
+  - **DNA je Wechsel:** ×2,1–4,9 in Stufe 2, nur der letzte Wechsel vor dem Eukaryoten ×1,4 (Vielspieler ×1,6).
+  - **Zählende Gene, typische Werte bei voller Stufe (Ende Stufe 2 / Gen. 20):** Sigma-70 +330 % / +580 % Biomasse, ppGpp +140 % / +160 % Proteine, Siderophore +110 % / +170 % Kampf, Toxin-Antitoxin +30 % / +48 % DNA, Lamin +42 % / +80 % DNA, Kinesin – / +510 %, Peroxine – / +580 %, Integrin – / +790 %. Kandidaten, falls Tobi etwas zu stark findet: Integrin, Sigma-70, Peroxine.
+  - **Cristae gegen Membran:** Auf denselben Spielständen bringt eine Stufe Cristae netto +17 bis +22 % ATP-Deckung (v0.61: +0,9 bis +2,5 %), eine Stufe Membran-Ertrag +25 %. Am meisten lohnt in der Simulation trotzdem meist der Membran-Ertrag, weil er billiger ist; Cristae stehen auf Platz 2 und sind nach 12 Stufen voll.
+  - **ATP-Auslastung (Median aktiv):** Stufe 1 / 2 / 3: Ziel-Profil 82 / 27 / 44 % (v0.61: 62 / 51 / 42 %), Vielspieler 83 / 23 / 52 %. **Ziel 50–90 % in Stufe 2 nicht durchgehend erreicht:** Die ersten Generationen sind knapp (Gen. 11 kurz vor dem Mitochondrium 484 %, danach 125 %), die letzten locker (Gen. 14–16: 16–19 %). Höhere feste Faktoren machen die knappen Generationen noch knapper. Siehe Punkt 262.
+  - **Bedarf:** `STAGE2.atp` 0,8, mit Mitochondrium × `atpMito` 7; `STAGE3.atp` 150; `OXY.mitoShare` 0,15. Zählende Gene auf Biomasse und Proteine erhöhen den Bedarf mit (ohne das: unter 5 % in späten Generationen).

@@ -55,6 +55,8 @@ export interface RunState {
   lipids: Num;
   /** Hydrolasen (Stufe 3): von Lysosomen aus Proteinen gebildet, bezahlen Hydrolasen-Upgrades im Kampf */
   hydrolases: Num;
+  /** Punkt 248: fertige Labor-Aufträge dieser Generation (Ubiquitin) */
+  labOrders: number;
   /** Phagozytose (Stufe 3, Kampf-Upgrade): Stufe (0 = nicht gelernt) */
   phago: number;
   /** Hydrolasen-Upgrades (Stufe 3, Kampf) */
@@ -324,6 +326,7 @@ export function newRun(prestige?: PrestigeState): RunState {
     lipids: D(0),
     hydrolases: D(0),
     phago: 0,
+    labOrders: 0,
     hydro: rec(HYDRO_UP, () => 0),
     // Stufe 2: Chaperone und Enzyme gehören von Anfang an dazu
     enzymeEra: stage2 || (prestige?.genes.groEL ?? 0) > 0,

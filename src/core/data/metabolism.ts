@@ -51,9 +51,9 @@ export const METAS: MetaDef[] = [
   },
   // ---------- Mitochondrium (ab dem Gen Mitochondrium, Stufe 2 und 3): Ausbau nur über Upgrades und Gene ----------
   {
-    id: 'cristae', name: 'Cristae', short: 'Mehr Atmungskette: Kapazität der Zellatmung', group: 'mito',
-    info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen: Die Mitochondrien können einen größeren Teil der Glukose veratmen. Jede Stufe: Kapazität ×1,12.',
-    baseCost: 400, ratio: 3, max: 40, stages: [2, 3], // v0.53.0: ratio 1,8 → 3 (Atmung wächst langsamer, Punkt 222)
+    id: 'cristae', name: 'Cristae', short: 'Mehr Atmungskette: mehr ATP je Glukose', group: 'mito',
+    info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen, weniger Protonen gehen ungenutzt verloren: mehr ATP aus jeder veratmeten Glukose. Jede Stufe: ATP der Atmung ×1,2. Der Bedarf steigt dadurch nicht. (Vereinfacht: In echten Zellen ist bei rund 30 ATP je Glukose Schluss.)',
+    baseCost: 400, ratio: 5, max: 12, stages: [2, 3], // v0.62.0 (Punkt 246): wenige, dafür spürbare Stufen (vorher ratio 3, max 40, je ×1,12)
   },
 ];
 export const META = Object.fromEntries(METAS.map((m) => [m.id, m])) as Record<MetaId, MetaDef>;
@@ -67,7 +67,7 @@ export const META_VAL = {
   qualPerLevel: 0.02, // Enzyme pro gefaltetem Protein ×1,02 je Stufe
   nucAtpShare: 0.01, // ATP-Kosten je Stufe: +1 % des ATP-Bedarfs fürs Wachstum (de novo ist teuer)
   lipidDrop: 1.1, // Lipide/s ×1,1 je Stufe Lipidtröpfchen (Feedback 124: kein Speicher-Limit mehr)
-  cristae: 1.12, // Kapazität der Zellatmung je Stufe Cristae (v0.53.0: kleiner, der Schub wächst über die Generation)
+  cristae: 1.2, // ATP je veratmeter Glukose je Stufe Cristae (Punkt 246, v0.62.0; vorher Kapazität)
   anabBio: 0.1, // Biomasse +10 % je Stufe Anabolismus (addiert; v0.42.0: weniger, dafür größere Stufen, Punkt 193)
   anabAtp: 0.2, // ATP-Bedarf des Wachstums +20 % je Stufe
 };

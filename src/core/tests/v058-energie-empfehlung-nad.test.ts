@@ -74,9 +74,9 @@ describe('v0.58.0: Energie-Empfehlung rechnet (Punkt 236)', () => {
     const amy = opts.find((x) => x.id === 'amylase')!;
     const cri = opts.find((x) => x.id === 'cristae')!;
     expect(amy && cri).toBeTruthy();
-    // Cristae erhöhen auch den Bedarf (mehr Atmung): netto bringen sie weniger als ihr ATP-Zuwachs
-    expect(cri.demandGain).toBeGreaterThan(0);
-    expect(cri.net).toBeLessThan(cri.gain);
+    // v0.62.0 (Punkt 246): Cristae erhöhen den Bedarf nicht mehr, der ganze Zuwachs zählt
+    expect(cri.demandGain).toBeCloseTo(0);
+    expect(cri.net).toBeCloseTo(cri.gain);
     expect(amy.net).toBeGreaterThan(cri.net);
     expect(bestEnergyOpt(opts)!.id).not.toBe('cristae');
   });

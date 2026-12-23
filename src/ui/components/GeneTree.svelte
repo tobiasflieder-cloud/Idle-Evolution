@@ -15,8 +15,8 @@
   import GateButton from './GateButton.svelte';
   import { ASGARD } from '../../core/data';
   import { sfx } from '../sound';
-  import { countShare, counterValue, countRule, fmtShare } from '../../core/counts';
-  import { COUNT_TARGET, COUNTERS } from '../../core/data';
+  import { countShare, countTargets, counterValue, countRule, fmtShare } from '../../core/counts';
+  import { COUNTERS } from '../../core/data';
 
   const s = $derived(store.s);
   const p = $derived(s.prestige);
@@ -88,7 +88,7 @@
     /** Gene, die mit Stufe 1 etwas freischalten: jede weitere Stufe verstärkt */
     const xe = (n: number) => (n <= 0 ? 'gesperrt' : `frei, ${fmtFactor(geneFactor(id, n - 1))}`);
     // Zählende Boni (Feedback 188): derzeitiger Wert, ohne Deckel
-    if (g.count) return { label: COUNT_TARGET[g.count.to], now: lvl > 0 ? `derzeit ${fmtShare(countShare(s, id))}` : '–', next: `derzeit ${fmtShare(countShare(s, id))}` };
+    if (g.count) return { label: countTargets(id), now: lvl > 0 ? fmtShare(countShare(s, id, lvl)) : '–', next: fmtShare(countShare(s, id, lvl + 1)) };
     switch (id) {
       case 'ftsZ': case 'tor': case 'cdk': return { label: 'Biomasse-Zuwachs', now: x(lvl), next: x(lvl + 1) };
       case 'ptsG': return { label: 'Zuckeraufnahme', now: x(lvl), next: x(lvl + 1) };
@@ -247,7 +247,7 @@
     <p class="small">{g.info}</p>
     {#if g.count}
       {@const cv = counterValue(s, g.count.on)}
-      <div class="small eff">{ef.label}: <b class:gain={lvl > 0}>{fmtShare(countShare(s, g.id))}</b>{lvl > 0 ? '' : ' nach dem Kauf'}</div>
+      <div class="small eff">{ef.label}: {#if g.max > 1 && lvl < g.max}<b>{ef.now}</b> → <b class="gain">{ef.next}</b>{:else}<b class:gain={lvl > 0}>{fmtShare(countShare(s, g.id))}</b>{lvl > 0 ? '' : ' nach dem Kauf'}{/if}</div>
       <div class="small muted">{countRule(g.id)} · ohne Obergrenze</div>
       <div class="small muted">Stand: <b class="num">{cv.toLocaleString('de-DE')}</b> {COUNTERS[g.count.on].many}</div>
     {:else}

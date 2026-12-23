@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, type GameState } from '../state';
 import { D } from '../num';
-import { tick } from '../tick';
+import { tick, AMINO_RESERVE } from '../tick';
 import { prestige } from '../actions';
 import {
   RECIPE, RECIPES, SYNTH_UPS, startOrder, synthTick, recipeRank, upRank, upDone, sortByRank, recipeMissing, synthAminoDraw,
@@ -47,10 +47,12 @@ describe('v0.56.0: Ribosomen zuerst (Punkt 229)', () => {
     tick(s, 1);
     expect(s.live.proteinRate).toBeGreaterThan(0);
     expect(s.run.proteins.toNumber()).toBeGreaterThan(0);
-    // Das Labor bekommt nur den Rest: Die Ribosomen arbeiten genauso wie ohne Aufträge
+    // Das Labor nimmt höchstens seine Reserve: Den Ribosomen bleiben mindestens 75 % (AMINO_RESERVE, Punkt 229).
+    // Bis v0.61 bremste hier der ATP-Mangel die Ribosomen, darum blieb die Reserve unbenutzt und beide Werte waren gleich.
     const t = newGen(false);
     tick(t, 1);
-    expect(s.live.aminoUse).toBeCloseTo(t.live.aminoUse, 9);
+    expect(t.live.atpDemand).toBeLessThanOrEqual(t.live.atpSupply);
+    expect(s.live.aminoUse / t.live.aminoUse).toBeGreaterThanOrEqual(1 - AMINO_RESERVE - 1e-9);
     expect(s.live.synthAaFrac).toBeLessThan(1);
     expect(s.live.synthAa).toBeGreaterThan(0);
   });

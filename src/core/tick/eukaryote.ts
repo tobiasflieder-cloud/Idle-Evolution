@@ -1,5 +1,5 @@
 // Atmung und Stufe 3: Sauerstoff, Mitochondrium, Globine, Entgiftung, Lysosomen
-import { FERMENT, HYDRO, META_VAL, MITO, OXY, TOX } from '../data';
+import { FERMENT, HYDRO, META, META_VAL, MITO, OXY, TOX } from '../data';
 import type { GameState } from '../state';
 import { effMult, geneExtra, geneMult, globalMult, structMult, sugarUptakeOf } from './mults';
 import { stageOf } from './stage';
@@ -28,12 +28,12 @@ export function o2PerGlucose(_s: GameState): number {
 /**
  * Anteil der aufgenommenen Glukose, den die Mitochondrien veratmen können (0–1). Seit v0.53.0 (Punkt 222/223) der
  * einzige Engpass der Atmung, ab dem Gen Mitochondrium in Stufe 2 und 3. Die Zahl der Mitochondrien wächst mit der
- * Zelle mit; ausgebaut wird über Cristae (Fläche der Atmungskette, je Generation neu), Gene (Cytochrom-c-Oxidase,
- * TOM/TIM, Mitochondriale Teilung) und die Sauerstoffkatastrophe. Der Schub startet klein und wächst (Punkt 222).
+ * Zelle mit; mehr veratmen lassen Gene (Cytochrom-c-Oxidase, TOM/TIM, Mitochondriale Teilung) und die
+ * Sauerstoffkatastrophe. Cristae wirken seit v0.62.0 (Punkt 246) nicht mehr hier, sondern auf das ATP je Glukose.
  */
 export function mitoShare(s: GameState): number {
   const st = stageOf(s);
-  const raw = OXY.mitoShare * (st >= 3 ? OXY.mitoShare3 : 1) * Math.pow(META_VAL.cristae, s.run.meta.cristae ?? 0) * geneMult(s, 'cox') * geneMult(s, 'tomtim') * geneMult(s, 'mitoteil') * envO2(s);
+  const raw = OXY.mitoShare * (st >= 3 ? OXY.mitoShare3 : 1) * geneMult(s, 'cox') * geneMult(s, 'tomtim') * geneMult(s, 'mitoteil') * envO2(s);
   return Math.min(1, raw);
 }
 /** Kapazität der Zellatmung (Glukose/s) = Anteil × Zuckeraufnahme */
@@ -50,9 +50,17 @@ export function globinMult(s: GameState): number {
   // abflachend (ln): hilft immer etwas, kann die Energie aber nicht entwerten (Punkt 222)
   return 1 + OXY.globinAtp * Math.log(1 + n * effMult(s, 'globin') * structMult(s, 'globin', 'o2') * geneExtra(s, 'globine'));
 }
+/**
+ * Punkt 246 (v0.62.0): Cristae vergrößern die innere Membran: Platz für mehr Atmungsketten und ATP-Synthasen, mehr ATP
+ * je veratmeter Glukose. Gegenstück zur Membran (mehr Zucker); erhöht den Bedarf nicht.
+ */
+export function cristaeMult(s: GameState): number {
+  // Spielstände vor v0.62.0 können in der laufenden Generation mehr Stufen haben (früher max 40): zählen bis zum Maximum
+  return Math.pow(META_VAL.cristae, Math.min(META.cristae.max, s.run.meta.cristae ?? 0));
+}
 /** ATP je veratmeter Glukose */
 export function respirationAtp(s: GameState): number {
-  return MITO.atp * globinMult(s);
+  return MITO.atp * globinMult(s) * cristaeMult(s);
 }
 /** Entgiftung aktiv (Gen Cytochrom P450, Stufe 3) */
 export function toxinActive(s: GameState): boolean {

@@ -234,7 +234,7 @@
         // Punkt 223: Globine wirken immer: mehr ATP je veratmeter Glukose
         return {
           segs: ['ATP je veratmeter Glukose ', { res: 'atp', value: fmt(L.respAtp, 1) }, ` (${fmtFactor(L.globinMult)})`],
-          hint: L.respired < L.sugarUptake * 0.98 ? { text: 'Ein Teil des Zuckers wird nur vergoren: Die Globine wirken auf den veratmeten Teil. Mehr Kapazität bringen Cristae.', neutral: true } : undefined,
+          hint: L.respired < L.sugarUptake * 0.98 ? { text: 'Ein Teil des Zuckers wird nur vergoren: Die Globine wirken auf den veratmeten Teil. Mehr Kapazität bringen die Gene Cytochrom-c-Oxidase, TOM/TIM und Mitochondriale Teilung.', neutral: true } : undefined,
         };
       }
       case 'lysosom':

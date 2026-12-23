@@ -1,4 +1,5 @@
 // DNA, Generationswechsel, Gene, Evolution, Chronik
+import { countBonus, countParts, fmtShare } from '../counts';
 import { cycleDnaMult } from '../cycles';
 import { CYCLE, DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, type DnaBoostId, type GeneId } from '../data';
 import { D, fmt as fmtNum, fmtMass, type Num } from '../num';
@@ -44,6 +45,9 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
   if ((s.prestige.genes.telomer ?? 0) > 0) factors.push({ id: 'telomer', label: 'Gen Telomerase', value: geneMult(s, 'telomer'), detail: `Stufe ${s.prestige.genes.telomer}` });
   if ((s.prestige.genes.histon ?? 0) > 0) factors.push({ id: 'histon', label: 'Gen Histone', value: geneMult(s, 'histon'), detail: `Stufe ${s.prestige.genes.histon}` });
   if ((s.run.synth?.up?.methyl ?? 0) > 0) factors.push({ id: 'methyl', label: 'Methionin-Synthase (B12)', value: synthMult(s, 'methyl'), detail: `Stufe ${s.run.synth.up.methyl}` });
+  // Punkt 248: zählende Gene auf die DNA, zusammen ein Faktor (1 + Summe)
+  const cnt = countParts(s, 'dna');
+  if (cnt.length) factors.push({ id: 'zaehl', label: 'Gene, die mitzählen', value: countBonus(s, 'dna'), detail: cnt.map((c) => `${GENE[c.id].name.replace(/\u00AD/g, '')} ${fmtShare(c.share)}`).join(' · ') });
   const raw = factors.reduce((a, f) => a * f.value, 1);
   // Punkt 214 (v0.51.0): keine Rekord-Dämpfung mehr; die Basis flacht von selbst ab (dnaBaseOf).
   // Vorschau unter der Schwelle (Feedback 177): so viel DNA gäbe es mit genau der Schwellen-Biomasse

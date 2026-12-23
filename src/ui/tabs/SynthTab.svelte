@@ -81,7 +81,8 @@
   function upEffect(u: SynthUp, lvl: number): Fx {
     const L = s.live;
     // Schritt dieser Stufe (an Meilensteinen größer)
-    const pct = `+${pctOf(multAt(u, lvl + 1) / multAt(u, lvl) - 1)}`;
+    const step = multAt(u, lvl + 1) / multAt(u, lvl) - 1;
+    const pct = `+${step < 0.015 ? `${(step * 100).toFixed(1).replace('.', ',')} %` : pctOf(step)}`;
     /** Rate, die heute schon den Faktor der jetzigen Stufe enthält, auf die nächste Stufe hochrechnen */
     const rate = (label: string, cur: number, fmtR: (x: number) => string, res: Fx['res']): Fx => {
       const nx = (cur / multAt(u, lvl)) * multAt(u, lvl + 1);

@@ -25,7 +25,7 @@ export interface EnergyOpt {
   link: 'aufnahme' | 'umwandlung' | 'bonus';
   /** relativer Zuwachs des ATP-Angebots (0,05 = +5 %) */
   gain: number;
-  /** relativer Zuwachs des ATP-Bedarfs (Cristae: mehr Atmung, mehr Bedarf, Punkt 222) */
+  /** relativer Zuwachs des ATP-Bedarfs (die heutigen Energie-Käufe ändern ihn nicht) */
   demandGain: number;
   /** relativer Zuwachs der Deckung (Angebot ÷ Bedarf); danach wird verglichen */
   net: number;
@@ -147,7 +147,7 @@ export function energyOptions(s: GameState): EnergyOpt[] {
     const q = quoteEnzymeLevel(s, 'amylase');
     if (q && q.n > 0) add('amylase', 'Amylase +1', 'aufnahme', [{ res: 'protein', amount: num(q.cost) }], q.ok, { tab: 'stoffwechsel', focus: 'enz-amylase' }, (c) => { c.run.enzLvl.amylase = (c.run.enzLvl.amylase ?? 0) + 1; });
   }
-  // Cristae (Anteil der veratmeten Glukose)
+  // Cristae (ATP je veratmeter Glukose, Punkt 246)
   if (hasMito(s) && metaVisible(s, 'cristae')) {
     const q = quoteMeta(s, 'cristae');
     if (q.n > 0) add('cristae', 'Cristae +1', 'umwandlung', [{ res: upRes('cristae'), amount: num(q.cost) }], q.ok, { tab: 'stoffwechsel', focus: 'meta-cristae' }, (c) => { c.run.meta.cristae = (c.run.meta.cristae ?? 0) + 1; });

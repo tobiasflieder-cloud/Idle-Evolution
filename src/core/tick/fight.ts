@@ -155,8 +155,9 @@ export function restriction(s: GameState, dt: number): number {
   s.live.fremdDecay = dt > 0 ? gone.toNumber() / dt : 0;
   r.fremdgene = D(cap).add(keep);
   // Exonukleasen zerlegen die Schnipsel zu Nukleotiden, die die Zelle wiederverwertet
-  r.nucleotides = r.nucleotides.add(gone.mul(FREMD.nucPer));
-  s.live.fremdNuc = s.live.fremdDecay * FREMD.nucPer;
+  const per = FREMD.nucPer * countBonus(s, 'nukleotid');
+  r.nucleotides = r.nucleotides.add(gone.mul(per));
+  s.live.fremdNuc = s.live.fremdDecay * per;
   return s.live.fremdNuc;
 }
 

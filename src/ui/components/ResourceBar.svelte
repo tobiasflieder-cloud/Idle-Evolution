@@ -39,7 +39,7 @@
     /** Engpass: Vorrat praktisch leer, Bedarf größer als Bildung (Feedback 86) */
     empty?: { missing: number };
     hint?: string;
-    /** Stufe 2: Engpass eines Zwischenprodukts (Aminosäuren) als Warnung unter diesem Stoff */
+    /** Stufe 2: Engpass eines Zwischenprodukts (Aminosäuren) als Kürzel neben der Rate (Punkt 250); die Menge steht im Detail */
     warn?: string;
     low?: boolean;
     /** Bilanz negativ: Rate rot */
@@ -57,8 +57,6 @@
   /** ab Stufe 2 (Proto-Eukaryot und Eukaryot): Lipide statt Aminosäuren in der Leiste */
   const stage2 = $derived(stageOf(s) >= 2);
   const s3 = $derived(stageOf(s) >= 3);
-  /** Punkt 223: Mit dem Mitochondrium begrenzt nur seine Kapazität die Atmung */
-  const mitoShort = $derived(L.mitoCap > 0 && L.sugarUptake > L.mitoCap * 1.02);
   const aminoShort = $derived(hasRibo && aminoIn < L.riboMax * 0.995);
   const chips = $derived<Chip[]>([
     {
@@ -75,7 +73,7 @@
         ...cnt('atp'),
       ],
       balance: L.atpSupply < L.atpDemand * 0.995
-        ? { label: 'Es fehlen', value: per(L.atpDemand - L.atpSupply), text: mitoShort ? 'Alle Prozesse laufen langsamer. Die Mitochondrien sind voll: Ein Teil des Zuckers wird nur vergoren. Mehr Cristae helfen (Details im Stoffwechsel).' : 'Alle Prozesse laufen langsamer. Mehr Membran hilft (Details im Stoffwechsel).', bad: true }
+        ? { label: 'Es fehlen', value: per(L.atpDemand - L.atpSupply), text: L.mitoCap > 0 ? 'Alle Prozesse laufen langsamer. Mehr Membran bringt mehr Zucker, mehr Cristae holen mehr ATP aus jeder Glukose (Details im Stoffwechsel).' : 'Alle Prozesse laufen langsamer. Mehr Membran hilft (Details im Stoffwechsel).', bad: true }
         : { label: 'Überschuss', value: `+${per(L.atpSupply - L.atpDemand)}`, text: 'Ungenutzt, denn ATP wird nicht gelagert. Du kannst mehr Prozesse betreiben.', bad: false },
       // Feedback 132: Mangel (Auslastung über 100 %) rot
       low: atpRatio < 0.995,
@@ -106,7 +104,7 @@
     {
       id: 'protein', short: fmt(s.run.proteins), amount: fmt(s.run.proteins), rate: signed(L.proteinNet),
       // Stufe 2: Aminosäuren stehen nicht fest in der Leiste, nur als Warnung unter den Proteinen
-      warn: stage2 && aminoShort ? `AS −${fmt(L.riboMax - aminoIn)}/s` : undefined,
+      warn: stage2 && aminoShort ? 'AS' : undefined,
       rows: [
         { label: 'Gebildet', value: per(L.proteinRate) },
         ...cnt('protein'),
@@ -140,6 +138,7 @@
         { label: 'Fettsäure-Transporter', value: per(L.lipidTrans) },
         { label: 'Aus dem Zytoplasma', value: per(L.lipidZyto) },
         ...(L.lipidSer > 0 ? [{ label: 'Glattes ER', value: per(L.lipidSer) }] : []),
+        ...cnt('lipid'),
       ],
       // Punkt 238 (v0.58.0): Tipps, woher Lipide kommen, stehen hier statt in jeder Struktur-Karte
       hint: `Baumaterial für Membranen: Membran-Organellen brauchen ab dem 10. Stück zusätzlich Lipide. Mehr Lipide: Fettsäure-Transporter (Zelle)${stageOf(s) >= 3 ? ', glattes ER (Zelle)' : ''}, Lipidtröpfchen (Stoffwechsel), das Gen Seipin und die Acetyl-CoA-Carboxylase im Labor.`,
@@ -151,6 +150,7 @@
         ...(L.lootDigest > 0 ? [{ label: 'Aus verdauter Beute', value: per(Math.max(0, L.nucleotideRate - L.nucDeNovo - L.fremdNuc)) }] : []),
         ...(L.fremdNuc > 0 ? [{ label: 'Aus abgebauten Fremdgenen', value: per(L.fremdNuc) }] : []),
         ...(L.nucDeNovo > 0 ? [{ label: 'Nukleotidsynthese (kostet Aminosäuren)', value: per(L.nucDeNovo) }] : []),
+        ...cnt('nukleotid'),
       ],
       hint: 'Bausteine der DNA: Jeder Replikationszyklus verbraucht sie, der Rest kann in „Replikation vorbereiten“ fließen. Quellen sind Beute, abgebaute Fremdgene und die Nukleotidsynthese.',
       show: !!s.run.enzymes.nuklease || (s.run.meta.denovo ?? 0) > 0 || L.fremdNuc > 0 || s.run.creatures > 0 || s.run.nucleotides.gt(0),
@@ -209,14 +209,13 @@
       {#each cols as c, i (COLS[i])}
         {#if c}
           {@const d = RES[c.id]}
-          <button class="item" class:bio={c.id === 'biomasse'} class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}" onclick={() => toggle(c.id)}>
+          <button class="item" class:bio={c.id === 'biomasse'} class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}{c.warn ? ', Aminosäuren fehlen' : ''}" onclick={() => toggle(c.id)}>
             {#if c.empty}
               <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val neg">leer</span></span>
               <span class="rate num neg">−{tight(fmt(c.empty.missing))}/s</span>
             {:else}
               <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num" class:serif={c.id === 'biomasse'}>{tight(c.short)}{#if RES_UNIT[c.id]}<small class="u">{RES_UNIT[c.id]}</small>{/if}</span></span>
-              {#if c.warn}<span class="rate num neg">{tight(c.warn)}</span>
-              {:else if c.rate}{@const rp = splitRate(tight(c.rate))}<span class="rate num" class:neg={c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{rp[0]}{#if RES_UNIT[c.id]}<small class="u">{RES_UNIT[c.id]}</small>{/if}{rp[1]}</span>{/if}
+              {#if c.rate}{@const rp = splitRate(tight(c.rate))}<span class="rate num" class:neg={c.bad} class:short={!!c.warn && !c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{rp[0]}{#if RES_UNIT[c.id]}<small class="u">{RES_UNIT[c.id]}</small>{/if}{rp[1]}{#if c.warn}<b class="wtag" title="Aminosäuren fehlen">{c.warn}</b>{/if}</span>{/if}
             {/if}
           </button>
         {:else}
@@ -257,7 +256,7 @@
           <span class="ic"><Icon id={d.icon} size={20} /></span>
           <span class="pname">{d.name}</span>
           <span class="pval num">{c.id === 'atp' ? per(L.atpSupply) : c.empty ? 'leer' : c.short}{#if RES_UNIT[c.id] && !c.empty}<small class="u">{RES_UNIT[c.id]}</small>{/if}</span>
-          <span class="prate num" class:neg={bad && c.id !== 'biomasse'}>{c.id === 'atp' ? `${fmt(atpLoad * 100, 0)} %` : c.empty ? `−${fmt(c.empty.missing)}/s` : c.warn ?? (c.rate && RES_UNIT[c.id] ? `${splitRate(c.rate)[0]} ${RES_UNIT[c.id]}${splitRate(c.rate)[1]}` : c.rate ?? '')}</span>
+          <span class="prate num" class:neg={bad && c.id !== 'biomasse'} class:short={!!c.warn && !bad}>{c.id === 'atp' ? `${fmt(atpLoad * 100, 0)} %` : c.empty ? `−${fmt(c.empty.missing)}/s` : c.rate && RES_UNIT[c.id] ? `${splitRate(c.rate)[0]} ${RES_UNIT[c.id]}${splitRate(c.rate)[1]}` : c.rate ?? ''}{#if c.warn}<b class="wtag" title="Aminosäuren fehlen">{c.warn}</b>{/if}</span>
         </button>
         {#if sel === c.id}
           <div class="detail" style:--c={d.color} style:--cs={d.soft}>
@@ -326,6 +325,9 @@
   .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
   .bio .val { font-size: 0.95rem; }
   .rate.neg, .val.neg { color: var(--bad); }
+  /* Punkt 250: Rate bleibt sichtbar, Mangel nur markiert */
+  .rate.short, .prate.short { color: var(--ochre); }
+  .wtag { color: var(--bad); font-size: 0.85em; margin-left: 2px; }
   .u { font-size: 0.88em; font-weight: 600; margin-left: 1px; opacity: 0.8; }
   /* Punkt 228: Zahl mit Einheit braucht etwas mehr Platz */
   .item[data-res='enzym'] .val { font-size: 0.82rem; letter-spacing: -0.03em; }

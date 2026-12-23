@@ -7,7 +7,7 @@
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
     quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, metaRes, enzymeCost, structDef, pathLock,
   } from '../../core/actions';
-  import { enzymeLevel, enzymePower, stageOf, ECO_MAX, hasMito, toxinActive, toxinState, toxinStep, aminoPerProtein } from '../../core/tick';
+  import { enzymeLevel, enzymePower, stageOf, ECO_MAX, hasMito, toxinActive, toxinState, toxinStep, aminoPerProtein, cristaeMult } from '../../core/tick';
   import type { StructureId } from '../../core/data';
   import { fmt, fmtFactor, fmtRatio, fmtMass } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -50,8 +50,7 @@
   const short = $derived(L.atpDemand > 0 && ratio < 0.995);
   /**
    * Punkt 236 (v0.58.0): Die Empfehlung wird gerechnet statt geraten. Jeder mögliche Energie-Kauf wird auf einer Kopie
-   * des Zustands ausprobiert (`energyOptions`); das Glied mit dem besten Zuwachs je Kosten gilt als Engstelle. Der Satz
-   * „Engpass: die Mitochondrien“ erscheint nur noch, wenn Cristae rechnerisch am meisten bringen.
+   * des Zustands ausprobiert (`energyOptions`); das Glied mit dem besten Zuwachs je Kosten gilt als Engstelle.
    */
   const opts = $derived(energyOptions(s));
   const bestOpt = $derived(bestEnergyOpt(opts));
@@ -62,10 +61,7 @@
     const jumps: Jump[] = [];
     for (const o of opts) if (!jumps.some((j) => j.focus === o.jump.focus)) jumps.push({ label: o.label.replace(/ \+1$/, ''), tab: o.jump.tab, focus: o.jump.focus });
     if (!bestOpt) return { link, text: 'Kein Energie-Kauf möglich, der mehr ATP bringt.', jumps };
-    const why = bestOpt.id === 'cristae' && mitoFull
-      ? `Engpass: die Mitochondrien. Sie veratmen nur ${fmt(L.respired)} von ${fmt(L.sugarUptake)} Glukose/s, der Rest wird vergoren. `
-      : '';
-    return { link, text: `${why}Am meisten lohnt gerade: ${bestOpt.label} (${optFx(bestOpt)}).`, jumps };
+    return { link, text: `Am meisten lohnt gerade: ${bestOpt.label} (${optFx(bestOpt)}).`, jumps };
   });
   /** Neutrale Alternative: anderer Gärungsweg mit Vor- und Nachteil, wenn er spürbar mehr ATP brächte */
   const alt = $derived.by((): string | null => {
@@ -210,7 +206,7 @@
       out.push({ key: 'ser-up', label: `${structDef(s, 'ser').name}-Upgrades`, go: () => jumpTo('zelle', 'up-ser') });
     } else if (helpNode) {
       // Punkt 236: die Energie-Käufe stehen gerechnet in „Was bringt mehr ATP“ darüber
-      if (bestOpt?.id === 'cristae' && s3) for (const g of ['cox', 'tomtim', 'mitoteil'] as GeneId[]) out.push(geneLever(g, 'Kapazität der Zellatmung'));
+      if (mitoFull && s3) for (const g of ['cox', 'tomtim', 'mitoteil'] as GeneId[]) out.push(geneLever(g, 'Kapazität der Zellatmung'));
       // Sparsamkeit der größten Verbraucher (weniger ATP-Bedarf); gesperrte mit ihrer Bedingung
       const vis = SINKS.filter((x) => sinkVisible(x.id) && L.sinkDemand[x.id] > 0).sort((a, b) => L.sinkDemand[b.id] - L.sinkDemand[a.id]);
       for (const k of vis) {
@@ -291,7 +287,7 @@
       case 'denovo': return `+${fmt(L.aminoProd * META_VAL.nucPerLevel, 2)} Nukleotide/s`;
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel)}`;
       case 'lipidtropfen': return `Lipide ${fmtFactor(META_VAL.lipidDrop)}`;
-      case 'cristae': return `Kapazität ${fmtFactor(META_VAL.cristae)}`;
+      case 'cristae': return `ATP der Atmung ${fmtFactor(META_VAL.cristae)}`;
       // Feedback 191: Vorschau Biomasse-Zuwachs und ATP-Mehrbedarf
       case 'anabol': return `Biomasse +${fmtMass(anabBioStep())}/s · ATP +${fmt(anabAtpStep())}/s`;
     }
@@ -306,7 +302,7 @@
       case 'denovo': return `Bildet ${fmt(L.nucDeNovo, 2)} Nukleotide/s · kostet ${fmt(grow * META_VAL.nucAtpShare * l)} ATP/s`;
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel * l)}: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} U/s Enzyme`;
       case 'lipidtropfen': return `Lipide ${fmtFactor(Math.pow(META_VAL.lipidDrop, l))}: ${fmt(L.lipidRate)} Lipide/s`;
-      case 'cristae': return `Kapazität ${fmt(L.mitoCap)} Glukose/s · veratmet ${fmt(L.respired)}/s`;
+      case 'cristae': return `ATP der Atmung ${fmtFactor(cristaeMult(s))}: ${fmt(L.respAtp)} ATP je veratmeter Glukose`;
       case 'anabol': return `Biomasse ${fmtFactor(1 + META_VAL.anabBio * l)} · kostet ${fmt(anabAtpStep() * l)} ATP/s mehr`;
     }
   }
@@ -601,7 +597,7 @@
 {/snippet}
 
 {#snippet chainNoteS()}
-  <p class="tiny faint">Nur die Membran bestimmt die Aufnahme: Transport {fmt(L.transportCap)} Glukose/s × Nahrung {fmt(L.foodMult, 2)} (Stärke nach Amylase, Nährstoffpulse{s3 ? ', giftige Lebensräume mit P450' : ''}).{#if mito}{' '}Die Mitochondrien veratmen bis {fmt(L.mitoCap)} Glukose/s mit {fmt(L.respAtp)} ATP je Glukose{L.globinMult > 1.001 ? ` (Globine ${fmtFactor(L.globinMult)})` : ''}, den Rest vergärt die Zelle (2 ATP). Ihre Kapazität ist ein Anteil der Aufnahme: Mehr Membran und Amylase vergrößern sie mit, Cristae erhöhen den Anteil, aber auch den Bedarf (mehr Atmung, mehr Gene und Proteine).{#if s3}{' '}{s.prestige.o2Event ? `Sauerstoffkatastrophe: mehr O₂ in der Umgebung, Kapazität ${fmtFactor(OXY.eventMult)}.` : `Ab Welle ${OXY.eventWave} ändert sich die Umgebung.`}{/if}{/if}{#if L.glyCap > 0}{' '}Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}.{/if}</p>
+  <p class="tiny faint">Nur die Membran bestimmt die Aufnahme: Transport {fmt(L.transportCap)} Glukose/s × Nahrung {fmt(L.foodMult, 2)} (Stärke nach Amylase, Nährstoffpulse{s3 ? ', giftige Lebensräume mit P450' : ''}).{#if mito}{' '}Die Mitochondrien veratmen bis {fmt(L.mitoCap)} Glukose/s mit {fmt(L.respAtp)} ATP je Glukose{L.globinMult > 1.001 ? ` (Globine ${fmtFactor(L.globinMult)})` : ''}, den Rest vergärt die Zelle (2 ATP). Ihre Kapazität ist ein Anteil der Aufnahme: Mehr Membran und Amylase vergrößern sie mit. Cristae erhöhen das ATP je Glukose{(s.run.meta.cristae ?? 0) > 0 ? ` (jetzt ${fmtFactor(cristaeMult(s))})` : ''}.{#if s3}{' '}{s.prestige.o2Event ? `Sauerstoffkatastrophe: mehr O₂ in der Umgebung, Kapazität ${fmtFactor(OXY.eventMult)}.` : `Ab Welle ${OXY.eventWave} ändert sich die Umgebung.`}{/if}{/if}{#if L.glyCap > 0}{' '}Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}.{/if}</p>
 {/snippet}
 
 
@@ -654,7 +650,7 @@
       {#if s3}
         <p class="tiny muted">Das Mitochondrium ist ein einzelnes, dauerhaftes Organell. Ausgebaut wird es über Cristae und Gene (Cytochrom-c-Oxidase, TOM/TIM-Komplex, Mitochondriale Teilung).</p>
       {:else}
-        <p class="tiny muted">Die Gärart entfällt. Was die Mitochondrien nicht schaffen, wird nur vergoren (2 ATP): Cristae erhöhen ihre Kapazität. Sauerstoff diffundiert frei durch die Membran und ist kein Engpass.</p>
+        <p class="tiny muted">Die Gärart entfällt. Was die Mitochondrien nicht schaffen, wird nur vergoren (2 ATP); mehr Kapazität bringen Gene des Eukaryoten. Cristae holen mehr ATP aus jeder veratmeten Glukose. Sauerstoff diffundiert frei durch die Membran und ist kein Engpass.</p>
       {/if}
     {:else if !fermentAvailable(s)}
       <p class="small"><span class="need-text">Braucht Amylase</span> (Verdauung) · danach wählst du den Gärungsweg.</p>
