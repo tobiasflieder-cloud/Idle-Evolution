@@ -62,7 +62,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.62.0 | `78ec39a` |
 | v0.63.0 | `77e344a` |
 | v0.63.1 | `7bea18f` |
-| v0.64.0 | (dieser Commit) |
+| v0.64.0 | `f843dae` |
 
 ## v0.64.0 – DNA-Gene für die späte Stufe 2 (Punkt 268)
 - **Stammbaum:** ORC, Kernporen-Vorläufer, MCM-Helikase und Kondensin, je 15 Stufen mit +0,015 DNA-Faktor (zusammen ×2,25). Clathrin und U4/U5/U6 sind im Baum verschoben. Preis des Eukaryoten unverändert.
