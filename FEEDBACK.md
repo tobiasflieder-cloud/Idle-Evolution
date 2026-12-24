@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 268.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 269.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
@@ -29,6 +29,11 @@
      1. **Zwischenziele im Lauf (DNA-Meilensteine):** Erreicht die DNA-Vorschau eine Schwelle (z. B. ×2, ×4, ×8 des letzten Wechsels), schaltet sich für diesen Lauf ein spürbarer Bonus frei (Biologie z. B. „Chromatin-Domänen öffnen“: +X % auf Biomasse oder Fremdgene). Man sieht ein Ziel und bekommt nach dem Erreichen wieder Kaufschübe.
      2. **DNA-Vorschau sichtbar machen:** in der Leiste oder im Evolution-Reiter „DNA beim Wechsel: X (+Y/h)“, damit der Fortschritt auch an der Wand sichtbar ist.
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
+268. **Stufe 2: DNA-Gene ausgebaut, Eukaryot (120 G) außer Reichweite (Tobi, 24.12., v0.63.1):** Tobi hat alle DNA-Gene der Stufe 2 voll (H2A/H2B, H3/H4, Lamin, Topo II für den Zellkern). DNA-Vorschau nach 4,5 h: 6,06 G (letzter Wechsel 10,9 G). Hochrechnung ohne Wechsel: 24 h ≈ 15 G, 48 h ≈ 25–30 G (Zyklen 7 → 14/16: ×1,6/×2,0; Biomasse ×1,5/×2 bei Exponent ≈ 0,25; Wellen wenige %). Ein Wechsel hilft kaum noch, weil die übrigen Gene nur über die Biomasse wirken (schwach) → je Wechsel nur noch etwa ×1,3–1,5 statt ×2,4–3 (Sim). Bis 120 G wären das etwa 6–8 Wechsel. Die Sim erreicht den Eukaryoten an Tag 23, vermutlich weil der Bot die DNA-Gene später ausbaut; Tobi ist seit 19.12. Proto (Tag 6), also früh, aber ohne Hebel.
+   - **Vorschläge Claude (offen):**
+     1. **Mehr DNA-Hebel im Stammbaum der Stufe 2:** neue DNA-Gene mit Biologie, z. B. **Kondensin** (verdichtet Chromosomen für die Teilung), **Kernporen-Vorläufer** (Transport in den Kern), **Origin-Erkennung (ORC)** (mehrere Replikationsstartpunkte: lineare Eukaryoten-Chromosomen werden von vielen Origins gleichzeitig kopiert), **MCM-Helikase**; additiv wie die anderen DNA-Gene, mit vielen Stufen und steigenden Preisen.
+     2. **Eukaryot-Preis an den erreichbaren Weg anpassen:** Sim mit einem Bot prüfen, der wie Tobi DNA-Gene zuerst ausbaut (Profil „DNA zuerst“); Preis so, dass auch dann 3–5 Wechsel genügen.
+     3. Zusammen mit 267 (Zwischenziele im Lauf).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
