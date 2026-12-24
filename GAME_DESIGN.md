@@ -809,6 +809,7 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 253. **Alle Ressourcen sollen für die DNA zählen (Tobi, 24.12.):** Für die DNA zählen am Ende nur Biomasse (Basis, Zellkern) und Nukleotide (Replikation vorbereiten), dazu Proteine über die DNA-Polymerase; Lipide und Enzyme verstärkt man ohne Grund. Mit Kampf-DNA (251) teils aufgebrochen. **Vorschlag Claude:** zwei weitere DNA-Investitionen nach dem Muster von DNA_BOOST (+10 % je Stufe, ab Stufe 11 +5 %, Kosten ×4):
    - **Membran für die Tochterzelle** (Lipide): Bei der Teilung muss die Zelle ihre Membranfläche verdoppeln, sonst entsteht keine lebensfähige Tochterzelle.
    - **DNA-Reparatur** (Enzyme): Ligase, Mismatch-Reparatur und Topoisomerasen sichern die Kopie; weniger Fehler = mehr verwertbare DNA.
+   - **Tobi (24.12.): beide so nehmen.**
    - Damit hat jede Ressource einen DNA-Weg: Biomasse (Basis), Proteine (Polymerase), Nukleotide (Replikation), Lipide (Membran), Enzyme (Reparatur), Fremdgene/Kampf (Wellenrekord, 251).
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
