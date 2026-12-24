@@ -61,7 +61,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.61.1 | `8b73b12` |
 | v0.62.0 | `78ec39a` |
 | v0.63.0 | `77e344a` |
-| v0.63.1 | (dieser Commit) |
+| v0.63.1 | `7bea18f` |
 
 ## v0.63.1 – Jede Welle bringt DNA (Punkt 266)
 - **DNA:** Jede erreichte Welle des Laufs bringt +0,5 %, addiert. Der Bonus „Wellen über dem Rekord“ und das Feld `prestige.lastWave` entfallen. Kernhülle 8 M → 12 M DNA.
