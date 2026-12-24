@@ -802,6 +802,8 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
      1. **DNA pro Stunde anzeigen:** im Evolution-Tab neben der DNA-Vorschau „+X DNA/h (letzte Stunde)“ und „Ø seit Laufbeginn“; sinkt die letzte Stunde deutlich unter den Schnitt → Hinweis „Wechsel lohnt sich“. Beantwortet die Frage im Spiel selbst.
      2. **Kampf als DNA-Ziel:** Wellenrekord im Lauf zählt in die DNA (z. B. +2 % je Welle über der Rekordwelle des letzten Laufs, additiv) → Bosse und Wellen lohnen sich auch spät.
      3. **Labor-Meilensteine im Lauf:** je 10 erledigte Aufträge im Lauf +X % auf etwas Spürbares (z. B. Fremdgene oder Kampf), sichtbar als Fortschrittsbalken.
+   - **Tobi (24.12.): Vorschlag 2 nehmen** (Wellen über dem Rekord des letzten Laufs: +2 % DNA je Welle, additiv). 1 und 3 vorerst nicht.
+   - **Tobi (24.12.): DNA-Zuwachs je Replikationszyklus soll steigen** statt fallen (heute +15 % bis Zyklus 12, danach +5 %, Knick aus Punkt 214). Vorschlag Claude: Zyklus n bringt +(10 + n) % (Zyklus 1: +11 %, 10: +20 %, 20: +30 %), additiv, kein Knick. 11 Zyklen: ×2,76 (heute ×2,65), 18 Zyklen: ×4,5 (heute ×3,1) → +12 h bringen dann ~×1,6 allein aus Zyklen, zusammen mit Biomasse ~×4, etwa gleichauf mit einem neuen Lauf (×3,5): Weiterspielen und Wechseln sind beide sinnvoll. Mit Sim prüfen (Ziel- und Vielspieler), dass sehr lange Läufe nicht davonlaufen; ggf. +(10 + n/2) %.
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe „Balancing-Stand“; Rückmeldung von Tobi zur Länge der ersten Generation)
