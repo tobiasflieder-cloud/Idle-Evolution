@@ -77,7 +77,7 @@ describe('v0.42.0: Replikationszyklen (Punkt 194)', () => {
     const s = base();
     s.run.highestWave = 30;
     const f0 = dnaBreakdown(s).factors;
-    expect(f0.some((f) => f.id === 'wellen')).toBe(false);
+    expect(f0.find((f) => f.id === 'wellen')!.value).toBeCloseTo(1.15, 9); // seit v0.63.1 wieder da, klein (Punkt 266)
     expect('dnaPerWave' in PRESTIGE).toBe(false);
     expect(f0.find((f) => f.id === 'zyklen')!.value).toBe(1);
     const raw0 = dnaBreakdown(s).raw;

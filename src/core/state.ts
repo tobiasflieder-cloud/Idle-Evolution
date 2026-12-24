@@ -144,8 +144,6 @@ export interface PrestigeState {
   known: Record<StructureId, boolean>;
   /** Feedback 171: höchste DNA-Ausbeute eines Wechsels, geteilt durch den DNA-Faktor der Stufe (0 = noch keiner) */
   dnaRecord: number;
-  /** Punkt 263: höchste Welle des vorigen Laufs in dieser Stufe (0 = noch kein Vergleich, dann kein DNA-Bonus) */
-  lastWave: number;
   /** Feedback 180: Chronik der bisherigen Generationen (älteste zuerst, höchstens CHRONICLE_MAX) */
   history: ChronEntry[];
   /** Feedback 188 (Zähler, gesamt): Namen der besiegten Gegnertypen, Boss-Siege, Siege über Virus-Wellen, fertige Labor-Aufträge */
@@ -358,7 +356,7 @@ export function newRun(prestige?: PrestigeState): RunState {
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, lastWave: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0 };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0 };
   return {
     version: SAVE_VERSION,
     lastSaved: now,

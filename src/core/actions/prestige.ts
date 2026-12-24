@@ -27,14 +27,9 @@ function cycleDetail(n: number): string {
   return n <= 0 ? 'noch keiner' : n === 1 ? `1 × +${p(0)} %` : `${n} × +${p(0)}–${p(n - 1)} %`;
 }
 
-/** Punkt 263: Wellen dieses Laufs über der höchsten Welle des vorigen (0, solange es keinen Vergleich gibt) */
-export function wavesOver(s: GameState): number {
-  const last = s.prestige.lastWave ?? 0;
-  return last > 0 ? Math.max(0, s.run.highestWave - last) : 0;
-}
-/** DNA-Faktor daraus (addiert) */
+/** DNA-Faktor der Wellen (Punkt 266): jede erreichte Welle dieses Laufs, addiert */
 export function waveDnaMult(s: GameState): number {
-  return 1 + WAVE_DNA.per * wavesOver(s);
+  return 1 + WAVE_DNA.per * s.run.highestWave;
 }
 
 /** Aufschlüsselung der DNA-Ausbeute: Basis aus der Biomasse × Faktoren. */
@@ -55,12 +50,12 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
     { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: below ? `zählt erst ab ${fmtMassShort(D(minBiomassOf(s)))}` : `Basis aus ${fmtMassShort(mb)}` },
     // Punkt 194 (v0.42.0): Replikationszyklen statt „Besiegte Wellen“
     { id: 'zyklen', label: 'Replikationszyklen', value: cycleDnaMult(r.cycles ?? 0), detail: cycleDetail(r.cycles ?? 0) },
+    // Punkt 266 (v0.63.1): jede Welle zählt, ohne Vergleich mit früheren Läufen
+    { id: 'wellen', label: 'Erreichte Wellen', value: waveDnaMult(s), detail: `${r.highestWave} × +${fmtNum(WAVE_DNA.per * 100)} %` },
     { id: 'nukleoid', label: stageOf(s) >= 2 ? 'Zellkern' : 'Nukleoide', value: 1 + nukDnaPer(s) * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(nukDnaPer(s) * 100)} %` },
     ...dnaBoosts(s).map((id) => ({ id, label: DNA_BOOST[id].name, value: dnaBoostMult(id, r.dnaBoost[id]), detail: `Stufe ${r.dnaBoost[id]}` })),
   ];
-  // Punkt 263: Wellen über dem Rekord des vorigen Laufs
-  const over = wavesOver(s);
-  if (s.prestige.lastWave > 0) factors.push({ id: 'wellen', label: 'Wellen über dem Rekord', value: waveDnaMult(s), detail: `${over} × +${Math.round(WAVE_DNA.per * 100)} %` });
+
   geneFactorRow('dnaE', 'Gene dnaE/Q/N');
   geneFactorRow('gyrA', 'Gene gyrA/B');
   if (stageOf(s) === 2) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE2.dna, detail: 'größeres Genom als ein Bakterium' });
@@ -211,7 +206,6 @@ export function prestige(s: GameState): number {
   const hist = (s.prestige.history ??= []);
   hist.push(chronicleNow(s, gain));
   if (hist.length > CHRONICLE_MAX) hist.splice(0, hist.length - CHRONICLE_MAX);
-  s.prestige.lastWave = s.run.highestWave;
   s.prestige.generation += 1;
   rememberKnown(s);
   // Punkt 227 (v0.55.0): Das Labor bleibt (Ausbauten, Vorräte, Plätze, laufende Aufträge, Erfahrung)
@@ -265,8 +259,6 @@ export function evolve(s: GameState): void {
 /** Neuer Lauf in derselben Generation (Evolution): Ereignisse, Zeit und höchste Welle zählen für die Chronik weiter */
 function freshRunKeepChronicle(s: GameState): void {
   const old = s.run;
-  // Punkt 263: Die Wellen der neuen Stufe sind andere Gegner, der alte Rekord ist kein Vergleich
-  s.prestige.lastWave = 0;
   s.run = newRun(s.prestige);
   // Punkt 227 (v0.55.0): Das Labor bleibt auch über den Stufenwechsel
   s.run.synth = old.synth;

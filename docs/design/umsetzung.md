@@ -149,7 +149,7 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 **Lange Läufe, neue DNA-Quellen, geteilte Gene (v0.63.0, Punkte 263–265)**
 - **Leitlinie (Tobi):** Lange Läufe sollen spürbar etwas bringen, DNA ist das Wichtigste. Weiterspielen ist etwa so gut wie Wechseln. Jede Ressource hat einen Weg zur DNA.
 - **Zyklen:** Zyklus n bringt +(10 + n) % DNA, addiert, ohne Knick (`CYCLE.dnaBase`, `dnaStep`, `cycleDnaMult`).
-- **Wellen über dem Rekord:** `prestige.lastWave` = höchste Welle des vorigen Laufs. Jede Welle darüber +2 % DNA, addiert (`WAVE_DNA.per`, `wavesOver`). 0 = kein Vergleich, kein Bonus (erster Lauf und nach einer Evolution, weil dann andere Gegner kommen).
+- **Erreichte Wellen (v0.63.1, Punkt 266):** Jede erreichte Welle des Laufs bringt +0,5 % DNA, addiert (`WAVE_DNA.per`, `waveDnaMult`). Der Vergleich mit dem Rekord des vorigen Laufs (v0.63.0) ist wieder raus: Tobi will für jede Welle einen kleinen Bonus.
 - **DNA-Investitionen:** `DNA_BOOST` hat vier Einträge: Polymerase (Proteine), Replikation (Nukleotide), Membran für die Tochterzelle (Lipide, ab Proto-Eukaryot), DNA-Reparatur (Enzyme, ab *groEL*). `dnaBoosts(s)` liefert die, deren Rohstoff es gibt.
 - **Geteilte Gene:** `part: 'original'` in `genes.ts`. Der frühere Wert je Stufe ist verteilt: Faktoren als Wurzel (`share`), addierte Werte als Teilbetrag, die sich in der Gruppe summieren. Bei gleicher Stufenzahl ist die Wirkung exakt die alte, ebenso die Gesamtkosten. `geneMult(s, original)` rechnet immer die ganze Gruppe (`PARTS`, `groupFactor`); Teil-Gene nie einzeln abfragen. Beim Zähler `geneLv` zählt eine Gruppe wie ein Gen.
 - **Stammbaum:** höchstens 10 / 3 / 7 Schilder „braucht auch“ je Baum.

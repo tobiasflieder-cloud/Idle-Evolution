@@ -240,13 +240,10 @@ function labPermanent(s: GameState): void {
 /**
  * Version 12 → 13 (v0.63.0, Punkt 264): Große Gene sind auf mehrere Gene aufgeteilt. Die Teil-Gene bekommen die
  * Stufenzahl des Originals; weil nur der Wert je Stufe geteilt wurde, ist die Wirkung danach genau dieselbe.
- * Punkt 263: Rekordwelle des vorigen Laufs aus der Chronik (nur, wenn er in derselben Stufe endete; sonst kein Rekord).
  */
 function splitGenes(s: GameState): void {
   const g = s.prestige.genes;
   for (const d of GENES) if (d.part) g[d.id] = Math.min(d.max, Math.max(g[d.id] ?? 0, g[d.part] ?? 0));
-  const last = s.prestige.history?.[s.prestige.history.length - 1];
-  s.prestige.lastWave = last && last.stage === stageOf(s) ? last.wave ?? 0 : 0;
 }
 
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1 (roh, vor dem Auffüllen),

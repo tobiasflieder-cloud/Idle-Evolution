@@ -59,8 +59,8 @@ export const DNA_BOOST = {
   },
 };
 
-/** Punkt 263 (v0.63.0): DNA beim Wechsel je Welle über der höchsten Welle des vorigen Laufs (addiert) */
-export const WAVE_DNA = { per: 0.02 };
+/** Punkt 266 (v0.63.1): DNA beim Wechsel je erreichter Welle dieses Laufs (addiert) */
+export const WAVE_DNA = { per: 0.005 };
 
 /**
  * Kostenkurven werden mit jeder Generation steiler (v0.22.0, Feedback 115). v0.37.0 geprüft (Feedback 170): steiler

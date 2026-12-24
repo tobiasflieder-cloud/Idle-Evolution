@@ -10,7 +10,7 @@ Handy-Idle-Spiel über Evolution (Svelte 5, TypeScript, Vite-PWA). Sprache im Sp
 - Die Biologie soll stimmen: vereinfacht, aber nicht falsch.
 
 ## Zweige
-**`main` ist der aktuelle Stand** (seit 22.12.2026, zuletzt v0.63.0). Neue Sitzungen gehen vom neuesten `main` aus.
+**`main` ist der aktuelle Stand** (seit 22.12.2026, zuletzt v0.63.1). Neue Sitzungen gehen vom neuesten `main` aus.
 - Gebaut wird auf dem Zweig der Sitzung. Danach fragst du Tobi, ob der Stand nach `main` soll; sonst beginnt die nächste Sitzung mit einem alten Spiel.
 - Zu Beginn prüfen, ob `claude/affectionate-brown-wnyxzi` (letzter Arbeitszweig) neuer ist als `main`: `git log --oneline origin/main..origin/claude/affectionate-brown-wnyxzi`. Wenn ja, davon ausgehen und Tobi darauf hinweisen.
 - `claude/confident-bohr-844pwg` und `game-design` sind veraltet und nicht mehr zu benutzen: Ein Push von dort überschreibt das veröffentlichte Spiel.

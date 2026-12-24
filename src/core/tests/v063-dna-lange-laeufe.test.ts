@@ -4,7 +4,7 @@ import { newGame, newRun, type GameState } from '../state';
 import { D } from '../num';
 import { CYCLE, DNA_BOOST, GENE, GENES, GENE_SCALE, PARTS, WAVE_DNA, type DnaBoostId, type GeneId } from '../data';
 import { geneMult, genomeMult, groupFactor } from '../tick';
-import { buyDnaBoost, dnaBoosts, dnaBoostStock, dnaBreakdown, dnaNextCycle, evolve, prestige, quoteDnaBoost, wavesOver } from '../actions';
+import { buyDnaBoost, dnaBoosts, dnaBoostStock, dnaBreakdown, dnaNextCycle, prestige, quoteDnaBoost } from '../actions';
 import { cycleDnaMult, cycleDnaStep } from '../cycles';
 import { counterValue } from '../counts';
 import { fromJSON, serialize } from '../save';
@@ -40,30 +40,17 @@ describe('v0.63.0: lange Läufe (Punkt 263)', () => {
     expect('dnaKnee' in CYCLE).toBe(false);
   });
 
-  it('Wellen über dem Rekord des vorigen Laufs: je +2 % DNA, addiert', () => {
+  it('v0.63.1 (Punkt 266): jede erreichte Welle bringt +0,5 % DNA, addiert, ohne Vergleich mit früheren Läufen', () => {
     const s = cell();
-    s.run.highestWave = 9;
-    expect(factor(s, 'wellen')).toBeUndefined(); // noch kein Vergleich
-    expect(prestige(s)).toBeGreaterThan(0);
-    expect(s.prestige.lastWave).toBe(9);
-    s.run.biomass = s.run.maxBiomass = D(1e18);
-    s.run.highestWave = 7;
     expect(factor(s, 'wellen')!.value).toBe(1);
-    s.run.highestWave = 12;
-    expect(wavesOver(s)).toBe(3);
-    expect(factor(s, 'wellen')!.value).toBeCloseTo(1 + 3 * WAVE_DNA.per, 9);
-    expect(factor(s, 'wellen')!.detail).toBe('3 × +2 %');
-    // auch ein schwächerer Lauf wird der neue Vergleich (Rekord des letzten Laufs, nicht aller Zeiten)
-    s.run.highestWave = 4;
+    const raw = dnaBreakdown(s).raw;
+    s.run.highestWave = 1;
+    expect(factor(s, 'wellen')!.value).toBeCloseTo(1.005, 9);
+    s.run.highestWave = 24;
+    expect(factor(s, 'wellen')!.detail).toBe('24 × +0,5 %');
+    expect(dnaBreakdown(s).raw / raw).toBeCloseTo(1 + 24 * WAVE_DNA.per, 9);
     prestige(s);
-    expect(s.prestige.lastWave).toBe(4);
-  });
-
-  it('Evolution: neue Stufe, andere Gegner, also kein Rekord', () => {
-    const s = cell();
-    s.prestige.lastWave = 30;
-    evolve(s);
-    expect(s.prestige.lastWave).toBe(0);
+    expect(factor(s, 'wellen')!.value).toBe(1);
   });
 });
 
@@ -139,7 +126,6 @@ describe('v0.63.0: große Gene geteilt (Punkt 264)', () => {
       const parts = GENES.filter((g) => g.part).map((g) => g.id);
       for (const id of parts) delete j.prestige.genes[id];
       Object.assign(j.prestige.genes, lv);
-      delete j.prestige.lastWave;
       const t = fromJSON(JSON.stringify(j));
       expect(t.version).toBe(13);
       expect(t.prestige.dna.toNumber()).toBe(1234567);
@@ -160,20 +146,5 @@ describe('v0.63.0: große Gene geteilt (Punkt 264)', () => {
       // zweites Laden ändert nichts mehr
       expect(fromJSON(serialize(t)).prestige.genes).toEqual(t.prestige.genes);
     }
-  });
-
-  it('Migration: Rekordwelle kommt aus der Chronik, nicht aus einer früheren Stufe', () => {
-    const s = cell(2);
-    prestige(s);
-    const load = (stage: number, wave: number) => {
-      const j = JSON.parse(serialize(s));
-      j.version = 12;
-      delete j.prestige.lastWave;
-      const h = j.prestige.history.at(-1);
-      h.stage = stage; h.wave = wave;
-      return fromJSON(JSON.stringify(j)).prestige.lastWave;
-    };
-    expect(load(2, 17)).toBe(17);
-    expect(load(1, 17)).toBe(0);
   });
 });

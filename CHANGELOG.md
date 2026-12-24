@@ -61,6 +61,10 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.61.1 | `8b73b12` |
 | v0.62.0 | `78ec39a` |
 | v0.63.0 | `77e344a` |
+| v0.63.1 | (dieser Commit) |
+
+## v0.63.1 – Jede Welle bringt DNA (Punkt 266)
+- **DNA:** Jede erreichte Welle des Laufs bringt +0,5 %, addiert. Der Bonus „Wellen über dem Rekord“ und das Feld `prestige.lastWave` entfallen. Kernhülle 8 M → 12 M DNA.
 
 ## v0.63.0 – Lange Läufe lohnen sich, mehr Gene, mehr Wege zur DNA (Punkte 263–265)
 - **DNA (263):** Replikationszyklus n bringt +(10 + n) % statt +15 % / ab Zyklus 13 +5 %. Jede Welle über der höchsten Welle des vorigen Laufs bringt +2 % (`prestige.lastWave`), Anzeige im Kampf-Reiter und in der Aufschlüsselung.

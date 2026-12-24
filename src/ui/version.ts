@@ -5,6 +5,9 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.63.1': [
+    'Jede Welle zählt: Jede erreichte Welle bringt +0,5 % DNA beim Wechsel, ohne Vergleich mit dem letzten Lauf. Welle 48 gibt also +24 %. Den aktuellen Bonus siehst du im Kampf-Reiter.',
+  ],
   '0.63.0': [
     'Lange Läufe lohnen sich: Jeder Replikationszyklus bringt jetzt 1 % mehr DNA als der vorige (+11 %, +12 %, +13 % …), auch spät im Lauf.',
     'Kampf bringt DNA: Jede Welle über der höchsten Welle deines vorigen Laufs gibt +2 % DNA beim Wechsel. Den Rekord siehst du im Kampf-Reiter.',

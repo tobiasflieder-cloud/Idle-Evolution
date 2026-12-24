@@ -49,6 +49,7 @@ Das Spiel soll deutlich länger tragen. Zeiten sind **Kalendertage** (echte Zeit
 
 ## Aktueller Balancing-Stand
 
+- **Nachtrag v0.63.1 (Punkt 266, `SIM_GENS=20`):** Jede Welle +0,5 % DNA statt +2 % je Welle über dem Rekord, Kernhülle 8 M → 12 M DNA. Asgard / Proto-Eukaryot / Mitochondrium / Eukaryot: Ziel-Profil 8,3 / **13,6** / 15,1 / **23,3** ✔, Vielspieler 6,2 / 11,0 / 11,5 / 20,5 (9,5 Tage als Proto ✔). Mit +1 % je Welle kam der Proto-Eukaryot im Ziel-Profil an Tag 9,3. Zuwachs in Stunde 10–12 ÷ Schnitt mindestens 0,75. ATP-Median Stufe 1 / 2 / 3: 87 / 23 / 32 % und 86 / 18 / 36 %. Die übrigen Werte unten gelten für v0.63.0.
 - **Balancing-Stand v0.63.0 (Punkte 263–265; `SIM_PROFILE=ziel SIM_GENS=21 npm run sim`, Vielspieler `SIM_PROFILE=viel`):** neue DNA-Quellen (steigende Zyklen, Wellen über dem Rekord, Membran, Reparatur), 12 Teil-Gene.
   - **Tagesziele:**
 
