@@ -1,10 +1,14 @@
 // v0.61.0 (Punkt 245): DNA-Gene flacher (Stufen addieren sich), Stufe-2-Gene tiefer, Stufe 2 länger.
 import { describe, it, expect } from 'vitest';
 import { newGame } from '../state';
-import { GENE, GENES, STAGE2 } from '../data';
-import { geneFactor, geneMult } from '../tick';
+import { GENE, GENES, PARTS, STAGE2, type GeneId } from '../data';
+import { geneMult, groupFactor } from '../tick';
 import { dnaBreakdown, geneCost } from '../actions';
 
+/** Stufe n für ein Gen und seine Teil-Gene (Punkt 264): Wirkung der ganzen Gruppe */
+const geneFactor = (id: GeneId, n: number) => groupFactor(id, Object.fromEntries((PARTS[id] ?? [id]).map((g) => [g, n])));
+/** früherer Wert je Stufe: Summe der Teile */
+const addOf = (id: GeneId) => (PARTS[id] ?? [id]).reduce((a, g) => a + GENE[g].add!, 0);
 /** Gene, deren Wirkung die DNA beim Generationswechsel direkt vervielfacht */
 const DNA_GENES = ['dnaE', 'gyrA', 'histon', 'telomer'] as const;
 
@@ -13,8 +17,8 @@ describe('v0.61.0: DNA-Gene flacher (Punkt 245)', () => {
     const g = GENE.gyrA;
     expect(g.add).toBeGreaterThan(0);
     expect(geneFactor('gyrA', 0)).toBe(1);
-    expect(geneFactor('gyrA', 3)).toBeCloseTo(1 + 3 * g.add!, 9);
-    expect(geneFactor('gyrA', g.max + 5)).toBeCloseTo(1 + g.max * g.add!, 9);
+    expect(geneFactor('gyrA', 3)).toBeCloseTo(1 + 3 * addOf('gyrA'), 9);
+    expect(geneFactor('gyrA', g.max + 5)).toBeCloseTo(1 + g.max * addOf('gyrA'), 9);
   });
 
   it('Produkt aller DNA-Gene bei voll ausgebauten Genen höchstens etwa zweistellig', () => {
@@ -35,6 +39,9 @@ describe('v0.61.0: DNA-Gene flacher (Punkt 245)', () => {
     s.prestige.genes.gyrA = 9;
     s.prestige.genes.histon = 6;
     s.prestige.genes.dnaE = 6;
+    s.prestige.genes.gyrB = 9;
+    s.prestige.genes.h3h4 = 6;
+    s.prestige.genes.dnaQ = s.prestige.genes.dnaN = 6;
     const genes = dnaBreakdown(s).factors.filter((f) => ['gyrA', 'histon', 'dnaE'].includes(f.id)).reduce((a, f) => a * f.value, 1);
     // vorher 68,7 × 11,4 × 4,83 ≈ 3.780
     expect(genes).toBeLessThan(60);

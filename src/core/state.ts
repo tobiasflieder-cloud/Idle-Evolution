@@ -2,11 +2,11 @@ import { D, type Num } from './num';
 import { newSynth, type SynthState } from './synth';
 import {
   STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, HYDRO_UP, type Stage, type HydroUpId,
-  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId,
+  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId, type DnaBoostId,
 } from './data';
 
 /** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) · 8: Replikationszyklen (v0.42.0) · 9: Fähigkeiten (v0.47.0) · 10: Fähigkeiten wieder entfernt (v0.48.0) */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 export interface StructureState {
   count: number;
@@ -80,7 +80,7 @@ export interface RunState {
   /** Kampf-Enzyme (Stufen) */
   cEnz: Record<CombatEnzId, number>;
   /** Stufen der DNA-Investitionen in dieser Generation */
-  dnaBoost: { polymerase: number; replikation: number };
+  dnaBoost: Record<DnaBoostId, number>;
   highestWave: number;
   /** Replikationszyklen (Punkt 194): abgeschlossene Zyklen dieser Generation und Laufzeit (s) beim letzten Abschluss */
   cycles: number;
@@ -144,6 +144,8 @@ export interface PrestigeState {
   known: Record<StructureId, boolean>;
   /** Feedback 171: höchste DNA-Ausbeute eines Wechsels, geteilt durch den DNA-Faktor der Stufe (0 = noch keiner) */
   dnaRecord: number;
+  /** Punkt 263: höchste Welle des vorigen Laufs in dieser Stufe (0 = noch kein Vergleich, dann kein DNA-Bonus) */
+  lastWave: number;
   /** Feedback 180: Chronik der bisherigen Generationen (älteste zuerst, höchstens CHRONICLE_MAX) */
   history: ChronEntry[];
   /** Feedback 188 (Zähler, gesamt): Namen der besiegten Gegnertypen, Boss-Siege, Siege über Virus-Wellen, fertige Labor-Aufträge */
@@ -340,7 +342,7 @@ export function newRun(prestige?: PrestigeState): RunState {
     creatures: 0,
     traits: rec(TRAITS, () => 0),
     cEnz: rec(COMBAT_ENZ, () => 0),
-    dnaBoost: { polymerase: 0, replikation: 0 },
+    dnaBoost: { polymerase: 0, replikation: 0, membran: 0, reparatur: 0 },
     highestWave: 0,
     cycles: 0,
     cycleAt: 0,
@@ -356,7 +358,7 @@ export function newRun(prestige?: PrestigeState): RunState {
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0 };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, lastWave: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0 };
   return {
     version: SAVE_VERSION,
     lastSaved: now,

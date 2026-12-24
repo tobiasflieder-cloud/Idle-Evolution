@@ -74,7 +74,7 @@ Zytoplasma (Grundproduktion, Aminosäuren), Ribosomen (Proteinsynthese), Zellmem
 - Beim Neustart einer Generation ist **alles weg außer der DNA**.
 - **Genomgröße**: steigt nur, gibt einen passiven Multiplikator auf alles.
 - **Gene**: werden mit neu gewonnener DNA gekauft, sind dauerhafte Upgrades. *Offen: Welche Werte genau an der DNA hängen.*
-- Die DNA-Ausbeute richtet sich nach dem Run: maximale Biomasse, erreichte Stufe, abgeschlossene Replikationszyklen (seit v0.42.0 statt besiegter Wellen, Punkt 194), Nukleoide, dazu aktive Investitionen (DNA-Polymerase, Replikation vorbereiten).
+- Die DNA-Ausbeute richtet sich nach dem Run: maximale Biomasse, erreichte Stufe, abgeschlossene Replikationszyklen (seit v0.42.0 statt besiegter Wellen, Punkt 194), Nukleoide, Wellen über dem Rekord des vorigen Laufs, dazu aktive Investitionen (DNA-Polymerase, Replikation vorbereiten, Membran für die Tochterzelle, DNA-Reparatur). Jede Ressource hat so einen Weg zur DNA; lange Läufe lohnen sich etwa so sehr wie ein Wechsel (v0.63.0).
 
 ## Events: Erdzeitalter (aktive Phasen)
 Sauerstoffkatastrophe, Schneeball-Erde, Kambrische Explosion, Massenaussterben. Sie dauern ein paar Stunden. In der Zeit gibt es mehr zu tun und mehr zu holen.

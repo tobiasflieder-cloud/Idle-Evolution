@@ -1,6 +1,6 @@
 // Multiplikatoren: Genom, Gene, Strukturen, Enzyme, Zucker, Golgi, Lipide
 import {
-  ENZ, GENE, GOLGI, META_VAL, PRESTIGE, PROD, STAGE2, STRUCT, STRUCTURES, TOX, type BoostKind, type EnzymeId, type GeneId,
+  ENZ, GENE, GOLGI, META_VAL, PARTS, PRESTIGE, PROD, STAGE2, STRUCT, STRUCTURES, TOX, type BoostKind, type EnzymeId, type GeneId,
   type StructureId,
 } from '../data';
 import { countBonus } from '../counts';
@@ -52,7 +52,18 @@ export function geneExtra(s: GameState, id: GeneId): number {
 
 /** Wirkung eines Gens: Multiplikator hoch Stufe (höchstens bis zur Maximalstufe) */
 export function geneMult(s: GameState, id: GeneId): number {
-  return geneFactor(id, s.prestige.genes[id] ?? 0);
+  return groupFactor(id, s.prestige.genes);
+}
+
+/**
+ * Wirkung einer Gen-Gruppe (Punkt 264): Das Original `id` und seine Teil-Gene tragen zusammen die frühere Wirkung.
+ * Additive Anteile summieren sich (1 + Σ add × Stufe), Faktoren multiplizieren sich. Ohne Teil-Gene wie `geneFactor`.
+ */
+export function groupFactor(id: GeneId, lvls: Partial<Record<GeneId, number>>): number {
+  const ids = PARTS[id];
+  if (!ids) return geneFactor(id, lvls[id] ?? 0);
+  if (GENE[id].add) return ids.reduce((a, g) => a + geneFactor(g, lvls[g] ?? 0) - 1, 1);
+  return ids.reduce((a, g) => a * geneFactor(g, lvls[g] ?? 0), 1);
 }
 
 /** Enzym-Stufe (0 = nicht gebildet) */

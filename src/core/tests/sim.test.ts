@@ -10,7 +10,7 @@ import {
   quoteStructure, buyStructure, quoteEff, buyEff, buyEnzyme, enzymeAvailable,
   quoteCreature, buyCreature, quoteTrait, buyTrait, dnaGain, prestige, canPrestige, buyGene, geneCost,
   structureVisible, structureUnlocked, unlockStructure, combatUnlocked, tap,
-  quoteDnaBoost, buyDnaBoost, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
+  quoteDnaBoost, buyDnaBoost, dnaBoosts, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, chooseFerment, fermentAvailable,
   upgradeRes, upRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
   unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, autoUnlocked, effAutoUnlocked, autoKey, metaVisible, offlineCapHours,
@@ -31,7 +31,7 @@ import { synthOpen, RECIPES, canBuyUp, buySynthUp, upLock, slotCount, startOrder
 /** Summe aller gekauften Einheiten (zum Zählen von Käufen) */
 function units(s: GameState): number {
   const r = s.run;
-  let n = r.creatures + r.dnaBoost.polymerase + r.dnaBoost.replikation;
+  let n = r.creatures + Object.values(r.dnaBoost).reduce((a, b) => a + b, 0);
   for (const st of Object.values(r.structures)) n += st.count + st.eff + (st.eff2 ?? 0) + (st.eco ?? 0) + (st.spec ? 1 : 0);
   for (const v of Object.values(r.traits)) n += v;
   for (const v of Object.values(r.enzLvl ?? {})) n += v;
@@ -52,7 +52,7 @@ function levels(s: GameState): Map<string, number> {
   for (const [k, v] of Object.entries(r.traits)) m.set('t' + k, v);
   for (const [k, v] of Object.entries(r.enzLvl ?? {})) m.set('z' + k, v);
   for (const [k, v] of Object.entries(r.meta ?? {})) m.set('m' + k, v);
-  m.set('creat', r.creatures); m.set('pol', r.dnaBoost.polymerase); m.set('rep', r.dnaBoost.replikation);
+  m.set('creat', r.creatures); for (const [k, v] of Object.entries(r.dnaBoost)) m.set('dna-' + k, v);
   return m;
 }
 
@@ -347,6 +347,7 @@ function bot(s: GameState, tr: Tracker): void {
       opts.push({ cost: q.cost.toNumber() * 0.8, buy: () => buyTrait(s, tr2.id), what: r.traits[tr2.id] === 0 ? tr2.name : undefined });
     }
     if (dnaGain(s) > 0) opts.push({ cost: quoteDnaBoost(s, 'polymerase').cost.toNumber() * 1.5, buy: () => buyDnaBoost(s, 'polymerase') });
+    if (dnaGain(s) > 0 && dnaBoosts(s).includes('reparatur')) opts.push({ res: 'enzym', cost: quoteDnaBoost(s, 'reparatur').cost.toNumber() * 1.5, buy: () => buyDnaBoost(s, 'reparatur') });
     // Enzym-Stufen und Stoffwechsel-Upgrades
     for (const e of ENZYMES) {
       const q = quoteEnzymeLevel(s, e.id);
@@ -386,6 +387,8 @@ function bot(s: GameState, tr: Tracker): void {
   }
   // Punkt 194: Nukleotide für die nächsten zwei Replikationszyklen zurückhalten
   { const keep = cycleNeed(s).nuc.add(cycleNeed(s, r.cycles + 1).nuc); while (r.nucleotides.sub(quoteDnaBoost(s, 'replikation').cost).gte(keep) && buy(buyDnaBoost(s, 'replikation'))); }
+  // Punkt 265: Lipide in die Membran der Tochterzelle, höchstens ein Drittel des Vorrats (der Rest baut Organellen)
+  while (quoteDnaBoost(s, 'membran').cost.lte(r.lipids.mul(0.34)) && buy(buyDnaBoost(s, 'membran')));
   // Hydrolasen: billigstes Upgrade kaufen
   if (hydroOpen(s)) for (let k = 0; k < 5; k++) {
     const h = HYDRO_UP.filter((x) => !hydroGate(s, x.id) && quoteHydro(s, x.id).n > 0).sort((a, b) => quoteHydro(s, a.id).cost.cmp(quoteHydro(s, b.id).cost))[0];
@@ -605,11 +608,12 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     return `${act / 60}min: Bio ${fmtNum(L.biomassRate.toNumber())} Nuk ${fmtNum(L.nucleotideRate)} AS ${fmtNum(L.aminoProd + L.aminoImport)} Lip ${fmtNum(L.lipidRate)} (Vorrat Nuk ${fmtNum(s.run.nucleotides.toNumber())} Bio ${fmtNum(s.run.biomass.toNumber())} Lip ${fmtNum(s.run.lipids.toNumber())})`;
   };
   const genWall0 = wall;
+  const hist0: { t: number; g: number }[] = [];
   if (TOBI) {
     // v0.43.0 (Punkt 195): Kalendertage. Sitzungen à 10 min (am ersten Tag die erste 1 h), dazwischen offline
     // wie im Spiel (grobe Schritte, Auto-Kauf, echte Offline-Grenze). Wechsel zu Beginn einer Sitzung, frühestens
     // nach 12 h, wenn die DNA-Ausbeute in den letzten 12 h um weniger als 25 % gestiegen ist (höchstens 5 Tage).
-    const hist: { t: number; g: number }[] = [];
+    const hist = hist0;
     for (;;) {
       pre1h();
       const ss = sessionAt(wall);
@@ -658,6 +662,14 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
       checkT = r.time;
     }
   }
+  // v0.63.0 (Punkt 263): Verlauf der DNA im Lauf; Zuwachs je Stunde in Stunde 10–12 gegen den Schnitt des Laufs bis dahin
+  let dnaCurve = '';
+  if (TOBI) {
+    const h = [...hist0, { t: wall - genWall0, g: dnaGain(s) }];
+    const at = (x: number) => { const j = h.findIndex((p) => p.t >= x * 3600); if (j < 0) return NaN; if (j === 0) return h[0].g; const a = h[j - 1], b = h[j]; return a.g + ((b.g - a.g) * (x * 3600 - a.t)) / Math.max(1, b.t - a.t); };
+    const hours = [2, 4, 6, 8, 10, 12, 16, 24, 36, 48].filter((x) => x * 3600 <= wall - genWall0);
+    dnaCurve = `  DNA im Lauf: ${hours.map((x) => `${x} h ${fmtNum(at(x))}`).join(' · ')} · Zuwachs je Stunde 10–12 h ÷ Schnitt 0–12 h: ${((at(12) - at(10)) / 2 / (at(12) / 12)).toFixed(2)}`;
+  }
   if (!TOBI) wall += s.run.time;
   // v0.51.0 (Punkt 214): Langtest (SIM_LONG=1). Dieselbe Generation auf einem Klon 1,5× und 3× so lange laufen lassen
   // (grobe Schritte mit Auto-Kauf, alle 30 min ein Bot-Zug, wie ein Spieler, der ab und zu reinschaut); DNA im Verhältnis.
@@ -699,6 +711,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   const r = s.run;
   const log: string[] = [];
   if (longLog) log.push(longLog);
+  if (dnaCurve) log.push(dnaCurve);
   const metaEnd = metaLevels(s);
   log.push(`--- ${label}${stageOf(s) === 2 ? ' [Proto-Eukaryot]' : stageOf(s) === 3 ? ' [Eukaryot]' : ''} (Genom ${s.prestige.genome.toNumber()} kbp) ---`);
   log.push('  ' + [...marks].map(([k, t]) => `${k} ${fmtTime(t)}`).join(' · '));
@@ -761,7 +774,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   log.push(`  Wechsel nach ${fmtTime(r.time)} Spielzeit${TOBI ? ` (${fmtTime(wall - genWall0)} Kalenderzeit, Tag ${(1 + wall / DAY).toFixed(1)}, ${sessions.length} Sitzungen)` : ''}: max ${fmtMass(r.maxBiomass)}, Welle ${r.highestWave}, ` +
     `Zyto ${r.structures.zytoplasma.count}, Mem ${r.structures.membran.count}, Ribo ${r.structures.ribosom.count}, ` +
     `Geißel ${r.structures.geissel.count}, Plasm ${r.structures.plasmid.count}, Nuk ${r.structures.nukleoid.count}, ` +
-    `Jäger ${r.creatures}, Spez ${STRUCTURES.filter((d) => r.structures[d.id].spec).map((d) => d.id).join('/') || '–'}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation}, Enzymstufen ${JSON.stringify(r.enzLvl)}, Stoffwechsel ${JSON.stringify(r.meta)}, Gärung ${r.ferment}, Chaperone ${r.structures.chaperon.count}, Enzyme ${Math.round(r.enzStock.toNumber())} (+${Math.round(s.live.enzymeRate)}/s) → DNA ${dnaGain(s)}`);
+    `Jäger ${r.creatures}, Spez ${STRUCTURES.filter((d) => r.structures[d.id].spec).map((d) => d.id).join('/') || '–'}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation}, Tochtermembran ${r.dnaBoost.membran}, Reparatur ${r.dnaBoost.reparatur}, Enzymstufen ${JSON.stringify(r.enzLvl)}, Stoffwechsel ${JSON.stringify(r.meta)}, Gärung ${r.ferment}, Chaperone ${r.structures.chaperon.count}, Enzyme ${Math.round(r.enzStock.toNumber())} (+${Math.round(s.live.enzymeRate)}/s) → DNA ${dnaGain(s)}`);
   // Feedback 188: zählende Boni zum Zeitpunkt des Wechsels
   log.push(`  Zähl-Boni: ${GENES.filter((g) => g.count).map((g) => `${g.id} ${s.prestige.genes[g.id] ? '' : '('}${Math.round(countShare(s, g.id) * 1000) / 10} %${s.prestige.genes[g.id] ? '' : ')'}`).join(' · ')}`);
   if (label.endsWith(' 1')) log.push('  Neues: ' + tr.news.filter((n) => active(n.t)).map((n) => `${fmtTime(n.t)} ${n.what}`).join(', '));
@@ -785,6 +798,8 @@ it('Balancing: fünf Generationen', async () => {
   const GENS = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_GENS ?? 5);
   for (let g = g0; g < g0 + GENS; g++) {
     curGen = g;
+    // v0.63.0: Spielstand am Beginn jeder Generation (Vergleich Weiterspielen gegen Wechseln, mit SIM_SNAP_IN)
+    if (ENV.SIM_STARTS_OUT) fsMod?.writeFileSync(`${ENV.SIM_STARTS_OUT}-${g}.json`, JSON.stringify({ g: g - 1, dna: lastGenDna, save: serialize(s) }));
     // v0.43.0: Generationen dauern mindestens 12 h (neue Ziele Tobi 15.12.), außer SIM_MIN_HOURS sagt anderes
     minTime = (g === 1 && ENV.SIM_G1_HOURS ? Number(ENV.SIM_G1_HOURS) : Number(ENV.SIM_MIN_HOURS ?? 12)) * 3600;
     const res = playGeneration(s, `Generation ${g}`, g);
@@ -804,7 +819,7 @@ it('Balancing: fünf Generationen', async () => {
     }
     if (synthOpen(s)) log.push(`  Synthese: Stufen ${JSON.stringify(Object.fromEntries(Object.entries(s.run.synth.up).filter(([, v]) => v > 0)))} · Vorrat ${JSON.stringify(s.run.synth.cof)} · Aufträge fertig ${s.run.synth.done}`);
     // Tobi-Profil: kurz vor dem Wechsel alle Proteine in die DNA-Polymerase (Auswertung v0.35.0)
-    if (TOBI) { let n = 0; while (buyDnaBoost(s, 'polymerase')) n++; while (buyDnaBoost(s, 'replikation')) n++; if (n) log.push(`  Vor dem Wechsel: ${n} Stufen DNA-Ausbeute gekauft, Polymerase jetzt ${s.run.dnaBoost.polymerase}`); }
+    if (TOBI) { let n = 0; for (const id of dnaBoosts(s)) while (buyDnaBoost(s, id)) n++; if (n) log.push(`  Vor dem Wechsel: ${n} Stufen DNA-Ausbeute gekauft, Polymerase jetzt ${s.run.dnaBoost.polymerase}`); }
     const gain = prestige(s);
     if (stats.length) stats[stats.length - 1].dna = gain;
     if (gain <= 0) { log.push(`  !!! Kein Generationswechsel möglich (max ${fmtMass(s.run.maxBiomass)}, jetzt ${fmtMass(s.run.biomass)})`); break; }
@@ -827,8 +842,8 @@ it('Balancing: fünf Generationen', async () => {
       if (geneOpen(s, 'kernhuelle') && buyGene(s, 'kernhuelle')) { log.push(`  >>> Evolution zum Proto-Eukaryoten nach Generation ${g}`); evolved2 = true; continue; }
       if (geneOpen(s, 'mito') && buyGene(s, 'mito')) { log.push(`  >>> Endosymbiose: Mitochondrium nach Generation ${g}`); continue; }
       if (geneOpen(s, 'eukaryot') && buyGene(s, 'eukaryot')) { log.push(`  >>> Evolution zum Eukaryoten nach Generation ${g}`); if (SNAP_OUT) saveSnap(s, g); continue; }
-      if (s.prestige.genes.dnaE < GENES.find((x) => x.id === 'dnaE')!.max && geneCost(s, 'dnaE').lte(s.prestige.dna.mul(0.5)) && buyGene(s, 'dnaE')) continue;
-      if (stageOf(s) === 2 && s.prestige.genes.histon < DATA.GENE.histon.max && geneCost(s, 'histon').lte(s.prestige.dna.mul(0.5)) && buyGene(s, 'histon')) continue;
+      if ((['dnaE', 'dnaQ', 'dnaN'] as const).some((id) => geneOpen(s, id) && geneCost(s, id).lte(s.prestige.dna.mul(0.5)) && buyGene(s, id))) continue;
+      if (stageOf(s) === 2 && (['histon', 'h3h4'] as const).some((id) => geneOpen(s, id) && geneCost(s, id).lte(s.prestige.dna.mul(0.5)) && buyGene(s, id))) continue;
       // Neue Knoten zuerst (Spieler schalten gern Neues frei), sonst das billigste
       // Ab Stufe 2 mit Mitochondrium: auf das Aktomyosin sparen (der Bot kauft sonst Stammbaum-2-Gene endlos).
       // v0.61.0 (Punkt 245): wie Tobi auch billige Gene aus Stammbaum 1 (gyrA), höchstens 2 % der DNA

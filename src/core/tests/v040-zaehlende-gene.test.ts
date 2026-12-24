@@ -69,7 +69,7 @@ describe('v0.40.0', () => {
         expect(near, `${a.id} / ${b.id}`).toBe(false);
       }
     }
-    expect(GENE.crispr.parents).toEqual(['gyrA']);
+    expect(GENE.crispr.parents).toEqual(['gyrB']);
   });
 
   it('188: alte Spielstände bekommen die Zähler aus Chronik und Boss-Siegen', () => {

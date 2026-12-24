@@ -60,6 +60,15 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.61.0 | `17909d7` |
 | v0.61.1 | `8b73b12` |
 | v0.62.0 | `78ec39a` |
+| v0.63.0 | (dieser Commit) |
+
+## v0.63.0 – Lange Läufe lohnen sich, mehr Gene, mehr Wege zur DNA (Punkte 263–265)
+- **DNA (263):** Replikationszyklus n bringt +(10 + n) % statt +15 % / ab Zyklus 13 +5 %. Jede Welle über der höchsten Welle des vorigen Laufs bringt +2 % (`prestige.lastWave`), Anzeige im Kampf-Reiter und in der Aufschlüsselung.
+- **DNA-Investitionen (265):** Membran für die Tochterzelle (Lipide, ab Proto-Eukaryot) und DNA-Reparatur (Enzyme, ab *groEL*).
+- **Stammbaum (264):** 11 große Gene auf 23 aufgeteilt: gyrB, dnaQ, dnaN, rpl/rps, ptsHI; Signalpeptidase, H3/H4, Raptor, U4/U5/U6; Cox-Hüllproteine, TERC, Separase. Gesamtwirkung und Gesamtkosten unverändert.
+- **Spielstand:** `SAVE_VERSION` 13. Teil-Gene bekommen die Stufen des Originals, die Rekordwelle kommt aus der Chronik.
+- **Preise:** Kernhülle 8 M, Mitochondrium 100 M, Eukaryot 120 Mrd. DNA, Stammbaum 3 ×50. Balancing: `docs/design/balancing.md`.
+- **Simulation:** DNA-Verlauf im Lauf, `SIM_STARTS_OUT`. Tests: `src/core/tests/v063-dna-lange-laeufe.test.ts`.
 
 ## v0.62.0 – Zählende Gene, Cristae, NAD⁺-Pool (Punkte 246, 248–250)
 - **Stammbaum (248):** 17 kleine zählende Gene, Stufe 1: Sigma-70, ppGpp, Hfq, Siderophore, Toxin-Antitoxin, Porine; Stufe 2: Kinesin, Ubiquitin, Hsp90, Clathrin, NAD⁺-Kinase, Lamin; Stufe 3: Peroxine, Integrin, Kinetochor, Calmodulin, AMPK. Neue Zähler (Strukturen, Zyklen, Upgrades, Labor-Aufträge und höchste Welle der Generation, Membranen, Chaperone), neue Ziele (Lipide, Nukleotide, Labor-Ertrag, DNA), mehrere Ziele je Gen. Kernhülle 5e5 → 8e5, Eukaryot 1,5e12 → 1,5e13.

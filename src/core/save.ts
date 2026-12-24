@@ -1,7 +1,7 @@
 import { D, isNum, costSeries } from './num';
 import { newGame, emptyLive, SAVE_VERSION, type GameState } from './state';
-import { PROD, STRUCT, STRUCTURES, GENE_SCALE, CYCLE } from './data';
-import { cycleNeed } from './cycles';
+import { PROD, STRUCT, STRUCTURES, GENES } from './data';
+import { cycleDnaMult, cycleNeed } from './cycles';
 import { steep, stageDnaOf, dropNonStructAuto } from './actions';
 import { scaleOf, stageOf } from './tick';
 import { estimateCounters } from './counts';
@@ -136,6 +136,8 @@ function dropPhaC(raw: Record<string, unknown>) {
 
 /** Maßstäbe bis v0.36 (für die Umrechnung beim Laden) */
 export const OLD_SCALE = { 2: { bio: 70, prot: 70, enz: 70 }, 3: { bio: 3000, prot: 3000, enz: 3000 } } as const;
+/** Damaliger Gen-Preis-Maßstab der Stufen 2 und 3 (fest: spätere Preisänderungen dürfen alte Vorräte nicht anders umrechnen) */
+const GENE_SCALE_V037 = 1e-4;
 /** Bis v0.36: DNA-Faktor der Stufe beim Generationswechsel */
 export const OLD_STAGE_DNA = { 1: 1, 2: 700, 3: 3e4 } as const;
 
@@ -153,7 +155,7 @@ function rebalance037(s: GameState) {
   for (const sl of r.synth?.slots ?? []) if (sl.order && typeof sl.aa === 'number') sl.aa *= 10;
   const st = stageOf(s);
   if (st >= 2) {
-    const k = GENE_SCALE[st] ?? 1;
+    const k = GENE_SCALE_V037;
     s.prestige.dna = s.prestige.dna.mul(k);
     s.prestige.genome = s.prestige.genome.mul(k);
     const old = OLD_SCALE[st as 2 | 3];
@@ -187,8 +189,8 @@ export function estimateCycles(s: GameState): void {
     if (r.maxBiomass.lt(need.bio) || t + need.time > r.time) break;
     t += need.time;
   }
-  const fromWaves = Math.ceil((OLD_DNA_PER_WAVE * (r.highestWave ?? 0)) / CYCLE.dnaPer - 1e-9);
-  r.cycles = Math.max(n, fromWaves);
+  while (cycleDnaMult(n) < 1 + OLD_DNA_PER_WAVE * (r.highestWave ?? 0) - 1e-9) n++;
+  r.cycles = n;
   r.cycleAt = r.time;
 }
 
@@ -235,11 +237,23 @@ function labPermanent(s: GameState): void {
   s.prestige.orders = Math.round((s.prestige.orders ?? 0) / 10);
 }
 
+/**
+ * Version 12 → 13 (v0.63.0, Punkt 264): Große Gene sind auf mehrere Gene aufgeteilt. Die Teil-Gene bekommen die
+ * Stufenzahl des Originals; weil nur der Wert je Stufe geteilt wurde, ist die Wirkung danach genau dieselbe.
+ * Punkt 263: Rekordwelle des vorigen Laufs aus der Chronik (nur, wenn er in derselben Stufe endete; sonst kein Rekord).
+ */
+function splitGenes(s: GameState): void {
+  const g = s.prestige.genes;
+  for (const d of GENES) if (d.part) g[d.id] = Math.min(d.max, Math.max(g[d.id] ?? 0, g[d.part] ?? 0));
+  const last = s.prestige.history?.[s.prestige.history.length - 1];
+  s.prestige.lastWave = last && last.stage === stageOf(s) ? last.wave ?? 0 : 0;
+}
+
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n+1 (roh, vor dem Auffüllen),
 // LATE[n] läuft danach auf dem vollständigen Spielstand.
 const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => void> = { 4: carnitinToTomTim, 5: dropPhaC, 9: abilityToLysozym };
 /** Version 10 → 11 (v0.53.0, Punkt 220): Auto nur noch für Strukturen; andere Auto-Einträge aus */
-const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx, 6: rebalance037, 7: estimateCycles, 10: dropNonStructAuto, 11: labPermanent };
+const LATE: Record<number, (s: GameState) => void> = { 1: dropProtease, 2: dropSpecialPaths, 4: dropBetaOx, 6: rebalance037, 7: estimateCycles, 10: dropNonStructAuto, 11: labPermanent, 12: splitGenes };
 
 export function fromJSON(json: string): GameState {
   const raw = JSON.parse(json, revive) as Record<string, unknown>;

@@ -3,8 +3,8 @@
   import { GENE } from '../../core/data';
   import { store, jumpTo } from '../game.svelte';
   import { sfx } from '../sound';
-  import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, FREMD, PHAGO, HYDRO_UP, type TraitId, type EnemyKind } from '../../core/data';
-  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat, phagoOpen, quotePhago, buyPhago, hydroOpen, quoteHydro, hydroGate, buyHydro } from '../../core/actions';
+  import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, FREMD, PHAGO, HYDRO_UP, WAVE_DNA, type TraitId, type EnemyKind } from '../../core/data';
+  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat, phagoOpen, quotePhago, buyPhago, hydroOpen, quoteHydro, hydroGate, buyHydro, wavesOver, waveDnaMult } from '../../core/actions';
   import { creatureStats, creatureStatsFor, squadStrength, waveStrengthFor, waveLoot, waveGenes, waveOf, stageOf, battleForecast, engulfs, phagoNeed, phagoSize, hydroLevel, type CreatureStats } from '../../core/tick';
   import { RES } from '../resources';
   import { D, fmt, fmtMass, fmtFactor, type Num } from '../../core/num';
@@ -246,6 +246,9 @@
     </div>
     <button class="btn ghost arrow" aria-label="Welle vor" disabled={b.wave > r.highestWave} onclick={() => setWave(1)}>›</button>
   </div>
+
+  <!-- Punkt 263: Wellen über dem Rekord des vorigen Laufs bringen DNA -->
+  <div class="tiny muted rec">{#if s.prestige.lastWave > 0}Rekord letzter Lauf: Welle {s.prestige.lastWave} · jede Welle darüber +{Math.round(WAVE_DNA.per * 100)} % DNA{#if wavesOver(s) > 0}{' · '}<b class="ok">jetzt +{Math.round((waveDnaMult(s) - 1) * 100)} %</b>{/if}{:else}Dein Rekord aus diesem Lauf zählt ab dem nächsten: Jede Welle darüber bringt dann +{Math.round(WAVE_DNA.per * 100)} % DNA.{/if}</div>
 
   <BattleArena />
 
@@ -497,6 +500,8 @@
   .sw.on .track { background: var(--sage); box-shadow: none; }
   .sw.on .knob { background: var(--paper); }
   .sw.on .knob { transform: translateX(14px); }
+  .rec { text-align: center; margin: 2px 0 4px; }
+  .rec .ok { color: var(--good); }
   .sw .tiny { font-weight: 600; white-space: nowrap; }
   .decay { color: var(--warn); font-weight: 600; white-space: nowrap; }
   .flow { margin-top: 2px; line-height: 1.3; }

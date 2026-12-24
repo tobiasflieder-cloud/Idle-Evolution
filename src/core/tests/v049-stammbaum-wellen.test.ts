@@ -40,9 +40,10 @@ describe('v0.49.0: Stammbaum aufgeräumt (Punkt 209)', () => {
     const shields = STAGES.map((st) => genesOf(st).reduce((n, g) => n + farParents(g.id).length, 0));
     // v0.62.0 (Punkt 248): 17 Gene mehr. Die neuen stehen oben im Baum, hängen aber teils an frühen Genen (Schild statt
     // langer Linie), damit sie früh kaufbar sind. Vorher 5 / 0 / 1.
-    expect(shields[0]).toBeLessThanOrEqual(9);
-    expect(shields[1]).toBeLessThanOrEqual(2);
-    expect(shields[2]).toBeLessThanOrEqual(5);
+    // v0.63.0 (Punkt 264): Teil-Gen dnaN und U4/U5/U6 stehen oben im Baum (Schild), wo Platz ist.
+    expect(shields[0]).toBeLessThanOrEqual(10);
+    expect(shields[1]).toBeLessThanOrEqual(3);
+    expect(shields[2]).toBeLessThanOrEqual(7) /* v0.63.0: Separase und Genomverdopplung */;
   });
 
   it('Gen-Karten überlappen nicht', () => {

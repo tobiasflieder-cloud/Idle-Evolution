@@ -4,7 +4,7 @@ import { newGame } from '../state';
 import { D } from '../num';
 import { dnaBaseOf, dnaBreakdown, dnaBoostMult, dnaBoostStep, dnaNextCycle } from '../actions';
 import { cycleDnaMult, cycleDnaStep } from '../cycles';
-import { CYCLE, DNA_BOOST, PRESTIGE } from '../data';
+import { DNA_BOOST, PRESTIGE } from '../data';
 import * as DATA from '../data';
 
 function bigCell(bio: number) {
@@ -92,17 +92,18 @@ describe('v0.51.0: abflachende Grundkurve (Punkt 214)', () => {
 });
 
 describe('v0.51.0: Zyklen und DNA-Investitionen ab der Schwelle flacher (Punkt 214)', () => {
-  it('Zyklen: bis dnaKnee +dnaPer, danach +dnaPerLate', () => {
-    const k = CYCLE.dnaKnee;
-    expect(cycleDnaMult(k)).toBeCloseTo(1 + CYCLE.dnaPer * k, 9);
-    expect(cycleDnaMult(k + 4)).toBeCloseTo(1 + CYCLE.dnaPer * k + 4 * CYCLE.dnaPerLate, 9);
-    expect(cycleDnaStep(k - 1)).toBe(CYCLE.dnaPer);
-    expect(cycleDnaStep(k)).toBe(CYCLE.dnaPerLate);
-    expect(CYCLE.dnaPerLate).toBeLessThan(CYCLE.dnaPer);
+  it('Zyklen (seit Punkt 263): Zyklus n bringt +(10 + n) %, addiert, ohne Knick', () => {
+    let sum = 1;
+    expect(cycleDnaMult(0)).toBe(1);
+    for (let n = 1; n <= 20; n++) {
+      expect(cycleDnaStep(n - 1)).toBeCloseTo((10 + n) / 100, 9);
+      sum += (10 + n) / 100;
+      expect(cycleDnaMult(n)).toBeCloseTo(sum, 9);
+    }
   });
 
-  it('Polymerase und Replikation: bis knee +add, danach +addLate', () => {
-    for (const id of ['polymerase', 'replikation'] as const) {
+  it('alle DNA-Investitionen: bis knee +add, danach +addLate', () => {
+    for (const id of ['polymerase', 'replikation', 'membran', 'reparatur'] as const) {
       const d = DNA_BOOST[id];
       expect(dnaBoostMult(id, d.knee)).toBeCloseTo(1 + d.add * d.knee, 9);
       expect(dnaBoostMult(id, d.knee + 6)).toBeCloseTo(1 + d.add * d.knee + 6 * d.addLate, 9);

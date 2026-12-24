@@ -3,9 +3,9 @@
   // Ein Gen ist erst erwerbbar, wenn seine Eltern erworben sind; Kreuzungen brauchen zwei Äste.
   // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“), Stufe 3 ebenso (Wurzel „Aktomyosin“); die alten bleiben über den Umschalter einsehbar.
   import { store } from '../game.svelte';
-  import { GENE, BRANCHES, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
+  import { GENE, PARTS, BRANCHES, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
   import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText, dnaGoalBar } from '../../core/actions';
-  import { stageOf, geneFactor } from '../../core/tick';
+  import { stageOf, geneFactor, groupFactor } from '../../core/tick';
   import { treeEdges, farParents } from '../../core/treeLayout';
   import { fmt, fmtFactor } from '../../core/num';
   import Vesicle from './Vesicle.svelte';
@@ -84,15 +84,17 @@
   /** Wirkung jetzt und nach der nächsten Stufe */
   function geneFx(id: GeneId, lvl: number): { label: string; now: string; next?: string } {
     const g = GENE[id];
-    const x = (n: number) => `${fmtFactor(geneFactor(id, n))}`;
+    // Punkt 264: Teil-Gene mit addierten Anteilen (DNA) zeigen den gemeinsamen Faktor ihrer Gruppe
+    const root = g.part ?? id;
+    const x = (n: number) => fmtFactor(g.add && PARTS[root] ? groupFactor(root, { ...p.genes, [id]: n }) : geneFactor(id, n));
     /** Gene, die mit Stufe 1 etwas freischalten: jede weitere Stufe verstärkt */
     const xe = (n: number) => (n <= 0 ? 'gesperrt' : `frei, ${fmtFactor(geneFactor(id, n - 1))}`);
     // Zählende Boni (Feedback 188): derzeitiger Wert, ohne Deckel
     if (g.count) return { label: countTargets(id), now: lvl > 0 ? fmtShare(countShare(s, id, lvl)) : '–', next: fmtShare(countShare(s, id, lvl + 1)) };
     switch (id) {
-      case 'ftsZ': case 'tor': case 'cdk': return { label: 'Biomasse-Zuwachs', now: x(lvl), next: x(lvl + 1) };
-      case 'ptsG': return { label: 'Zuckeraufnahme', now: x(lvl), next: x(lvl + 1) };
-      case 'rrn': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
+      case 'ftsZ': case 'tor': case 'raptor': case 'cdk': return { label: 'Biomasse-Zuwachs', now: x(lvl), next: x(lvl + 1) };
+      case 'ptsG': case 'ptsHI': return { label: 'Zuckeraufnahme', now: x(lvl), next: x(lvl + 1) };
+      case 'rrn': case 'rpl': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
       case 'bacteriocin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'mur': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'spo0A': return { label: 'Offline-Fortschritt', now: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * lvl} h`, next: `${PRESTIGE.offlineBaseHours + PRESTIGE.offlinePerSpo0A * (lvl + 1)} h` };
@@ -104,40 +106,40 @@
       case 'ilv': return { label: 'Aminosäure-Bildung', now: x(lvl), next: x(lvl + 1) };
       case 'exo': return { label: 'Beutereste', now: x(lvl), next: x(lvl + 1) };
       case 'quorum': return { label: 'Kosten der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
-      case 'dnaE': return { label: 'DNA beim Generationswechsel', now: x(lvl), next: x(lvl + 1) };
+      case 'dnaE': case 'dnaQ': case 'dnaN': return { label: 'DNA beim Wechsel (dnaE, dnaQ, dnaN zusammen)', now: x(lvl), next: x(lvl + 1) };
       case 'tra': return { label: 'Plasmid-Bonus', now: x(lvl), next: x(lvl + 1) };
-      case 'gyrA': return { label: 'DNA beim Generationswechsel', now: x(lvl), next: x(lvl + 1) };
+      case 'gyrA': case 'gyrB': return { label: 'DNA beim Wechsel (gyrA und gyrB zusammen)', now: x(lvl), next: x(lvl + 1) };
       case 'dnaK': return { label: 'Enzyme pro Sekunde (U/s)', now: x(lvl), next: x(lvl + 1) };
       case 'rpoH': return { label: 'Enzyme (U/s) und Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'groEL': return { label: 'Chaperone und Enzyme', now: lvl > 0 ? 'frei' : 'gesperrt', next: groelNow(s) ? 'frei (ab sofort)' : 'frei (ab der nächsten Generation)' };
       case 'kernhuelle': return { label: 'Evolution', now: lvl > 0 ? 'Proto-Eukaryot' : 'Bakterium', next: 'Proto-Eukaryot' };
-      case 'sec61': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
+      case 'sec61': case 'spase': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
       case 'fatp': return { label: 'Lipid-Aufnahme', now: x(lvl), next: x(lvl + 1) };
       case 'aktin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'tubulin': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
-      case 'histon': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
+      case 'histon': case 'h3h4': return { label: 'DNA beim Wechsel (alle Histone zusammen)', now: x(lvl), next: x(lvl + 1) };
       case 'copii': return { label: 'Golgi-Wirkung', now: x(lvl), next: x(lvl + 1) };
       case 'seipin': return { label: 'Lipid-Bildung', now: x(lvl), next: x(lvl + 1) };
       case 'topo2': return { label: 'DNA-Bonus des Zellkerns', now: x(lvl), next: x(lvl + 1) };
       case 'srp': return { label: 'Enzyme', now: x(lvl), next: x(lvl + 1) };
       case 'dynein': return { label: 'Beute der Geißeln', now: x(lvl), next: x(lvl + 1) };
-      case 'spliceo': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
+      case 'spliceo': case 'u456': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'mito': return { label: 'Zellatmung (ATP je Glukose)', now: lvl > 0 ? '×30' : '×2', next: '×30, wirkt sofort' };
       case 'eukaryot': return { label: 'Evolution', now: lvl > 0 ? 'Eukaryot' : 'Proto-Eukaryot', next: 'Eukaryot' };
       case 'cofaktor': return { label: 'Reiter Labor', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'recycling': return { label: 'Ertrag aller Labor-Aufträge', now: x(lvl), next: x(lvl + 1) };
       case 'vittrans': return { label: 'Ertrag aller Labor-Aufträge', now: x(lvl), next: x(lvl + 1) };
       case 'globine': return { label: 'Globine (ATP der Atmung)', now: xe(lvl), next: xe(lvl + 1) };
-      case 'cox': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };
+      case 'cox': case 'coxn': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };
       case 'myosin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
-      case 'telomer': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
+      case 'telomer': case 'terc': return { label: 'DNA beim Wechsel (Telomerase und TERC zusammen)', now: x(lvl), next: x(lvl + 1) };
       case 'vatpase': return { label: 'Lysosomen', now: xe(lvl), next: xe(lvl + 1) };
       case 'spektrin': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'nup': return { label: 'DNA-Bonus des Zellkerns', now: x(lvl), next: x(lvl + 1) };
       case 'm6p': return { label: 'Hydrolasen', now: x(lvl), next: x(lvl + 1) };
       case 'tomtim': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };
       case 'arp23': return { label: 'Phagozytose', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
-      case 'kohesin': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
+      case 'kohesin': case 'separase': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'rnai': return { label: 'Schaden durch Viren', now: x(lvl), next: x(lvl + 1) };
       case 'genomdup': return { label: 'Pfad „Spezial“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'fas': return { label: 'Glattes ER (Lipide)', now: xe(lvl), next: xe(lvl + 1) };

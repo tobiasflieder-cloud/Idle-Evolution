@@ -5,6 +5,13 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.63.0': [
+    'Lange Läufe lohnen sich: Jeder Replikationszyklus bringt jetzt 1 % mehr DNA als der vorige (+11 %, +12 %, +13 % …), auch spät im Lauf.',
+    'Kampf bringt DNA: Jede Welle über der höchsten Welle deines vorigen Laufs gibt +2 % DNA beim Wechsel. Den Rekord siehst du im Kampf-Reiter.',
+    'Zwei neue Investitionen in die DNA: „DNA-Reparatur“ kostet Enzyme, „Membran für die Tochterzelle“ kostet Lipide (ab dem Proto-Eukaryoten).',
+    '12 neue Gene im Stammbaum: Große Gene wie gyrA, dnaE oder Sec61 sind aufgeteilt, damit du öfter etwas kaufen kannst. Deine Stufen gelten auch für die neuen Teile, die Wirkung bleibt gleich.',
+    'Weil es viel mehr DNA gibt, kosten Kernhülle, Mitochondrium, Eukaryot und die Gene des Eukaryoten mehr DNA.',
+  ],
   '0.62.0': [
     '17 neue Gene mit kleinen Stufen in allen drei Stammbäumen. Ihre Wirkung wächst mit dem, was du tust: Strukturen, Replikationszyklen, gekaufte Upgrades, Labor-Aufträge, Wellen, Generationen. Einige wirken auf mehrere Größen zugleich, alle Boni addieren sich.',
     'Cristae lohnen sich: Jede Stufe bringt 20 % mehr ATP aus der Zellatmung und erhöht den Bedarf nicht mehr. Es gibt jetzt 12 größere statt 40 kleine Stufen.',

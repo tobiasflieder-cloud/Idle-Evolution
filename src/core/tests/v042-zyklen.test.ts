@@ -82,9 +82,9 @@ describe('v0.42.0: Replikationszyklen (Punkt 194)', () => {
     expect(f0.find((f) => f.id === 'zyklen')!.value).toBe(1);
     const raw0 = dnaBreakdown(s).raw;
     s.run.cycles = 10;
-    expect(dnaBreakdown(s).factors.find((f) => f.id === 'zyklen')!.value).toBeCloseTo(1 + 10 * CYCLE.dnaPer, 9);
+    expect(dnaBreakdown(s).factors.find((f) => f.id === 'zyklen')!.value).toBeCloseTo(1 + 10 * 0.1 + 0.55, 9) /* Punkt 263: +11 % … +20 % */;
     expect(dnaBreakdown(s).raw / raw0).toBeCloseTo(cycleDnaMult(10), 9);
-    // Vorschau: nächster Zyklus bringt +dnaPer (ohne Rekord keine Dämpfung)
+    // Vorschau: nächster Zyklus bringt cycleDnaStep (ohne Rekord keine Dämpfung)
     const nx = dnaNextCycle(s);
     expect(nx.next / nx.now).toBeCloseTo(cycleDnaMult(11) / cycleDnaMult(10), 1);
   });
@@ -116,7 +116,8 @@ describe('v0.42.0: Replikationszyklen (Punkt 194)', () => {
     let n = 0, tt = 0;
     while (t.run.maxBiomass.gte(cycleNeed(t, n).bio) && tt + cycleNeed(t, n).time <= t.run.time) { tt += cycleNeed(t, n).time; n++; }
     expect(n).toBeGreaterThan(0);
-    expect(t.run.cycles).toBe(Math.max(n, Math.ceil((OLD_DNA_PER_WAVE * 20) / CYCLE.dnaPer - 1e-9)));
+    while (cycleDnaMult(n) < 1 + OLD_DNA_PER_WAVE * 20 - 1e-9) n++;
+    expect(t.run.cycles).toBe(n);
     expect(t.run.cycleAt).toBe(t.run.time);
     // mindestens so viel wie der alte Wellen-Faktor
     expect(cycleDnaMult(t.run.cycles)).toBeGreaterThanOrEqual(1 + OLD_DNA_PER_WAVE * 20 - 1e-9);

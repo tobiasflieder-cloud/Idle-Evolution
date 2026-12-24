@@ -280,3 +280,19 @@ Nur zum Nachschlagen, der aktuelle Stand steht in `docs/design/balancing.md`.
   - **Kaufmöglichkeit:** Neue Messung „Stufe 2 ohne Gen-Kauf aus der DNA eines Wechsels“ (ein mehrstufiges Stufe-2-Gen, das die DNA dieses Wechsels bezahlen kann): in beiden Profilen 0 % der Zeit, längste Phase 0 Tage. Die Simulation prüft bei vollen Läufen beider Profile die Tagesziele und diese Kennzahl.
   - **DNA-Aufschlüsselung eines typischen Wechsels (Vielspieler, Gen. 13, 24,8 M):** Maximale Biomasse ×184 · Replikationszyklen ×2,95 · Zellkern ×3,25 · DNA-Polymerase ×2,30 · Replikation vorbereiten ×2,40 · dnaE ×4 · gyrA ×8 · Eukaryotisches Genom ×50 · Histone ×1,5. Zum Vergleich Tobis Wechsel in v0.60.0 (215 M): Biomasse ×308 · Zyklen ×2,65 · Zellkern ×4,3 · Polymerase ×2,25 · Replikation ×2,4 · dnaE ×4,83 · **gyrA ×68,7 · Histone ×11,4** · Genom ×3. Die Gene trugen damals ×3.780, jetzt ×48.
   - **Stufe 1:** Proto-Eukaryot unverändert an Tag 14,0 (Vielspieler 12,7 statt 12,5). Asgard kommt einen Tag früher (Kernhülle billiger), weiter etwa zusammen mit der DNA. DNA je Wechsel ×1,5–3,9 wie bisher.
+- **Balancing-Stand v0.62.0 (Punkte 246, 248, 249; Ziel-Profil `SIM_PROFILE=ziel SIM_GENS=20 npm run sim`, Vielspieler `SIM_PROFILE=viel SIM_GENS=20 npm run sim`):** 17 zählende Gene, Cristae neu, Energie-Bedarf fest je Stufe.
+  - **Tagesziele:**
+
+    | | Asgard | Proto-Eukaryot | Mitochondrium | Eukaryot | Tage als Proto |
+    |---|---|---|---|---|---|
+    | Ziel-Profil v0.61.0 | 11,0 | 14,0 | 16,1 | 25,6 | 11,6 |
+    | **Ziel-Profil v0.62.0** | 10,0 | **13,1** ✔ | **15,0** | **24,0** ✔ | 10,9 |
+    | Vielspieler v0.61.0 | 9,0 | 12,7 | 14,6 | 22,5 | 9,8 |
+    | **Vielspieler v0.62.0** | 8,5 | 11,5 | 12,6 | 20,1 | **8,6** ✔ |
+
+  - **Preise:** Kernhülle 5e5 → 8e5, Eukaryot 1,5e12 → 1,5e13 DNA (× `GENE_SCALE`). Mit den alten Preisen kam der Eukaryot an Tag 17. Ohne die neuen Gene (alle auf max 0) bleibt es mit dem Cristae-Umbau bei Tag 14,0 / 26,6: Das Tempo kommt allein aus den Genen.
+  - **DNA je Wechsel:** ×2,1–4,9 in Stufe 2, nur der letzte Wechsel vor dem Eukaryoten ×1,4 (Vielspieler ×1,6).
+  - **Zählende Gene, typische Werte bei voller Stufe (Ende Stufe 2 / Gen. 20):** Sigma-70 +330 % / +580 % Biomasse, ppGpp +140 % / +160 % Proteine, Siderophore +110 % / +170 % Kampf, Toxin-Antitoxin +30 % / +48 % DNA, Lamin +42 % / +80 % DNA, Kinesin – / +510 %, Peroxine – / +580 %, Integrin – / +790 %. Kandidaten, falls Tobi etwas zu stark findet: Integrin, Sigma-70, Peroxine.
+  - **Cristae gegen Membran:** Auf denselben Spielständen bringt eine Stufe Cristae netto +17 bis +22 % ATP-Deckung (v0.61: +0,9 bis +2,5 %), eine Stufe Membran-Ertrag +25 %. Am meisten lohnt in der Simulation trotzdem meist der Membran-Ertrag, weil er billiger ist; Cristae stehen auf Platz 2 und sind nach 12 Stufen voll.
+  - **ATP-Auslastung (Median aktiv):** Stufe 1 / 2 / 3: Ziel-Profil 82 / 27 / 44 % (v0.61: 62 / 51 / 42 %), Vielspieler 83 / 23 / 52 %. **Ziel 50–90 % in Stufe 2 nicht durchgehend erreicht:** Die ersten Generationen sind knapp (Gen. 11 kurz vor dem Mitochondrium 484 %, danach 125 %), die letzten locker (Gen. 14–16: 16–19 %). Höhere feste Faktoren machen die knappen Generationen noch knapper. Siehe Punkt 262.
+  - **Bedarf:** `STAGE2.atp` 0,8, mit Mitochondrium × `atpMito` 7; `STAGE3.atp` 150; `OXY.mitoShare` 0,15. Zählende Gene auf Biomasse und Proteine erhöhen den Bedarf mit (ohne das: unter 5 % in späten Generationen).

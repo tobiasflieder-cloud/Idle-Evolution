@@ -3,7 +3,7 @@ import { newGame, SAVE_VERSION, type GameState } from '../state';
 import { serialize, fromJSON } from '../save';
 import { offlineCapHours } from '../actions';
 import { simulateOffline } from '../offline';
-import { cycleNeed } from '../cycles';
+import { cycleDnaMult, cycleNeed } from '../cycles';
 import { CYCLE, PRESTIGE } from '../data';
 import { D } from '../num';
 
@@ -23,11 +23,11 @@ describe('v0.43.0: Zyklen langsamer, Offline 12 h (Punkt 195)', () => {
     expect(cycleNeed(s, 0).time).toBe(600);
     expect(cycleNeed(s, 5).time).toBeCloseTo(600 * 1.32 ** 5, 6);
     expect(cycleNeed(s, CYCLE.nucFrom).nuc.toNumber()).toBe(Math.floor(cycleNeed(s, CYCLE.nucFrom).bio.toNumber() * 0.01));
-    // reine Zeitbremse: Zyklus 14 erst nach gut 24 h, also nach 24 h höchstens ×2,95
+    // reine Zeitbremse: Zyklus 14 erst nach gut 24 h, also nach 24 h höchstens ×3,21 (seit Punkt 263)
     let t = 0, n = 0;
     while (t + cycleNeed(s, n).time <= 24 * 3600) { t += cycleNeed(s, n).time; n++; }
     expect(n).toBe(13);
-    expect(1 + CYCLE.dnaPer * n).toBeCloseTo(2.95, 9);
+    expect(cycleDnaMult(n)).toBeCloseTo(3.21, 9);
   });
 
   it('Laden eines v0.42-Spielstands: abgeschlossene Zyklen bleiben (keine neue Umrechnung)', () => {

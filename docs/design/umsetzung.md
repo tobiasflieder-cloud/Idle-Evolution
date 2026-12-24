@@ -146,6 +146,14 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Tempo (Startwerte):** Strukturen, Effizienz-Level, Enzyme, Jägerzellen und Merkmale sind teurer geworden, die Produktion ist gleich geblieben. Ziel: Ribosomen nach ca. 5 min, Amylase nach 20–30 min, erster Kampf nach ca. 1 h.
 - **Sparsamkeit (Feedback 68):** Startkosten 150/200/250 statt 20/25/30, Anstieg ×1,8; kaum Einfluss auf die Simulation (Gen. 1 unverändert).
 
+**Lange Läufe, neue DNA-Quellen, geteilte Gene (v0.63.0, Punkte 263–265)**
+- **Leitlinie (Tobi):** Lange Läufe sollen spürbar etwas bringen, DNA ist das Wichtigste. Weiterspielen ist etwa so gut wie Wechseln. Jede Ressource hat einen Weg zur DNA.
+- **Zyklen:** Zyklus n bringt +(10 + n) % DNA, addiert, ohne Knick (`CYCLE.dnaBase`, `dnaStep`, `cycleDnaMult`).
+- **Wellen über dem Rekord:** `prestige.lastWave` = höchste Welle des vorigen Laufs. Jede Welle darüber +2 % DNA, addiert (`WAVE_DNA.per`, `wavesOver`). 0 = kein Vergleich, kein Bonus (erster Lauf und nach einer Evolution, weil dann andere Gegner kommen).
+- **DNA-Investitionen:** `DNA_BOOST` hat vier Einträge: Polymerase (Proteine), Replikation (Nukleotide), Membran für die Tochterzelle (Lipide, ab Proto-Eukaryot), DNA-Reparatur (Enzyme, ab *groEL*). `dnaBoosts(s)` liefert die, deren Rohstoff es gibt.
+- **Geteilte Gene:** `part: 'original'` in `genes.ts`. Der frühere Wert je Stufe ist verteilt: Faktoren als Wurzel (`share`), addierte Werte als Teilbetrag, die sich in der Gruppe summieren. Bei gleicher Stufenzahl ist die Wirkung exakt die alte, ebenso die Gesamtkosten. `geneMult(s, original)` rechnet immer die ganze Gruppe (`PARTS`, `groupFactor`); Teil-Gene nie einzeln abfragen. Beim Zähler `geneLv` zählt eine Gruppe wie ein Gen.
+- **Stammbaum:** höchstens 10 / 3 / 7 Schilder „braucht auch“ je Baum.
+
 **Zählende Gene und Cristae (v0.62.0, Punkte 246, 248, 249)**
 - **Zählende Gene:** `count: { per, on, to, every }` in `core/data/genes.ts`. Anteil = Stufe × `per` × Zählerstand ÷ `every`; alle Anteile auf dieselbe Größe addieren sich (`countBonus`, 1 + Summe). `to` ist eine Liste, so entstehen Kombi-Gene. Zähler für immer: `foes`, `gens`, `geneLv`, `bosses`, `viruses`, `orders`. Zähler der laufenden Generation: `yield`, `cristae`, `structs`, `cycles`, `ups` (`upgradesBought`: Pfade, Enzym-Stufen, Stoffwechsel, Merkmale, Kampf, DNA), `labRun` (`run.labOrders`), `waveMax`, `membran`, `chaperon`.
 - **Ziel DNA:** ein gemeinsamer Faktor „Gene, die mitzählen“ in der Aufschlüsselung (`dnaBreakdown`).

@@ -36,7 +36,31 @@ export const DNA_BOOST = {
     knee: 10,
     addLate: 0.05,
   },
+  // Punkt 265 (v0.63.0): Auch Lipide und Enzyme haben einen Weg zur DNA. Lipide gibt es ab dem Proto-Eukaryoten, Enzyme ab groEL.
+  membran: {
+    name: 'Membran für die Tochterzelle',
+    info: 'Bei der Teilung muss die Zelle ihre Membranfläche verdoppeln, sonst entsteht keine lebensfähige Tochterzelle. Jede Stufe bringt mehr DNA beim Generationswechsel.',
+    res: 'lipid' as const,
+    baseCost: 150,
+    ratio: 4,
+    add: 0.1,
+    knee: 10,
+    addLate: 0.05,
+  },
+  reparatur: {
+    name: 'DNA-Reparatur',
+    info: 'Ligase, Mismatch-Reparatur und Topoisomerasen sichern die Kopie. Weniger Fehler bedeuten mehr verwertbare DNA beim Generationswechsel.',
+    res: 'enzym' as const,
+    baseCost: 150,
+    ratio: 4,
+    add: 0.1,
+    knee: 10,
+    addLate: 0.05,
+  },
 };
+
+/** Punkt 263 (v0.63.0): DNA beim Wechsel je Welle über der höchsten Welle des vorigen Laufs (addiert) */
+export const WAVE_DNA = { per: 0.02 };
 
 /**
  * Kostenkurven werden mit jeder Generation steiler (v0.22.0, Feedback 115). v0.37.0 geprüft (Feedback 170): steiler
@@ -72,7 +96,7 @@ export const PRESTIGE = {
 /**
  * Replikationszyklen (Punkt 194, v0.42.0): Bei jeder Teilung kopiert die Zelle ihr Genom. Ein Zyklus ist
  * abgeschlossen, wenn alle drei Bedingungen erfüllt sind (Höchststand der Biomasse, Zeit seit dem vorigen Zyklus,
- * Nukleotide; diese werden verbraucht). Jeder Zyklus bringt `dnaPer` auf die DNA beim Wechsel (addiert) und
+ * Nukleotide; diese werden verbraucht). Jeder Zyklus bringt etwas mehr DNA beim Wechsel als der vorige (addiert, `dnaBase`, `dnaStep`) und
  * ersetzt den früheren Faktor „Besiegte Wellen“ (+9 % je Welle).
  * Zyklus n (ab 0): Biomasse `bio × 2ⁿ` (× Maßstab der Stufe), Zeit `time × timeRatio ⁿ` s, Nukleotide
  * `nucPerBio ×` Biomasse-Schwelle (die Genomkopie wächst mit der Zelle), erst ab Zyklus `nucFrom + 1`.
@@ -81,14 +105,12 @@ export const PRESTIGE = {
  * Punkt 195 (v0.43.0, Tobi 15.12.): Zyklen langsamer und teurer, sie geben den Takt längerer Generationen vor.
  * Erster Zyklus nach 10 min (vorher 3 min), Wartezeit stufenlos +32 % je Zyklus (vorher +10 %): Bei reiner
  * Zeitbremse Zyklus 8 nach 4,3 h, 10 nach 7,8 h, 12 nach 14,1 h, 14 erst nach 24,9 h, also nach 24 h höchstens
- * DNA ×2,95 (Tobis Ziel „nach 24 h im besten Fall ×3“). Nukleotide 1 % statt 0,5 % der Biomasse-Schwelle.
- * `dnaPer` bleibt; die Zeiten sind die Stellschraube.
+ * 13 Zyklen = DNA ×3,2 (seit v0.63.0; vorher ×2,95). Nukleotide 1 % statt 0,5 % der Biomasse-Schwelle.
  */
 export const CYCLE = {
-  dnaPer: 0.15,
-  /** Punkt 214 (v0.51.0): ab Zyklus dnaKnee + 1 nur noch +dnaPerLate je Zyklus (bremst sehr lange Generationen) */
-  dnaKnee: 12,
-  dnaPerLate: 0.05,
+  /** Punkt 263 (v0.63.0): Zyklus n bringt dnaBase + dnaStep × n (+11 %, +12 % …), addiert, ohne Knick. Späte Zyklen lohnen sich mehr. */
+  dnaBase: 0.1,
+  dnaStep: 0.01,
   bio: 1e4,
   time: 600,
   timeRatio: 1.32,

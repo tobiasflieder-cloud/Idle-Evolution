@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store, toast, saveNow, jumpTo } from '../game.svelte';
   import { DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
-  import { dnaBoostMult, dnaBoostStep, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle, dnaGoalBar } from '../../core/actions';
+  import { dnaBoostMult, dnaBoostStep, dnaBoosts, dnaBoostStock, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle, dnaGoalBar } from '../../core/actions';
   import { cycleStatus, cycleDnaMult, cycleDnaStep } from '../../core/cycles';
   import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';
   import Bar from '../components/Bar.svelte';
@@ -18,7 +18,14 @@
   const p = $derived(s.prestige);
   const breakdown = $derived(dnaBreakdown(s));
   const gain = $derived(breakdown.total);
-  const boosts = Object.keys(DNA_BOOST) as DnaBoostId[];
+  const boosts = $derived(dnaBoosts(s));
+  /** Symbol und Knopftext je DNA-Investition (Punkt 265) */
+  const BOOST_UI: Record<DnaBoostId, { icon: string; verb: string; rate: () => number }> = {
+    polymerase: { icon: 'enzym', verb: 'Bilden', rate: () => 0 },
+    replikation: { icon: 'nukleotid', verb: 'Vorrat anlegen', rate: () => s.live.nucleotideRate },
+    membran: { icon: 'lipid', verb: 'Membran bauen', rate: () => s.live.lipidRate },
+    reparatur: { icon: 'dna', verb: 'Reparieren', rate: () => s.live.enzymeRate },
+  };
   function gainAfter(id: DnaBoostId): number {
     const lvl = s.run.dnaBoost[id];
     return (breakdown.raw * dnaBoostMult(id, lvl + 1)) / dnaBoostMult(id, lvl);
@@ -264,7 +271,7 @@
   {@const locked = id === 'replikation' && !s.run.enzymes.nuklease && s.run.nucleotides.lte(0)}
   <Membrane tint={lvl > 0 ? 'violet' : 'paper'} dim={locked}>
     <div class="gene">
-      <Icon id={id === 'polymerase' ? 'enzym' : 'nukleotid'} size={34} />
+      <Icon id={BOOST_UI[id].icon} size={34} />
       <div class="grow">
         <h3>{d.name} <span class="small muted">· Stufe {lvl}</span></h3>
         <div class="small muted">{d.info}</div>
@@ -272,19 +279,13 @@
         <div class="small eff nw">Nächste Stufe <Amt res="dna" value="+{Math.round(dnaBoostStep(id, lvl) * 100)} %" icon={false} strong />, jetzt {fmtFactor(dnaBoostMult(id, lvl))}</div>
         <div class="small eff">Beim Wechsel: {#if gain > 0}<Amt res="dna" value={fmt(gain, 1)} /> → <Amt res="dna" value={fmt(Math.floor(gainAfter(id)), 1)} strong />{:else}<span class="faint">noch keine DNA</span>{/if}</div>
         <!-- Vorrat direkt auf der Karte (Feedback 98) -->
-        {#if d.res === 'nukleotid'}
-          <div class="small eff">Vorrat: <Amt res="nukleotid" value={fmt(s.run.nucleotides)} /> <span class="num muted">{s.live.nucleotideRate > 0 ? `(+${fmt(s.live.nucleotideRate, 2)}/s)` : ''}</span></div>
-          {#if !locked}<div class="small eff">{#if !q.ok}noch <Amt res="nukleotid" value={fmt(q.cost.sub(s.run.nucleotides).max(0))} />{:else}<span class="ok">✓ reicht</span>{/if}</div>{/if}
-        {:else}
-          <div class="small eff">Vorrat: <Amt res="protein" value={fmt(s.run.proteins)} /></div>
-          <div class="small eff">{#if !q.ok}noch <Amt res="protein" value={fmt(q.cost.sub(s.run.proteins).max(0))} />{:else}<span class="ok">✓ reicht</span>{/if}</div>
-        {/if}
-
+        <div class="small eff">Vorrat: <Amt res={d.res} value={fmt(dnaBoostStock(s, id))} /> <span class="num muted">{BOOST_UI[id].rate() > 0 ? `(+${fmt(BOOST_UI[id].rate(), 2)}/s)` : ''}</span></div>
+        {#if !locked}<div class="small eff">{#if !q.ok}noch <Amt res={d.res} value={fmt(q.cost.sub(dnaBoostStock(s, id)).max(0))} />{:else}<span class="ok">✓ reicht</span>{/if}</div>{/if}
       </div>
     </div>
     {#if !locked}
       <button class="btn violet" disabled={!q.ok} onclick={() => buyDnaBoost(s, id) && sfx('buy')}>
-        {id === 'polymerase' ? 'Bilden' : 'Vorrat anlegen'} · <Amt res={d.res} value={fmt(q.cost)} />
+        {BOOST_UI[id].verb} · <Amt res={d.res} value={fmt(q.cost)} />
       </button>
     {:else}
       <button class="btn blocked" disabled>

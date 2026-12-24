@@ -237,12 +237,14 @@ describe('Tore und Stammbaum', () => {
     s.prestige.generation = 5; // Generations-Tore (Feedback 156)
     expect(buyGene(s, 'amyE')).toBe(false);
     expect(buyGene(s, 'ptsG')).toBe(true);
+    expect(buyGene(s, 'relA')).toBe(false); // braucht ptsHI (Punkt 264)
+    expect(buyGene(s, 'ptsHI')).toBe(true);
     expect(buyGene(s, 'amyE')).toBe(false); // braucht relA
     expect(buyGene(s, 'relA')).toBe(true);
     expect(buyGene(s, 'amyE')).toBe(false); // braucht groEL
     expect(buyGene(s, 'groEL')).toBe(true);
     expect(buyGene(s, 'amyE')).toBe(true);
-    expect(geneMissingParents(s, 'paralog')).toEqual(['dnaE', 'rrn']);
+    expect(geneMissingParents(s, 'paralog')).toEqual(['dnaQ', 'rpl']);
     expect(buyGene(s, 'kernhuelle')).toBe(false);
   });
 });
@@ -855,9 +857,9 @@ describe('v0.30.0: Schalter, phaC, Generations-Tore (Feedback 154–156)', () =>
     const { GENE } = await import('../data');
     const s = newGame(0);
     s.prestige.dna = D(1e6);
-    s.prestige.genes.ptsG = 1;
-    s.prestige.genes.rrn = 1;
-    s.prestige.genes.dnaE = 1;
+    s.prestige.genes.ptsHI = 1;
+    s.prestige.genes.rpl = 1;
+    s.prestige.genes.dnaQ = 1;
     s.prestige.generation = 2;
     expect(geneOpen(s, 'relA')).toBe(false);
     expect(gateMissing(s, GENE.relA.gate)).toBe('ab Generation 3');
@@ -882,7 +884,7 @@ describe('v0.30.0: Schalter, phaC, Generations-Tore (Feedback 154–156)', () =>
     s.prestige.generation = 40;
     evolve3(s);
     expect(stageGeneration(s)).toBe(1);
-    s.prestige.genes.ptsG = 1;
+    s.prestige.genes.ptsHI = 1;
     expect(geneOpen(s, 'relA')).toBe(true);
     s.prestige.genes.globine = 1;
     s.prestige.genes.cox = 1;

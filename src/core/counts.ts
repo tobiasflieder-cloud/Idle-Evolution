@@ -2,7 +2,7 @@
  * Zählende Boni (Feedback 188): Gene, deren Wirkung mit dem eigenen Fortschritt wächst.
  * Einfach „+x %“ ohne Deckel; mehrere Boni auf dieselbe Größe addieren sich (1 + Summe).
  */
-import { GENES, GENE, wave, ASGARD, ALPHA, MIMI, COUNTERS as COUNTERS_TEXT, COUNT_TARGET as COUNT_TARGET_TEXT, type CounterId, type CountTarget, type GeneId, type Stage } from './data';
+import { GENES, GENE, PARTS, wave, ASGARD, ALPHA, MIMI, COUNTERS as COUNTERS_TEXT, COUNT_TARGET as COUNT_TARGET_TEXT, type CounterId, type CountTarget, type GeneId, type Stage } from './data';
 import type { GameState } from './state';
 
 /** Schlüssel eines Gegnertyps: gleiche Namen in verschiedenen Stufen zählen getrennt */
@@ -30,8 +30,9 @@ export function counterValue(s: GameState, id: CounterId): number {
     }
     case 'geneLv': {
       let n = 0;
-      for (const v of Object.values(p.genes)) n += v ?? 0;
-      return n;
+      // Punkt 264: Ein geteiltes Gen zählt mit seinen Teil-Genen zusammen wie vorher ein Gen (sonst wüchse der Bonus allein durchs Teilen)
+      for (const [id, v] of Object.entries(p.genes)) n += (v ?? 0) / (PARTS[GENE[id as GeneId]?.part ?? (id as GeneId)]?.length ?? 1);
+      return Math.floor(n + 1e-6);
     }
     case 'cristae': return s.run.meta?.cristae ?? 0;
     case 'bosses': return p.bossWins ?? 0;

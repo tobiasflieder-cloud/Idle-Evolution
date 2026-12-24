@@ -1,7 +1,7 @@
 // DNA, Generationswechsel, Gene, Evolution, Chronik
 import { countBonus, countParts, fmtShare } from '../counts';
-import { cycleDnaMult } from '../cycles';
-import { CYCLE, DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, type DnaBoostId, type GeneId } from '../data';
+import { cycleDnaMult, cycleDnaStep } from '../cycles';
+import { DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, PARTS, WAVE_DNA, type DnaBoostId, type GeneId } from '../data';
 import { D, fmt as fmtNum, fmtMass, type Num } from '../num';
 import { CHRONICLE_MAX, newRun, noteEvent, type ChronEntry, type GameState } from '../state';
 import { synthMult } from '../synth';
@@ -21,6 +21,22 @@ export interface DnaFactor {
   detail: string;
 }
 
+/** „12 × +11–22 %“ (Punkt 263: jeder Zyklus bringt 1 % mehr als der vorige); kurz, damit es auf dem Handy in die Zeile passt */
+function cycleDetail(n: number): string {
+  const p = (k: number) => Math.round(cycleDnaStep(k) * 100);
+  return n <= 0 ? 'noch keiner' : n === 1 ? `1 × +${p(0)} %` : `${n} × +${p(0)}–${p(n - 1)} %`;
+}
+
+/** Punkt 263: Wellen dieses Laufs über der höchsten Welle des vorigen (0, solange es keinen Vergleich gibt) */
+export function wavesOver(s: GameState): number {
+  const last = s.prestige.lastWave ?? 0;
+  return last > 0 ? Math.max(0, s.run.highestWave - last) : 0;
+}
+/** DNA-Faktor daraus (addiert) */
+export function waveDnaMult(s: GameState): number {
+  return 1 + WAVE_DNA.per * wavesOver(s);
+}
+
 /** Aufschlüsselung der DNA-Ausbeute: Basis aus der Biomasse × Faktoren. */
 export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: number; factors: DnaFactor[]; below: boolean; preview: number; previewRaw: number } {
   const r = s.run;
@@ -30,20 +46,27 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
   const below = mb.lt(minBiomassOf(s));
   const baseFor = (m: Num) => dnaBaseOf(m, stageOf(s));
   const base = below ? 0 : baseFor(mb);
+  /** Ein Faktor je Gen-Gruppe (Punkt 264), Detail mit allen Stufen: „5 + 4 + 4“ */
+  const geneFactorRow = (id: GeneId, label: string) => {
+    const lv = (PARTS[id] ?? [id]).map((g) => s.prestige.genes[g] ?? 0);
+    if (lv.some((n) => n > 0)) factors.push({ id, label, value: geneMult(s, id), detail: lv.join(' + ') });
+  };
   const factors: DnaFactor[] = [
     { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: below ? `zählt erst ab ${fmtMassShort(D(minBiomassOf(s)))}` : `Basis aus ${fmtMassShort(mb)}` },
     // Punkt 194 (v0.42.0): Replikationszyklen statt „Besiegte Wellen“
-    { id: 'zyklen', label: 'Replikationszyklen', value: cycleDnaMult(r.cycles ?? 0), detail: (r.cycles ?? 0) <= CYCLE.dnaKnee ? `${r.cycles ?? 0} × +${Math.round(CYCLE.dnaPer * 100)} %` : `${CYCLE.dnaKnee} × +${Math.round(CYCLE.dnaPer * 100)} %, ${(r.cycles ?? 0) - CYCLE.dnaKnee} × +${Math.round(CYCLE.dnaPerLate * 100)} %` },
+    { id: 'zyklen', label: 'Replikationszyklen', value: cycleDnaMult(r.cycles ?? 0), detail: cycleDetail(r.cycles ?? 0) },
     { id: 'nukleoid', label: stageOf(s) >= 2 ? 'Zellkern' : 'Nukleoide', value: 1 + nukDnaPer(s) * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(nukDnaPer(s) * 100)} %` },
-    { id: 'polymerase', label: DNA_BOOST.polymerase.name, value: dnaBoostMult('polymerase', r.dnaBoost.polymerase), detail: `Stufe ${r.dnaBoost.polymerase}` },
-    { id: 'replikation', label: DNA_BOOST.replikation.name, value: dnaBoostMult('replikation', r.dnaBoost.replikation), detail: `Stufe ${r.dnaBoost.replikation}` },
+    ...dnaBoosts(s).map((id) => ({ id, label: DNA_BOOST[id].name, value: dnaBoostMult(id, r.dnaBoost[id]), detail: `Stufe ${r.dnaBoost[id]}` })),
   ];
-  if (s.prestige.genes.dnaE > 0) factors.push({ id: 'dnaE', label: 'Gen dnaE', value: geneMult(s, 'dnaE'), detail: `Stufe ${s.prestige.genes.dnaE}` });
-  if (s.prestige.genes.gyrA > 0) factors.push({ id: 'gyrA', label: 'Gen gyrA', value: geneMult(s, 'gyrA'), detail: `Stufe ${s.prestige.genes.gyrA}` });
+  // Punkt 263: Wellen über dem Rekord des vorigen Laufs
+  const over = wavesOver(s);
+  if (s.prestige.lastWave > 0) factors.push({ id: 'wellen', label: 'Wellen über dem Rekord', value: waveDnaMult(s), detail: `${over} × +${Math.round(WAVE_DNA.per * 100)} %` });
+  geneFactorRow('dnaE', 'Gene dnaE/Q/N');
+  geneFactorRow('gyrA', 'Gene gyrA/B');
   if (stageOf(s) === 2) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE2.dna, detail: 'größeres Genom als ein Bakterium' });
   if (stageOf(s) === 3) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE3.dna, detail: 'lineare Chromosomen, noch mehr DNA' });
-  if ((s.prestige.genes.telomer ?? 0) > 0) factors.push({ id: 'telomer', label: 'Gen Telomerase', value: geneMult(s, 'telomer'), detail: `Stufe ${s.prestige.genes.telomer}` });
-  if ((s.prestige.genes.histon ?? 0) > 0) factors.push({ id: 'histon', label: 'Gen Histone', value: geneMult(s, 'histon'), detail: `Stufe ${s.prestige.genes.histon}` });
+  geneFactorRow('telomer', 'Telomerase, TERC');
+  geneFactorRow('histon', 'Histone');
   if ((s.run.synth?.up?.methyl ?? 0) > 0) factors.push({ id: 'methyl', label: 'Methionin-Synthase (B12)', value: synthMult(s, 'methyl'), detail: `Stufe ${s.run.synth.up.methyl}` });
   // Punkt 248: zählende Gene auf die DNA, zusammen ein Faktor (1 + Summe)
   const cnt = countParts(s, 'dna');
@@ -142,17 +165,26 @@ function fmtMassShort(x: Num): string {
   return fmtMass(x);
 }
 
+/** Vorrat, aus dem eine DNA-Investition bezahlt wird (Punkt 265) */
+const BOOST_POOL = { protein: 'proteins', nukleotid: 'nucleotides', lipid: 'lipids', enzym: 'enzStock' } as const;
+export function dnaBoostStock(s: GameState, id: DnaBoostId): Num {
+  return s.run[BOOST_POOL[DNA_BOOST[id].res]];
+}
+
+/** DNA-Investitionen, deren Rohstoff es schon gibt (Punkt 265): Lipide ab dem Proto-Eukaryoten, Enzyme ab groEL */
+export function dnaBoosts(s: GameState): DnaBoostId[] {
+  return (Object.keys(DNA_BOOST) as DnaBoostId[]).filter((id) => (id === 'membran' ? stageOf(s) >= 2 : id === 'reparatur' ? s.run.enzymeEra : true));
+}
+
 export function quoteDnaBoost(s: GameState, id: DnaBoostId): Quote {
   const d = DNA_BOOST[id];
-  const budget = d.res === 'protein' ? s.run.proteins : s.run.nucleotides;
-  return quote(budget, d.baseCost * scaleOf(s, 'prot'), d.ratio, s.run.dnaBoost[id], 1);
+  return quote(dnaBoostStock(s, id), d.baseCost * scaleOf(s, d.res === 'enzym' ? 'enz' : 'prot'), d.ratio, s.run.dnaBoost[id], 1);
 }
 
 export function buyDnaBoost(s: GameState, id: DnaBoostId): boolean {
   const q = quoteDnaBoost(s, id);
-  if (!q.ok) return false;
-  if (DNA_BOOST[id].res === 'protein') s.run.proteins = s.run.proteins.sub(q.cost);
-  else s.run.nucleotides = s.run.nucleotides.sub(q.cost);
+  if (!q.ok || !dnaBoosts(s).includes(id)) return false;
+  s.run[BOOST_POOL[DNA_BOOST[id].res]] = dnaBoostStock(s, id).sub(q.cost);
   s.run.dnaBoost[id] += 1;
   emit({ a: 'dnaBoost', id, lvl: s.run.dnaBoost[id], cost: q.cost.toString(), res: DNA_BOOST[id].res });
   return true;
@@ -179,6 +211,7 @@ export function prestige(s: GameState): number {
   const hist = (s.prestige.history ??= []);
   hist.push(chronicleNow(s, gain));
   if (hist.length > CHRONICLE_MAX) hist.splice(0, hist.length - CHRONICLE_MAX);
+  s.prestige.lastWave = s.run.highestWave;
   s.prestige.generation += 1;
   rememberKnown(s);
   // Punkt 227 (v0.55.0): Das Labor bleibt (Ausbauten, Vorräte, Plätze, laufende Aufträge, Erfahrung)
@@ -232,6 +265,8 @@ export function evolve(s: GameState): void {
 /** Neuer Lauf in derselben Generation (Evolution): Ereignisse, Zeit und höchste Welle zählen für die Chronik weiter */
 function freshRunKeepChronicle(s: GameState): void {
   const old = s.run;
+  // Punkt 263: Die Wellen der neuen Stufe sind andere Gegner, der alte Rekord ist kein Vergleich
+  s.prestige.lastWave = 0;
   s.run = newRun(s.prestige);
   // Punkt 227 (v0.55.0): Das Labor bleibt auch über den Stufenwechsel
   s.run.synth = old.synth;

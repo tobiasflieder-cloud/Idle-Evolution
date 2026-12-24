@@ -86,13 +86,12 @@ export function cycleStep(s: GameState): number[] {
   return [r.cycles];
 }
 
-/** DNA-Faktor der Zyklen (addiert; ab CYCLE.dnaKnee flacher, Punkt 214) */
+/** DNA-Faktor nach n Zyklen (Punkt 263): 1 + Σ (dnaBase + dnaStep × k) für k = 1 … n */
 export function cycleDnaMult(n: number): number {
-  const k = CYCLE.dnaKnee;
-  return 1 + CYCLE.dnaPer * Math.min(n, k) + CYCLE.dnaPerLate * Math.max(0, n - k);
+  return 1 + CYCLE.dnaBase * n + (CYCLE.dnaStep * n * (n + 1)) / 2;
 }
 
 /** Zuwachs des nächsten Zyklus (Zyklus n + 1) */
 export function cycleDnaStep(n: number): number {
-  return n < CYCLE.dnaKnee ? CYCLE.dnaPer : CYCLE.dnaPerLate;
+  return CYCLE.dnaBase + CYCLE.dnaStep * (n + 1);
 }
