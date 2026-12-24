@@ -117,6 +117,7 @@
       case 'fatp': return { label: 'Lipid-Aufnahme', now: x(lvl), next: x(lvl + 1) };
       case 'aktin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'tubulin': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'orc': case 'mcm': case 'kondensin': case 'porvor': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
       case 'histon': case 'h3h4': return { label: 'DNA beim Wechsel (alle Histone zusammen)', now: x(lvl), next: x(lvl + 1) };
       case 'copii': return { label: 'Golgi-Wirkung', now: x(lvl), next: x(lvl + 1) };
       case 'seipin': return { label: 'Lipid-Bildung', now: x(lvl), next: x(lvl + 1) };

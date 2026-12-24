@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.64.0': [
+    'Vier neue DNA-Gene für den Proto-Eukaryoten: ORC, MCM-Helikase, Kondensin und Kernporen-Vorläufer. Jedes hat 15 Stufen, alle zusammen bringen voll ausgebaut ×2,25 DNA beim Wechsel.',
+    'So lohnt sich Sammeln auch dann noch, wenn Histone, Lamin und Topo II voll sind. Der Eukaryot kostet weiter 120 G DNA.',
+  ],
   '0.63.1': [
     'Jede Welle zählt: Jede erreichte Welle bringt +0,5 % DNA beim Wechsel, ohne Vergleich mit dem letzten Lauf. Welle 48 gibt also +24 %. Den aktuellen Bonus siehst du im Kampf-Reiter.',
   ],

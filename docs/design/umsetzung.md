@@ -146,6 +146,10 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Tempo (Startwerte):** Strukturen, Effizienz-Level, Enzyme, Jägerzellen und Merkmale sind teurer geworden, die Produktion ist gleich geblieben. Ziel: Ribosomen nach ca. 5 min, Amylase nach 20–30 min, erster Kampf nach ca. 1 h.
 - **Sparsamkeit (Feedback 68):** Startkosten 150/200/250 statt 20/25/30, Anstieg ×1,8; kaum Einfluss auf die Simulation (Gen. 1 unverändert).
 
+**DNA-Gene der späten Stufe 2 (v0.64.0, Punkt 268)**
+- ORC (`orc`), Kernporen-Vorläufer (`porvor`), MCM-Helikase (`mcm`), Kondensin (`kondensin`): je 15 Stufen, +0,015 je Stufe, jedes ein eigener Faktor, in der DNA-Aufschlüsselung eine Zeile „Chromosomen-Gene“. Eltern: H3/H4 → ORC → MCM → Kondensin (auch Topo II), Lamin → Kernporen-Vorläufer. Die Startpreise liegen versetzt, damit immer eines davon neu bezahlbar wird. Der Vorläufer wirkt nicht auf den Zellkern-Faktor, das bleibt den Kernporen (`nup`) der Stufe 3.
+- Schilder „braucht auch“ im Baum der Stufe 2: höchstens 5.
+
 **Lange Läufe, neue DNA-Quellen, geteilte Gene (v0.63.0, Punkte 263–265)**
 - **Leitlinie (Tobi):** Lange Läufe sollen spürbar etwas bringen, DNA ist das Wichtigste. Weiterspielen ist etwa so gut wie Wechseln. Jede Ressource hat einen Weg zur DNA.
 - **Zyklen:** Zyklus n bringt +(10 + n) % DNA, addiert, ohne Knick (`CYCLE.dnaBase`, `dnaStep`, `cycleDnaMult`).

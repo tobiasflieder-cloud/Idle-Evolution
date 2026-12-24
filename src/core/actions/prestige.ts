@@ -62,6 +62,9 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
   if (stageOf(s) === 3) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE3.dna, detail: 'lineare Chromosomen, noch mehr DNA' });
   geneFactorRow('telomer', 'Telomerase, TERC');
   geneFactorRow('histon', 'Histone');
+  // Punkt 268: vier DNA-Gene der späten Stufe 2, zusammen eine Zeile
+  const late = (['orc', 'porvor', 'mcm', 'kondensin'] as const).filter((g) => s.prestige.genes[g] > 0);
+  if (late.length) factors.push({ id: 'chromosom', label: 'Chromosomen-Gene', value: late.reduce((a, g) => a * geneMult(s, g), 1), detail: late.map((g) => s.prestige.genes[g]).join(' + ') });
   if ((s.run.synth?.up?.methyl ?? 0) > 0) factors.push({ id: 'methyl', label: 'Methionin-Synthase (B12)', value: synthMult(s, 'methyl'), detail: `Stufe ${s.run.synth.up.methyl}` });
   // Punkt 248: zählende Gene auf die DNA, zusammen ein Faktor (1 + Summe)
   const cnt = countParts(s, 'dna');

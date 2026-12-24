@@ -296,3 +296,21 @@ Nur zum Nachschlagen, der aktuelle Stand steht in `docs/design/balancing.md`.
   - **Cristae gegen Membran:** Auf denselben Spielständen bringt eine Stufe Cristae netto +17 bis +22 % ATP-Deckung (v0.61: +0,9 bis +2,5 %), eine Stufe Membran-Ertrag +25 %. Am meisten lohnt in der Simulation trotzdem meist der Membran-Ertrag, weil er billiger ist; Cristae stehen auf Platz 2 und sind nach 12 Stufen voll.
   - **ATP-Auslastung (Median aktiv):** Stufe 1 / 2 / 3: Ziel-Profil 82 / 27 / 44 % (v0.61: 62 / 51 / 42 %), Vielspieler 83 / 23 / 52 %. **Ziel 50–90 % in Stufe 2 nicht durchgehend erreicht:** Die ersten Generationen sind knapp (Gen. 11 kurz vor dem Mitochondrium 484 %, danach 125 %), die letzten locker (Gen. 14–16: 16–19 %). Höhere feste Faktoren machen die knappen Generationen noch knapper. Siehe Punkt 262.
   - **Bedarf:** `STAGE2.atp` 0,8, mit Mitochondrium × `atpMito` 7; `STAGE3.atp` 150; `OXY.mitoShare` 0,15. Zählende Gene auf Biomasse und Proteine erhöhen den Bedarf mit (ohne das: unter 5 % in späten Generationen).
+- **Nachtrag v0.63.1 (Punkt 266, `SIM_GENS=20`):** Jede Welle +0,5 % DNA statt +2 % je Welle über dem Rekord, Kernhülle 8 M → 12 M DNA. Asgard / Proto-Eukaryot / Mitochondrium / Eukaryot: Ziel-Profil 8,3 / **13,6** / 15,1 / **23,3** ✔, Vielspieler 6,2 / 11,0 / 11,5 / 20,5 (9,5 Tage als Proto ✔). Mit +1 % je Welle kam der Proto-Eukaryot im Ziel-Profil an Tag 9,3. Zuwachs in Stunde 10–12 ÷ Schnitt mindestens 0,75. ATP-Median Stufe 1 / 2 / 3: 87 / 23 / 32 % und 86 / 18 / 36 %. Die übrigen Werte unten gelten für v0.63.0.
+- **Balancing-Stand v0.63.0 (Punkte 263–265; `SIM_PROFILE=ziel SIM_GENS=21 npm run sim`, Vielspieler `SIM_PROFILE=viel`):** neue DNA-Quellen (steigende Zyklen, Wellen über dem Rekord, Membran, Reparatur), 12 Teil-Gene.
+  - **Tagesziele:**
+
+    | | Asgard | Proto-Eukaryot | Mitochondrium | Eukaryot | Tage als Proto |
+    |---|---|---|---|---|---|
+    | Ziel-Profil v0.62.0 | 10,0 | 13,1 | 15,0 | 24,0 | 10,9 |
+    | **Ziel-Profil v0.63.0** | 8,2 | **14,0** ✔ | **15,5** | **25,6** ✔ | 11,6 |
+    | Vielspieler v0.62.0 | 8,5 | 11,5 | 12,6 | 20,1 | 8,6 |
+    | **Vielspieler v0.63.0** | 6,3 | 10,0 | 11,1 | 20,0 | **10,0** ✔ |
+
+  - **Preise (gezeigte DNA):** Kernhülle 800 k → 8 M, Mitochondrium 1 M → 100 M, Eukaryot 1,5 Mrd. → 120 Mrd.; Stammbaum 3 ×50 (`GENE_SCALE` 1e-4 → 5e-3), damit er zur DNA beim Start als Eukaryot passt. Mit den alten Preisen kam der Proto-Eukaryot an Tag 8,6 und der Eukaryot an Tag 13,1 (Vielspieler 7,1 / 10,1).
+  - **DNA je Wechsel:** ×2,4–3,1 in Stufe 2 (erste Proto-Generation ×4,6, Vielspieler ×7,0), auch der letzte Wechsel vor dem Eukaryoten noch ×2,4 (v0.62: ×1,4). Ausreißer: Generation 6 im Ziel-Profil ×13 (Vielspieler ×4,5).
+  - **DNA im Lauf (Leitlinie Punkt 263):** Zuwachs je Stunde in Stunde 10–12 ÷ Schnitt der ersten 12 h: Ziel-Profil 0,83–4,7, Vielspieler 0,78–2,3 (Ziel mindestens ⅓ ✔).
+  - **Weiterspielen gegen Wechseln** (selber Spielstand, 24 h am Stück ÷ zwei Läufe zu je rund 12 h, Summe der DNA): Ziel-Profil Gen. 4 / 9 / 13 / 17: 0,75 / 1,09 / 1,31 / 0,94; Vielspieler Gen. 9 / 14: 0,93 / 0,79. Im Mittel 0,97, also etwa gleich; in einzelnen Generationen bleibt Wechseln bis 25 % besser. 48 h bringen das 1,8- bis 3,3-Fache von 24 h: Lange Läufe wachsen etwa gleichmäßig weiter und laufen nicht davon. Darum bleibt es bei +(10 + n) % je Zyklus.
+  - **Neue Investitionen:** Der Bot erreicht in Stufe 1 bei der Reparatur etwa so viele Stufen wie bei der Polymerase (19 gegen 22), in Stufe 2 Membran 15 und Reparatur 23 gegen Polymerase 17 und Replikation 19. Lipide gibt es erst ab dem Proto-Eukaryoten, die Membran also auch.
+  - **ATP-Auslastung (Median aktiv):** Stufe 1 / 2 / 3: Ziel-Profil 87 / 20 / 29 % (v0.62: 82 / 27 / 44 %), Vielspieler 89 / 17 / 36 % (83 / 23 / 52 %). Zeit über 100 % in Stufe 2: 27 % (30 %) und 15 % (22 %). Also seltener knapp, aber am Ende noch lockerer; Punkt 262 bleibt offen.
+  - **Messen:** `SIM_STARTS_OUT=pfad` speichert den Beginn jeder Generation; von dort mit `SIM_SNAP_IN`, `SIM_TOBI_TARGET=0` und gleichen Werten für `SIM_MIN_HOURS`, `SIM_TOBI_MIN_H`, `SIM_TOBI_MAX_H` feste Laufzeiten vergleichen.

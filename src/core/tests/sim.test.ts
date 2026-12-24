@@ -203,7 +203,14 @@ if (ENV0().SIM_FREMD_NUC !== undefined) FREMD.nucPer = Number(ENV0().SIM_FREMD_N
  * Standard („bot“): durchgehend online, 2 h aktiv, danach alle 30 min ein Zug.
  */
 const PROFILE0 = ENV0().SIM_PROFILE ?? 'bot';
-const PROFILE = PROFILE0 === 'tobi' ? 'ziel' : PROFILE0;
+const PROFILE = PROFILE0 === 'tobi' || PROFILE0 === 'dna' ? 'ziel' : PROFILE0;
+/**
+ * v0.64.0 (Punkt 268): Gen-Käufe „DNA zuerst“ wie Tobi: in Stufe 2 alle DNA-Gene voll, danach alles andere, solange DNA da ist.
+ * SIM_PROFILE=dna = Ziel-Profil mit diesem Käufer; SIM_DNA_FIRST=1 schaltet ihn in jedem Profil ein (z. B. viel).
+ */
+const DNA_FIRST = PROFILE0 === 'dna' || ENV0().SIM_DNA_FIRST === '1';
+/** ab diesem Anteil des Eukaryot-Preises spart der DNA-zuerst-Käufer auf den Eukaryoten */
+const DNA_SAVE = 0.4;
 const VIEL = PROFILE === 'viel';
 /** Profil mit Kalendertagen (ziel oder viel) */
 const TOBI = PROFILE === 'ziel' || VIEL;
@@ -836,14 +843,24 @@ it('Balancing: fünf Generationen', async () => {
     let evolved2 = false;
     // v0.61.0 (Punkt 245): Gegenprobe zu Tobis Spielstand: Mitochondrium nach der ersten Proto-Generation zum alten Preis (vor v0.53)
     if (ENV.SIM_TOBI_MITO && stageOf(s) === 2 && !s.prestige.genes.mito) { s.prestige.alpha = true; s.prestige.genes.mito = 1; reach('Mitochondrium (alter Preis)', true); log.push(`  >>> Mitochondrium zum alten Preis nach Generation ${g}`); }
-    for (let k = 0; k < 50; k++) {
+    for (let k = 0; k < 1000; k++) { // v0.64.0: war 50, damit blieb bei vielen Genen DNA liegen
       // Erbgut zuerst: dnaE erhöht die DNA jeder weiteren Generation (so würde ein Spieler es auch machen)
       // Evolution zum Proto-Eukaryoten bzw. Endosymbiose, sobald möglich
       if (geneOpen(s, 'kernhuelle') && buyGene(s, 'kernhuelle')) { log.push(`  >>> Evolution zum Proto-Eukaryoten nach Generation ${g}`); evolved2 = true; continue; }
       if (geneOpen(s, 'mito') && buyGene(s, 'mito')) { log.push(`  >>> Endosymbiose: Mitochondrium nach Generation ${g}`); continue; }
       if (geneOpen(s, 'eukaryot') && buyGene(s, 'eukaryot')) { log.push(`  >>> Evolution zum Eukaryoten nach Generation ${g}`); if (SNAP_OUT) saveSnap(s, g); continue; }
+      if (DNA_FIRST && stageOf(s) === 2) {
+        if (s.prestige.genes.mito > 0 && s.prestige.dna.gte(geneCost(s, 'eukaryot').mul(DNA_SAVE))) break;
+        const dnaG = GENES.filter((x) => (x.add || x.count?.to.includes('dna') || x.id === 'topo2') && (x.stage ?? 1) <= 2);
+        const cheap = (l: typeof GENES) => l.filter((x) => geneOpen(s, x.id) && !['mito', 'eukaryot'].includes(x.id) && geneCost(s, x.id).lte(s.prestige.dna)).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
+        const c = cheap(dnaG) ?? cheap(GENES);
+        if (!c || !buyGene(s, c.id)) break;
+        continue;
+      }
       if ((['dnaE', 'dnaQ', 'dnaN'] as const).some((id) => geneOpen(s, id) && geneCost(s, id).lte(s.prestige.dna.mul(0.5)) && buyGene(s, id))) continue;
       if (stageOf(s) === 2 && (['histon', 'h3h4'] as const).some((id) => geneOpen(s, id) && geneCost(s, id).lte(s.prestige.dna.mul(0.5)) && buyGene(s, id))) continue;
+      // Punkt 268: späte DNA-Gene, solange eine Stufe höchstens ein Zehntel der DNA kostet (der Rest wird gespart)
+      if (stageOf(s) === 2 && (['orc', 'porvor', 'mcm', 'kondensin'] as const).some((id) => geneOpen(s, id) && geneCost(s, id).lte(s.prestige.dna.mul(0.1)) && buyGene(s, id))) continue;
       // Neue Knoten zuerst (Spieler schalten gern Neues frei), sonst das billigste
       // Ab Stufe 2 mit Mitochondrium: auf das Aktomyosin sparen (der Bot kauft sonst Stammbaum-2-Gene endlos).
       // v0.61.0 (Punkt 245): wie Tobi auch billige Gene aus Stammbaum 1 (gyrA), höchstens 2 % der DNA
@@ -905,6 +922,8 @@ it('Balancing: fünf Generationen', async () => {
     const proto = dayOf('Proto-Eukaryot'), euk = dayOf('Eukaryot');
     expect(proto).toBeGreaterThanOrEqual(10);
     expect(proto).toBeLessThanOrEqual(14.5);
+    // v0.64.0 (Punkt 268): Ziel-Profil und „DNA zuerst“: 8–12 Tage vom Proto-Eukaryoten zum Eukaryoten
+    if (!VIEL) { expect(euk - proto).toBeGreaterThanOrEqual(8); expect(euk - proto).toBeLessThanOrEqual(12); }
     if (VIEL) expect(euk - proto).toBeGreaterThanOrEqual(7); // Vielspieler (Tobi): etwa eine Woche als Proto-Eukaryot oder mehr
     else { expect(euk).toBeGreaterThanOrEqual(21); expect(euk).toBeLessThanOrEqual(28); }
     expect(noBuyMax).toBeLessThanOrEqual(DAY); // keine Phase über 1 Tag ohne Kaufmöglichkeit im Stammbaum
