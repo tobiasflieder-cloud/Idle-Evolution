@@ -60,7 +60,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.61.0 | `17909d7` |
 | v0.61.1 | `8b73b12` |
 | v0.62.0 | `78ec39a` |
-| v0.63.0 | (dieser Commit) |
+| v0.63.0 | `77e344a` |
 
 ## v0.63.0 – Lange Läufe lohnen sich, mehr Gene, mehr Wege zur DNA (Punkte 263–265)
 - **DNA (263):** Replikationszyklus n bringt +(10 + n) % statt +15 % / ab Zyklus 13 +5 %. Jede Welle über der höchsten Welle des vorigen Laufs bringt +2 % (`prestige.lastWave`), Anzeige im Kampf-Reiter und in der Aufschlüsselung.
