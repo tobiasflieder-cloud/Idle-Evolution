@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 269.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 271.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
@@ -30,6 +30,10 @@
      2. **DNA-Vorschau sichtbar machen:** in der Leiste oder im Evolution-Reiter „DNA beim Wechsel: X (+Y/h)“, damit der Fortschritt auch an der Wand sichtbar ist.
    - **Tobi (24.12.): Zwischenziele (1) nein, DNA-Vorschau mit /h (2) nein** (DNA pro Stunde hängt an zu vielen Variablen). Schnellere Zyklen (3) ebenfalls nicht (Tobi, 24.12.). Lösung über mehr DNA-Hebel, siehe 268.
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
+269. **Stoffwechsel-Enzyme schnell voll, danach nichts mehr zu tun (Tobi, 25.12., v0.64.0):** Die Stoffwechsel-Upgrades (`META` in `core/data/metabolism.ts`: Anabolismus max 40, Aminosäure-Transporter 25, Glykogen 10, De novo 20, Qualitätskontrolle 25, Lipidtröpfchen 20, Cristae 12) schaltet man am Anfang eines Laufs schnell frei und hat sie in späten Generationen bald voll. Danach fehlt im Stoffwechsel ein Ziel, das trägt zur Zähigkeit bei. DNA selbst passt jetzt (Tobi).
+   - **Vorschlag Claude (offen):** Kosten statt Sperren (Tobis Grundsatz): kein hartes Maximum mehr. Bis zum bisherigen Maximum unverändert, danach volle Wirkung je Stufe nur noch ⅓ (additiv bzw. Faktor^(1/3)) und deutlich steiler steigende Kosten (z. B. ratio × 1,5 ab dem alten Maximum). Ausnahmen, wo eine Grenze Sinn ergibt (z. B. Glykogen als Speicher), prüfen. Sim: Kauftempo in Stunde 4–12 eines Laufs soll nicht auf null fallen.
+270. **Früher Energiemangel bis Welle 20 (Tobi, 25.12.):** Am Anfang jedes Laufs sind Amylase, Kampf und Plasmamembran verkettet: Transporter-Affinität der Membran ab Stufe 10 braucht Welle 10, ab Stufe 20 Amylase Stufe 5 (`structures.ts`, `membran.eff.gates`); Amylase ab Stufe 5 braucht Welle 20 (`metabolism.ts`, `ENZYMES.amylase.lvl.gates`). Man ist dadurch dauerhaft im ATP-Mangel, bis Welle 20 geschafft ist.
+   - **Vorschlag Claude (offen):** Tore entfernen, Kosten statt Sperren: Membran-Affinität und Amylase-Stufen ohne Wellen-/Amylase-Bedingung; dafür an den bisherigen Torstufen (Membran 10 und 20, Amylase 5) einen Kostensprung (z. B. ×3), damit es nicht durchrauscht. Prüfen in der Sim: ATP-Auslastung in den ersten Stunden eines Laufs nicht mehr dauerhaft über 100 %, Stufen-Tagesziele unverändert.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
