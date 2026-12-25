@@ -2,7 +2,7 @@
   // Stoffwechsel als Fluss (Feedback 179): ein Bild von der Umgebung bis zum Wachstum, Engpass rot; Antippen öffnet den Ausbau.
   import { store, toast, jumpTo } from '../game.svelte';
   import type { FlowNode } from '../nav';
-  import { SINKS, ENZYMES, PROD, METAS, META_VAL, FERMENTS, MITO, OXY, TOX, GENE, type GeneId, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
+  import { SINKS, ENZYMES, PROD, METAS, META_VAL, metaEff, FERMENTS, MITO, OXY, TOX, GENE, type GeneId, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
   import {
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
     quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, metaRes, enzymeCost, structDef, pathLock,
@@ -276,25 +276,30 @@
     return { text: `Sparsamkeit ${lvl}/${ECO_MAX} möglich`, open: true, sid };
   }
 
+  /** Wirksame Stufen jetzt, und was die nächste Stufe davon bringt (1, über dem Knick 1/3; Punkt 269) */
+  const mEff = (id: MetaId) => metaEff(id, s.run.meta[id] ?? 0);
+  const mStep = (id: MetaId) => metaEff(id, (s.run.meta[id] ?? 0) + 1) - mEff(id);
+  /** Kleine Faktoren über dem Knick mit einer Stelle mehr (×1,007 statt ×1,01) */
+  const fxStep = (x: number) => (x < 1.01 ? '×' + x.toLocaleString('de-DE', { maximumFractionDigits: 3 }) : fmtFactor(x));
   /** Anabolismus: eine Stufe mehr bringt so viel Biomasse/s (bei gleicher Energie) bzw. kostet so viel ATP/s */
-  const anabBioStep = () => (L.biomassRate.toNumber() / (1 + META_VAL.anabBio * (s.run.meta.anabol ?? 0))) * META_VAL.anabBio;
-  const anabAtpStep = () => (L.sinkDemand.wachstum / (1 + META_VAL.anabAtp * (s.run.meta.anabol ?? 0))) * META_VAL.anabAtp;
+  const anabBioStep = () => (L.biomassRate.toNumber() / (1 + META_VAL.anabBio * mEff('anabol'))) * META_VAL.anabBio;
+  const anabAtpStep = () => (L.sinkDemand.wachstum / (1 + META_VAL.anabAtp * mEff('anabol'))) * META_VAL.anabAtp;
   /** Wirkung der nächsten Stufe (prozentual, wächst mit, Feedback 67) */
   function metaFx(id: MetaId): string {
     switch (id) {
-      case 'aaTransport': return `Aminosäuren ${fmtFactor(1 + META_VAL.aaPerLevel)}`;
+      case 'aaTransport': return `Aminosäuren ${fxStep(1 + META_VAL.aaPerLevel * mStep(id))}`;
       case 'glykogen': return `+${fmt(META_VAL.glyStoreSeconds)} s Vorrat`;
-      case 'denovo': return `+${fmt(L.aminoProd * META_VAL.nucPerLevel, 2)} Nukleotide/s`;
-      case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel)}`;
-      case 'lipidtropfen': return `Lipide ${fmtFactor(META_VAL.lipidDrop)}`;
-      case 'cristae': return `ATP der Atmung ${fmtFactor(META_VAL.cristae)}`;
+      case 'denovo': return `+${fmt(L.aminoProd * META_VAL.nucPerLevel * mStep(id), 2)} Nukleotide/s`;
+      case 'qualitaet': return `Enzyme ${fxStep(1 + META_VAL.qualPerLevel * mStep(id))}`;
+      case 'lipidtropfen': return `Lipide ${fxStep(Math.pow(META_VAL.lipidDrop, mStep(id)))}`;
+      case 'cristae': return `ATP der Atmung ${fxStep(Math.pow(META_VAL.cristae, mStep(id)))}`;
       // Feedback 191: Vorschau Biomasse-Zuwachs und ATP-Mehrbedarf
-      case 'anabol': return `Biomasse +${fmtMass(anabBioStep())}/s · ATP +${fmt(anabAtpStep())}/s`;
+      case 'anabol': return `Biomasse +${fmtMass(anabBioStep() * mStep(id))}/s · ATP +${fmt(anabAtpStep() * mStep(id))}/s`;
     }
   }
   /** Jetziger Zustand */
   function metaNow(id: MetaId): string {
-    const l = s.run.meta[id];
+    const l = mEff(id);
     const grow = L.sinkDemand.wachstum;
     switch (id) {
       case 'aaTransport': return `Bildung ${fmtFactor(1 + META_VAL.aaPerLevel * l)}: nimmt ${fmt(L.aminoImport)} Aminosäuren/s auf · kostet ${fmt(grow * META_VAL.aaAtpShare * l)} ATP/s`;
@@ -793,9 +798,10 @@
     <div class="enz">
       <Icon id={m.id === 'glykogen' ? 'glukose' : m.id === 'denovo' ? 'nukleotid' : m.id === 'qualitaet' ? 'chaperon' : m.id === 'lipidtropfen' ? 'lipid' : m.group === 'mito' ? 'mito' : 'aminosaeure'} size={34} />
       <div class="grow">
-        <h3>{m.name}{#if !gate && q.ok && q.n > 0}<span class="dot2" aria-label="bezahlbar"></span>{/if} {#if lvl > 0}<span class="small ok">Stufe {lvl}/{m.max}</span>{/if}</h3>
+        <h3>{m.name}{#if !gate && q.ok && q.n > 0}<span class="dot2" aria-label="bezahlbar"></span>{/if} {#if lvl > 0}<span class="small ok">Stufe {lvl}{m.max ? `/${m.max}` : ''}</span>{/if}</h3>
         <p class="small muted">{m.short}. {m.info}</p>
         {#if lvl > 0}<div class="small">{metaNow(m.id)}</div>{/if}
+        {#if m.knick && lvl >= m.knick}<div class="tiny faint">ab Stufe {m.knick} schwächer und teurer</div>{/if}
       </div>
     </div>
     {#if gate}

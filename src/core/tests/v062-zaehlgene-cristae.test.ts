@@ -36,13 +36,13 @@ describe('v0.62.0: Cristae (Punkt 246)', () => {
     expect(b.apg).toBeGreaterThan(a.apg);
   });
 
-  it('höchstens 12 Stufen; laufende Generationen mit mehr alten Stufen zählen bis zum Maximum', () => {
+  it('ab Stufe 12 schwächer (v0.65.0, Punkt 269; vorher Höchststufe 12)', () => {
     const s = cell();
-    s.run.meta.cristae = META.cristae.max;
+    s.run.meta.cristae = META.cristae.knick!;
     const voll = respirationAtp(s);
-    s.run.meta.cristae = 14;
-    expect(respirationAtp(s)).toBe(voll);
-    expect(quoteMeta(s, 'cristae').n).toBe(0);
+    s.run.meta.cristae = 15;
+    expect(respirationAtp(s) / voll).toBeCloseTo(META_VAL.cristae); // drei Stufen über dem Knick = eine volle
+    expect(quoteMeta(s, 'cristae').n).toBe(1);
   });
 
   it('zählende Gene auf Biomasse und Proteine kosten ATP wie andere Mehrarbeit', () => {

@@ -1,6 +1,6 @@
 // Multiplikatoren: Genom, Gene, Strukturen, Enzyme, Zucker, Golgi, Lipide
 import {
-  ENZ, GENE, GOLGI, META_VAL, PARTS, PRESTIGE, PROD, STAGE2, STRUCT, STRUCTURES, TOX, type BoostKind, type EnzymeId, type GeneId,
+  ENZ, GENE, GOLGI, META_VAL, metaEff, PARTS, PRESTIGE, PROD, STAGE2, STRUCT, STRUCTURES, TOX, type BoostKind, type EnzymeId, type GeneId,
   type StructureId,
 } from '../data';
 import { countBonus } from '../counts';
@@ -164,5 +164,5 @@ export function golgiBonus(s: GameState): { enz: number; dmg: number } {
 
 /** Lipid-Bildung (Stufe 2, Feedback 124): Faktor aus Lipidtröpfchen und Gen Seipin; kein Speicher-Limit */
 export function lipidBoost(s: GameState): number {
-  return Math.pow(META_VAL.lipidDrop, s.run.meta.lipidtropfen ?? 0) * geneMult(s, 'seipin') * synthMult(s, 'carboxylase') * countBonus(s, 'lipid');
+  return Math.pow(META_VAL.lipidDrop, metaEff('lipidtropfen', s.run.meta.lipidtropfen ?? 0)) * geneMult(s, 'seipin') * synthMult(s, 'carboxylase') * countBonus(s, 'lipid');
 }

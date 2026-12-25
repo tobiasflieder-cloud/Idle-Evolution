@@ -68,7 +68,7 @@ describe('v0.58.0: Energie-Empfehlung rechnet (Punkt 236)', () => {
   it('Cristae werden nicht empfohlen, wenn Amylase mehr bringt', () => {
     const s = proto();
     // Membran-Upgrades aus dem Vergleich nehmen: nur Amylase gegen Cristae
-    s.run.structures.membran.eff = 20; // Stufe 21 braucht Amylase Stufe 5 (gesperrt)
+    s.run.structures.membran.eff = 40; // sehr teuer, lohnt nicht
     tick(s, 1);
     const opts = energyOptions(s);
     const amy = opts.find((x) => x.id === 'amylase')!;

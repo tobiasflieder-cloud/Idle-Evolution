@@ -27,6 +27,12 @@ export type Gate =
   | { type: 'mimi' }
   /** Mindest-Generation innerhalb der Stufe `stage` (Feedback 156); Gene früherer Stufen sind nie gesperrt */
   | { type: 'generation'; level: number; stage: Stage };
+/**
+ * Kostensprung statt eines Tors (Punkt 270): Stufe `from` kostet `mult`-mal so viel; der Aufschlag läuft über `JUMP_FADE`
+ * Stufen aus. Ein bleibender Aufschlag machte jede spätere Membran-Stufe 9-mal so teuer und den Energiemangel größer.
+ */
+export interface CostJump { from: number; mult: number }
+export const JUMP_FADE = { levels: 4 };
 /** Tor ab einer Stufe: Für Stufe `from` und höher wird `need` verlangt. */
 export interface GateAt { from: number; need: Gate }
 
@@ -42,7 +48,7 @@ export interface StructureDef {
   /** Sonderpreis für das allererste Exemplar */
   firstCost?: number;
   /** Effizienz-Level möglich? (kostet Proteine) */
-  eff?: { baseCost: number; ratio: number; mult: number; label: string; gates?: GateAt[] };
+  eff?: { baseCost: number; ratio: number; mult: number; label: string; gates?: GateAt[]; jumps?: CostJump[] };
   /** Pfad „Sparsamkeit“: weniger ATP-Bedarf (Freischaltung per Gen relA) */
   eco?: { baseCost: number; ratio: number; mult: number; label: string; info: string };
   /** Pfad „Spezial“: eigener Effekt (Feedback 147: erst als Eukaryot, Gen Genomduplikation) */
@@ -154,9 +160,9 @@ export const STRUCTURES: StructureDef[] = [
     baseCost: 30,
     costRatio: 1.2,
     unlockCost: 0,
-    eff: { baseCost: 12, ratio: 1.9, mult: 1.25, label: 'Transporter-Affinität', gates: [
-      { from: 10, need: { type: 'wave', level: 10 } },
-      { from: 20, need: { type: 'enzyme', id: 'amylase', level: 5 } },
+    eff: { baseCost: 12, ratio: 1.9, mult: 1.25, label: 'Transporter-Affinität', jumps: [ // Punkt 270 (v0.65.0): vorher Tore Welle 10 und Amylase Stufe 5
+      { from: 10, mult: 3 },
+      { from: 20, mult: 3 },
     ] },
     special: {
       baseCost: 20, ratio: 2.2, mult: 1.12, kind: 'uptake',

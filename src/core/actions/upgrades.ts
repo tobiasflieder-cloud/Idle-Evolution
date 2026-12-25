@@ -6,7 +6,7 @@ import type { GameState } from '../state';
 import { ECO_MAX, genomeMult, scaleOf, stageOf } from '../tick';
 import { gateFor, gateMissing, openGate } from './gates';
 import { emit } from './log';
-import { buyAmountOf, quote, steep, type BuyAmount, type Quote } from './quotes';
+import { buyAmountOf, jumpMult, quote, steep, type BuyAmount, type Quote } from './quotes';
 
 // ---------- Upgrade-Pfade pro Struktur ----------
 
@@ -99,8 +99,9 @@ export function metaRes(id: MetaId): UpRes {
 export function quotePath(s: GameState, id: StructureId, p: PathId, want: BuyAmount = buyAmountOf(s, 'up')): Quote | null {
   const e = STRUCT[id][p];
   if (!e) return null;
+  const jumps = p === 'eff' ? STRUCT[id].eff?.jumps : undefined;
   // Eigene Kaufmenge der Upgrades (Feedback 115, 190)
-  return quote(upBudget(s, upRes(p)), upBase(s, p, e.baseCost), steep(s, e.ratio), pathLevel(s, id, p), want, p === 'eco' ? ECO_MAX : Infinity);
+  return quote(upBudget(s, upRes(p)), upBase(s, p, e.baseCost), steep(s, e.ratio), pathLevel(s, id, p), want, p === 'eco' ? ECO_MAX : Infinity, jumps && ((n) => jumpMult(jumps, n + 1)));
 }
 
 /** Tor eines Pfads für die nächste Stufe (nur Ertrag hat Tore) */

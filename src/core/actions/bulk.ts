@@ -15,6 +15,8 @@ import { buyPath, pathGate, pathUnlocked, quotePath, upRes } from './upgrades';
  * Ein Knopf je Art von Upgrade: hebt alles dieser Art um genau eine Stufe. Jede Art hat genau eine Währung,
  * am Knopf stehen die Gesamtkosten. Gekauft wird nur, wenn das ganze +1 bezahlbar ist (kein Teilkauf).
  * Nicht dabei: was gesperrt ist (Gen fehlt, Tor offen, Höchststufe erreicht). Gene haben keinen solchen Knopf.
+ * Stoffwechsel-Upgrades über ihrer Knickstufe (Punkt 269) sind Zugabe: Sie steigen mit, wenn nach allem anderen noch genug
+ * übrig ist. Sonst würde ein sehr teures Upgrade über dem Knick den ganzen Knopf blockieren.
  */
 export type BulkId = 'struct' | 'eff' | 'eco' | 'special' | 'trait' | 'enzLvl' | 'meta' | 'metaE' | 'cenz';
 export type BulkRes = 'biomasse' | 'protein' | 'enzym';
@@ -36,7 +38,7 @@ export const BULK_LABEL: Record<BulkId, string> = {
   struct: 'Strukturen', eff: 'Ertrags-Stufen', eco: 'Sparsamkeits-Stufen', special: 'Spezial-Stufen', trait: 'Merkmale', enzLvl: 'Enzym-Stufen', meta: 'Stoffwechsel-Upgrades', metaE: 'Stoffwechsel-Upgrades', cenz: 'Kampf-Enzyme',
 };
 
-interface BulkItem { cost: Num; buy: () => boolean; lipids?: Num; genes?: Num }
+interface BulkItem { cost: Num; buy: () => boolean; lipids?: Num; genes?: Num; /** Zugabe über der Knickstufe */ extra?: boolean }
 
 function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: BulkRes; items: BulkItem[] } {
   const r = s.run;
@@ -80,7 +82,7 @@ function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: B
         if (!metaVisible(s, m.id) || (only && !only.includes(m.id)) || upRes(m.id) !== (id === 'meta' ? 'protein' : 'enzym')) continue;
         const q = quoteMeta(s, m.id);
         if (q.n <= 0) continue;
-        items.push({ cost: q.cost, buy: () => buyMeta(s, m.id) });
+        items.push({ cost: q.cost, buy: () => buyMeta(s, m.id), extra: r.meta[m.id] >= (m.knick ?? Infinity) });
       }
       return { res: id === 'meta' ? 'protein' : 'enzym', items };
     case 'cenz':
@@ -94,9 +96,25 @@ function bulkBudget(s: GameState, res: BulkRes): Num {
   return res === 'biomasse' ? s.run.biomass : res === 'protein' ? s.run.proteins : (s.run.enzStock ?? D(0));
 }
 
+/** Was der Knopf jetzt kauft: alles Übliche, dazu Zugaben (billigste zuerst), solange der Vorrat reicht */
+function bulkSelect(s: GameState, id: BulkId, only?: readonly string[]): { res: BulkRes; items: BulkItem[] } {
+  const { res, items } = bulkItems(s, id, only);
+  const extra = items.filter((x) => x.extra).sort((a, b) => a.cost.cmp(b.cost));
+  if (extra.length === 0) return { res, items };
+  const pick = items.filter((x) => !x.extra);
+  let left = pick.reduce((a, x) => a.sub(x.cost), bulkBudget(s, res));
+  for (const x of extra) {
+    if (left.lt(x.cost)) break;
+    left = left.sub(x.cost);
+    pick.push(x);
+  }
+  // Alles über dem Knick und nichts bezahlbar: das billigste als nächstes Ziel zeigen
+  return { res, items: pick.length > 0 ? pick : [extra[0]] };
+}
+
 /** `only`: nur diese Stoffwechsel-Upgrades (ein Glied im Flussbild, Feedback 183) */
 export function bulkPlan(s: GameState, id: BulkId, only?: readonly string[]): BulkPlan {
-  const { res, items } = bulkItems(s, id, only);
+  const { res, items } = bulkSelect(s, id, only);
   const cost = items.reduce((a, x) => a.add(x.cost), D(0));
   const lipids = items.reduce((a, x) => a.add(x.lipids ?? 0), D(0));
   const genes = items.reduce((a, x) => a.add(x.genes ?? 0), D(0));
@@ -112,6 +130,6 @@ export function buyBulk(s: GameState, id: BulkId, only?: readonly string[]): num
   let n = 0;
   emit({ a: 'bulk', id, n: plan.n, cost: plan.cost.toString(), res: plan.res });
   setBulkCtx(id);
-  try { for (const it of bulkItems(s, id, only).items) if (it.buy()) n++; } finally { setBulkCtx(null); }
+  try { for (const it of bulkSelect(s, id, only).items) if (it.buy()) n++; } finally { setBulkCtx(null); }
   return n;
 }

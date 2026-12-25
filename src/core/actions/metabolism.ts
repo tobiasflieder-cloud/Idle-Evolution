@@ -1,10 +1,10 @@
 // Enzyme, Stoffwechsel-Upgrades, Gärungswege
-import { ENZ, FERMENT, META, PROD, type EnzymeId, type FermentId, type Gate, type MetaId } from '../data';
+import { ENZ, FERMENT, META, PROD, metaCostMult, type EnzymeId, type FermentId, type Gate, type MetaId } from '../data';
 import type { GameState } from '../state';
 import { RESPIRATION, energyPath, enzymeLevel, enzymePower, foodMult, hasMito, scaleOf, stageOf, transportCap } from '../tick';
 import { gateFor, gateMissing, openGate } from './gates';
 import { emit } from './log';
-import { quote, steep, type Quote } from './quotes';
+import { jumpMult, quote, steep, type Quote } from './quotes';
 import { upBase, upBudget, upPay, upRes } from './upgrades';
 
 // ---------- Enzyme ----------
@@ -31,7 +31,7 @@ export function buyEnzyme(s: GameState, id: EnzymeId): boolean {
 export function quoteEnzymeLevel(s: GameState, id: EnzymeId): Quote | null {
   if (!s.run.enzymes[id]) return null;
   const l = ENZ[id].lvl;
-  return quote(upBudget(s, 'protein'), upBase(s, 'enzLvl', l.baseCost), steep(s, l.ratio), s.run.enzLvl[id], 1);
+  return quote(upBudget(s, 'protein'), upBase(s, 'enzLvl', l.baseCost), steep(s, l.ratio), s.run.enzLvl[id], 1, Infinity, l.jumps && ((n) => jumpMult(l.jumps, n + 2))); // enzLvl 0 = Enzym-Stufe 1
 }
 
 export function enzymeLevelGateObj(s: GameState, id: EnzymeId): Gate | null {
@@ -53,7 +53,7 @@ export function buyEnzymeLevel(s: GameState, id: EnzymeId): boolean {
 
 export function quoteMeta(s: GameState, id: MetaId): Quote {
   const d = META[id];
-  return quote(upBudget(s, upRes(id)), upBase(s, id, d.baseCost) * scaleOf(s, 'meta'), steep(s, d.ratio), s.run.meta[id], 1, d.max);
+  return quote(upBudget(s, upRes(id)), upBase(s, id, d.baseCost) * scaleOf(s, 'meta'), steep(s, d.ratio), s.run.meta[id], 1, d.max ?? Infinity, d.knick === undefined ? undefined : (n) => metaCostMult(id, n));
 }
 
 /** Stoffwechsel-Upgrade in dieser Stufe vorhanden und Tor offen */

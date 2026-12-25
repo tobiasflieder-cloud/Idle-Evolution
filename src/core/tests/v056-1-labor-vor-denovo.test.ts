@@ -17,7 +17,7 @@ function cell(): GameState {
   s.run.amino = D(0);
   s.run.structures.zytoplasma.count = 400;
   s.run.structures.ribosom.count = 400;
-  s.run.meta.denovo = 400; // will 80 % der Aminosäure-Bildung, weit über der Reserve
+  s.run.meta.denovo = 1160; // wirksam 400 Stufen (Punkt 269): will 80 % der Aminosäure-Bildung, weit über der Reserve
   return s;
 }
 

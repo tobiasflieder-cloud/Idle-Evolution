@@ -1,5 +1,5 @@
 // Kaufmengen (×1/×5/×10/Max) und Preisberechnung
-import { TEMPO } from '../data';
+import { JUMP_FADE, TEMPO, type CostJump } from '../data';
 import { D, affordable, costSeries, type Num } from '../num';
 import type { GameState } from '../state';
 import { stageOf } from '../tick';
@@ -29,8 +29,26 @@ export function setBuyAmount(s: GameState, area: BuyArea, v: BuyAmount): void {
   else s.settings.buyAmount = v;
 }
 
-export function quote(budget: Num, base: number, ratio: number, owned: number, want: 1 | 5 | 10 | 'max', max = Infinity): Quote {
+/** Preisfaktor durch Kostensprünge für die Stufe `level` (Punkt 270) */
+export function jumpMult(jumps: CostJump[] | undefined, level: number): number {
+  return (jumps ?? []).reduce((a, j) => (level >= j.from ? a * Math.pow(j.mult, Math.max(0, 1 - (level - j.from) / JUMP_FADE.levels)) : a), 1);
+}
+
+/** `extra`: zusätzlicher Preisfaktor des Kaufs von Stufe n auf n + 1 (Kostensprung, Knick); ohne ihn rein geometrisch */
+export function quote(budget: Num, base: number, ratio: number, owned: number, want: 1 | 5 | 10 | 'max', max = Infinity, extra?: (n: number) => number): Quote {
   const room = Math.max(0, max - owned);
+  if (extra) {
+    const limit = Math.min(room, want === 'max' ? 1000 : want);
+    if (limit <= 0) return { n: 0, cost: D(0), ok: false };
+    let n = 0, sum = D(0);
+    while (n < limit) {
+      const next = sum.add(D(ratio).pow(owned + n).mul(base * extra(owned + n)));
+      if (want === 'max' && n > 0 && next.gt(budget)) break;
+      sum = next;
+      n++;
+    }
+    return { n, cost: sum, ok: budget.gte(sum) };
+  }
   let n: number;
   if (want === 'max') n = Math.min(room, Math.max(1, affordable(budget, base, ratio, owned)));
   else n = Math.min(room, want);

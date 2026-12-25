@@ -1,7 +1,7 @@
 // Der Tick: Produktion, Verbrauch, Zyklen, Labor, Kampf in fester Reihenfolge
 import { countBonus } from '../counts';
 import { cycleStep } from '../cycles';
-import { LYSO, META_VAL, PROD, SER, UNLOCK } from '../data';
+import { LYSO, META_VAL, metaEff, PROD, SER, UNLOCK } from '../data';
 import { D } from '../num';
 import type { GameState } from '../state';
 import { freeSlots, synthAminoDraw, synthMult, synthTick } from '../synth';
@@ -36,7 +36,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const meta = r.meta;
 
   // Glykogen: Überschuss einlagern, bei Mangel abbauen
-  const glyCap = (meta.glykogen ?? 0) * META_VAL.glyStoreSeconds * cap;
+  const glyCap = metaEff('glykogen', meta.glykogen ?? 0) * META_VAL.glyStoreSeconds * cap;
   const need = totalDemand / apg; // Glukose/s für vollen Betrieb
   let glyFlow = 0;
   let gly = Math.min(r.glycogen ?? 0, glyCap);
@@ -51,7 +51,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const eff = allocate(supply, demand);
 
   // Produktion
-  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * countBonus(s, 'biomasse') * (1 + META_VAL.anabBio * (r.meta.anabol ?? 0)) * geneMult(s, 'ftsZ') * geneMult(s, 'tor') * geneMult(s, 'cdk'));
+  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * countBonus(s, 'biomasse') * (1 + META_VAL.anabBio * metaEff('anabol', meta.anabol ?? 0)) * geneMult(s, 'ftsZ') * geneMult(s, 'tor') * geneMult(s, 'cdk'));
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
   let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;
@@ -104,7 +104,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Höchstens die Hälfte der neuen Proteine wird gefaltet, sonst blieben keine für Ertrag und Merkmale
   // (entspricht „ausgeglichen“ aus Feedback 77; ein Schalter folgt erst bei Bedarf)
   const foldUse = Math.min(foldMax * eff.faltung, proteinRate * PROD.foldShareMax);
-  const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * (meta.qualitaet ?? 0)) * golgiBonus(s).enz * geneMult(s, 'srp') * synthMult(s, 'ero1') * countBonus(s, 'enzym');
+  const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * metaEff('qualitaet', meta.qualitaet ?? 0)) * golgiBonus(s).enz * geneMult(s, 'srp') * synthMult(s, 'ero1') * countBonus(s, 'enzym');
   // Lysosomen (Stufe 3): bilden Hydrolasen aus einem Teil der neuen Proteine
   let lysoProt = 0, hydroRate = 0;
   if (lysoN > 0) {

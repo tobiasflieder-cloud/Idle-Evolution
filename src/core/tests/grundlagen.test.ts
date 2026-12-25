@@ -222,13 +222,12 @@ describe('Tore und Stammbaum', () => {
     expect(buyPath(s, 'ribosom', 'eff')).toBe(true);
     expect(gateMissing(s, { type: 'wave', level: 3 })).toBe('Welle 3 besiegen');
   });
-  it('Amylase Stufe 5 erst ab Welle 20', () => {
+  it('Amylase Stufe 5 ohne Welle 20 (v0.65.0, Punkt 270)', () => {
     const s = ng(0);
     s.run.enzymes.amylase = true;
     s.run.enzLvl.amylase = 3;
     s.run.proteins = D(1e12);
-    expect(buyEnzymeLevel(s, 'amylase')).toBe(false);
-    s.run.highestWave = 20;
+    expect(s.run.highestWave).toBe(0);
     expect(buyEnzymeLevel(s, 'amylase')).toBe(true);
   });
   it('Gene brauchen ihre Eltern; Kreuzungen beide', () => {

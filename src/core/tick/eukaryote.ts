@@ -1,5 +1,5 @@
 // Atmung und Stufe 3: Sauerstoff, Mitochondrium, Globine, Entgiftung, Lysosomen
-import { FERMENT, HYDRO, META, META_VAL, MITO, OXY, TOX } from '../data';
+import { FERMENT, HYDRO, META_VAL, metaEff, MITO, OXY, TOX } from '../data';
 import type { GameState } from '../state';
 import { effMult, geneExtra, geneMult, globalMult, structMult, sugarUptakeOf } from './mults';
 import { stageOf } from './stage';
@@ -55,8 +55,7 @@ export function globinMult(s: GameState): number {
  * je veratmeter Glukose. Gegenstück zur Membran (mehr Zucker); erhöht den Bedarf nicht.
  */
 export function cristaeMult(s: GameState): number {
-  // Spielstände vor v0.62.0 können in der laufenden Generation mehr Stufen haben (früher max 40): zählen bis zum Maximum
-  return Math.pow(META_VAL.cristae, Math.min(META.cristae.max, s.run.meta.cristae ?? 0));
+  return Math.pow(META_VAL.cristae, metaEff('cristae', s.run.meta.cristae ?? 0));
 }
 /** ATP je veratmeter Glukose */
 export function respirationAtp(s: GameState): number {

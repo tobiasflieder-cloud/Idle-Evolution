@@ -314,3 +314,20 @@ Nur zum Nachschlagen, der aktuelle Stand steht in `docs/design/balancing.md`.
   - **Neue Investitionen:** Der Bot erreicht in Stufe 1 bei der Reparatur etwa so viele Stufen wie bei der Polymerase (19 gegen 22), in Stufe 2 Membran 15 und Reparatur 23 gegen Polymerase 17 und Replikation 19. Lipide gibt es erst ab dem Proto-Eukaryoten, die Membran also auch.
   - **ATP-Auslastung (Median aktiv):** Stufe 1 / 2 / 3: Ziel-Profil 87 / 20 / 29 % (v0.62: 82 / 27 / 44 %), Vielspieler 89 / 17 / 36 % (83 / 23 / 52 %). Zeit über 100 % in Stufe 2: 27 % (30 %) und 15 % (22 %). Also seltener knapp, aber am Ende noch lockerer; Punkt 262 bleibt offen.
   - **Messen:** `SIM_STARTS_OUT=pfad` speichert den Beginn jeder Generation; von dort mit `SIM_SNAP_IN`, `SIM_TOBI_TARGET=0` und gleichen Werten für `SIM_MIN_HOURS`, `SIM_TOBI_MIN_H`, `SIM_TOBI_MAX_H` feste Laufzeiten vergleichen.
+- **Balancing-Stand v0.64.0 (Punkt 268; `SIM_GENS=20`, Profile `ziel`, `dna`, `viel`):** vier DNA-Gene für die späte Stufe 2, neuer Käufer „DNA zuerst“ (`SIM_PROFILE=dna`, in anderen Profilen `SIM_DNA_FIRST=1`): baut in Stufe 2 alle DNA-Gene zuerst voll aus, kauft vom Rest alles andere und spart erst ab 40 % des Eukaryot-Preises.
+  - **Tagesziele:**
+
+    | | Asgard | Proto-Eukaryot | Mitochondrium | Eukaryot | Tage als Proto |
+    |---|---|---|---|---|---|
+    | Ziel-Profil v0.63.1 | 8,3 | 13,6 | 15,1 | 23,3 | 9,7 |
+    | **Ziel-Profil v0.64.0** | 8,1 | **13,0** ✔ | 15,0 | **23,1** ✔ | **10,1** ✔ |
+    | **DNA zuerst v0.64.0** | 8,1 | 13,0 | 14,3 | 22,0 | **9,0** ✔ |
+    | Vielspieler v0.63.1 | 6,2 | 11,0 | 11,5 | 20,5 | 9,5 |
+    | **Vielspieler v0.64.0** | 6,2 | 11,5 | 12,6 | 19,0 | **7,5** ✔ |
+
+  - **Preise (gezeigte DNA):** Eukaryot bleibt bei 120 G, Mitochondrium 100 M, Kernhülle 12 M. Neue Gene, erste Stufe: ORC 20 M, Kernporen-Vorläufer 50 M, MCM-Helikase 150 M, Kondensin 400 M; je 15 Stufen, Anstieg ×1,35, je Stufe +0,015 (zusammen voll ×2,25).
+  - **DNA je Wechsel in Stufe 2:** Ziel-Profil ×2,5–4,9, „DNA zuerst“ ×2,6–3,9, Vielspieler ×2,4–3,9. Nach jedem Wechsel waren Gene kaufbar.
+  - **Tobis Lage (alte DNA-Gene voll, letzter Wechsel rund 8 G, neue Gene auf 0, Käufer „DNA zuerst“):** Eukaryot nach 3 Wechseln in gut 4 Tagen (27 → 71 → 181 G; Vielspieler 21 → 53 → 163 G). Ohne die neuen Gene ebenfalls 3 Wechsel, aber 5,5–6 Tage. Der in Punkt 268 geschätzte Faktor ×1,3–1,5 je Wechsel zeigte sich in der Simulation auch ohne die Gene nicht (×1,6–4,1), dafür wurden die Läufe bis zu 3 Tage lang.
+  - **Korrektur am Bot:** Er kaufte bisher höchstens 50 Gen-Stufen je Wechsel. Seit den vielen Genen aus v0.62/v0.63 blieb dadurch DNA liegen, die Zahlen für v0.63 sind also etwas zu langsam. Die Grenze liegt jetzt bei 1000.
+  - **ATP-Auslastung (Median aktiv) Stufe 1 / 2 / 3:** Ziel-Profil 88 / 26 / 31 %, DNA zuerst 88 / 27 / 46 %, Vielspieler 85 / 23 / 45 %. Punkt 262 bleibt offen.
+  - **Geprüft in vollen Läufen:** Proto-Eukaryot Tag 10–14,5, Ziel-Profil und DNA zuerst 8–12 Tage als Proto, Vielspieler mindestens 7.

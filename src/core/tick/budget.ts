@@ -1,5 +1,5 @@
 // Energie verteilen: ATP-Angebot, Bedarf und Raten eines Ticks
-import { CREATURE, FERMENT, GENE, META_VAL, PROD, SINKS, STAGE2, STAGE3, type SinkId } from '../data';
+import { CREATURE, FERMENT, GENE, META_VAL, metaEff, PROD, SINKS, STAGE2, STAGE3, type SinkId } from '../data';
 import { countBonus } from '../counts';
 import type { GameState } from '../state';
 import { synthMult } from '../synth';
@@ -68,7 +68,7 @@ export function energyBudget(s: GameState, dt: number) {
   const zytoMult = effMult(s, 'zytoplasma');
   // Feedback 191: Das Nukleoid gibt keine Biomasse mehr (nur DNA). Anabolismus-Enzyme: mehr Biomasse, mehr ATP fürs Wachstum.
   const nukBio = 1;
-  const anabLvl = r.meta.anabol ?? 0;
+  const anabLvl = metaEff('anabol', r.meta.anabol ?? 0); // wirksame Stufen, über dem Knick ein Drittel (Punkt 269)
   // Globale Boni (Genom, Plasmide) gelten für Angebot und Bedarf gleichermaßen
   const zytoWork = zytoMult * structMult(s, 'zytoplasma', 'biomass') * nukBio;
   const aminoBase = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * geneMult(s, 'ilv') * gm;
@@ -82,10 +82,10 @@ export function energyBudget(s: GameState, dt: number) {
   const att = attLvl > 0 && aminoBase > 0 ? Math.min(1 + 2 * attLvl, Math.max(1, Math.pow(riboMax / aminoBase, 0.85))) : 1;
   const aminoPot = aminoBase * att * synthMult(s, 'transaminase');
   const meta = r.meta;
-  const aaLvl = meta.aaTransport ?? 0;
+  const aaLvl = metaEff('aaTransport', meta.aaTransport ?? 0);
   // Transporter: +x % der Aminosäure-Bildung je Stufe (wächst mit, Feedback 67)
   const aaPot = aaLvl > 0 ? aminoPot * META_VAL.aaPerLevel * aaLvl : 0;
-  const nucLvl = meta.denovo ?? 0;
+  const nucLvl = metaEff('denovo', meta.denovo ?? 0);
   // De novo: ein kleiner Anteil des Aminosäure-Stoffwechsels geht in Nukleotide (wächst mit)
   const nucPot = nucLvl > 0 ? aminoPot * META_VAL.nucPerLevel * nucLvl : 0;
   // Feedback 176: Den Vorrat verbrauchen die Ribosomen über etwa eine Minute verteilt. Vorher reichte schon ein kleiner

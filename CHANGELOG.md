@@ -63,6 +63,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.63.0 | `77e344a` |
 | v0.63.1 | `7bea18f` |
 | v0.64.0 | `f843dae` |
+| v0.65.0 | (dieser Commit) |
+
+## v0.65.0 – Kosten statt Sperren im Stoffwechsel (Punkte 269, 270)
+- **Stoffwechsel-Upgrades:** kein festes Maximum mehr (außer Glykogen). Über der Knickstufe wirkt jede Stufe zu ⅓ und kostet steiler.
+- **Energie-Kette:** Tore bei Membran-Affinität (Welle 10, Amylase 5) und Amylase (Welle 20) entfernt, dafür ein auslaufender Kostensprung ×3.
+- **„Alle +1“:** Stufen über dem Knick blockieren den Knopf nicht.
+- **Simulation:** misst frühen Energiemangel und Kauftempo im Stoffwechsel. Balancing: `docs/design/balancing.md`.
+- **Tests:** `src/core/tests/v065-kosten-statt-sperren.test.ts`.
 
 ## v0.64.0 – DNA-Gene für die späte Stufe 2 (Punkt 268)
 - **Stammbaum:** ORC, Kernporen-Vorläufer, MCM-Helikase und Kondensin, je 15 Stufen mit +0,015 DNA-Faktor (zusammen ×2,25). Clathrin und U4/U5/U6 sind im Baum verschoben. Preis des Eukaryoten unverändert.
