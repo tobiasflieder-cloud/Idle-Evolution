@@ -52,6 +52,7 @@
      - Ausbauten mit zwei Cofaktoren kosten beide. Kein DNA-Ausbau im Labor (247). Zuordnung zu den Meilensteinen und genaue Werte mit Sim festlegen.
    - Liste mit Tobi abstimmen; zusammen mit 271 bauen.
 273. **„Replikation vorbereiten“ (Nukleotide) etwas stärker (Tobi, 25.12.):** Biologisch naheliegend (dNTPs sind der Rohstoff der Kopie), und der Abbau der Fremdgene zu Nukleotiden fühlt sich dann belohnender an. „Nicht übertreiben, aber etwas anheben.“ Heute `DNA_BOOST.replikation` (`core/data/progress.ts`): +10 % je Stufe, ab Stufe 11 +5 %, Kosten ×4. **Entschieden (Vorschlag Claude): +15 % je Stufe bis Stufe 10, danach +7,5 %** (Stufe 10: ×2,5 statt ×2,0; Stufe 20: ×3,25 statt ×2,5, also etwa ×1,3 mehr). Kosten unverändert. Eukaryot-Preis in der Sim mitprüfen (zusammen mit 271).
+   - **Zeitpunkt (Tobi, 25.12.): 271–273 erst bauen, wenn Tobi Eukaryot ist.** Der Eukaryot-Preis soll nicht kurz vor dem Ziel wieder steigen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
