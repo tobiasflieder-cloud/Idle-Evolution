@@ -63,7 +63,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.63.0 | `77e344a` |
 | v0.63.1 | `7bea18f` |
 | v0.64.0 | `f843dae` |
-| v0.65.0 | (dieser Commit) |
+| v0.65.0 | `1a3fa32` |
 
 ## v0.65.0 – Kosten statt Sperren im Stoffwechsel (Punkte 269, 270)
 - **Stoffwechsel-Upgrades:** kein festes Maximum mehr (außer Glykogen). Über der Knickstufe wirkt jede Stufe zu ⅓ und kostet steiler.
