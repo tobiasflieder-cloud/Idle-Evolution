@@ -41,6 +41,7 @@
      - **Operons:** Gene eines Zweigs lassen sich im Paket kaufen.
      - **Alternatives Spleißen:** Zu Laufbeginn eine von drei **Umweltbedingungen** wählen (z. B. Hitze: mehr Tempo, weniger Lebenspunkte; Nährstoffmangel: weniger Zucker, mehr Fremdgene; Säure: weniger Wachstum, mehr DNA) → Läufe werden unterschiedlich.
      - Weitere Meilensteine mit neuen Gegnertypen, neuen Zell-Strukturen in der Zellansicht oder einem neuen Gärungsweg.
+   - **Tobi (25.12.): Ideen gut.** Sorge bei den Umweltbedingungen: Ein Lauf könnte schlechter werden als der vorige, und alles müsste neu ausbalanciert werden. Vorschlag Claude: Umweltbedingungen **nur mit Vorteil, ohne Nachteil** (jede verstärkt einen anderen Bereich gleich stark, z. B. +25 % Kampf, +25 % Biomasse oder +25 % Labor-Ertrag) → kein Lauf schlechter, nur anders gewichtet; oder ganz weglassen. Entscheidung offen.
    - Liste mit Tobi abstimmen; zusammen mit 271 bauen.
 
 ## Offene Punkte
