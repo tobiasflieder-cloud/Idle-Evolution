@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 272.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 273.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
@@ -33,6 +33,15 @@
 271. **Genomgröße sichtbarer machen (Tobi, 25.12., Idee):** Der Genom-Bonus (`genomeMult` in `core/tick/mults.ts`: 1 + 0,25 × kbp^0,3, ab Stufe 2 hoch 0,8, × IS-Elemente × Spleißosom × Kohesin) wirkt über `globalMult` auf alles (Aufnahme, ATP, Aminosäuren, Produktion). Die Genomgröße wächst bei jedem Wechsel um die gewonnene DNA (`prestige.ts`, sinkt nie, Ausgeben ändert nichts). Angezeigt wird sie nur als eine Zeile im Evolution-Reiter („Genomgröße: X kbp → ×Y auf alles“). Tobi wünscht ein eigenes Menü und eine Kopplung an Stufen. **Tobi (25.12.):** Man arbeitet sich an einem DNA-Strang entlang und bekommt je nach Genomgröße Boni. Am Ende soll es **wie jetzt wirken**, nur in Stufen statt stetig: gleicher Effekt, andere Darstellung und Freischaltung, damit es sichtbarer und motivierender wird.
    - **Vorschlag Claude:** **Genom-Abschnitt je Verdopplung** der Genomgröße (ab einer Startgröße). Der Bonus eines erreichten Abschnitts ist genau der heutige Formelwert an seiner Schwelle (Treppe unter der heutigen Kurve; je Abschnitt etwa ×1,23, ab Stufe 2 ×1,18). Optional Bonus am Mittelpunkt, damit im Schnitt gleich viel herauskommt. Zahlen der Gene (IS-Elemente, Spleißosom, Kohesin) und die Stufen-Potenz bleiben. Darstellung: eigener Bereich im Evolution-Reiter als waagerechter DNA-Strang (Doppelhelix), erreichte Abschnitte farbig, der nächste grau mit Fortschrittsbalken („noch X kbp bis Abschnitt n: ×… auf alles“), nach dem Wechsel Animation, wenn Abschnitte dazukommen. Alle 5 Abschnitte ein benannter Meilenstein mit kurzer Biologie, wie Genome wachsen (Genduplikation, Transposons, horizontaler Gentransfer, Introns, Polyploidie …), nur Text, ohne eigene Wirkung.
    - **Tobi (25.12.): zusätzlich direkter DNA-Hebel.** Je erreichtem Genom-Abschnitt **+1 % DNA beim Wechsel, additiv** (Abschnitt 30: ×1,3), als eigener Faktor „Genomgröße“ in der DNA-Aufschlüsselung. Biologie: Ein größeres Genom heißt, bei jeder Teilung wird mehr DNA kopiert. Neu, daher Eukaryot-Preis (und Mitochondrium) in der Sim nachprüfen (Profile ziel, dna, viel).
+272. **Läufe sind sich zu ähnlich, Meilensteine über mehrere Läufe (Tobi, 25.12.):** Jeder Lauf geht etwa gleich lang und gleich weit und wird nur besser, weil die Gene mehr DNA bringen. Tobi wünscht Meilensteine, die man alle 2–3 Läufe erreicht und die sich belohnender anfühlen als nur mehr DNA. (Nicht verwechseln mit den abgelehnten Zwischenzielen *im* Lauf, 267.)
+   - **Vorschlag Claude (offen):** Die benannten Genom-Meilensteine aus 271 (alle 5 Abschnitte, bei 1–2 Abschnitten je Wechsel also etwa alle 3 Läufe) bekommen statt nur Text eine **spürbare, neue Freischaltung**, keine reine Zahl:
+     - **Genduplikation:** Jeder Lauf startet mit einem Grundstock (z. B. 10 Membranen, 5 Ribosomen) → der Anfang wird schneller, der Lauf fühlt sich anders an.
+     - **Transposons:** neue Auto-Funktion (z. B. Kampf-Upgrades oder Labor-Aufträge automatisch nachstellen).
+     - **Horizontaler Gentransfer:** zusätzlicher Labor-Platz (zwei Aufträge gleichzeitig).
+     - **Operons:** Gene eines Zweigs lassen sich im Paket kaufen.
+     - **Alternatives Spleißen:** Zu Laufbeginn eine von drei **Umweltbedingungen** wählen (z. B. Hitze: mehr Tempo, weniger Lebenspunkte; Nährstoffmangel: weniger Zucker, mehr Fremdgene; Säure: weniger Wachstum, mehr DNA) → Läufe werden unterschiedlich.
+     - Weitere Meilensteine mit neuen Gegnertypen, neuen Zell-Strukturen in der Zellansicht oder einem neuen Gärungsweg.
+   - Liste mit Tobi abstimmen; zusammen mit 271 bauen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
