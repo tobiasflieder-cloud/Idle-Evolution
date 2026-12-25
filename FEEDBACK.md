@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 273.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 274.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
@@ -51,6 +51,7 @@
      - Namen kollidieren nicht mit vorhandenen Ausbauten (Acetyl-CoA-Carboxylase, Transaminasen, Häm-Enzyme, Methionin-Synthase gibt es schon).
      - Ausbauten mit zwei Cofaktoren kosten beide. Kein DNA-Ausbau im Labor (247). Zuordnung zu den Meilensteinen und genaue Werte mit Sim festlegen.
    - Liste mit Tobi abstimmen; zusammen mit 271 bauen.
+273. **„Replikation vorbereiten“ (Nukleotide) etwas stärker (Tobi, 25.12.):** Biologisch naheliegend (dNTPs sind der Rohstoff der Kopie), und der Abbau der Fremdgene zu Nukleotiden fühlt sich dann belohnender an. „Nicht übertreiben, aber etwas anheben.“ Heute `DNA_BOOST.replikation` (`core/data/progress.ts`): +10 % je Stufe, ab Stufe 11 +5 %, Kosten ×4. **Entschieden (Vorschlag Claude): +15 % je Stufe bis Stufe 10, danach +7,5 %** (Stufe 10: ×2,5 statt ×2,0; Stufe 20: ×3,25 statt ×2,5, also etwa ×1,3 mehr). Kosten unverändert. Eukaryot-Preis in der Sim mitprüfen (zusammen mit 271).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
