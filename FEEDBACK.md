@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 271.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 272.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
@@ -30,6 +30,7 @@
      2. **DNA-Vorschau sichtbar machen:** in der Leiste oder im Evolution-Reiter „DNA beim Wechsel: X (+Y/h)“, damit der Fortschritt auch an der Wand sichtbar ist.
    - **Tobi (24.12.): Zwischenziele (1) nein, DNA-Vorschau mit /h (2) nein** (DNA pro Stunde hängt an zu vielen Variablen). Schnellere Zyklen (3) ebenfalls nicht (Tobi, 24.12.). Lösung über mehr DNA-Hebel, siehe 268.
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
+271. **Genomgröße sichtbarer machen (Tobi, 25.12., Idee):** Der Genom-Bonus (`genomeMult` in `core/tick/mults.ts`: 1 + 0,25 × kbp^0,3, ab Stufe 2 hoch 0,8, × IS-Elemente × Spleißosom × Kohesin) wirkt über `globalMult` auf alles (Aufnahme, ATP, Aminosäuren, Produktion). Die Genomgröße wächst bei jedem Wechsel um die gewonnene DNA (`prestige.ts`, sinkt nie, Ausgeben ändert nichts). Angezeigt wird sie nur als eine Zeile im Evolution-Reiter („Genomgröße: X kbp → ×Y auf alles“). Tobi wünscht ein eigenes Menü und eine Kopplung an Stufen. **Offen:** was „an Stufen koppeln“ genau heißt (Genom-Stufen als Meilensteine, z. B. je Verdopplung, oder Bezug zu den Evolutionsstufen).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
