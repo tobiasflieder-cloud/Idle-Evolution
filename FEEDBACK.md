@@ -44,10 +44,11 @@
    - **Tobi (25.12.): Ideen gut.** Sorge bei den Umweltbedingungen: Ein Lauf könnte schlechter werden als der vorige, und alles müsste neu ausbalanciert werden. Vorschlag Claude: Umweltbedingungen **nur mit Vorteil, ohne Nachteil** (jede verstärkt einen anderen Bereich gleich stark, z. B. +25 % Kampf, +25 % Biomasse oder +25 % Labor-Ertrag) → kein Lauf schlechter, nur anders gewichtet; oder ganz weglassen. **Tobi (25.12.): Umweltbedingungen ganz weglassen** (gute Idee, passt aber nicht zu diesem Spiel). Statt „Alternatives Spleißen“ einen anderen Meilenstein wählen.
    - **Tobi (25.12.): neue Labor-Ausbauten als Meilenstein-Belohnung** — keine neuen Ressourcen, sondern neue Boni und Kombi-Boni, die man aufwerten kann (mit den vorhandenen Cofaktoren). Vorschlag Claude, je Meilenstein ein bis zwei neue Ausbauten, additiv, viele Stufen:
      - **Pyruvat-Dehydrogenase-Komplex** (NAD⁺ + CoA): +1 % ATP und Lipide je Stufe (verbindet Glykolyse und Fettsäuresynthese über Acetyl-CoA).
-     - **Acetyl-CoA-Carboxylase-Holoenzym** (Biotin): +1 % Lipide und Biomasse je Stufe.
-     - **Ein-Kohlenstoff-Stoffwechsel** (Folat + B12): +1 % Nukleotide und Aminosäuren je Stufe.
-     - **Aminotransferasen-Netz** (PLP): +1 % Proteine und Enzyme je Stufe.
-     - **Hämproteine** (Häm): +1 % Kampf und ATP je Stufe.
+     - **Fettsäure-Synthase** (CoA, über das Acyl-Carrier-Protein): +1 % Lipide und Biomasse je Stufe.
+     - **Serin-Hydroxymethyltransferase** (PLP + Folat): +1 % Aminosäuren und Nukleotide je Stufe (Serin → Glycin, liefert die C1-Einheit für die Nukleotidsynthese).
+     - **Succinat-Dehydrogenase** (FAD + Häm): +1 % ATP und Enzyme je Stufe (Komplex II: Citratzyklus und Atmungskette in einem).
+     - **Globine** (Häm): +1 % Kampf und ATP je Stufe (Sauerstoff binden und speichern).
+     - Namen kollidieren nicht mit vorhandenen Ausbauten (Acetyl-CoA-Carboxylase, Transaminasen, Häm-Enzyme, Methionin-Synthase gibt es schon).
      - Ausbauten mit zwei Cofaktoren kosten beide. Kein DNA-Ausbau im Labor (247). Zuordnung zu den Meilensteinen und genaue Werte mit Sim festlegen.
    - Liste mit Tobi abstimmen; zusammen mit 271 bauen.
 
