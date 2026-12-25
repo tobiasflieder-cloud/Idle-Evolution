@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 271.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 272.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
@@ -34,6 +34,7 @@
    - **Vorschlag Claude (offen):** Kosten statt Sperren (Tobis Grundsatz): kein hartes Maximum mehr. Bis zum bisherigen Maximum unverändert, danach volle Wirkung je Stufe nur noch ⅓ (additiv bzw. Faktor^(1/3)) und deutlich steiler steigende Kosten (z. B. ratio × 1,5 ab dem alten Maximum). Ausnahmen, wo eine Grenze Sinn ergibt (z. B. Glykogen als Speicher), prüfen. Sim: Kauftempo in Stunde 4–12 eines Laufs soll nicht auf null fallen.
 270. **Früher Energiemangel bis Welle 20 (Tobi, 25.12.):** Am Anfang jedes Laufs sind Amylase, Kampf und Plasmamembran verkettet: Transporter-Affinität der Membran ab Stufe 10 braucht Welle 10, ab Stufe 20 Amylase Stufe 5 (`structures.ts`, `membran.eff.gates`); Amylase ab Stufe 5 braucht Welle 20 (`metabolism.ts`, `ENZYMES.amylase.lvl.gates`). Man ist dadurch dauerhaft im ATP-Mangel, bis Welle 20 geschafft ist.
    - **Vorschlag Claude (offen):** Tore entfernen, Kosten statt Sperren: Membran-Affinität und Amylase-Stufen ohne Wellen-/Amylase-Bedingung; dafür an den bisherigen Torstufen (Membran 10 und 20, Amylase 5) einen Kostensprung (z. B. ×3), damit es nicht durchrauscht. Prüfen in der Sim: ATP-Auslastung in den ersten Stunden eines Laufs nicht mehr dauerhaft über 100 %, Stufen-Tagesziele unverändert.
+271. **Genomgröße sichtbarer machen (Tobi, 25.12., Idee):** Der Genom-Bonus (`genomeMult` in `core/tick/mults.ts`: 1 + 0,25 × kbp^0,3, ab Stufe 2 hoch 0,8, × IS-Elemente × Spleißosom × Kohesin) wirkt über `globalMult` auf alles (Aufnahme, ATP, Aminosäuren, Produktion). Die Genomgröße wächst bei jedem Wechsel um die gewonnene DNA (`prestige.ts`, sinkt nie, Ausgeben ändert nichts). Angezeigt wird sie nur als eine Zeile im Evolution-Reiter („Genomgröße: X kbp → ×Y auf alles“). Tobi wünscht ein eigenes Menü und eine Kopplung an Stufen. **Offen:** was „an Stufen koppeln“ genau heißt (Genom-Stufen als Meilensteine, z. B. je Verdopplung, oder Bezug zu den Evolutionsstufen).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
