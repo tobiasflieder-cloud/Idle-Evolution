@@ -68,6 +68,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.67.0 | `c4bdf17` |
 | v0.68.0 | `ff8ecac` |
 | v0.69.0 | `b90877d` |
+| v0.70.0 | `0836fd3` |
 
 ## v0.70.0 – Zellverbund, Schritt 2 von 3: Reichweite, Fruchtkörper, Lebensräume
 **Im Spiel noch nicht erreichbar:** *csaA* bleibt `soon: true`, bis Schritt 3 fertig ist. In den Stufen 1 bis 3 ändert sich nichts.
