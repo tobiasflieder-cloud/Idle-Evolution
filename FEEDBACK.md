@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 277.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 278.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
@@ -33,6 +33,7 @@
 275. **Labor: Cofaktor-Zeile passt nicht mehr (Tobi, 26.12., v0.67.0, Screenshot):** In der Vorratsleiste des Labors stehen die 8 Cofaktoren (NAD⁺, FAD, CoA, Häm, Biotin, PLP, Folat, Cobalamin) in einer Zeile; der achte ist abgeschnitten. **Vorschlag Claude:** festes Raster mit 2 Zeilen à 4 (gleich breite Kacheln, Zahl rechtsbündig), kein waagerechtes Scrollen; bei schmalen Geräten Schrift leicht kleiner, Piktogramme bleiben. Gilt für alle Stellen, an denen die Cofaktor-Vorräte stehen. **Tobi (26.12.): zwei Zeilen, so bauen.**
 276. **Energie: Transporter-Affinität der Membran ist mit Abstand der größte Hebel (Tobi, 26.12., v0.67.0, Stufe 3):** Vergleich „Zuwachs je Kostenverdopplung“ (ln Faktor ÷ ln Preisverhältnis): Transporter-Affinität ×1,25 bei Preis ×1,9 → **0,35**; Bindeproteine ×1,12 / ×2,2 → 0,14; Cristae ×1,2 / ×5 → 0,11 (über Stufe 12 noch weniger); Amylase ×1,1 / ×2,6 → 0,10. Die Affinität kostet dazu nur Biomasse. Folge: Jede Energie-Empfehlung zeigt auf die Affinität, die anderen Wege fühlen sich nutzlos an.
    - **Vorschlag Claude (offen):** Die anderen Hebel anheben statt die Membran zu schwächen (kein Lauf wird schlechter), Ziel etwa 0,25–0,3 für alle: Cristae ×1,2 → ×1,5 je Stufe (bei ×5: 0,25), Amylase ×1,1 → ×1,25 (0,23), Bindeproteine ×1,12 → ×1,2 (0,23); Affinität nur leicht dämpfen (Preisverhältnis 1,9 → 2,2: 0,29). Mit Sim prüfen, dass Energie nicht durchrauscht (ATP-Auslastung, Punkt 262). **Tobi (26.12.): ja, so.**
+277. **Endosymbionten: kommt man im Kampf weit genug, um sie aufzuwerten? (Tobi, 26.12.)** Symbiont-Bosse liegen in Stufe 3 bei Welle 15 (Cyanobakterium), 20 (Wimpertierchen/*Chlorella*) und 35 (UCYN-A); aufwerten nur durch erneutes Aufnehmen in späteren Generationen. Prüfen (Sim, Profile ziel/dna/viel, Stand v0.66.0/0.67.0): In welcher Eukaryot-Generation werden Welle 15, 20, 35 erstmals und dann regelmäßig erreicht? Ziel: Welle 15/20 in fast jeder Generation, Welle 35 ab etwa der Mitte der Stufe; sonst Bosse oder Wellenstärke anpassen. Im Zellverbund keine neuen Symbionten (entschieden), die vorhandenen wirken weiter.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
