@@ -67,6 +67,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.66.0 | `6d88c77` |
 | v0.67.0 | `c4bdf17` |
 | v0.68.0 | `ff8ecac` |
+| v0.69.0 | `b90877d` |
 
 ## v0.69.0 – Zellverbund, Schritt 1 von 3: Grundgerüst
 **Im Spiel noch nicht erreichbar:** *csaA* bleibt `soon: true`, bis Schritt 3 fertig ist.
