@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 275.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 276.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
@@ -30,6 +30,7 @@
      2. **DNA-Vorschau sichtbar machen:** in der Leiste oder im Evolution-Reiter „DNA beim Wechsel: X (+Y/h)“, damit der Fortschritt auch an der Wand sichtbar ist.
    - **Tobi (24.12.): Zwischenziele (1) nein, DNA-Vorschau mit /h (2) nein** (DNA pro Stunde hängt an zu vielen Variablen). Schnellere Zyklen (3) ebenfalls nicht (Tobi, 24.12.). Lösung über mehr DNA-Hebel, siehe 268.
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
+275. **Labor: Cofaktor-Zeile passt nicht mehr (Tobi, 26.12., v0.67.0, Screenshot):** In der Vorratsleiste des Labors stehen die 8 Cofaktoren (NAD⁺, FAD, CoA, Häm, Biotin, PLP, Folat, Cobalamin) in einer Zeile; der achte ist abgeschnitten. **Vorschlag Claude:** festes Raster mit 2 Zeilen à 4 (gleich breite Kacheln, Zahl rechtsbündig), kein waagerechtes Scrollen; bei schmalen Geräten Schrift leicht kleiner, Piktogramme bleiben. Gilt für alle Stellen, an denen die Cofaktor-Vorräte stehen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
