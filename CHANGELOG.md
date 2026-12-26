@@ -65,6 +65,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.64.0 | `f843dae` |
 | v0.65.0 | `1a3fa32` |
 | v0.66.0 | `6d88c77` |
+| v0.67.0 | `c4bdf17` |
 
 ## v0.67.0 – Genom-Strang, Meilensteine, Replikation (Punkte 271, 272, 273)
 - **Genom-Strang (271):** Der Genom-Bonus steigt in Abschnitten (ab 100 kbp je Verdopplung einer), Wert in der Mitte des Abschnitts. Dazu +1 % DNA je Abschnitt, addiert (Faktor „Genomgröße“). Eigener Bereich im Evolution-Reiter: `GenomeStrand.svelte`.
