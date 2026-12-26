@@ -711,7 +711,7 @@ describe('v0.26.0: Stufe Eukaryot', () => {
     const { wave } = await import('../data');
     const s = await euk();
     s.prestige.genes.arp23 = 1;
-    s.run.creatures = 20;
+    s.run.creatures = 20000; // v0.66.0: Gegner der Stufe 3 sind deutlich stärker
     // Welle 2: Pseudomonaden (klein); Welle 3: Mykobakterien (mittel); Welle 5: Boss
     expect(wave(2, 3).size).toBe(1);
     expect(wave(3, 3).size).toBe(2);
@@ -875,7 +875,7 @@ describe('v0.30.0: Schalter, phaC, Generations-Tore (Feedback 154–156)', () =>
     expect(geneOpen(s, 'groEL')).toBe(true);
     expect(geneOpen(s, 'paralog')).toBe(true);
   });
-  it('Stufe 3: Tore zählen ab dem Übergang; Gene früherer Stufen sind nie gesperrt', async () => {
+  it('Stufe 3: Generationen zählen ab dem Übergang, die Gene haben keine Tore mehr (v0.66.0); Gene früherer Stufen sind nie gesperrt', async () => {
     const { geneOpen, evolve, evolve3, stageGeneration } = await import('../actions');
     const s = newGame(0);
     s.prestige.generation = 30;
@@ -887,7 +887,7 @@ describe('v0.30.0: Schalter, phaC, Generations-Tore (Feedback 154–156)', () =>
     expect(geneOpen(s, 'relA')).toBe(true);
     s.prestige.genes.globine = 1;
     s.prestige.genes.cox = 1;
-    expect(geneOpen(s, 'vatpase')).toBe(false);
+    expect(geneOpen(s, 'vatpase')).toBe(true);
     s.prestige.generation = 44;
     expect(stageGeneration(s)).toBe(5);
     expect(geneOpen(s, 'vatpase')).toBe(true);

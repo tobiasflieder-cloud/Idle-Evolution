@@ -64,6 +64,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.63.1 | `7bea18f` |
 | v0.64.0 | `f843dae` |
 | v0.65.0 | `1a3fa32` |
+| v0.66.0 | (dieser Commit) |
+
+## v0.66.0 – Eukaryot-Paket (Punkt 274)
+- **Stammbaum 3 (a):** alle acht Generations-Tore gestrichen. Einstiegspreise ab der V-ATPase gespreizt, dafür flachere Steigerung je Stufe (letzte Stufen der meisten Gene etwa 1,5-mal so teuer wie vorher, späte Gene auch mehr).
+- **Zellansicht (b):** eigene amöboide Form mit Scheinfüßchen und Aktinfasern, warme Farben, Kernporen, deutlicher Nukleolus, Golgi-Stapel, zwei Zentriolen, 3–9 Mitochondrien, Peroxisomen, Endosymbionten.
+- **Willkommen (c):** Fenster beim Eintritt in Stufe 3 (`settings.seenEuk`), im Evolution-Reiter wieder zu öffnen.
+- **Globine (d):** `OXY.globinAtp` 0,15 → 0,25, Meilensteine wirken auf den ganzen Bonus (×1,15 / 1,15 / 1,2 / 1,25). Als Ausgleich `STAGE3.atp` 150 → 350.
+- **Endosymbionten (e, Test):** `core/symbionts.ts`, `prestige.symb` und `prestige.symbGen`; neue Bosse Cyanobakterien-Matte (15) und Stickstoff-Fixierer (35), neuer Gegnertyp `cyano`.
+- **Kampf (f):** `STAGE3_WAVE` offset 26 → 60, introWaves 6 → 3.
+- **Simulation:** Zeiten je Welle, Gene der Stufe 3 je Generation, Sparen auf den nächsten Knoten. Balancing: `docs/design/balancing.md`.
+- **Tests:** `src/core/tests/v066-eukaryot-paket.test.ts`.
 
 ## v0.65.0 – Kosten statt Sperren im Stoffwechsel (Punkte 269, 270)
 - **Stoffwechsel-Upgrades:** kein festes Maximum mehr (außer Glykogen). Über der Knickstufe wirkt jede Stufe zu ⅓ und kostet steiler.

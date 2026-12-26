@@ -93,7 +93,7 @@ describe('v0.41.0', () => {
     for (const id of ['ftsZ', 'tor', 'cdk'] as const) {
       expect(GENE[id].branch).toBe('wachstum');
       expect(GENE[id].max).toBeGreaterThan(1);
-      expect(GENE[id].gate?.type).toBe('generation');
+      if (id !== 'cdk') expect(GENE[id].gate?.type).toBe('generation'); // v0.66.0: Stufe 3 ohne Generations-Tore
     }
     s.prestige.genes.ftsZ = 2;
     tick(s, 1);

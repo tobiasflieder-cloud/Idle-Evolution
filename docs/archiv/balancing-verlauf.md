@@ -2,6 +2,29 @@
 
 Nur zum Nachschlagen, der aktuelle Stand steht in `docs/design/balancing.md`.
 
+- **Balancing-Stand v0.65.0 (Punkte 269, 270; `SIM_GENS=20`, Profile `ziel`, `dna`, `viel`):** Energie-Kette ohne Tore, Stoffwechsel-Upgrades ohne festes Maximum.
+  - **Tagesziele (vorher → nachher; einzelne Läufe streuen um etwa einen Tag):**
+
+    | | Asgard | Proto-Eukaryot | Mitochondrium | Eukaryot | Tage als Proto |
+    |---|---|---|---|---|---|
+    | Ziel-Profil | 8,1 → 7,1 | 13,0 → 12,6 | 15,0 → 14,1 | 23,1 → **22,0** ✔ | 10,1 → **9,4** ✔ |
+    | DNA zuerst | 8,1 → 7,1 | 13,0 → 12,6 | 14,3 → 14,0 | 22,0 → **21,5** | 9,0 → **8,9** ✔ |
+    | Vielspieler | 6,2 → 6,2 | 11,5 → 10,5 | 12,6 → 11,5 | 19,0 → 18,1 | 7,5 → **7,6** ✔ |
+
+  - **Früher Energiemangel (Anteil der Zeit mit ATP-Auslastung über 100 %):**
+
+    | | Stufe 1, erste 2 h | Stufe 1, bis Welle 20 | Stufe 2, erste 2 h | Stufe 2, bis Welle 20 |
+    |---|---|---|---|---|
+    | Ziel-Profil | 20 → 18 % | 58 → 37 % | 67 → 51 % | 87 → 9 % |
+    | DNA zuerst | 20 → 18 % | 58 → 37 % | 66 → 52 % | 60 → 27 % |
+    | Vielspieler | 28 → 22 % | 62 → 46 % | 62 → 41 % | 92 → 41 % |
+
+    Nur die aktiven Minuten der ersten 2 h in Stufe 2 bleiben im Ziel-Profil knapp (79 → 74 %, DNA zuerst 91 → 82 %, Vielspieler 61 → 43 %): Der Bot kauft dort in kurzer Zeit alles, was er bezahlen kann, auch Verbraucher. Stufe 3 bis Welle 20 (wenige Minuten) unverändert über 90 %.
+  - **Kauftempo im Stoffwechsel, Stunde 4–12 eines Laufs (Käufe je Stunde, Schnitt der Läufe):** Ziel-Profil Stufe 1 / 2 / 3: 1,8 / 3,3 / 0,6 → 2,8 / 3,3 / 2,0; DNA zuerst 1,8 / 3,2 / 0,2 → 2,8 / 3,4 / 0,9; Vielspieler 1,5 / 3,0 / 0,4 → 1,4 / 1,4 / 1,4. Einzelne Läufe zeigen 0, wenn diese Stunden in die Nacht fallen. **Je aktiver Stunde im ruhigsten Lauf (mindestens 5 aktive Minuten):** Ziel-Profil 12 / 10 / 6 → 28 / 32 / 32, DNA zuerst 12 / 12 / 6 → 28 / 32 / 28, Vielspieler 7 / 8 / 5 → 18 / 22 / 19.
+  - **ATP-Auslastung (Median aktiv) Stufe 1 / 2 / 3:** Ziel-Profil 89 / 24 / 29 %, DNA zuerst 89 / 24 / 32 %, Vielspieler 88 / 19 / 24 %. **Punkt 262** (Schwankung in Stufe 2): Zeit über 100 % aktiv 31 → 29 / 33 → 27 / 21 → 16 %, 90-%-Quantil offline 240 → 204 / 347 → 267 / 351 → 166 %. Die Spitzen sind kleiner, der Median ist noch etwas lockerer; der Punkt bleibt offen.
+  - **Werte:** Kostensprung ×3 bei Membran-Affinität 10 und 20 und Amylase 5, läuft über 4 Stufen aus (`JUMP_FADE`). Ein **bleibender** Sprung ×3 wurde verworfen: Er machte jede spätere Membran-Stufe 9-mal so teuer, der Mangel in Stufe 1 stieg im Ziel-Profil von 29 auf 70 % der aktiven Zeit, Proto-Eukaryot erst Tag 14,6. Knick: Wirkung ⅓, Preisanstieg zusätzlich ×1,5 je Stufe (`META_KNICK`). Am Ende der Stufe 2 (Vielspieler): Transporter 34 (Knick 25), Qualitätskontrolle 38 (25), Lipidtröpfchen 28 (20), Cristae 17 (12), De novo 21 (20); Anabolismus mit 28 noch unter dem Knick (40).
+  - **Preise der Gene unverändert** (Kernhülle 12 M, Mitochondrium 100 M, Eukaryot 120 G). Stand der vier DNA-Gene: `docs/archiv/balancing-verlauf.md`, v0.64.0.
+  - **Messung neu:** Zeilen „Früh Stufe …“ und „Früh Gen …“ in der Ausgabe der Simulation.
 - **Balancing-Stand v0.20.0 (Feedback 97, `SIM_GENS=24 npm run sim`):** *ptsG* ×1,4 (max. 6), *rrn* ×1,4, *Sec61* ×1,4 (max. 7); Genom-Bonus 1 + 0,25 × kbp^0,3 (am Anfang steiler, später flacher). Asgard-Stärke ×6·10¹⁰, Alphaproteobakterium ×10.000.
   - Generation 2 gegenüber Generation 1 bis zu denselben Meilensteinen 1,7–1,9× schneller (1. Zytoplasma 58 s / 1 min 40 s, Ribosomen 2 min 5 s / 3 min 45 s, Amylase 14 / 24 min, 1. Jägerzelle 40 / 76 min), Wechsel möglich nach 1 h statt 2 h 30 min. Ziel 1,5–2× erreicht.
   - DNA bei 1 / 2 / 3 / 4 h Laufzeit: Gen. 1: – / – / 41 / 68 · Gen. 2: 20 / 77 / 239 / 301 · Gen. 3: 79 / 298 / 756 / 1.346 · Gen. 4: 160 / 556 / 1.298 / 1.927. Längere Läufe lohnen sich mit abnehmendem Zuwachs.

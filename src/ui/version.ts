@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.66.0': [
+    'Endosymbionten für den Eukaryoten: Nach dem Sieg über drei Bosse (Welle 15, 20 und 35) kannst du ihren Gast aufnehmen. Er bleibt für immer in deiner Zelle und wächst je Generation um eine Stufe. Mehr dazu im Evolution-Reiter.',
+    'Der Eukaryot sieht jetzt anders aus: Scheinfüßchen, Zellkern mit Kernporen, mehrere Mitochondrien und warme Farben.',
+    'Stammbaum 3 ohne Wartezeit: Es zählt nur noch die DNA. Späte Gene kosten dafür mehr.',
+    'Globine bringen deutlich mehr ATP. Die Gegner des Eukaryoten sind viel stärker, damit der Kampf wieder zählt.',
+  ],
   '0.65.0': [
     'Mehr Energie am Anfang: Die Transporter der Membran und die Amylase brauchen keine Welle und keine Enzymstufe mehr. An den alten Sperren kosten ein paar Stufen mehr.',
     'Der Stoffwechsel ist nie fertig: Seine Upgrades haben kein Maximum mehr. Ab einer bestimmten Stufe wirken sie schwächer und werden schneller teurer. Nur der Glykogenspeicher endet weiter bei Stufe 10.',

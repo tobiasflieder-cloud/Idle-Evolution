@@ -1,7 +1,9 @@
 // v0.60.0 (Punkt 244): Was die Zellansicht zeigt, rein aus dem Spielstand berechnet (ohne Zeichnen).
 // Anzahl, Größe und Farbstufe der Strukturen folgen dem Spielstand wie bisher (Feedback 48, 159, Punkt 242);
 // gezeichnet wird in `src/ui/cellDraw.ts` nach der Vorlage `docs/prototyp-zelle.html`.
+import type { SymbiontId } from './data';
 import type { GameState } from './state';
+import { symbiontLevel } from './symbionts';
 import { looks, type Look } from './visual';
 import { milestonesReached } from './actions';
 import { hasMito, stageOf } from './tick';
@@ -58,10 +60,17 @@ export interface CellScene {
   ser: Look[];
   lyso: Look[];
   globins: number;
+  /** Punkt 274b/e: Peroxisomen (Gen Peroxine) und Endosymbionten (sichtbare Bläschen je Art, höchstens 3) */
+  perox: number;
+  symb: Record<SymbiontId, number>;
 }
 
 const step = (n: number) => (n <= 0 ? 0 : Math.min(5, 1 + Math.floor(Math.log2(n))));
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+
+const NO_SYMB: Record<SymbiontId, number> = { chromatophor: 0, chlorella: 0, nitroplast: 0 };
+/** Sichtbare Bläschen: 1 ab Stufe 1, 2 ab Stufe 5, 3 ab Stufe 15 */
+const symbN = (s: GameState, id: SymbiontId) => { const n = symbiontLevel(s, id); return n >= 15 ? 3 : n >= 5 ? 2 : n > 0 ? 1 : 0; };
 
 export function cellScene(s: GameState): CellScene {
   const st = s.run.structures;
@@ -103,7 +112,7 @@ export function cellScene(s: GameState): CellScene {
       polysomes: Math.min(5, msRibo),
       nucleoid: 4 + looks(st.nukleoid.count, 4, 1).length, plasmids: looks(st.plasmid.count, 6, 1),
       er: [], pores: 0, golgi: 0, vesicles: 0, mitos: 0, cristae: 0, drops: 0, mts: 0, cargo: 0, cortex: 0,
-      ser: [], lyso: [], globins: 0,
+      ser: [], lyso: [], globins: 0, perox: 0, symb: NO_SYMB,
     };
   }
   const golgiN = looks(st.golgi?.count ?? 0, 5).length;
@@ -120,7 +129,8 @@ export function cellScene(s: GameState): CellScene {
     pores: Math.min(12, 4 + looks(st.nukleoid.count, 8, 1).length),
     golgi: golgiN > 0 ? Math.min(5, golgiN + 1) : 0,
     vesicles: golgiN > 0 ? Math.min(5, 1 + msGolgi) : 0,
-    mitos: mito ? Math.min(6, 2 + Math.floor(cristaeUp / 5)) : 0,
+    // Punkt 274b: Als Eukaryot mehrere Mitochondrien, mehr mit dem Gen Mitochondriale Teilung
+    mitos: !mito ? 0 : stage >= 3 ? Math.min(9, 3 + (g.mitoteil ?? 0)) : Math.min(6, 2 + Math.floor(cristaeUp / 5)),
     cristae: Math.min(9, 3 + Math.floor(cristaeUp / 5)),
     drops: Math.min(7, Math.max(0, Math.floor(Math.log10(s.run.lipids.toNumber() + 1)))),
     mts, cargo: mts > 0 ? ((g.dynein ?? 0) > 0 ? 8 : 3) : 0,
@@ -128,6 +138,8 @@ export function cellScene(s: GameState): CellScene {
     ser: stage >= 3 ? looks(st.ser?.count ?? 0, 5) : [],
     lyso: stage >= 3 ? looks(st.lysosom?.count ?? 0, 8) : [],
     globins: stage >= 3 ? Math.min(18, Math.round(looks(st.globin?.count ?? 0, 12).length * 1.5)) : 0,
+    perox: stage >= 3 ? Math.min(6, (g.peroxin ?? 0) > 0 ? 1 + g.peroxin : 0) : 0,
+    symb: stage >= 3 ? { chromatophor: symbN(s, 'chromatophor'), chlorella: symbN(s, 'chlorella'), nitroplast: symbN(s, 'nitroplast') } : NO_SYMB,
   };
 }
 

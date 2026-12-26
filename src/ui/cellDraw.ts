@@ -48,6 +48,22 @@ const GRAN = Array.from({ length: 9 }, () => ({ a: R(0, TAU), r: R(0.3, 0.8), s:
 const POLY = Array.from({ length: 5 }, () => ({ a: R(0, TAU), r: R(0.4, 0.75), s: R(0.015, 0.03), p: R(0, TAU) }));
 const TOX = Array.from({ length: 10 }, () => ({ a: R(2.2, 4.1), d: R(1.1, 1.22), p: R(0, TAU) }));
 
+// Punkt 274b: Lagen des Eukaryoten (Kern links der Mitte, Golgi rechts oben, Zentrosom daneben)
+const MITOS3 = [[0.52, 0.36], [0.6, -0.12], [0.1, 0.62], [-0.72, 0.22], [-0.3, -0.66], [0.3, 0.12], [-0.42, 0.66], [0.8, 0.14], [0.02, -0.74]].map(([u, v], i) => ({ u, v, p: R(0, TAU), q: R(0, TAU), l: R(0.15, 0.2), k: i * 1.3 }));
+const PEROX = [[0.36, 0.44], [-0.62, -0.28], [0.44, -0.3], [-0.12, 0.8], [0.74, 0.42], [-0.7, 0.5]].map(([u, v]) => ({ u, v, p: R(0, TAU) }));
+const SYMB: Record<'chromatophor' | 'chlorella' | 'nitroplast', { u: number; v: number; p: number }[]> = {
+  chromatophor: [[0.36, 0.58], [0.66, -0.42], [-0.68, -0.1]].map(([u, v]) => ({ u, v, p: R(0, TAU) })),
+  chlorella: [[-0.52, 0.42], [0.72, 0.28], [-0.12, -0.52]].map(([u, v]) => ({ u, v, p: R(0, TAU) })),
+  nitroplast: [[-0.56, -0.5], [0.38, 0.3], [0.22, -0.72]].map(([u, v]) => ({ u, v, p: R(0, TAU) })),
+};
+/** Scheinfüßchen: Winkel, Breite, Weite und Tempo; wandern langsam um die Zelle */
+const PODS = [{ a: 0.55, h: 0.24, n: 16, sp: 0.021, p: 0 }, { a: 2.35, h: 0.2, n: 20, sp: -0.017, p: 1.9 }, { a: 3.75, h: 0.22, n: 14, sp: 0.015, p: 3.6 }, { a: 5.35, h: 0.2, n: 18, sp: -0.019, p: 5.1 }];
+
+/** Farbstimmung je Stufe: Bakterium und Proto-Eukaryot türkis, Eukaryot warm (bernstein bis rosa) */
+interface Mood { bg: [string, string, string]; in: [string, string, string]; haze: string; dust: string; sparks: [string, string, string]; mem: [string, string, string, string] }
+const COOL: Mood = { bg: ['12,35,40', '6,20,24', '4,12,15'], in: ['30,90,88', '14,52,56', '70,200,190'], haze: '90,210,190', dust: '120,200,200', sparks: ['150,240,210', '255,200,120', '140,190,255'], mem: ['60,190,180', '90,220,205', '170,255,240', '120,230,215'] };
+const WARM: Mood = { bg: ['46,26,30', '26,14,20', '12,8,12'], in: ['120,72,56', '66,34,42', '235,150,95'], haze: '240,170,110', dust: '220,170,150', sparks: ['255,205,140', '255,160,130', '170,220,235'], mem: ['225,120,80', '245,160,105', '255,226,180', '250,185,135'] };
+
 export interface ViewBox { x: number; y: number; w: number; h: number }
 export interface DrawOpts {
   /** Breite/Höhe des Canvas in CSS-Pixeln, Pixeldichte */
@@ -71,6 +87,8 @@ export class CellPainter {
   private C: P = { x: 0, y: 0 };
   private RX = 1;
   private RY = 1;
+  private mood: Mood = COOL;
+  private t = 0;
   private hits: Hit[] = [];
   private map = { k: 1, ox: 0, oy: 0 };
 
@@ -78,20 +96,35 @@ export class CellPainter {
     this.S = stage;
     const { w, h } = WORLD;
     this.C = { x: w * 0.47, y: h * 0.5 };
+    this.mood = stage === 3 ? WARM : COOL;
+    // Stufe 3 ist größer: Grundform etwa gleich hoch, dazu die Scheinfüßchen (bis +24 %)
     this.RX = w * (stage === 1 ? 0.36 : 0.4);
-    this.RY = h * (stage === 1 ? 0.27 : 0.37);
+    this.RY = h * (stage === 1 ? 0.27 : stage === 2 ? 0.37 : 0.385);
   }
   /** Punkt auf der Membran (Winkel th, Zeit tt, Faktor k); Bakterium als Stäbchen (Superellipse), weniger Wabern */
   mem(th: number, tt: number, k = 1): P {
+    if (this.S === 3) return this.amoeba(th, tt, k);
     const amp = this.S === 1 ? 0.45 : 1;
     const w = 1 + amp * (0.022 * Math.sin(3 * th + tt * 0.6) + 0.016 * Math.sin(5 * th - tt * 0.9) + 0.009 * Math.sin(8 * th + tt * 1.4));
     let c = Math.cos(th), s = Math.sin(th);
     if (this.S === 1) { c = Math.sign(c) * Math.abs(c) ** 0.55; s = Math.sign(s) * Math.abs(s) ** 0.8; }
     return { x: this.C.x + c * this.RX * w * k, y: this.C.y + s * this.RY * w * k };
   }
+  /** Eukaryot: unregelmäßige, amöboide Form mit wandernden Scheinfüßchen (Punkt 274b) */
+  private amoeba(th: number, tt: number, k: number): P {
+    const c = Math.cos(th), s = Math.sin(th);
+    let w = 0.93 + 0.035 * Math.sin(2 * th + 0.7 + tt * 0.05) + 0.03 * Math.sin(3 * th - tt * 0.11) + 0.012 * Math.sin(7 * th + tt * 0.5);
+    for (const q of PODS) {
+      const d = Math.cos(th - q.a - 0.45 * Math.sin(tt * q.sp * 2 + q.p));
+      // cos^n: schmaler, runder Fortsatz; jedes Füßchen streckt sich und zieht sich wieder zurück
+      if (d > 0.5) w += q.h * (0.55 + 0.45 * Math.sin(tt * 0.13 + q.p)) * Math.pow(d, q.n);
+    }
+    // oben und unten ist weniger Platz im Bild
+    return { x: this.C.x + c * this.RX * Math.min(w, 1.15) * k, y: this.C.y + s * this.RY * w * k };
+  }
   private memPath(g: CanvasRenderingContext2D, tt: number, k: number) {
     g.beginPath();
-    const N = 72;
+    const N = this.S === 3 ? 96 : 72;
     const pts: P[] = [];
     for (let i = 0; i < N; i++) pts.push(this.mem((i / N) * TAU, tt, k));
     for (let i = 0; i < N; i++) {
@@ -117,7 +150,9 @@ export class CellPainter {
     }
     if (best) return best.name;
     // Membranband und Inneres
-    const dx = (x - this.C.x) / this.RX, dy = (y - this.C.y) / this.RY, e = Math.hypot(dx, dy);
+    const dx = (x - this.C.x) / this.RX, dy = (y - this.C.y) / this.RY;
+    let e = Math.hypot(dx, dy);
+    if (this.S === 3) { const m = this.mem(Math.atan2(dy, dx), this.t, 1); e /= Math.hypot((m.x - this.C.x) / this.RX, (m.y - this.C.y) / this.RY); }
     if (e > 0.94 && e < 1.08) return this.S === 1 ? 'Zellmembran und Zellwand' : 'Plasmamembran';
     if (e <= 0.94) return 'Zytoplasma';
     return null;
@@ -127,7 +162,8 @@ export class CellPainter {
     this.geom(sc.stage);
     this.hits = [];
     const { w: W, h: H } = WORLD;
-    const t = o.t;
+    const t = (this.t = o.t);
+    const M = this.mood;
     const S = this.S, C = this.C, RX = this.RX, RY = this.RY;
     // Abbildung Welt → CSS-Pixel
     let k: number, ox: number, oy: number;
@@ -142,7 +178,7 @@ export class CellPainter {
     if (!o.vb) {
       const cx = ox + C.x * k, cy = oy + C.y * k;
       const bg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(o.cw, o.ch) * 0.62);
-      bg.addColorStop(0, A('12,35,40', 1)); bg.addColorStop(0.55, A('6,20,24', 0.85)); bg.addColorStop(1, A('4,12,15', 0));
+      bg.addColorStop(0, A(M.bg[0], 1)); bg.addColorStop(0.55, A(M.bg[1], 0.85)); bg.addColorStop(1, A(M.bg[2], 0));
       g.fillStyle = bg; g.fillRect(0, 0, o.cw, o.ch);
     }
     g.setTransform(o.dpr * k, 0, 0, o.dpr * k, o.dpr * ox, o.dpr * oy);
@@ -154,7 +190,7 @@ export class CellPainter {
       const d = DUST[i];
       const x = (d.x + Math.sin(t * 0.05 + d.p) * 12 + W) % W;
       let y = (d.y - t * (2 + d.z * 4)) % H; if (y < 0) y += H;
-      g.fillStyle = A('120,200,200', 0.05 + d.z * 0.08);
+      g.fillStyle = A(M.dust, 0.05 + d.z * 0.08);
       g.beginPath(); g.arc(x, y, 0.6 + d.z * 1.4, 0, TAU); g.fill();
     }
     // Kapsel-Schein (Bakterium)
@@ -168,7 +204,7 @@ export class CellPainter {
     // ---------- Zellinneres ----------
     this.memPath(g, t, 1); g.save(); g.clip();
     const ig = g.createRadialGradient(C.x - RX * 0.2, C.y - RY * 0.2, RY * 0.1, C.x, C.y, RX * 1.05);
-    ig.addColorStop(0, A('30,90,88', sc.crowd ? 0.5 : 0.38)); ig.addColorStop(0.7, A('14,52,56', 0.32)); ig.addColorStop(1, A('70,200,190', 0.22));
+    ig.addColorStop(0, A(M.in[0], sc.crowd ? 0.5 : 0.38)); ig.addColorStop(0.7, A(M.in[1], 0.32)); ig.addColorStop(1, A(M.in[2], 0.22));
     g.fillStyle = ig; g.fillRect(C.x - RX * 1.2, C.y - RY * 1.3, RX * 2.4, RY * 2.6);
     // Strömung: bei Bakterien nur Brownsche Bewegung (keine Zytoplasma-Strömung), bei Eukaryoten im Kreis
     const flow = S === 1 ? 0.15 : 1;
@@ -178,7 +214,7 @@ export class CellPainter {
       const p = PARTS[i];
       if (p.z > 0.5) continue;
       const a = p.a + t * p.s * flow + (S === 1 ? 0.05 * Math.sin(t * 0.9 + p.h * 20) : 0), rr = p.r + 0.03 * Math.sin(t * 0.4 + p.h * 9);
-      g.fillStyle = A('90,210,190', 0.08 + p.z * 0.14);
+      g.fillStyle = A(M.haze, 0.08 + p.z * 0.14);
       g.beginPath(); g.arc(C.x + Math.cos(a) * RX * rr, C.y + Math.sin(a) * RY * rr, 2.4 + p.z * 2.2, 0, TAU); g.fill();
     }
     // wie in der Vorlage: das ganze Zellinnere addiert sich (leuchtende Organellen auf dunklem Grund)
@@ -208,7 +244,7 @@ export class CellPainter {
       const a = p.a + t * p.s * flow + (S === 1 ? 0.05 * Math.sin(t * 1.1 + p.h * 20) : 0), rr = p.r + 0.03 * Math.sin(t * 0.4 + p.h * 9);
       const x = C.x + Math.cos(a) * RX * rr, y = C.y + Math.sin(a) * RY * rr;
       if (S > 1 && Math.hypot(x - n.x, y - n.y) < n.r) continue;
-      const col = p.h < 0.6 ? '150,240,210' : p.h < 0.85 ? '255,200,120' : '140,190,255';
+      const col = p.h < 0.6 ? M.sparks[0] : p.h < 0.85 ? M.sparks[1] : M.sparks[2];
       const strong = (p.h * 7) % 1 < 0.33;
       g.fillStyle = A(col, strong ? 0.9 : 0.35 + 0.4 * (p.z - 0.5));
       g.beginPath(); g.arc(x, y, strong ? 1.8 + p.z * 1.2 : 0.9 + p.z * 1.1, 0, TAU); g.fill();
@@ -222,6 +258,18 @@ export class CellPainter {
         g.stroke();
       }
       this.hit(C.x, C.y - RY * 0.9, 5, 'Zellkortex (Aktinnetz unter der Membran)');
+    }
+    if (S === 3) {
+      g.lineWidth = lw(0.7);
+      for (const q of PODS) {
+        const a0 = q.a + 0.45 * Math.sin(t * q.sp * 2 + q.p), ext = 0.55 + 0.45 * Math.sin(t * 0.13 + q.p);
+        g.strokeStyle = A('255,150,170', 0.12 + 0.3 * ext);
+        g.beginPath();
+        for (let i = -4; i <= 4; i++) { const e = this.mem(a0 + i * 0.05, t, 0.97), b = this.mem(a0 + i * 0.075, t, 0.74); g.moveTo(b.x, b.y); g.lineTo(e.x, e.y); }
+        g.stroke();
+        const m = this.mem(a0, t, 0.88);
+        this.hit(m.x, m.y, 7, 'Scheinfüßchen (Aktinfasern schieben die Membran vor)');
+      }
     }
     // Mangel: matter
     if (sc.starved) { g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(4,12,15,0.2)'; g.fillRect(C.x - RX * 1.2, C.y - RY * 1.3, RX * 2.4, RY * 2.6); }
@@ -246,10 +294,10 @@ export class CellPainter {
     // Membran: weicher Innenschein + scharfe Kante, zweite feine Innenlinie
     g.globalCompositeOperation = 'lighter';
     g.save(); this.memPath(g, t, 1);
-    g.lineWidth = lw(14); g.strokeStyle = A('60,190,180', 0.1 + 0.1 * o.flash); g.stroke();
-    g.lineWidth = lw(6); g.strokeStyle = A('90,220,205', 0.18 + 0.25 * o.flash); g.stroke();
-    g.lineWidth = lw(2); g.strokeStyle = A('170,255,240', 0.85); g.stroke(); g.restore();
-    g.save(); this.memPath(g, t + 0.8, 0.975); g.lineWidth = lw(1); g.strokeStyle = A('120,230,215', 0.35); g.stroke(); g.restore();
+    g.lineWidth = lw(14); g.strokeStyle = A(M.mem[0], 0.1 + 0.1 * o.flash); g.stroke();
+    g.lineWidth = lw(6); g.strokeStyle = A(M.mem[1], 0.18 + 0.25 * o.flash); g.stroke();
+    g.lineWidth = lw(2); g.strokeStyle = A(M.mem[2], 0.85); g.stroke(); g.restore();
+    g.save(); this.memPath(g, t + 0.8, 0.975); g.lineWidth = lw(1); g.strokeStyle = A(M.mem[3], 0.35); g.stroke(); g.restore();
     this.drawTransporters(g, sc, t);
     this.drawFlagella(g, sc, t, W);
     g.globalCompositeOperation = 'source-over';
@@ -271,7 +319,7 @@ export class CellPainter {
       // elliptisch: außen genau am oberen/unteren Rand, waagerecht mit Platz für die Geißeln
       const ax = 1.6 * RX * k, ay = (H / 2) * k;
       g.setTransform(o.dpr, 0, 0, o.dpr * (ay / ax), o.dpr * (ox + C.x * k), o.dpr * (oy + C.y * k));
-      const vg = g.createRadialGradient(0, 0, ax * 0.7, 0, 0, ax);
+      const vg = g.createRadialGradient(0, 0, ax * (S === 3 ? 0.82 : 0.7), 0, 0, ax);
       vg.addColorStop(0, 'rgba(0,0,0,1)'); vg.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = vg; g.fillRect(-o.cw, -o.ch * (ax / ay), o.cw * 2, o.ch * 2 * (ax / ay));
       g.globalCompositeOperation = 'source-over';
@@ -388,7 +436,8 @@ export class CellPainter {
       const cg = g.createRadialGradient(cs.x, cs.y, 0, cs.x, cs.y, 7);
       cg.addColorStop(0, A('210,240,255', 0.6)); cg.addColorStop(1, A('160,215,255', 0));
       g.fillStyle = cg; g.beginPath(); g.arc(cs.x, cs.y, 7, 0, TAU); g.fill();
-      this.hit(cs.x, cs.y, 5, 'Zentrosom (Ursprung der Mikrotubuli)');
+      if (this.S === 3) this.centrioles(g, cs, t);
+      this.hit(cs.x, cs.y, 5, this.S === 3 ? 'Zentrosom mit zwei Zentriolen' : 'Zentrosom (Ursprung der Mikrotubuli)');
       this.hit((cs.x + this.mem(MTS[0].a, t, 0.9).x) / 2, (cs.y + this.mem(MTS[0].a, t, 0.9).y) / 2, 4, 'Mikrotubuli (Zytoskelett)');
     }
     // Raues ER: Membranstapel um den Kern, Ribosomen funkeln daran
@@ -411,7 +460,8 @@ export class CellPainter {
     this.polysomes(g, sc, t, 1);
     // Golgi: dicke, warme Bögen
     const go = { x: C.x + RX * 0.2, y: C.y - RY * 0.3 };
-    for (let i = 0; i < sc.golgi; i++) {
+    if (this.S === 3) this.golgiStack(g, sc.golgi, go, t);
+    else for (let i = 0; i < sc.golgi; i++) {
       g.strokeStyle = A('250,175,105', 0.95 - i * 0.1); g.lineWidth = 4.6 - i * 0.5;
       g.beginPath(); g.ellipse(go.x, go.y + i * 7 - 4, RY * 0.3 - i * 4, RY * 0.1, -0.35, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
     }
@@ -431,7 +481,7 @@ export class CellPainter {
     }
     // Mitochondrien mit Cristae, gleitend
     for (let i = 0; i < sc.mitos; i++) {
-      const m = MITOS[i];
+      const m = (this.S === 3 ? MITOS3 : MITOS)[i];
       const x = C.x + RX * (m.u * 0.95 + 0.12 * Math.sin(t * 0.11 + m.p)), y = C.y + RY * (m.v * 0.9 + 0.14 * Math.cos(t * 0.09 + m.q));
       const ang = Math.sin(t * 0.07 + m.p) * 1.2 + m.k, Lm = RY * m.l * 1.6, Wd = Lm * 0.42;
       g.save(); g.translate(x, y); g.rotate(ang);
@@ -462,7 +512,8 @@ export class CellPainter {
     g.fillStyle = ng; g.beginPath(); g.arc(n.x, n.y, n.r, 0, TAU); g.fill();
     g.strokeStyle = A('200,150,255', 0.65); g.lineWidth = 1.5; g.beginPath(); g.arc(n.x, n.y, n.r, 0, TAU); g.stroke();
     g.strokeStyle = A('200,150,255', 0.35); g.lineWidth = 1.2; g.beginPath(); g.arc(n.x, n.y, n.r * 1.07, 0, TAU); g.stroke();
-    for (let q = 0; q < sc.pores; q++) {
+    if (this.S === 3) this.nuclearPores(g, sc.pores, n, t);
+    else for (let q = 0; q < sc.pores; q++) {
       const pa = q * 2.39;
       g.fillStyle = A('230,200,255', 0.35 + 0.25 * Math.sin(t + q));
       g.beginPath(); g.arc(n.x + Math.cos(pa) * n.r * 1.035, n.y + Math.sin(pa) * n.r * 1.035, 1.4, 0, TAU); g.fill();
@@ -476,8 +527,60 @@ export class CellPainter {
     const nug = g.createRadialGradient(no.x, no.y, 0, no.x, no.y, n.r * 0.32);
     nug.addColorStop(0, A('255,220,255', 0.75)); nug.addColorStop(0.4, A('210,150,255', 0.35)); nug.addColorStop(1, A('160,100,240', 0));
     g.fillStyle = nug; g.beginPath(); g.arc(no.x, no.y, n.r * 0.32, 0, TAU); g.fill();
+    if (this.S === 3) {
+      // deutlicher Nukleolus: dichter, körniger Körper
+      g.fillStyle = A('255,170,215', 0.55); g.strokeStyle = A('255,215,240', 0.9); g.lineWidth = 1;
+      g.beginPath(); g.ellipse(no.x, no.y, n.r * 0.25, n.r * 0.21, 0.4, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = A('255,240,250', 0.8);
+      g.beginPath();
+      for (let i = 0; i < 7; i++) { const a = i * 2.4 + t * 0.05, r = n.r * 0.045 * (1 + (i % 4)); g.moveTo(no.x + Math.cos(a) * r + 0.8, no.y + Math.sin(a) * r); g.arc(no.x + Math.cos(a) * r, no.y + Math.sin(a) * r, 0.8, 0, TAU); }
+      g.fill();
+    }
     this.hit(no.x, no.y, n.r * 0.2, 'Nukleolus (Ribosomen-Fabrik)');
     this.hit(n.x, n.y, n.r, 'Zellkern');
+  }
+  /** Zwei Zentriolen im rechten Winkel: kurze Zylinder aus neun Mikrotubuli-Bündeln */
+  private centrioles(g: CanvasRenderingContext2D, cs: P, t: number) {
+    const rot = 0.5 + 0.15 * Math.sin(t * 0.1);
+    for (const [dx, dy, a] of [[-2.2, 0.5, 0], [2.6, -1.6, Math.PI / 2]] as const) {
+      g.save(); g.translate(cs.x + dx, cs.y + dy); g.rotate(rot + a);
+      g.fillStyle = A('150,215,255', 0.55); g.strokeStyle = A('225,245,255', 0.95); g.lineWidth = 0.8;
+      g.beginPath(); g.rect(-3.4, -1.7, 6.8, 3.4); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-3.4, -0.55); g.lineTo(3.4, -0.55); g.moveTo(-3.4, 0.55); g.lineTo(3.4, 0.55); g.stroke();
+      g.restore();
+    }
+  }
+  /** Golgi als Stapel flacher, leicht gebogener Zisternen mit verdickten Rändern */
+  private golgiStack(g: CanvasRenderingContext2D, cisternae: number, go: P, t: number) {
+    g.save(); g.translate(go.x + 4, go.y); g.rotate(-0.5);
+    for (let i = 0; i < cisternae; i++) {
+      const L = this.RY * (0.3 - Math.abs(i - (cisternae - 1) / 2) * 0.025), y = (i - (cisternae - 1) / 2) * 5.2, bend = 5 + 0.6 * Math.sin(t * 0.2 + i);
+      const col = i < cisternae / 2 ? '255,190,110' : '255,150,120';
+      g.strokeStyle = A(col, 0.35); g.lineWidth = 4.2;
+      g.beginPath(); g.moveTo(-L, y + bend); g.quadraticCurveTo(0, y - bend, L, y + bend); g.stroke();
+      g.strokeStyle = A(col, 0.95); g.lineWidth = 1.7; g.stroke();
+      g.fillStyle = A(col, 0.95);
+      g.beginPath(); g.arc(-L, y + bend, 2.1, 0, TAU); g.arc(L, y + bend, 2.1, 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+  /** Kernporen sichtbar: Durchlässe in der Doppelhülle, gleichmäßig verteilt */
+  private nuclearPores(g: CanvasRenderingContext2D, pores: number, n: { x: number; y: number; r: number }, t: number) {
+    for (let q = 0; q < pores; q++) {
+      const a = (q / pores) * TAU + 0.2, x = n.x + Math.cos(a) * n.r * 1.035, y = n.y + Math.sin(a) * n.r * 1.035;
+      g.save(); g.translate(x, y); g.rotate(a);
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = A('60,28,60', 1); g.fillRect(-2.6, -1.9, 5.2, 3.8);
+      g.globalCompositeOperation = 'lighter';
+      g.fillStyle = A('240,205,255', 0.95);
+      for (const s of [-1, 1]) { g.beginPath(); g.ellipse(0, s * 2.5, 2.7, 1.1, 0, 0, TAU); g.fill(); }
+      // Fracht wandert hindurch (mRNA hinaus, Proteine hinein)
+      const f = (t * 0.25 + q * 0.31) % 1, dir = q % 2 ? 1 : -1;
+      g.fillStyle = q % 2 ? A('255,170,215', Math.sin(f * Math.PI)) : A('255,230,150', Math.sin(f * Math.PI));
+      g.beginPath(); g.arc(dir * (f - 0.5) * 13, 0, 1, 0, TAU); g.fill();
+      g.restore();
+      this.hit(x, y, 3, 'Kernpore');
+    }
   }
   /** Chromatin im runden Kern */
   private coilRound(g: CanvasRenderingContext2D, n: { x: number; y: number; r: number }, c: number, t: number) {
@@ -518,12 +621,60 @@ export class CellPainter {
       for (let k = 0; k < 4; k++) { g.fillStyle = A('255,180,235', 0.8); g.beginPath(); g.arc(x + Math.cos(k * 1.7 + t * 0.4) * r * 0.45, y + Math.sin(k * 1.7 + t * 0.4) * r * 0.45, 1, 0, TAU); g.fill(); }
       this.hit(x, y, r, 'Lysosom');
     });
+    // Peroxisomen: kleine goldgrüne Bläschen mit Kristallkern
+    for (let i = 0; i < sc.perox; i++) {
+      const q = PEROX[i], x = C.x + RX * (q.u + 0.03 * Math.sin(t * 0.14 + q.p)), y = C.y + RY * (q.v + 0.04 * Math.cos(t * 0.12 + q.p)), r = RY * 0.055;
+      g.fillStyle = A('170,190,60', 0.35); g.strokeStyle = A('220,235,120', 0.9); g.lineWidth = 1.1;
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.stroke();
+      g.save(); g.translate(x, y); g.rotate(q.p); g.fillStyle = A('245,250,190', 0.9); g.fillRect(-1.3, -1.3, 2.6, 2.6); g.restore();
+      this.hit(x, y, r, 'Peroxisom');
+    }
+    this.symbionts(g, sc, t);
     // Globine: kleine rote Punkte nahe der Membran
     for (let i = 0; i < sc.globins; i++) {
       const q = GLOB[i], p = this.mem(q.a + 0.02 * Math.sin(t * 0.2 + q.p), t, q.k), tw = 0.6 + 0.4 * Math.sin(t * 1.3 + q.p);
       g.fillStyle = A('235,70,80', tw); g.beginPath(); g.arc(p.x, p.y, 2.4, 0, TAU); g.fill();
       this.hit(p.x, p.y, 3, 'Globine (binden Sauerstoff)');
     }
+  }
+
+  /** Endosymbionten (Punkt 274e): jeder in einer eigenen Hülle der Wirtszelle */
+  private symbionts(g: CanvasRenderingContext2D, sc: CellScene, t: number) {
+    const { C, RX, RY } = this;
+    const each = (id: 'chromatophor' | 'chlorella' | 'nitroplast', name: string, r: number, draw: () => void) => {
+      for (let i = 0; i < sc.symb[id]; i++) {
+        const q = SYMB[id][i], x = C.x + RX * (q.u + 0.03 * Math.sin(t * 0.09 + q.p)), y = C.y + RY * (q.v + 0.04 * Math.cos(t * 0.08 + q.p));
+        g.save(); g.translate(x, y); g.rotate(q.p + 0.2 * Math.sin(t * 0.07 + q.p));
+        g.globalCompositeOperation = 'source-over';
+        g.fillStyle = A('20,24,26', 0.75); g.beginPath(); g.arc(0, 0, r + 2.5, 0, TAU); g.fill();
+        g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = A(this.mood.mem[2], 0.45); g.lineWidth = 0.8; g.setLineDash([2.5, 1.5]); g.beginPath(); g.arc(0, 0, r + 2.5, 0, TAU); g.stroke(); g.setLineDash([]);
+        draw(); g.restore();
+        this.hit(x, y, r + 2, name);
+      }
+    };
+    // Chromatophor: blaugrüne, gebogene Wurst mit Thylakoiden
+    each('chromatophor', 'Chromatophor (aufgenommenes Cyanobakterium)', 8, () => {
+      g.lineCap = 'round';
+      g.strokeStyle = A('40,170,165', 0.75); g.lineWidth = 6.5; g.beginPath(); g.arc(0, 1.5, 5, Math.PI * 0.95, Math.PI * 2.05); g.stroke();
+      g.strokeStyle = A('130,255,240', 0.95); g.lineWidth = 0.8;
+      for (const rr of [3.2, 5, 6.8]) { g.beginPath(); g.arc(0, 1.5, rr, Math.PI, Math.PI * 2); g.stroke(); }
+    });
+    // Chlorella: grüne Kugel mit becherförmigem Chloroplasten
+    each('chlorella', 'Chlorella (Grünalge als Gast)', 7.5, () => {
+      g.fillStyle = A('70,170,40', 0.45); g.strokeStyle = A('170,250,110', 0.95); g.lineWidth = 1.1;
+      g.beginPath(); g.arc(0, 0, 7.5, 0, TAU); g.fill(); g.stroke();
+      g.strokeStyle = A('110,225,60', 0.95); g.lineWidth = 2.6; g.beginPath(); g.arc(0, 0, 4.8, 0.1, Math.PI - 0.1); g.stroke();
+      g.fillStyle = A('230,255,190', 0.95); g.beginPath(); g.arc(0, 4.6, 1.3, 0, TAU); g.fill();
+    });
+    // Nitroplast: runder, goldener Körper mit Doppelhülle
+    each('nitroplast', 'Nitroplast (bindet Stickstoff)', 7, () => {
+      g.fillStyle = A('220,150,60', 0.5); g.strokeStyle = A('255,215,140', 0.95); g.lineWidth = 1.2;
+      g.beginPath(); g.arc(0, 0, 7, 0, TAU); g.fill(); g.stroke();
+      g.lineWidth = 0.7; g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.stroke();
+      g.fillStyle = A('255,240,200', 0.95);
+      for (const s of [-1.7, 1.7]) { g.beginPath(); g.arc(s, 0, 1.5, 0, TAU); g.fill(); }
+    });
   }
 
   // ---------- Membran-Anbauten ----------

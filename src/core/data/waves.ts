@@ -31,8 +31,10 @@ export interface WaveDef {
   /** Stufe 3: Gegnertyp (Profil) und Größe (1 klein, 2 mittel, 3 groß; Phagozytose) */
   kind?: EnemyKind;
   size?: number;
+  /** Kurzer Infotext zum Gegner (Punkt 274e: Bosse, die sich aufnehmen lassen) */
+  info?: string;
 }
-export type EnemyKind = 'virus' | 'bakterium' | 'myko' | 'protist';
+export type EnemyKind = 'virus' | 'bakterium' | 'myko' | 'protist' | 'cyano';
 /** Fremdgene einer Welle (Stufe 2: Wellenzählung der Stufe, die Merkmale beginnen dort wieder bei 0) */
 function waveGenes(m: number, boss: boolean, final: boolean): number {
   return FREMD.base * Math.pow(FREMD.growth, m - 1) * (boss ? FREMD.boss : 1) * (final ? FREMD.final : 1);
@@ -76,13 +78,14 @@ export const ENEMY3: { name: string; kind: EnemyKind; hp: number; dps: number; s
   { name: 'Mykobakterien', kind: 'myko', hp: 3.2, dps: 0.3, size: 2 },
   { name: 'Legionellen', kind: 'bakterium', hp: 1, dps: 1, size: 2 },
 ];
-const BOSSES3: Record<number, { name: string; kind: EnemyKind }> = {
+// Punkt 274e: Welle 15 und 35 sind mögliche Endosymbionten (früher Legionellen-Biofilm und Mycobacterium-Kapsel)
+const BOSSES3: Record<number, { name: string; kind: EnemyKind; info?: string }> = {
   5: { name: 'Marseillevirus', kind: 'virus' },
   10: { name: 'Mykobakterien-Kolonie', kind: 'myko' },
-  15: { name: 'Legionellen-Biofilm', kind: 'bakterium' },
+  15: { name: 'Cyanobakterien-Matte', kind: 'cyano', info: 'Dicht verfilzte Fäden aus Cyanobakterien, durch Schleim geschützt. Sie leben von Licht und haben einst die Luft mit Sauerstoff angereichert. Nach dem Sieg lässt sich eines von ihnen aufnehmen.' },
   25: { name: 'Pandoravirus', kind: 'virus' },
   30: { name: 'Naegleria (Räuber-Amöbe)', kind: 'protist' },
-  35: { name: 'Mycobacterium-Kapsel', kind: 'myko' },
+  35: { name: 'Stickstoff-Fixierer (UCYN-A)', kind: 'cyano', info: 'Winzige Cyanobakterien, die Stickstoff aus der Luft binden. UCYN-A kann keine Fotosynthese mehr und lebt eng mit einer Alge zusammen. Nach dem Sieg lässt es sich aufnehmen.' },
 };
 /** Profil der Bosse je Gegnertyp (gemildert gegenüber den normalen Wellen) */
 const BOSS_PROFILE: Record<EnemyKind, { hp: number; dps: number }> = {
@@ -90,13 +93,14 @@ const BOSS_PROFILE: Record<EnemyKind, { hp: number; dps: number }> = {
   bakterium: { hp: 1, dps: 1 },
   myko: { hp: 2.5, dps: 0.4 },
   protist: { hp: 1.3, dps: 0.8 },
+  cyano: { hp: 1.7, dps: 0.6 }, // Schleimhülle und Zusammenhalt: zäh, aber wenig Schaden
 };
 /** Boss in der Mitte der Stufe Eukaryot: ein Wimpertierchen, selbst ein Fresszellen-Jäger */
 export const WIMPER = {
   wave: 20,
   name: 'Wimpertierchen',
   strength: 3.2, // v0.37.0: an den größeren Boss-Sprung angepasst
-  info: 'Ein großer Einzeller (Ciliat) wie Paramecium oder Tetrahymena: Tausende Wimpern treiben Beute in seinen Zellmund, wo es sie per Phagozytose verschlingt. Ein Duell auf Augenhöhe.',
+  info: 'Ein großer Einzeller (Ciliat) wie Paramecium oder Tetrahymena: Tausende Wimpern treiben Beute in seinen Zellmund, wo es sie per Phagozytose verschlingt. Manche Arten tragen Grünalgen (Chlorella) in sich, die sich nach dem Sieg aufnehmen lassen. Ein Duell auf Augenhöhe.',
 };
 /** Finale der Stufe Eukaryot: das Mimivirus, ein Riesenvirus, das Amöben befällt */
 export const MIMI = {
@@ -105,8 +109,12 @@ export const MIMI = {
   strength: 32, // v0.37.0: an den größeren Boss-Sprung angepasst
   info: 'Ein Riesenvirus, größer als manche Bakterien und mit über 1.000 Genen. Es täuscht seine Wirte: Amöben halten es für Beute, verschlingen es per Phagozytose und holen es sich so selbst in die Zelle.',
 };
-/** Stufe 3: Gegner so stark wie Welle n + offset der Stufe 1, Einstieg wie in Stufe 2 */
-export const STAGE3_WAVE = { offset: 26, introWaves: 6 };
+/**
+ * Stufe 3: Gegner so stark wie Welle n + offset der Stufe 1, Einstieg wie in Stufe 2.
+ * v0.66.0 (Punkt 274f): 26 → 60, introWaves 6 → 3. Ein frischer Eukaryot bringt alle Kampf-Gene mit und schaffte in
+ * Stufe 2 Welle 55–60 (= Stufe-1-Welle 73–78); mit 26 fielen die ersten 34 Wellen in zwei Minuten.
+ */
+export const STAGE3_WAVE = { offset: 60, introWaves: 3 };
 const ENEMY2 = ['Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien'];
 const BOSSES2: Record<number, string> = {
   5: 'Streptokokken-Biofilm',
@@ -178,7 +186,7 @@ export function wave(n: number, stage: Stage = 1): WaveDef {
     const m = n + STAGE3_WAVE.offset * Math.min(1, (n - 1) / STAGE3_WAVE.introWaves);
     const am = (mimi ? MIMI.strength : wim ? WIMPER.strength : 1) * introOf(n);
     const e = ENEMY3[(n - 1) % ENEMY3.length];
-    const b = mimi ? { name: MIMI.name, kind: 'virus' as const } : wim ? { name: WIMPER.name, kind: 'protist' as const } : BOSSES3[n] ?? (boss ? { name: `Rivalen-Amöben ${n}`, kind: 'protist' as const } : null);
+    const b: { name: string; kind: EnemyKind; info?: string } | null = mimi ? { name: MIMI.name, kind: 'virus' as const } : wim ? { name: WIMPER.name, kind: 'protist' as const } : BOSSES3[n] ?? (boss ? { name: `Rivalen-Amöben ${n}`, kind: 'protist' as const } : null);
     const kind = b ? b.kind : e.kind;
     const prof = b ? BOSS_PROFILE[b.kind] : e;
     const core = waveCore(m, boss, n - (MIMI.wave - 5), am);
@@ -192,6 +200,7 @@ export function wave(n: number, stage: Stage = 1): WaveDef {
       genes: waveGenes(n, boss, mimi),
       kind,
       size: boss ? 3 : e.size,
+      info: b?.info,
     };
   }
   if (stage === 2) {

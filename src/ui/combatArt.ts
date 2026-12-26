@@ -218,6 +218,14 @@ export function boss(name: string, color: string): string {
     }
     return o;
   }
+  if (name.startsWith('Stickstoff-Fixierer')) {
+    // UCYN-A: Trauben kleiner, runder Zellen
+    let o = '';
+    for (const [x, y] of [[-16, -8], [0, -16], [16, -8], [-8, 6], [9, 7], [-22, 10], [23, 11], [0, 21]]) {
+      o += fillShape(`<circle cx="${x}" cy="${y}" r="7.5"/>`, color, 0.28) + glow(`<circle cx="${x}" cy="${y}" r="7.5"/>`, color, 1.4) + glow(`<path d="M${x - 4} ${y - 2}q4 -3 8 0M${x - 4} ${y + 2}q4 -3 8 0"/>`, 'var(--r-aminosaeure)', 0.9);
+    }
+    return o;
+  }
   if (name.startsWith('Asgard')) return asgard();
   if (name.startsWith('Wimpertierchen')) return wimper();
   if (name.startsWith('Mimivirus')) return mimi();
@@ -263,7 +271,7 @@ export const BOSS_NAMES = [
   'Bdellovibrio (Räuberbakterium)', 'Myxobakterien-Schwarm', 'Streptomyces (Antibiotika)',
   'Bakteriophagen T4', 'Biofilm-Konsortium', 'Cyanobakterien-Matte', 'Rivalen-Kolonie 35', 'Asgard-Archaeon',
   'Streptokokken-Biofilm', 'Spirochäten-Knäuel', 'Myxobakterien-Fruchtkörper', 'Staphylokokken-Kolonie', 'Bdellovibrio-Rudel', 'Alphaproteobakterium',
-  'Marseillevirus', 'Mykobakterien-Kolonie', 'Legionellen-Biofilm', 'Wimpertierchen', 'Pandoravirus', 'Naegleria (Räuber-Amöbe)', 'Mycobacterium-Kapsel', 'Mimivirus',
+  'Marseillevirus', 'Mykobakterien-Kolonie', 'Wimpertierchen', 'Pandoravirus', 'Naegleria (Räuber-Amöbe)', 'Stickstoff-Fixierer (UCYN-A)', 'Mimivirus',
 ];
 
 /**

@@ -4,5 +4,6 @@ export * from './production';
 export * from './metabolism';
 export * from './combat';
 export * from './waves';
+export * from './symbionts';
 export * from './genes';
 export * from './progress';

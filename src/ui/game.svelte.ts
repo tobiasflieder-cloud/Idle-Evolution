@@ -4,7 +4,8 @@ import { tick, type GameEvent } from '../core/tick';
 import { simulateOffline, type OfflineReport } from '../core/offline';
 import { load, save, serialize, fromJSON, clearSave, brokenSaves, type BrokenSave } from '../core/save';
 import { sfx, unlockAudio, pauseAudio } from './sound';
-import { ASGARD, ALPHA, WIMPER, MIMI } from '../core/data';
+import { ASGARD, ALPHA, WIMPER, MIMI, SYMBIONTS } from '../core/data';
+import { symbiontOpen } from '../core/symbionts';
 import { setActionHook, autoBuy, structDef, specialPathsActive } from '../core/actions';
 import type { StructureId } from '../core/data';
 import { log, flush as flushLog, snapshot, startLog, dropOldestDay, SNAP_EVERY_MS } from './log';
@@ -67,6 +68,8 @@ export const store = $state({
   evolving: false,
   /** Ereignis: Endosymbiose (Gen Mitochondrium gekauft) */
   endosymbiosis: false,
+  /** Punkt 274c: Willkommens-Bildschirm „Eukaryot“ von Hand geöffnet */
+  eukWelcome: false,
   /** Punkt 217: vorgemerkter DNA-Kauf (wartet auf „Bestätigen“) */
   dnaPend: { key: null } as Pending,
   /** Punkt 251: unlesbare Spielstände, die aufgehoben wurden, und die Meldung dazu beim Start */
@@ -144,6 +147,8 @@ function handle(events: GameEvent[]) {
     if ((e.type === 'loss' || e.type === 'win') && e.wave === WIMPER.wave && store.s.prestige.stage === 3) store.wimperReached = true;
     if ((e.type === 'loss' || e.type === 'win') && e.wave === MIMI.wave && store.s.prestige.stage === 3) store.mimiReached = true;
     if (e.type === 'o2Event') { toast('Sauerstoffkatastrophe: Cyanobakterien reichern die Umgebung mit O₂ an. Die Mitochondrien veratmen dauerhaft mehr Zucker!', 'good'); sfx('milestone'); }
+    // Punkt 274e: Boss besiegt, der sich als Endosymbiont eignet
+    if (e.type === 'win' && e.firstTime && store.s.prestige.stage === 3 && store.tab !== 'kampf' && SYMBIONTS.some((x) => x.wave === e.wave && symbiontOpen(store.s, x.id))) toast('Im Kampf wartet ein Endosymbiont: jetzt aufnehmen!', 'good');
     if (e.type === 'synth' && store.tab !== 'labor') toast('Labor: Ein Auftrag ist fertig, ein Platz ist frei.', 'good');
     if (e.type === 'cycle') {
       log('cycle', { n: e.n, gen: store.s.prestige.generation });

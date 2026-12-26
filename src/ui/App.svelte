@@ -9,6 +9,7 @@
   import Tips from './components/Tips.svelte';
   import BossIntro from './components/BossIntro.svelte';
   import SaveAlert from './components/SaveAlert.svelte';
+  import EukWelcome from './components/EukWelcome.svelte';
   import EvolutionEvent from './components/EvolutionEvent.svelte';
   import { VERSION, WHATS_NEW } from './version';
   import { setSoundSettings } from './sound';
@@ -22,6 +23,7 @@
   import AutoTab from './tabs/AutoTab.svelte';
   import { confirmCancel } from '../core/confirm';
   import SynthTab from './tabs/SynthTab.svelte';
+  import { symbiontOffers } from '../core/symbionts';
   import { synthOpen, freeSlots, RECIPE } from '../core/synth';
   import CofIcon from './components/CofIcon.svelte';
 
@@ -127,7 +129,7 @@
   <nav aria-label="Hauptmenü" style:--n={tabs.length}>
     {#each tabs as t (t.id)}
       <button class:on={store.tab === t.id} data-tab={t.id} aria-current={store.tab === t.id ? 'page' : undefined} onclick={() => go(t.id)}>
-        <span class="ic"><Icon id={t.icon} size={26} />{#if t.id === 'labor' && store.tab !== 'labor' && freeSlots(s) > 0}<span class="badge" aria-label="Laborplatz frei"></span>{/if}{#if t.id === 'evolution' && store.tab !== 'evolution' && store.cycleNew}<span class="badge dna" aria-label="Replikationszyklus abgeschlossen"></span>{/if}</span>
+        <span class="ic"><Icon id={t.icon} size={26} />{#if t.id === 'labor' && store.tab !== 'labor' && freeSlots(s) > 0}<span class="badge" aria-label="Laborplatz frei"></span>{/if}{#if t.id === 'kampf' && store.tab !== 'kampf' && symbiontOffers(s).length > 0}<span class="badge symb" aria-label="Endosymbiont wartet"></span>{/if}{#if t.id === 'evolution' && store.tab !== 'evolution' && store.cycleNew}<span class="badge dna" aria-label="Replikationszyklus abgeschlossen"></span>{/if}</span>
         <span>{t.label}</span>
       </button>
     {/each}
@@ -146,6 +148,7 @@
 <Tips />
 <BossIntro />
 <EvolutionEvent />
+<EukWelcome ready={!whatsNew} />
 <SaveAlert />
 
 {#if store.offline}
@@ -234,6 +237,7 @@
   nav button span:last-child { text-align: center; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .ic { position: relative; display: inline-flex; }
   .badge { position: absolute; top: -2px; right: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--r-cofaktor); box-shadow: 0 0 6px var(--r-cofaktor); }
+  .badge.symb { background: var(--sage); box-shadow: 0 0 6px var(--sage); }
   .badge.dna { background: var(--r-dna); box-shadow: 0 0 6px var(--r-dna); }
   nav button.on {
     color: var(--ink);

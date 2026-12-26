@@ -14,6 +14,7 @@
   import BuyAmount from '../components/BuyAmount.svelte';
   import Amt from '../components/Amt.svelte';
   import BattleArena from '../components/BattleArena.svelte';
+  import SymbiontOffer from '../components/SymbiontOffer.svelte';
   import BulkBar from '../components/BulkBar.svelte';
 
   const s = $derived(store.s);
@@ -177,6 +178,7 @@
     virus: { label: 'Virus', tip: 'Viele, schnell, kaum Lebenspunkte: Hier zählt Verteidigung. Hilft: RNA-Interferenz, Nukleasen im Endosom.' },
     bakterium: { label: 'Bakterium', tip: 'Ausgeglichen: Angriff und Verteidigung helfen gleich.' },
     myko: { label: 'Mykobakterium', tip: 'Dicke Wachshülle, wenig Schaden: Hier zählt Angriff. Hilft: Lipasen gegen Wachs.' },
+    cyano: { label: 'Cyanobakterium', tip: 'Zäh durch Schleim, aber wenig Schaden: Hier zählt Angriff. Lässt sich nach dem Sieg aufnehmen.' },
     protist: { label: 'Einzeller', tip: 'Ein Eukaryot wie du: groß, stark und ausgeglichen.' },
   };
   const SIZE = ['', 'klein', 'mittel', 'groß'];
@@ -214,12 +216,14 @@
   {/if}
 </div>
 
+{#if s3}<SymbiontOffer />{/if}
 <div data-focus="wave"></div>
 {#if bw && later !== b.bossWait}
   <!-- Boss-Pause: erst ansehen, dann selbst starten -->
   <Membrane tint="violet" pulse>
     <div class="small muted">Welle {b.bossWait} · Boss wartet</div>
     <h2>{bw.name}</h2>
+    {#if bw.info}<p class="small muted">{bw.info}</p>{/if}
     <div class="vs">
       <div><div class="small muted">Dein Schwarm</div><b class="big num">{fmt(ours)}</b></div>
       <div class="right"><div class="small muted">Boss</div><b class="big num">{fmt(bossStr)}</b></div>

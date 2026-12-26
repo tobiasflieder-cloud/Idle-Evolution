@@ -10,7 +10,7 @@ Handy-Idle-Spiel über Evolution (Svelte 5, TypeScript, Vite-PWA). Sprache im Sp
 - Die Biologie soll stimmen: vereinfacht, aber nicht falsch.
 
 ## Zweige
-**`main` ist der aktuelle Stand** (seit 22.12.2026, zuletzt v0.65.0). Neue Sitzungen gehen vom neuesten `main` aus.
+**`main` ist der aktuelle Stand** (seit 22.12.2026, zuletzt v0.66.0). Neue Sitzungen gehen vom neuesten `main` aus.
 - Gebaut wird auf dem Zweig der Sitzung. Danach fragst du Tobi, ob der Stand nach `main` soll; sonst beginnt die nächste Sitzung mit einem alten Spiel.
 - Zu Beginn prüfen, ob `claude/affectionate-brown-wnyxzi` (letzter Arbeitszweig) neuer ist als `main`: `git log --oneline origin/main..origin/claude/affectionate-brown-wnyxzi`. Wenn ja, davon ausgehen und Tobi darauf hinweisen.
 - `claude/confident-bohr-844pwg` und `game-design` sind veraltet und nicht mehr zu benutzen: Ein Push von dort überschreibt das veröffentlichte Spiel.
@@ -43,7 +43,7 @@ Spiellogik ohne Oberfläche in `src/core`, Oberfläche in `src/ui`. Importiert w
 | `core/milestones.ts` | Meilensteine der Strukturen |
 | `core/tick/` | Simulation: `loop` (der Tick), `budget` (ATP-Angebot und -Bedarf), `mults`, `eukaryote` (Atmung, Stufe 3), `fight` (Kampfwerte), `battle` (Kampfablauf), `stage` |
 | `core/actions/` | Käufe und Preise: `structures`, `upgrades`, `metabolism`, `combat`, `prestige` (DNA, Gene, Evolution), `bulk` („Alle +1“), `auto`, `gates` (Tore), `quotes` (Kaufmengen), `impact` (Vorschau), `log` |
-| `core/synth.ts` | Labor · `core/cycles.ts` Replikationszyklen · `core/counts.ts` zählende Boni · `core/energy.ts` Energie-Empfehlung |
+| `core/synth.ts` | Labor · `core/symbionts.ts` Endosymbionten · `core/cycles.ts` Replikationszyklen · `core/counts.ts` zählende Boni · `core/energy.ts` Energie-Empfehlung |
 | `core/state.ts`, `save.ts`, `offline.ts` | Spielstand, Speichern und Migrationen, Offline-Nachrechnung |
 | `ui/game.svelte.ts` | Zentraler Zustand, Spielschleife, Speichern im Takt |
 | `ui/tabs/`, `ui/components/` | Reiter und Bausteine |

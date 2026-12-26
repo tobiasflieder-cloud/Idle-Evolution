@@ -54,7 +54,7 @@
       {#if kind === 'evo3'}
         <h2>Evolution: Eukaryot</h2>
         <p class="small">Aktinfäden und Myosin-Motoren machen die Zelle <b>formbar</b>: Sie kriecht mit Scheinfüßchen und kann Beute umfließen. Zusammen mit dem Mitochondrium ist sie ein echter <b>Eukaryot</b>.</p>
-        <p class="small muted">DNA, Genomgröße, die Gene der Stammbäume 1 und 2 und das Mitochondrium bleiben, alles andere wird neu aufgebaut. Neu: <b>Globine</b> für mehr ATP aus der Zellatmung, die <b>Sauerstoffkatastrophe</b>, <b>Lysosomen</b> mit Hydrolasen, das <b>glatte ER</b>, ein dritter Stammbaum und neue Gegner bis zum Mimivirus.</p>
+        <p class="small muted">DNA, Genomgröße, die Gene der Stammbäume 1 und 2 und das Mitochondrium bleiben, alles andere wird neu aufgebaut. Neu: <b>Globine</b> für mehr ATP aus der Zellatmung, die <b>Sauerstoffkatastrophe</b>, <b>Endosymbionten</b>, <b>Lysosomen</b> mit Hydrolasen, das <b>glatte ER</b>, ein dritter Stammbaum und neue Gegner bis zum Mimivirus.</p>
       {:else if kind === 'evo'}
         <h2>Evolution: Proto-Eukaryot</h2>
         <p class="small">Eine Doppelmembran schließt sich um das Erbgut: der <b>Zellkern</b>. Aus ihr wächst das <b>raue ER</b>, die Zelle wird viel größer und verliert ihre starre Wand.</p>

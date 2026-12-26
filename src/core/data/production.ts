@@ -53,7 +53,7 @@ export const PROD = {
  * - Veratmet wird bis zur Kapazität der Mitochondrien: Anteil `mitoShare` der Aufnahme × Gene (Cytochrom-c-Oxidase,
  *   TOM/TIM, Mitochondriale Teilung) × Genom-Bonus. Was darüber hinaus aufgenommen wird, wird vergoren (2 ATP).
  * - `o2PerGlc` (C₆H₁₂O₆ + 6 O₂) dient nur der Anzeige des Sauerstoffverbrauchs.
- * - Globine (Stufe 3): ATP je veratmeter Glukose ×(1 + `globinAtp` × ln(1 + Globine × Ertrag × Meilensteine)), hilft immer, flacht ab.
+ * - Globine (Stufe 3): ATP je veratmeter Glukose ×(1 + `globinAtp` × ln(1 + Globine × Ertrag × Gen) × Meilensteine), hilft immer, flacht ab.
  * - Lipide werden nicht verbrannt (β-Oxidation gestrichen, Punkt 149): Sie sind nur Baumaterial.
  * - Sauerstoffkatastrophe: ab Welle `eventWave` der Stufe (einmal, dauerhaft) Kapazität der Zellatmung ×`eventMult`.
  */
@@ -63,8 +63,11 @@ export const OXY = {
   mitoShare: 0.15,
   /** Stufe 3: Anteil × (größere Zelle, mehr Mitochondrien) */
   mitoShare3: 1,
-  /** Punkt 223: ATP der Atmung ×(1 + globinAtp × ln(1 + Globine × Ertrag × Meilensteine × Gen)) */
-  globinAtp: 0.15,
+  /**
+   * Punkt 223: ATP der Atmung ×(1 + globinAtp × ln(1 + Globine × Ertrag × Gen) × Meilensteine).
+   * v0.66.0 (Punkt 274d): 0,25 statt 0,15, und die Meilensteine wirken auf den ganzen Bonus statt nur im Logarithmus.
+   */
+  globinAtp: 0.25,
   eventWave: 15,
   /** Sauerstoffkatastrophe: Kapazität der Zellatmung × */
   eventMult: 1.5,

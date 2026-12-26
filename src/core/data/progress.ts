@@ -166,7 +166,7 @@ export const STAGE3 = {
    * in Betrieb (Energie je Gen weit über der eines Bakteriums). Darum reicht Gärung allein nicht mehr: Ohne genug
    * Kapazität der Mitochondrien fehlt ATP.
    */
-  atp: 150, // v0.62.0 (Punkt 246): fester Faktor; vorher 7 × (1 + 8 × veratmeter Anteil), dazu mehr ATP je Glukose durch Cristae
+  atp: 350, // v0.66.0 (Punkt 274d): 150 → 350, weil Globine, Chromatophor und Chlorella mehr ATP bringen; v0.62.0 (Punkt 246): fester Faktor; vorher 7 × (1 + 8 × veratmeter Anteil), dazu mehr ATP je Glukose durch Cristae
 };
 
 /** Sichtbarkeit von Tabs/Systemen nach maximaler Biomasse im Run (Kampf: nach Amylase) */

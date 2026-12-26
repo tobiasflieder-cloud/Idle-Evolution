@@ -101,3 +101,20 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - **Phagozytose** (Kampf-Upgrade, Gen *Arp2/3*, Enzyme 600 × Maßstab × 2^Stufe plus Fremdgene, bis 25): kleine Gegner (ab Hydrolasen-Upgrade „Große Nahrungsvakuole“ auch mittlere) werden sofort verschlungen, wenn der Schwarm mindestens 60 % × 0,9^(Stufe−1) so stark ist. Nie gegen Bosse. **Hydrolasen-Upgrades** (bezahlt mit Hydrolasen): Große Nahrungsvakuole (einmalig), Lipasen gegen Wachs (LP der Mykobakterien ×0,8 je Stufe, bis 15), Nukleasen im Endosom (Schaden durch Viren ×0,85 je Stufe, bis 15).
 - **Keine Aminosäuren oder Lipide aus dem Kampf;** Beute bleibt Beutereste (Nukleotide) und Fremdgene.
 - **Generations-Reiter:** Ziel „Schritt zum Eukaryoten“ nach dem Mitochondrium, als Eukaryot „Zellverbund: bald“ mit Bedingung Mimivirus.
+
+**Eukaryot-Paket (v0.66.0, Punkt 274; ersetzt oben die Angaben zu Toren, Wellenstärke und den Bossen 15 und 35)**
+- **Grundsatz (Tobi):** Kosten statt Sperren, keine Regler, keine vielen Entscheidungen. Neues soll sich kurz und belohnend anfühlen.
+- **Stammbaum 3 ohne Generations-Tore:** Die Reihenfolge tragen allein die Preise (1 Einheit = `G3` × `GENE_SCALE[3]` = 100 Mio. DNA). Einstieg der gespreizten Gene in Mrd. DNA: V-ATPase 150 · M6P und Peroxine 400 · TOM/TIM 500 · Arp2/3 800 · RNAi 2.000 · Mitochondriale Teilung 3.000 · Fettsäure-Synthase 5.000 · Virus-Elemente 8.000 · Cycline/CDK und Metabolon 12.000 · Vitamin-Transporter und Kinetochor 15.000 · AMPK 16.000 · Genomduplikation 25.000 · Cytochrom P450 35.000. Je Stufe steigen sie nur noch ×1,5–1,7. Die Tore der Stufe 2 bleiben.
+- **Endosymbionten (Test, `core/data/symbionts.ts`, `core/symbionts.ts`):** Nach dem Boss-Sieg erscheint im Kampf-Reiter die Karte „Aufnehmen“ (kostenlos, die Beute gibt es trotzdem). Dauerhaft, je Generation höchstens eine Stufe je Art, additiv, ohne Höchststufe.
+
+  | Boss | Symbiont | Vorbild | Wirkung je Stufe |
+  |---|---|---|---|
+  | 15 Cyanobakterien-Matte | Chromatophor | *Paulinella*, vor etwa 100 Mio. Jahren | Zuckeraufnahme +15 % |
+  | 20 Wimpertierchen | Chlorella | *Paramecium bursaria* | ATP der Atmung +10 % |
+  | 35 Stickstoff-Fixierer (UCYN-A) | Nitroplast | *Braarudosphaera bigelowii*, seit 2024 als Organell anerkannt | Aminosäure-Bildung +15 % |
+
+  - Das Angebot wird aus dem Spielstand abgeleitet (Boss in dieser Generation besiegt, noch nicht aufgenommen). Es bleibt darum bei Auto-Kampf und offline stehen; beim Generationswechsel wird Offenes von selbst aufgenommen.
+  - Nicht geeignet sind Viren, Mykobakterien, Legionellen (Parasiten von Amöben) und Räuber-Amöben. Diese Bosse bleiben reine Kämpfe.
+- **Kampf:** Wellen so stark wie Stufe-1-Welle n + 60 (Einstieg über 3 Wellen). Neuer Gegnertyp Cyanobakterium: zäh (LP ×1,7), wenig Schaden (×0,6).
+- **Globine:** ATP der Atmung ×(1 + 0,25 × ln(1 + Globine × Ertrag × Gen) × Meilensteine). Der ATP-Bedarf der Stufe 3 steigt dafür (`STAGE3.atp` 150 → 350).
+- **Willkommens-Fenster:** einmal beim Eintritt in die Stufe, danach im Evolution-Reiter unter „Was ist neu als Eukaryot?“. Was erst ein Gen freischaltet, trägt die Marke „im Stammbaum“.

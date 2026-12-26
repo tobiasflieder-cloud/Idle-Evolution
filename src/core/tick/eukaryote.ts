@@ -1,6 +1,7 @@
 // Atmung und Stufe 3: Sauerstoff, Mitochondrium, Globine, Entgiftung, Lysosomen
 import { FERMENT, HYDRO, META_VAL, metaEff, MITO, OXY, TOX } from '../data';
 import type { GameState } from '../state';
+import { symbiontMult } from '../symbionts';
 import { effMult, geneExtra, geneMult, globalMult, structMult, sugarUptakeOf } from './mults';
 import { stageOf } from './stage';
 
@@ -47,8 +48,8 @@ export function mitoCapacity(s: GameState): number {
 export function globinMult(s: GameState): number {
   if (stageOf(s) < 3) return 1;
   const n = s.run.structures.globin?.count ?? 0;
-  // abflachend (ln): hilft immer etwas, kann die Energie aber nicht entwerten (Punkt 222)
-  return 1 + OXY.globinAtp * Math.log(1 + n * effMult(s, 'globin') * structMult(s, 'globin', 'o2') * geneExtra(s, 'globine'));
+  // Anzahl, Ertrag und Gen flachen ab (ln, Punkt 222); Meilensteine heben die ganze Wirkung sichtbar an (Punkt 274d)
+  return 1 + OXY.globinAtp * Math.log(1 + n * effMult(s, 'globin') * geneExtra(s, 'globine')) * structMult(s, 'globin', 'o2');
 }
 /**
  * Punkt 246 (v0.62.0): Cristae vergrößern die innere Membran: Platz für mehr Atmungsketten und ATP-Synthasen, mehr ATP
@@ -59,7 +60,7 @@ export function cristaeMult(s: GameState): number {
 }
 /** ATP je veratmeter Glukose */
 export function respirationAtp(s: GameState): number {
-  return MITO.atp * globinMult(s) * cristaeMult(s);
+  return MITO.atp * globinMult(s) * cristaeMult(s) * symbiontMult(s, 'chlorella'); // Punkt 274e: Sauerstoff der Grünalgen
 }
 /** Entgiftung aktiv (Gen Cytochrom P450, Stufe 3) */
 export function toxinActive(s: GameState): boolean {

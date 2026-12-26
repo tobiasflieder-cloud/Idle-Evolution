@@ -2,6 +2,7 @@
 import { CREATURE, FERMENT, GENE, META_VAL, metaEff, PROD, SINKS, STAGE2, STAGE3, type SinkId } from '../data';
 import { countBonus } from '../counts';
 import type { GameState } from '../state';
+import { symbiontMult } from '../symbionts';
 import { synthMult } from '../synth';
 import { energyPath, hasMito, mitoCapacity, o2PerGlucose, respirationAtp } from './eukaryote';
 import { atpPerUnit, effMult, foodMult, geneMult, genomeMult, globalMult, structMult, transportCap } from './mults';
@@ -71,7 +72,7 @@ export function energyBudget(s: GameState, dt: number) {
   const anabLvl = metaEff('anabol', r.meta.anabol ?? 0); // wirksame Stufen, über dem Knick ein Drittel (Punkt 269)
   // Globale Boni (Genom, Plasmide) gelten für Angebot und Bedarf gleichermaßen
   const zytoWork = zytoMult * structMult(s, 'zytoplasma', 'biomass') * nukBio;
-  const aminoBase = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * geneMult(s, 'ilv') * gm;
+  const aminoBase = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * geneMult(s, 'ilv') * symbiontMult(s, 'nitroplast') * gm;
   const riboWork = effMult(s, 'ribosom') * geneMult(s, 'rrn') * geneMult(s, 'sec61') * structMult(s, 'ribosom', 'ribo');
   // Der Genom-Bonus gilt für Bildung und Verarbeitung der Aminosäuren gleichermaßen (in Generation 1 = 1)
   const gen = genomeMult(s);

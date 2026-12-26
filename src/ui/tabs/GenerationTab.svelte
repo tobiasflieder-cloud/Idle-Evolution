@@ -11,6 +11,7 @@
   import Icon from '../components/Icon.svelte';
   import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
+  import SymbiontList from '../components/SymbiontList.svelte';
   import DnaBuy from '../components/DnaBuy.svelte';
   import { sfx } from '../sound';
 
@@ -172,6 +173,10 @@
   </p>
 </Membrane>
 
+{#if stage >= 3}
+  <SymbiontList />
+  <button class="btn ghost small welcome" onclick={() => (store.eukWelcome = true)}>Was ist neu als Eukaryot? ›</button>
+{/if}
 {#if goal && goal.soon}
   <div class="goal">
     <Membrane tint="violet">
@@ -307,6 +312,7 @@
 {/if}
 
 <style>
+  .welcome { width: 100%; margin: 0 0 12px; }
   .head { display: flex; gap: 12px; align-items: center; }
   /* eine feste Zeile (Feedback 167) */
   /* Abstand zur festen Leiste wie in den anderen Reitern (Feedback 177) */

@@ -24,6 +24,7 @@ import { waveStrengthFor, toxinState, toxinStep, yieldFactor as proteinFactor } 
 import { stageOf, effMult, geneMult, structMult, foodMult, enzymePower } from '../tick';
 import { fmtMass, fmtTime, fmt as fmtNum } from '../num';
 import { serialize, fromJSON } from '../save';
+import { takeAllSymbionts } from '../symbionts';
 import { cycleNeed, cycleStatus } from '../cycles';
 import { bestEnergyOpt, energyOptions } from '../energy';
 import { synthOpen, RECIPES, canBuyUp, buySynthUp, upLock, slotCount, startOrder, recipeOpen, SYNTH_UP, synthMult, labGeneMult, expMult, type CofactorId, type SynthUpId } from '../synth';
@@ -251,6 +252,8 @@ let curGen = 1;
 /** v0.61.0 (Punkt 245): Phasen in Stufe 2 ohne bezahlbares Gen */
 let noBuyRun = 0, noBuyMax = 0, noBuyTime = 0, st2Time = 0;
 function reach(k: string, cond: boolean) { if (cond && !reached.has(k)) reached.set(k, `Tag ${(1 + wall / DAY).toFixed(1)} (Gen. ${curGen})`); }
+/** Punkt 274: Gene des Stammbaums 3 mit der Eukaryot-Generation, vor der sie gekauft wurden */
+const gene3 = new Map<string, number>();
 function milestones(s: GameState) {
   reach('Asgard besiegt', !!s.prestige.asgard);
   reach('Proto-Eukaryot', stageOf(s) >= 2);
@@ -273,6 +276,7 @@ const NO_SYNTH = !!(globalThis as { process?: { env: Record<string, string | und
 
 function bot(s: GameState, tr: Tracker): void {
   if (synthOpen(s) && !NO_SYNTH) synthBot(s);
+  takeAllSymbionts(s); // Punkt 274e: „Aufnehmen“ tippen
   const r = s.run;
   const L = s.live;
   const t = r.time;
@@ -435,6 +439,8 @@ interface BioAcc {
   early?: { all: number; over: number; act: number; actOver: number; w20?: number; w20all: number; w20over: number; /** aktive Sekunden in Stunde 4–12 (nachts kauft niemand) */ a412?: number };
   /** Punkt 269 (v0.65.0): Summe der Stoffwechsel-Stufen zu jeder vollen Stunde des Laufs */
   metaH?: number[];
+  /** Punkt 274 (v0.66.0): Laufzeit (s) beim ersten Sieg über Welle 5, 10, …, 40 */
+  waveT?: number[];
  genes: number; nucLoot: number; nucNovo: number; nucFremd: number; durN: number[]; durB: number[]; bossStop?: Map<number, number>; bossTime?: number[];
   /** Punkt 194: wann jede Bedingung des laufenden Zyklus erfüllt wurde, welche zuletzt (je Zyklus) und Zeitpunkte der Zyklen */
   cyc?: { met: Partial<Record<'bio' | 'time' | 'nuc', number>>; last: Record<'bio' | 'time' | 'nuc', number>; at: number[]; nucUsed: number } }
@@ -469,6 +475,7 @@ function simTick(s: GameState, dt: number, acc?: BioAcc) {
     // Boss-Stopp bis Sieg (v0.37.0, Feedback 173)
     if (e.type === 'bossWait') (acc.bossStop ??= new Map()).set(e.wave, s.run.time);
     if (e.type === 'win' && acc.bossStop?.has(e.wave)) { (acc.bossTime ??= []).push(s.run.time - acc.bossStop.get(e.wave)!); acc.bossStop.delete(e.wave); }
+    if (e.type === 'win' && e.firstTime && e.wave % 5 === 0) (acc.waveT ??= [])[e.wave / 5] = s.run.time;
     if (e.type === 'win') acc.genes += waveGenes(s, e.wave) * (e.firstTime && e.wave === 1 ? FREMD.first : 1);
     if (e.type === 'win' || e.type === 'loss') (waveOf(s, e.wave).boss ? acc.durB : acc.durN).push(e.dur);
   }
@@ -544,7 +551,7 @@ function upgradeShare(s: GameState): { meta: string; up: number; atpLoad?: numbe
   return { meta: mx > 0 ? `${lv}/${mx}=${Math.round((100 * lv) / mx)}%` : '–', up };
 }
 /** Kennzahlen je Generation für die Übersicht am Ende */
-const stats: { early?: BioAcc['early']; metaH?: number[]; best?: Record<string, number>; mix?: string; peak?: { ld: number; t: number; txt: string }; lipBlk?: number; bioBlk?: number; load?: number[]; loadOff?: number[]; b15?: number; b30?: number; w10?: number; w60?: number; g: number; stage: number; day: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number; meta: string; up: number; atpLoad?: number; anab: string; cyc?: string; long?: string }[] = [];
+const stats: { waveT?: number[]; early?: BioAcc['early']; metaH?: number[]; best?: Record<string, number>; mix?: string; peak?: { ld: number; t: number; txt: string }; lipBlk?: number; bioBlk?: number; load?: number[]; loadOff?: number[]; b15?: number; b30?: number; w10?: number; w60?: number; g: number; stage: number; day: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number; meta: string; up: number; atpLoad?: number; anab: string; cyc?: string; long?: string }[] = [];
 /** Punkt 193: Stufen je sichtbarem Stoffwechsel-Upgrade (Anteil an der Höchststufe) */
 function metaLevels(s: GameState): Record<string, number> {
   return Object.fromEntries(METAS.filter((m) => metaVisible(s, m.id)).map((m) => [m.id, s.run.meta[m.id]]));
@@ -756,7 +763,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     const bigTimes = [...new Set(tr.big ?? [])].filter((x) => active(x) && x >= startBuy).sort((a, b) => a - b);
     const late = gaps(bigTimes.filter((x) => x > startBuy + 1800));
     const bt = bio.bossTime ?? [];
-    stats.push({ early: bio.early, metaH: bio.metaH, best: tr.best, mix: `Cristae ${s.run.meta.cristae} · Membran-Ertrag ${s.run.structures.membran.eff} · ATP je Glukose ${fmtNum(s.live.atpPerGlucose)} · veratmet ${Math.round((100 * s.live.respired) / Math.max(1e-9, s.live.sugarUptake))} % · NAD⁺-Pool ${s.run.synth.up.nadpool}`, peak: tr.peak, lipBlk: tr.lipBlk ?? 0, bioBlk: tr.bioBlk ?? 0, load: tr.load ?? [], loadOff: tr.loadOff ?? [], b15: tr.b15, b30: tr.b30, w10: tr.w10, w60: tr.w60, g, stage: stageOf(s), day: 1 + wall / DAY, hours: (TOBI ? wall - genWall0 : r.time) / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s), ...upgradeShare(s), anab: `${upgradeRes(s) === 'enzym' ? 'E' : 'P'} ${metaEnd.anabol === undefined ? '–' : `${meta1h?.anabol ?? '–'}→${metaEnd.anabol}`}`, cyc: `${r.cycles} (B${bio.cyc?.last.bio ?? 0}/Z${bio.cyc?.last.time ?? 0}/N${bio.cyc?.last.nuc ?? 0})`, atpLoad: (() => { const l = tr.cover.map((c) => 1 / c).sort((a, b) => a - b); return l[Math.floor(l.length / 2)] ?? 0; })(), long: longX });
+    stats.push({ waveT: bio.waveT, early: bio.early, metaH: bio.metaH, best: tr.best, mix: `Cristae ${s.run.meta.cristae} · Membran-Ertrag ${s.run.structures.membran.eff} · ATP je Glukose ${fmtNum(s.live.atpPerGlucose)} · veratmet ${Math.round((100 * s.live.respired) / Math.max(1e-9, s.live.sugarUptake))} % · NAD⁺-Pool ${s.run.synth.up.nadpool}`, peak: tr.peak, lipBlk: tr.lipBlk ?? 0, bioBlk: tr.bioBlk ?? 0, load: tr.load ?? [], loadOff: tr.loadOff ?? [], b15: tr.b15, b30: tr.b30, w10: tr.w10, w60: tr.w60, g, stage: stageOf(s), day: 1 + wall / DAY, hours: (TOBI ? wall - genWall0 : r.time) / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s), ...upgradeShare(s), anab: `${upgradeRes(s) === 'enzym' ? 'E' : 'P'} ${metaEnd.anabol === undefined ? '–' : `${meta1h?.anabol ?? '–'}→${metaEnd.anabol}`}`, cyc: `${r.cycles} (B${bio.cyc?.last.bio ?? 0}/Z${bio.cyc?.last.time ?? 0}/N${bio.cyc?.last.nuc ?? 0})`, atpLoad: (() => { const l = tr.cover.map((c) => 1 / c).sort((a, b) => a - b); return l[Math.floor(l.length / 2)] ?? 0; })(), long: longX });
     log.push(`  Käufe je aktiver Stunde ${(buyTimes.length / activeH).toFixed(0)} · Median-Wartezeit bis zum nächsten Upgrade (ab 30 min) ${fmtTime(med(late))} · 90-%-Wert ${fmtTime(stats[stats.length - 1].p90Gap)} · Bosse: ${bt.length}, davon < 1 min nach dem Stopp ${bt.filter((x) => x < 60).length}, Median ${fmtTime(med(bt))} · Proteinausbeute-Faktor ${proteinFactor(s).toFixed(1)}`);
   }
   log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
@@ -808,13 +815,19 @@ const ENV = (globalThis as { process?: { env: Record<string, string | undefined>
 const SNAP_OUT = ENV.SIM_SNAP_OUT;
 const SNAP_IN = ENV.SIM_SNAP_IN;
 let fsMod: { writeFileSync(p: string, d: string): void; readFileSync(p: string, e: string): string } | null = null;
-function saveSnap(s: GameState, g: number) { fsMod?.writeFileSync(SNAP_OUT!, JSON.stringify({ g, save: serialize(s) })); }
+function saveSnap(s: GameState, g: number) { fsMod?.writeFileSync(SNAP_OUT!, JSON.stringify({ g, dna: lastGenDna, save: serialize(s) })); }
 
 it('Balancing: fünf Generationen', async () => {
   fsMod = (await import('node:' + 'fs')) as unknown as typeof fsMod;
   let s = newGame(0);
   let g0 = 1;
   if (SNAP_IN) { const j = JSON.parse(fsMod!.readFileSync(SNAP_IN, 'utf8')); s = fromJSON(j.save); g0 = j.g + 1; if (j.dna) lastGenDna = j.dna; }
+  // Der Zwischenstand liegt direkt nach dem Kauf des Eukaryoten: übrige DNA wie im durchgehenden Lauf noch ausgeben
+  if (SNAP_IN && stageOf(s) === 3) for (let k = 0; k < 1000; k++) {
+    const c = GENES.filter((x) => (x.stage ?? 1) === 3 && geneOpen(s, x.id) && geneCost(s, x.id).lte(s.prestige.dna)).sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
+    if (!c || !buyGene(s, c.id)) break;
+    if (!gene3.has(c.id)) gene3.set(c.id, 1);
+  }
   const log: string[] = [];
   let total = 0;
   const GENS = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_GENS ?? 5);
@@ -886,7 +899,11 @@ it('Balancing: fünf Generationen', async () => {
       }
       // Stufe 3: nur Bezahlbares, neue Knoten zuerst, sonst die billigste Stufe (Spieler sparen nicht ewig auf einen Knoten)
       if (stageOf(s) === 3) {
-        const c3 = GENES.filter((x) => geneOpen(s, x.id) && geneCost(s, x.id).lte(s.prestige.dna)).sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
+        // v0.66.0: Ohne Generations-Tore spart ein Spieler auf den nächsten neuen Knoten, wenn er in Reichweite ist
+        // (höchstens 4-fache DNA der letzten Generation): bis dahin nur Stufen für höchstens 5 % der DNA
+        const next = GENES.filter((x) => (x.stage ?? 1) === 3 && geneOpen(s, x.id) && s.prestige.genes[x.id] === 0).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
+        const lim = next && geneCost(s, next.id).gt(s.prestige.dna) && geneCost(s, next.id).lte(gain * 4) ? s.prestige.dna.mul(0.05) : s.prestige.dna;
+        const c3 = GENES.filter((x) => geneOpen(s, x.id) && geneCost(s, x.id).lte(lim)).sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
         if (!c3 || !buyGene(s, c3.id)) break;
         continue;
       }
@@ -896,10 +913,15 @@ it('Balancing: fünf Generationen', async () => {
     // Spielstand zu Beginn der Stufe 2 (nach allen Gen-Käufen) für Läufe ab dem Proto-Eukaryoten
     if (evolved2 && ENV.SIM_SNAP2_OUT) fsMod?.writeFileSync(ENV.SIM_SNAP2_OUT, JSON.stringify({ g, dna: gain, save: serialize(s) }));
     evolved2 = false;
+    if (stageOf(s) === 3) for (const x of GENES) if (x.stage === 3 && s.prestige.genes[x.id] > 0 && !gene3.has(x.id)) gene3.set(x.id, s.prestige.generation - s.prestige.stageStart + 1);
     milestones(s);
     const bought = Object.values(s.prestige.genes).reduce((a, b) => a + b, 0) - before;
     log.push(`  Gene nach Wechsel ${g}: ${bought} Käufe mit ${Math.round(dnaHad)} DNA (neu ${gain}) · ${JSON.stringify(Object.fromEntries(Object.entries(s.prestige.genes).filter(([, v]) => v > 0)))} · Spielzeit gesamt ${fmtTime(total)} · Tag ${(1 + wall / DAY).toFixed(1)}`);
   }
+  // Punkt 274 (v0.66.0): Wellen-Tempo je Generation (Zeit bis Welle 5, 10, …) und Freischaltungen der Stufe 3
+  if (stageOf(s) === 3) log.push(`Endosymbionten: ${Object.entries(s.prestige.symb ?? {}).map(([k, n]) => `${k} ${n}`).join(' · ')}`);
+  log.push(`Gene der Stufe 3 (gekauft vor der n-ten Eukaryot-Generation): ${[...gene3].map(([k, n]) => `${k} ${n}`).join(' · ') || '–'}`);
+  stats.filter((x) => x.stage >= 2).forEach((x) => log.push(`Wellen Gen ${x.g} St ${x.stage}: ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((i) => x.waveT?.[i] !== undefined).map((i) => `${5 * i} ${fmtTime(x.waveT![i])}`).join(' · ')} · höchste ${x.wave}`));
   // Übersicht (v0.37.0): DNA-Zuwachs je Wechsel, Käufe je Stunde, Wartezeit, Bosse
   log.push(`=== Übersicht Profil ${PROFILE} ===`);
   log.push(`Erreicht: ${[...reached].map(([k, v]) => `${k} ${v}`).join(' · ') || '–'}${lostOffline > 0 ? ` · offline verloren ${fmtTime(lostOffline)}` : ''}`);

@@ -2,7 +2,7 @@ import { D, type Num } from './num';
 import { newSynth, type SynthState } from './synth';
 import {
   STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, HYDRO_UP, type Stage, type HydroUpId,
-  type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId, type DnaBoostId,
+  type SymbiontId, type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId, type DnaBoostId,
 } from './data';
 
 /** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) · 8: Replikationszyklen (v0.42.0) · 9: Fähigkeiten (v0.47.0) · 10: Fähigkeiten wieder entfernt (v0.48.0) */
@@ -138,6 +138,9 @@ export interface PrestigeState {
   wimper: boolean;
   mimi: boolean;
   o2Event: boolean;
+  /** Punkt 274e: Endosymbionten (Stufe) und die Generation der letzten Aufnahme; bleiben über alle Generationen */
+  symb: Record<SymbiontId, number>;
+  symbGen: Record<SymbiontId, number>;
   /** Generation, mit der die aktuelle Stufe begann (Generations-Tore, Feedback 156); alte Spielstände: 1 */
   stageStart: number;
   /** Feedback 164: in der Stufe Eukaryot schon einmal freigeschaltete Eukaryot-Strukturen (danach jede Generation frei) */
@@ -182,6 +185,8 @@ export interface Settings {
   /** Intros der Bosse der Stufe 3 gesehen */
   seenWimper: boolean;
   seenMimi: boolean;
+  /** Punkt 274c: Willkommens-Bildschirm „Eukaryot“ gesehen */
+  seenEuk: boolean;
   /** Auto-Kauf je Struktur (Gen lac-Operon, Feedback 117) */
   auto: Record<string, boolean>;
   /** Ausgabegrenze des Auto-Kaufs: ohne Limit oder höchstens die Hälfte des Vorrats */
@@ -356,7 +361,7 @@ export function newRun(prestige?: PrestigeState): RunState {
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0 };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, symb: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, symbGen: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0 };
   return {
     version: SAVE_VERSION,
     lastSaved: now,
@@ -381,6 +386,7 @@ export function newGame(now = Date.now()): GameState {
       seenAlpha: false,
       seenWimper: false,
       seenMimi: false,
+      seenEuk: false,
       auto: {},
       autoLimit: 'half',
       restriction: true,

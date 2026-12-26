@@ -4,6 +4,7 @@ import { cycleDnaMult, cycleDnaStep } from '../cycles';
 import { DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, PARTS, WAVE_DNA, type DnaBoostId, type GeneId } from '../data';
 import { D, fmt as fmtNum, fmtMass, type Num } from '../num';
 import { CHRONICLE_MAX, newRun, noteEvent, type ChronEntry, type GameState } from '../state';
+import { takeAllSymbionts } from '../symbionts';
 import { synthMult } from '../synth';
 import { geneMult, scaleOf, stageOf, structMult } from '../tick';
 import { gateMissing } from './gates';
@@ -201,6 +202,7 @@ export function canPrestige(s: GameState): boolean {
 export function prestige(s: GameState): number {
   const gain = dnaGain(s);
   if (gain <= 0 || !canPrestige(s)) return 0;
+  takeAllSymbionts(s); // Punkt 274e: offene Angebote gehen beim Wechsel nicht verloren
   s.prestige.dna = s.prestige.dna.add(gain);
   // Rekord im Maßstab der Stufe 1 speichern, damit er über Stufenwechsel vergleichbar bleibt
   s.prestige.dnaRecord = Math.max(s.prestige.dnaRecord ?? 0, gain / stageDnaOf(s));

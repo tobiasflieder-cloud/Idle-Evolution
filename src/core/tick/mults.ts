@@ -5,6 +5,7 @@ import {
 } from '../data';
 import { countBonus } from '../counts';
 import type { GameState } from '../state';
+import { symbiontMult } from '../symbionts';
 import { synthMult } from '../synth';
 import { energyPath, toxinActive } from './eukaryote';
 import { stageOf } from './stage';
@@ -122,7 +123,7 @@ export const effMult = (s: GameState, id: keyof GameState['run']['structures']) 
 };
 
 export function transportCap(s: GameState): number {
-  return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * geneMult(s, 'ptsG') * structMult(s, 'membran', 'uptake') * energyPath(s).uptake * globalMult(s);
+  return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * geneMult(s, 'ptsG') * structMult(s, 'membran', 'uptake') * energyPath(s).uptake * symbiontMult(s, 'chromatophor') * globalMult(s);
 }
 
 /**
