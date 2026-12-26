@@ -66,6 +66,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.65.0 | `1a3fa32` |
 | v0.66.0 | `6d88c77` |
 | v0.67.0 | `c4bdf17` |
+| v0.68.0 | `ff8ecac` |
 
 ## v0.68.0 – Cofaktor-Leiste, Energie-Hebel, Sparsamkeit (Punkte 275–278)
 - **Labor (275):** Cofaktor-Vorräte als Raster mit 4 Spalten, Zahl rechtsbündig.
