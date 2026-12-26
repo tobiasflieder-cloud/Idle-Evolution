@@ -47,7 +47,7 @@
      - **Acyl-Carrier-Protein** (CoA, trägt die wachsende Fettsäure): +1 % Lipide und Biomasse je Stufe. (Nicht „Fettsäure-Synthase“: so heißt schon ein Gen der Stufe 3.)
      - **Serin-Hydroxymethyltransferase** (PLP + Folat): +1 % Aminosäuren und Nukleotide je Stufe (Serin → Glycin, liefert die C1-Einheit für die Nukleotidsynthese).
      - **Succinat-Dehydrogenase** (FAD + Häm): +1 % ATP und Enzyme je Stufe (Komplex II: Citratzyklus und Atmungskette in einem).
-     - **Globine** (Häm): +1 % Kampf und ATP je Stufe (Sauerstoff binden und speichern).
+     - **Myoglobin** (Häm): +1 % Kampf und ATP je Stufe (Sauerstoff speichern). (Nicht „Globine“: so heißen schon Gen und Struktur der Stufe 3.)
      - Namen kollidieren nicht mit vorhandenen Ausbauten (Acetyl-CoA-Carboxylase, Transaminasen, Häm-Enzyme, Methionin-Synthase gibt es schon).
      - Ausbauten mit zwei Cofaktoren kosten beide. Kein DNA-Ausbau im Labor (247). Zuordnung zu den Meilensteinen und genaue Werte mit Sim festlegen.
    - Liste mit Tobi abstimmen; zusammen mit 271 bauen.
