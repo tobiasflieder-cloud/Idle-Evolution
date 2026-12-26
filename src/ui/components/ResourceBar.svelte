@@ -64,7 +64,7 @@
     {
       id: 'biomasse', short: fmtMass(s.run.biomass), amount: fmtMass(s.run.biomass), rate: `+${fmtMass(L.biomassRate)}/s`,
       rows: [{ label: 'Gebildet', value: `${fmtMass(L.biomassRate)}/s` }, ...(L.cells.bio > 0 ? [{ label: 'darin Fresszellen', value: `${fmtMass(L.cells.bio)}/s` }] : []), ...cnt('biomasse')],
-      hint: 'Hauptwährung: Damit kaufst du Strukturen und Jägerzellen.',
+      hint: 'Hauptwährung: Damit kaufst du Strukturen und Zellen für den Kampf.',
       show: true,
     },
     {

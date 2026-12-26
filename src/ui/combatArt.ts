@@ -1,3 +1,4 @@
+import { CAVEATUM, MYXO } from '../core/data';
 // Kampffiguren im Fluoreszenz-Stil (Feedback 79). Jede Funktion liefert SVG-Markup in einem eigenen
 // Koordinatensystem; die Arena setzt sie per <g transform> an ihren Platz. Leuchten wie bei den Icons:
 // dieselbe Linie breiter und durchsichtig darunter, keine Filter.
@@ -66,6 +67,17 @@ export function hunter3(l: HunterLook): string {
   for (let i = 0; i < t; i++) out += `<circle cx="${-12 + i * 3}" cy="${i % 2 ? -6 : -8}" r="1.1" fill="var(--rose)"/>`;
   if (l.lysozym > 0) out += `<path d="M-6 -14.5a3 3 0 1 0 0 5l-1.6-2.5z" fill="var(--r-enzym)"/>`;
   if (l.katalase > 0) out += `<path d="M5 -16l3 1v2.5c0 1.6-1.3 2.6-3 3.2-1.7-.6-3-1.6-3-3.2V-15z" fill="var(--r-enzym)" fill-opacity=".7"/>`;
+  return out;
+}
+
+/**
+ * Schutzzelle des Zellverbunds (Stufe 4, v0.71.0): die Amöbe der Stufe 3, dazu Bläschen mit aufgesammelten Giften
+ * (violett) und ausgeworfene DNA-Fäden, mit denen Sentinel-Zellen Bakterien fangen.
+ */
+export function hunter4(l: HunterLook): string {
+  const net = '<path d="M-14 -9c-6 -4 -9 1 -14 -4M-16 4c-6 0 -8 6 -14 3M-10 11c-3 5 -9 3 -12 7M-24 -10l-3 16M-20 3l-2 9"/>';
+  let out = `<g class="prot" style="animation-delay:-1s" opacity=".75">${glow(net, 'var(--cell-dna)', 0.8)}</g>` + hunter3(l);
+  for (const [x, y] of [[-1, -8], [-12, -4], [9, 5]]) out += `<circle cx="${x}" cy="${y}" r="1.7" fill="var(--violet)" fill-opacity=".85"/>`;
   return out;
 }
 
@@ -170,6 +182,25 @@ export function foe(name: string, color: string): string {
     const v = '<path d="M-8 4c-2-6 2-11 8-11 3 0 5 1 6 3-3-1-6 0-7 3s0 6 3 7c-4 2-8 1-10-2z"/>';
     return fillShape(v, color, 0.3) + glow(v, color, 1.4) + glow('<path d="M6 -4c3-2 5 2 8 0"/>', color, 1);
   }
+  // ---------- Stufe 4 ----------
+  if (name.startsWith('Pilzhyphen')) {
+    // verzweigte Fäden mit Querwänden
+    return glow('<path d="M-14 9c6-2 8-9 14-10s8-6 13-8M-3 1c4 3 6 7 13 7M-9 6c-1-6 0-10 3-15"/>', color, 2.4) +
+      glow('<path d="M-9 4.500l2 3M1 -3l2 4M6 4.500l-1 4M-9 -2l3.5 1"/>', color, 0.8);
+  }
+  if (name.startsWith('Fadenwürmer')) {
+    // spitz zulaufender, geschlängelter Wurm mit Schlund
+    const w = '<path d="M-14 5c4-9 9-9 13-3s8 5 13-5c1-1 2.5 0 2 1.5-4 11-11 12-16 6s-6-3-9 2c-1 1.5-4 0-3-1.500z"/>';
+    return `<g class="prot">${fillShape(w, color, 0.3)}${glow(w, color, 1.3)}${glow('<path d="M12 -2c-2 4-4 5-7 5"/>', color, 0.7)}<circle cx="8" cy="2" r="1.1" fill="${color}"/></g>`;
+  }
+  if (name.startsWith('Pseudomonas-Biofilm')) {
+    // Stäbchen in Schleim, dazu grünblaues Pyocyanin
+    const m = '<path d="M-14 8c-2-8 4-15 12-15s15 5 15 15z"/>';
+    let o = fillShape(m, color, 0.16) + glow(m, color, 1.1);
+    for (const [x, y, a] of [[-6, 3, 10], [1, -2, -20], [6, 4, 15]]) o += `<g transform="translate(${x} ${y}) rotate(${a})">${glow('<rect x="-4" y="-1.6" width="8" height="3.2" rx="1.6"/>', color, 1)}</g>`;
+    for (const [x, y] of [[-10, -9], [3, -11], [12, -7]]) o += `<circle class="cloud" cx="${x}" cy="${y}" r="1.4" fill="var(--r-camp)"/>`;
+    return o;
+  }
   // Rivalen-Kolonie (allgemein)
   const blob = '<path d="M-11 0c0-7 6-11 11-10s11 4 11 10-5 10-11 10-11-3-11-10z"/>';
   return fillShape(blob, color, 0.25) + glow(blob, color, 1.5) + `<circle cx="-3" cy="-2" r="2" fill="${color}"/><circle cx="4" cy="3" r="2" fill="${color}"/>`;
@@ -177,6 +208,43 @@ export function foe(name: string, color: string): string {
 
 /** Bosse (Mittelpunkt 0,0, Größe ca. 60) */
 export function boss(name: string, color: string): string {
+  // ---------- Stufe 4 (zuerst, weil manche Namen wie die früherer Bosse beginnen) ----------
+  if (name === MYXO.name) return myxo();
+  if (name === CAVEATUM.name) return caveatum();
+  if (name === 'Bdellovibrio-Rudel') return [[-20, -14, 0.62, -12], [14, -18, 0.55, 14], [-6, 8, 0.7, 4], [20, 16, 0.6, -20]].map(([x, y, k, a]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${boss('Bdellovibrio', color)}</g>`).join('');
+  if (name === 'Wimpertierchen-Schwarm') return [[-16, -16, 0.55, -10], [18, -4, 0.62, 14], [-12, 16, 0.6, 6]].map(([x, y, k, a]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${wimper()}</g>`).join('');
+  if (name === 'Vampirella') {
+    // orangerote Kugel mit feinen, strahlenförmigen Scheinfüßchen
+    const c = 'hsl(18 95% 62%)';
+    let rays = '';
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, r = 30 + (i % 3) * 4; rays += `<path d="M${(Math.cos(a) * 17).toFixed(1)} ${(Math.sin(a) * 17).toFixed(1)}L${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}"/>`; }
+    const b = '<circle cx="0" cy="0" r="18"/>';
+    return `<g class="prot">${glow(rays, c, 0.8)}</g>` + fillShape(b, c, 0.4) + glow(b, c, 1.8) + glow('<circle cx="-5" cy="-3" r="4"/><circle cx="6" cy="4" r="5"/><circle cx="4" cy="-8" r="2.5"/>', c, 0.8);
+  }
+  if (name.startsWith('Physarum')) {
+    // gelbes Adernetz, vorn ein Fächer
+    const c = 'hsl(50 95% 60%)';
+    const fan = '<path d="M6 -26c14 2 26 12 26 26s-12 24-26 26c5-8 7-17 7-26s-2-18-7-26z"/>';
+    return fillShape(fan, c, 0.35) + glow(fan, c, 1.6) +
+      glow('<path d="M13 0c-14 0-24 2-44-2"/>', c, 3.4) +
+      glow('<path d="M9 -16c-10 4-14 10-24 14M9 16c-8-4-14-10-22-15M-15 -2c-6-8-10-10-16-16M-13 1c-6 6-8 12-16 17"/>', c, 2) +
+      glow('<path d="M13 -10c6-2 10-4 14-4M14 2c6 0 10 1 16 1M12 12c6 2 9 4 13 5"/>', c, 0.9);
+  }
+  if (name.startsWith('Arthrobotrys')) {
+    // Fäden mit dreizelligen Fangschlingen, eine hält einen Wurm
+    const c = 'hsl(38 60% 74%)';
+    let rings = '';
+    for (const [x, y] of [[-16, -10], [12, 4], [-6, 18]]) rings += `<circle cx="${x}" cy="${y}" r="7"/>`;
+    return glow('<path d="M-34 8c12-4 20-8 34-8s22-8 34-14M-16 -3c-2 10 4 14 10 16M12 -3c4 10 10 16 18 20"/>', c, 2.2) + glow(rings, c, 2.6) +
+      `<g class="prot">${glow('<path d="M-30 -20c6-2 8 6 14 10s10 4 12 12"/>', color, 2.6)}</g>`;
+  }
+  if (name === 'Betrüger-Verbund' || name.startsWith('Rivalen-Verbund')) {
+    // Fruchtkörper der Rivalen: dünner Stiel, großer Sporenkopf
+    const c = name === 'Betrüger-Verbund' ? 'hsl(285 70% 72%)' : color;
+    return [[-18, 26, 34, 6], [0, 28, 48, 9], [18, 26, 30, 6]].map(([x, y, h, r]) =>
+      glow(`<path d="M${x} ${y}q3 ${-h / 2} 0 ${-h}"/>`, c, 2) + fillShape(`<circle cx="${x}" cy="${y - h}" r="${r}"/>`, c, 0.4) + glow(`<circle cx="${x}" cy="${y - h}" r="${r}"/>`, c, 1.4)).join('') +
+      glow('<path d="M-30 28c10-4 50-4 60 0"/>', c, 1.4);
+  }
   if (name.startsWith('Bdellovibrio')) {
     const b = '<path d="M-10 6c-4-8 2-16 12-15 5 0 8 2 9 5-5-2-10 0-11 4s1 8 5 9c-6 3-12 1-15-3z"/>';
     return `<g transform="scale(1.6)">${fillShape(b, color, 0.3)}${glow(b, color, 1.4)}${glow('<path class="flag" d="M10 -6c5-4 8 4 13 0s8 4 13 0"/>', color, 1.1)}</g>`;
@@ -266,13 +334,42 @@ export function boss(name: string, color: string): string {
 }
 
 /** Alle Gegnerformen für die Übersichtsseite */
-export const FOE_NAMES = ['Kokken-Kolonie', 'Stäbchen-Schwarm', 'Spirillen', 'Vibrionen', 'Rivalen-Kolonie', 'Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien', 'Viren-Schwarm', 'Pseudomonaden', 'Mykobakterien', 'Legionellen'];
+export const FOE_NAMES = ['Kokken-Kolonie', 'Stäbchen-Schwarm', 'Spirillen', 'Vibrionen', 'Rivalen-Kolonie', 'Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien', 'Viren-Schwarm', 'Pseudomonaden', 'Mykobakterien', 'Legionellen', 'Pilzhyphen', 'Fadenwürmer', 'Pseudomonas-Biofilm'];
 export const BOSS_NAMES = [
   'Bdellovibrio (Räuberbakterium)', 'Myxobakterien-Schwarm', 'Streptomyces (Antibiotika)',
   'Bakteriophagen T4', 'Biofilm-Konsortium', 'Cyanobakterien-Matte', 'Rivalen-Kolonie 35', 'Asgard-Archaeon',
   'Streptokokken-Biofilm', 'Spirochäten-Knäuel', 'Myxobakterien-Fruchtkörper', 'Staphylokokken-Kolonie', 'Bdellovibrio-Rudel', 'Alphaproteobakterium',
   'Marseillevirus', 'Mykobakterien-Kolonie', 'Wimpertierchen', 'Pandoravirus', 'Naegleria (Räuber-Amöbe)', 'Stickstoff-Fixierer (UCYN-A)', 'Mimivirus',
+  'Wimpertierchen-Schwarm', 'Vampirella', MYXO.name, 'Physarum (Schleimpilz)', 'Arthrobotrys (Fangpilz)', 'Betrüger-Verbund', CAVEATUM.name,
 ];
+
+/** Zwischenboss der Stufe 4: Fruchtkörper von Myxococcus (passend zum Porträt): Kuppel voller runder Sporen, am Fuß gleitende Stäbchen */
+export function myxo(): string {
+  const c = 'hsl(28 90% 64%)';
+  const dome = '<path d="M-20 22c-8-18 2-44 20-44s28 26 20 44z"/>';
+  let sp = '';
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 17 * Math.sqrt(i / 26); sp += `<circle cx="${(Math.cos(a) * r).toFixed(1)}" cy="${(Math.sin(a) * r * 1.1 - 2).toFixed(1)}" r="2.4"/>`; }
+  let rods = '';
+  for (let i = 0; i < 9; i++) rods += `<rect x="${-38 + i * 8}" y="${22 + (i % 3) * 3}" width="8" height="2.6" rx="1.3"/>`;
+  return fillShape(dome, c, 0.2) + glow(dome, c, 1.8) + glow(sp, c, 0.8) + `<g class="prot">${glow(rods, 'hsl(345 85% 72%)', 1)}</g>`;
+}
+
+/** Finale der Stufe 4: Dictyostelium caveatum (passend zum Porträt): violette Amöbe mit langen Armen, in ihr verschluckte grüne Amöben */
+export function caveatum(): string {
+  const c = 'hsl(288 80% 66%)', prey = 'var(--r-biomasse)';
+  let arms = '', inner = '';
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2 + 0.15, x = Math.cos(a), y = Math.sin(a), r = 34 + (i % 3) * 4;
+    arms += `<path d="M${(x * 18).toFixed(1)} ${(y * 18).toFixed(1)}Q${(x * 27 - y * 4).toFixed(1)} ${(y * 27 + x * 4).toFixed(1)} ${(x * r).toFixed(1)} ${(y * r).toFixed(1)}"/>`;
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = i * 60;
+    const e = `<ellipse cx="0" cy="-13" rx="3.6" ry="2.4"/>`;
+    inner += `<g transform="rotate(${a})">${fillShape(e, prey, 0.45)}${glow(e, prey, 0.9)}</g>`;
+  }
+  const body = '<circle cx="0" cy="0" r="19.5"/>', nuc = '<circle cx="0" cy="0" r="6.5"/>';
+  return `<g class="prot">${glow(arms, c, 3)}</g>` + fillShape(body, c, 0.28) + glow(body, c, 2) + fillShape(nuc, 'var(--cell-dna)', 0.45) + glow(nuc, 'var(--cell-dna)', 1) + inner;
+}
 
 /**
  * Endboss Asgard-Archaeon (Feedback 84), passend zum Porträt: runde Zelle mit S-Layer-Gitter,

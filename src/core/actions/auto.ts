@@ -5,7 +5,7 @@ import { D, costSeries, type Num } from '../num';
 import type { GameState } from '../state';
 import { scaleOf } from '../tick';
 import type { BulkRes } from './bulk';
-import { buyCell, cellOpen, cellTypesOf, quoteCell } from './cells';
+import { buyCell, cellTypesOf, quoteCell } from './cells';
 import { buyTrait, quoteTrait, traitGate, traitText } from './combat';
 import { setAutoCtx } from './log';
 import { trpLRiboGain } from './prestige';
@@ -54,7 +54,7 @@ export function isCellAutoKey(key: string): boolean { return key.startsWith('zel
 export function autoOn(s: GameState, key: string): boolean {
   if (isTraitAutoKey(key)) return traitAutoUnlocked(s) && !!s.settings.auto?.[key];
   if (isEffAutoKey(key)) return effAutoUnlocked(s) && !!s.settings.auto?.[key];
-  if (isCellAutoKey(key)) return cellOpen(s, key.slice(8) as CellTypeId) && !!s.settings.auto?.[key];
+  if (isCellAutoKey(key)) return cellTypesOf(s).includes(key.slice(8) as CellTypeId) && !!s.settings.auto?.[key];
   return isStructAutoKey(key) && !!s.settings.auto?.[key];
 }
 export function setAuto(s: GameState, key: string, on: boolean): void {

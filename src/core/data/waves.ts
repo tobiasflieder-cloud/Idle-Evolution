@@ -1,5 +1,6 @@
 // Gegner, Bosse und das Wellen-Modell
 import { FREMD } from './combat';
+import { HABITATS, type FoeHint } from './reach';
 import type { Stage } from './structures';
 
 const ENEMY_NAMES = [
@@ -34,7 +35,9 @@ export interface WaveDef {
   /** Kurzer Infotext zum Gegner (Punkt 274e: Bosse, die sich aufnehmen lassen) */
   info?: string;
 }
-export type EnemyKind = 'virus' | 'bakterium' | 'myko' | 'protist' | 'cyano';
+export type EnemyKind = 'virus' | 'bakterium' | 'myko' | 'protist' | 'cyano'
+  // Stufe 4 (Zellverbund)
+  | 'schwarm' | 'pilz' | 'wurm' | 'gift' | 'amoebe';
 /** Fremdgene einer Welle (Stufe 2: Wellenzählung der Stufe, die Merkmale beginnen dort wieder bei 0) */
 function waveGenes(m: number, boss: boolean, final: boolean): number {
   return FREMD.base * Math.pow(FREMD.growth, m - 1) * (boss ? FREMD.boss : 1) * (final ? FREMD.final : 1);
@@ -94,6 +97,11 @@ const BOSS_PROFILE: Record<EnemyKind, { hp: number; dps: number }> = {
   myko: { hp: 2.5, dps: 0.4 },
   protist: { hp: 1.3, dps: 0.8 },
   cyano: { hp: 1.7, dps: 0.6 }, // Schleimhülle und Zusammenhalt: zäh, aber wenig Schaden
+  schwarm: { hp: 0.7, dps: 1.45 },
+  pilz: { hp: 2.2, dps: 0.45 },
+  wurm: { hp: 0.6, dps: 1.7 },
+  gift: { hp: 1.4, dps: 0.9 },
+  amoebe: { hp: 1, dps: 1 },
 };
 /** Boss in der Mitte der Stufe Eukaryot: ein Wimpertierchen, selbst ein Fresszellen-Jäger */
 export const WIMPER = {
@@ -115,6 +123,54 @@ export const MIMI = {
  * Stufe 2 Welle 55–60 (= Stufe-1-Welle 73–78); mit 26 fielen die ersten 34 Wellen in zwei Minuten.
  */
 export const STAGE3_WAVE = { offset: 60, introWaves: 3 };
+
+// ---------- Stufe 4 (Zellverbund, v0.71.0) ----------
+/** Zwischenboss des Zellverbunds */
+export const MYXO = {
+  wave: 20,
+  name: 'Myxococcus-Fruchtkörper',
+  strength: 2,
+  info: 'Hunderttausend Räuberbakterien der Art Myxococcus xanthus haben sich zusammengezogen und einen eigenen Fruchtkörper gebaut. Sie lösen ihre Beute gemeinsam mit Enzymen auf. Bakterien haben den Trick mit dem Verbund ganz unabhängig von den Amöben erfunden.',
+};
+/** Finale des Zellverbunds: der kannibalische Verwandte */
+export const CAVEATUM = {
+  wave: 40,
+  name: 'Dictyostelium caveatum',
+  strength: 30,
+  info: 'Ein naher Verwandter, der andere Amöben frisst. Er folgt demselben Lockstoff cAMP, mischt sich unter den fremden Verbund und knabbert ihn von innen auf. Wenige seiner Zellen genügen, um einen ganzen Verbund zu verzehren.',
+};
+export interface Foe4 { name: string; kind: EnemyKind; hp: number; dps: number; size: number; info: string }
+/** Vier Gegnertypen, jeder kommt mit einem Lebensraum (`foe` in HABITATS); Stärke (Wurzel aus LP × Schaden) etwa gleich */
+export const ENEMY4: Record<FoeHint, Foe4> = {
+  myxo: { name: 'Myxobakterien-Schwarm', kind: 'schwarm', hp: 0.5, dps: 2, size: 1, info: 'Räuberische Bakterien, die in Rudeln über den Boden gleiten. Sie umzingeln ihre Beute und lösen sie gemeinsam mit Enzymen auf.' },
+  hyphen: { name: 'Pilzhyphen', kind: 'pilz', hp: 3.4, dps: 0.3, size: 3, info: 'Feine Pilzfäden wachsen langsam durch Laub und Boden und umspinnen, was im Weg liegt. Ihre Wand aus Chitin ist sehr widerstandsfähig.' },
+  nematode: { name: 'Fadenwürmer', kind: 'wurm', hp: 0.4, dps: 2.5, size: 3, info: 'Kaum einen Millimeter lang, aber riesig gegen eine Amöbe. Viele Bodenwürmer fressen Bakterien und saugen dabei auch Amöben ein.' },
+  pseudomonas: { name: 'Pseudomonas-Biofilm', kind: 'gift', hp: 1.6, dps: 0.9, size: 2, info: 'Bakterien in einer gemeinsamen Schleimschicht. Farbstoffe wie Pyocyanin erzeugen Sauerstoffradikale und vergiften die Fresszellen. Katalase und SOD machen diese Radikale unschädlich.' },
+};
+/** Reihenfolge der Plätze; was noch gesperrt ist, wird durch einen freigeschalteten Typ ersetzt */
+const SLOTS4: FoeHint[] = ['myxo', 'hyphen', 'nematode', 'pseudomonas'];
+/** Gegnertypen, die bis zum Lebensraum `hab` (Nummer in HABITATS) vorkommen */
+export const foesAt = (hab: number): FoeHint[] => SLOTS4.filter((f) => HABITATS.findIndex((h) => h.foe === f) <= hab);
+export function foe4(n: number, hab: number): Foe4 {
+  const open = foesAt(hab);
+  const slot = SLOTS4[(n - 1) % SLOTS4.length];
+  return ENEMY4[open.includes(slot) ? slot : open[(n - 1) % open.length]];
+}
+const BOSSES4: Record<number, { name: string; kind: EnemyKind; info: string }> = {
+  5: { name: 'Bdellovibrio-Rudel', kind: 'schwarm', info: 'Winzige Räuber, die in andere Bakterien eindringen, sie von innen auffressen und sich dort vermehren. Sie jagen dieselbe Beute wie deine Amöben.' },
+  10: { name: 'Wimpertierchen-Schwarm', kind: 'protist', info: 'Ein einzelnes Wimpertierchen kennst du schon. Im Wasserfilm des Bodens weiden viele zugleich und strudeln alles in ihren Zellmund, was klein genug ist.' },
+  15: { name: 'Vampirella', kind: 'amoebe', info: 'Eine leuchtend orangerote Amöbe. Sie löst ein rundes Loch in die Zellwand von Algen und Pilzen und saugt den Inhalt aus.' },
+  25: { name: 'Physarum (Schleimpilz)', kind: 'amoebe', info: 'Der gelbe Rivale: eine einzige Riesenzelle mit unzähligen Kernen, die ohne Gehirn den kürzesten Weg zum Futter findet. Sie überwächst alles, was sie verdauen kann.' },
+  30: { name: 'Arthrobotrys (Fangpilz)', kind: 'pilz', info: 'Ein Pilz, der aus seinen Fäden Schlingen und klebrige Netze baut. Damit fängt er Fadenwürmer, durchwächst und verdaut sie.' },
+  35: { name: 'Betrüger-Verbund', kind: 'amoebe', info: 'Manche Stämme von Dictyostelium drücken sich vor der Arbeit: Sie werden fast nur Sporen und überlassen anderen das Sterben im Stiel. Gegen sie hilft, Verwandte zu erkennen.' },
+};
+/**
+ * Stufe 4: Gegner so stark wie Welle n + offset der Stufe 1, damit der Kampf dort beginnt, wo er beim Eukaryoten
+ * aufhört. Der Einstieg ist länger als in Stufe 3, weil die Schutzzellen erst eine Weile gezogen werden müssen.
+ * `step`: Danach steigt die Stärke je Welle auf das 2,4-Fache statt ×1,56, weil die Schutzzellen mit jeder Generation
+ * um mehrere Zehnerpotenzen stärker werden. So liegt Dictyostelium caveatum etwa zwölf Generationen nach dem Eintritt.
+ */
+export const STAGE4_WAVE = { offset: 97, introWaves: 14, step: 2 };
 const ENEMY2 = ['Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien'];
 const BOSSES2: Record<number, string> = {
   5: 'Streptokokken-Biofilm',
@@ -178,11 +234,35 @@ export function ramp1(n: number): number {
   return r;
 }
 
-/** Stufe 4: bis der Kampf im Verbund kommt (Zellverbund, Schritt 3), gelten die Wellen des Eukaryoten weiter */
-export const waveStage = (stage: Stage): 1 | 2 | 3 => (stage === 4 ? 3 : stage);
-
-export function wave(n: number, stage: Stage = 1): WaveDef {
-  if (waveStage(stage) === 3) {
+/** `hab`: Lebensraum (Nummer in HABITATS), nur in Stufe 4 wichtig: Er bestimmt, welche Gegnertypen vorkommen */
+export function wave(n: number, stage: Stage = 1, hab = 0): WaveDef {
+  if (stage === 4) {
+    const boss = n % 5 === 0;
+    const final = n === CAVEATUM.wave, mid = n === MYXO.wave;
+    const m = 1 + (n - 1) * STAGE4_WAVE.step + STAGE4_WAVE.offset * Math.min(1, (n - 1) / STAGE4_WAVE.introWaves);
+    const am = (final ? CAVEATUM.strength : mid ? MYXO.strength : 1) * introOf(n);
+    const e = foe4(n, hab);
+    const b = !boss ? null
+      : final ? { name: CAVEATUM.name, kind: 'amoebe' as const, info: CAVEATUM.info }
+      : mid ? { name: MYXO.name, kind: 'schwarm' as const, info: MYXO.info }
+      : BOSSES4[n] ?? { name: `Rivalen-Verbund ${n}`, kind: 'amoebe' as const, info: undefined };
+    const kind = b ? b.kind : e.kind;
+    const prof = b ? BOSS_PROFILE[b.kind] : e;
+    const core = waveCore(m, boss, 0, am);
+    return {
+      n,
+      name: b ? b.name : e.name,
+      boss,
+      hp: core.hp * prof.hp,
+      dps: core.dps * prof.dps,
+      loot: 3 * Math.pow(m, 1.5) * (boss ? 3 : 1) * (final ? 20 : 1),
+      genes: waveGenes(n, boss, final),
+      kind,
+      size: boss ? 3 : e.size,
+      info: b ? b.info : e.info,
+    };
+  }
+  if (stage === 3) {
     const boss = n % 5 === 0;
     const mimi = n === MIMI.wave;
     const wim = n === WIMPER.wave;

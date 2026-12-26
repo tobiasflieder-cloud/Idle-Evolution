@@ -57,9 +57,9 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const eff = allocate(supply + buffered, demand);
 
   // Produktion
-  // Biomasse je Stück Zytoplasma bei voller Energie; Fresszellen (Stufe 4) arbeiten mit denselben Boni, aber unabhängig vom ATP des Kerns
+  // Biomasse je Stück Zytoplasma bei voller Energie; Fresszellen (Stufe 4) arbeiten mit denselben Boni
   const bioPer = PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * labMult(s, 'biomasse') * countBonus(s, 'biomasse') * (1 + META_VAL.anabBio * metaEff('anabol', meta.anabol ?? 0)) * geneMult(s, 'ftsZ') * geneMult(s, 'tor') * geneMult(s, 'cdk') * habitatMult(s, 'biomasse');
-  const cellBio = cellWork(s, 'fress') * bioPer;
+  const cellBio = cellWork(s, 'fress') * bioPer * eff.zellen;
   const bioRate = D(st.zytoplasma.count * bioPer * eff.wachstum + cellBio);
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
@@ -133,7 +133,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     lipT = (st.fettsaeure?.count ?? 0) * PROD.transLipid * fatWork * eff.synthese * lb * tox.eff;
     // Glattes ER (Stufe 3): eigene Synthese
     if (s3) lipS = (st.ser?.count ?? 0) * SER.lipid * effMult(s, 'ser') * structMult(s, 'ser', 'lipid') * geneExtra(s, 'fas') * eff.synthese * lb * tox.eff;
-    lipC = cellWork(s, 'speicher') * PROD.transLipid * fatWork * lb * tox.eff;
+    lipC = cellWork(s, 'speicher') * PROD.transLipid * fatWork * lb * tox.eff * eff.zellen;
     r.lipids = (r.lipids ?? D(0)).add((lipZ + lipT + lipS + lipC) * dt);
   }
 

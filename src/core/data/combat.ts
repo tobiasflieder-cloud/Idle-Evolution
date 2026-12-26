@@ -21,7 +21,7 @@ export const TRAITS: TraitDef[] = [
 ];
 // ---------- Kampf-Enzyme (Feedback 78), bezahlt mit Enzymen ab der Enzym-Ära ----------
 export type CombatEnzId = 'lysozym' | 'katalase';
-export const COMBAT_ENZ: { id: CombatEnzId; name: string; role: string; info: string; baseCost: number; ratio: number; mult: number; boss?: number }[] = [
+export const COMBAT_ENZ: { id: CombatEnzId; name: string; role: string; info: string; baseCost: number; ratio: number; mult: number; boss?: number; /** Zusatz je Stufe gegen den Schaden giftiger Gegner (Stufe 4) */ detox?: number }[] = [
   {
     id: 'lysozym', name: 'Lysozym', role: 'Schaden',
     info: 'Spaltet das Peptidoglykan der Zellwand gegnerischer Bakterien. Schaden ×1,12 pro Stufe, gegen gepanzerte Bosse zusätzlich ×1,05.',
@@ -30,7 +30,7 @@ export const COMBAT_ENZ: { id: CombatEnzId; name: string; role: string; info: st
   {
     id: 'katalase', name: 'Katalase & SOD', role: 'Schutz',
     info: 'Katalase und Superoxid-Dismutase entgiften reaktive Sauerstoffverbindungen und Gegnergifte. Erlittener Schaden ×0,92 pro Stufe.',
-    baseCost: 400, ratio: 2, mult: 0.92,
+    baseCost: 400, ratio: 2, mult: 0.92, detox: 0.97,
   },
 ];
 export const CENZ = Object.fromEntries(COMBAT_ENZ.map((e) => [e.id, e])) as Record<CombatEnzId, (typeof COMBAT_ENZ)[number]>;
@@ -44,6 +44,11 @@ export const TRAIT2: Record<TraitId, { name: string; info: string }> = {
   zellwand: { name: 'Zellkortex', info: 'Ein dichtes Netz aus Aktin direkt unter der Membran macht die Zelle widerstandsfähig, ganz ohne starre Wand.' },
   toxin: { name: 'Porenbildner', info: 'Peptide wie die Amoebaporen der Amöben stanzen Löcher in die Membran von Bakterien.' },
   kapsel: { name: 'Glykokalyx', info: 'Eine Hülle aus Zuckerketten auf der Membran fängt Angriffe ab.' },
+};
+
+/** Merkmale in Stufe 4: Dictyostelium-Amöben haben keine Geißel, sie kriechen */
+export const TRAIT4: Partial<Record<TraitId, { name: string; info: string }>> = {
+  geissel: { name: 'Scheinfüßchen', info: 'Aktin schiebt die Membran nach vorn, Myosin zieht den Rest nach. Schnelle Schutzzellen sind öfter am Gegner.' },
 };
 
 export const CREATURE = {
@@ -123,3 +128,9 @@ export const HYDRO_UP: { id: HydroUpId; name: string; info: string; baseCost: nu
   },
 ];
 export const HYDRO = Object.fromEntries(HYDRO_UP.map((h) => [h.id, h])) as Record<HydroUpId, (typeof HYDRO_UP)[number]>;
+/** Dieselben Upgrades im Zellverbund: andere Gegner, andere Enzyme */
+export const HYDRO4: Record<HydroUpId, { name: string; info: string }> = {
+  gross: { name: 'Große Nahrungsvakuole', info: 'Mehr Hydrolasen in den Lysosomen: Auch Stücke eines Pseudomonas-Biofilms lassen sich verschlingen und verdauen. Braucht Phagozytose.' },
+  wachs: { name: 'Chitinasen gegen Pilze', info: 'Chitinasen spalten das Chitin in der Zellwand der Pilzfäden. Lebenspunkte der Pilze ×0,8 pro Stufe.' },
+  virus: { name: 'Proteasen gegen Würmer', info: 'Fadenwürmer schützt eine Hülle aus Kollagen. Lysosomale Proteasen greifen sie an, und angegriffene Würmer fressen weniger. Schaden der Fadenwürmer ×0,85 pro Stufe.' },
+};

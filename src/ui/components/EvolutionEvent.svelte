@@ -62,7 +62,7 @@
       {#if kind === 'evo4'}
         <h2>Evolution: Zellverbund</h2>
         <p class="small">Das Haftprotein <b>csA</b> hält Nachbarzellen zusammen: Aus einer Zelle werden viele, die sich die Arbeit teilen, wie bei der Amöbe <i>Dictyostelium</i>.</p>
-        <p class="small muted">DNA, Genomgröße, alle Gene, das Mitochondrium, Endosymbionten und das Labor bleiben, alles andere wird neu aufgebaut. Neu: <b>Zelltypen</b>, der Botenstoff <b>cAMP</b> und ein vierter Stammbaum.</p>
+        <p class="small muted">DNA, Genomgröße, alle Gene, das Mitochondrium, Endosymbionten und das Labor bleiben, alles andere wird neu aufgebaut. Neu: <b>Zelltypen</b>, der Botenstoff <b>cAMP</b>, die <b>Reichweite</b> mit Lebensräumen und Fruchtkörpern, ein vierter Stammbaum und neue Gegner bis zu Dictyostelium caveatum.</p>
       {:else if kind === 'evo3'}
         <h2>Evolution: Eukaryot</h2>
         <p class="small">Aktinfäden und Myosin-Motoren machen die Zelle <b>formbar</b>: Sie kriecht mit Scheinfüßchen und kann Beute umfließen. Zusammen mit dem Mitochondrium ist sie ein echter <b>Eukaryot</b>.</p>

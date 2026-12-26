@@ -21,7 +21,7 @@ Vorbild *Dictyostelium*: Amöben fressen und teilen sich, sammeln sich bei Nahru
 - **Entwürfe:** Leinwand https://claude.ai/artifact/744hqVeapWy2HSW3ZZ2xth, Seite „Zellverbund“: Zentralverbund und drei Darstellungen der Zelltypen (kompakte Liste, Kolonie-Bild, große Karten). **Entschieden (Tobi):** **kompakte Liste** zum Kaufen, darüber ein **kleines Kolonie-Bild** (Probe: Tobi prüft beim Spielen, ob es gefällt oder irgendwann stört; abschaltbar bzw. einklappbar vorsehen).
 
 ## Umsetzung (v0.69.0, Schritt 1 von 3)
-**Noch gesperrt:** *csaA* hat `soon: true`. Freigeben erst nach Schritt 3. In die Stufe kommt man bis dahin nur per `evolve4(s)` im Test oder mit `SIM_VERBUND=1` in der Simulation.
+**Damals noch gesperrt (freigegeben mit v0.71.0):** *csaA* hatte `soon: true`. Freigeben erst nach Schritt 3. In die Stufe kommt man bis dahin nur per `evolve4(s)` im Test oder mit `SIM_VERBUND=1` in der Simulation.
 - **Übergang:** `evolve4()` in `core/actions/prestige.ts`, nach dem Muster von `evolve3()`. *csaA* braucht den Sieg über das Mimivirus und kostet 300 T DNA. Maßstab `STAGE4` in `core/data/progress.ts` (Biomasse ×200, Proteine und Enzyme ×250, DNA ×450, ATP-Bedarf 3000).
 - **Kern:** alle Strukturen, Pfade und Meilensteine der Stufe 3. Kampf und Wellen laufen bis Schritt 3 wie beim Eukaryoten weiter. Endosymbionten wirken weiter, neue kommen nicht dazu.
 - **Zelltypen** (`core/data/cells.ts`, `core/tick/colony.ts`, `core/actions/cells.ts`): Leistung = Anzahl × 1,1^Stufe × *pdsA* × Boni. Eine Fress-, Energie- oder Speicherzelle leistet so viel wie 0,4 Zytoplasma, Membranen oder Fettsäure-Transporter; so wirken alle Gene mit. Zellteilung ×1,18 bis ×1,2 je Zelle (Biomasse), Typ-Stufe 12 cAMP × 2,2^Stufe.
@@ -32,7 +32,7 @@ Vorbild *Dictyostelium*: Amöben fressen und teilen sich, sammeln sich bei Nahru
 - **Für das Balancing in Schritt 3:** (1) Ab der zweiten Generation wächst die DNA je Wechsel kaum noch, es fehlen die Gene der übrigen Zweige. (2) Zwischen den Generationen kamen bei den Zellen keine neuen Höchststände dazu (Fresszellen 199 → 196). (3) ATP ist im Verbund kein Engpass (Auslastung etwa 0 %), Energiezellen und der Puffer der Speicherzellen zählen deshalb noch wenig. (4) Die ersten Käufe folgen sehr schnell aufeinander, weil der Stand sehr viel Genom-Bonus mitbringt.
 
 ## Umsetzung (v0.70.0, Schritt 2 von 3)
-**Weiter gesperrt:** *csaA* behält `soon: true`. Alle Werte stehen in `core/data/reach.ts` und sind geschätzt; das Balancing folgt mit Schritt 3.
+**Damals weiter gesperrt (freigegeben mit v0.71.0):** *csaA* behielt `soon: true`. Alle Werte stehen in `core/data/reach.ts` und sind geschätzt; das Balancing folgt mit Schritt 3.
 - **Reichweite** (`run.reach`, in µm², `core/tick/reach.ts`): gilt je Lauf. Erreichbare Glukose × (1 + Fläche / 0,1 mm²)^0,2, also ×1,6 bei zehnfacher Fläche. Angehängt an `foodMult`. Anzeige `fmtArea`.
 - **Leiste:** Bei vier festen Spalten sind die Lipide in die Übersicht gewandert, weil sie im Verbund selten der Engpass sind.
 - **Wanderzellen:** 0,2 µm²/s je Zelle × Typ-Stufe × *pdsA* × Chemotaxis × Schleimscheide × Phototaxis × Lebensraum.
@@ -51,3 +51,16 @@ Vorbild *Dictyostelium*: Amöben fressen und teilen sich, sammeln sich bei Nahru
 
   Je Generation 9 bis 17 Fruchtkörper. Laubstreu und Waldboden fallen in der ersten Generation, Tierkot in der achten (Ziel-Profil). Mitgenommen werden 26 bis 31 Startzellen und 0,4 bis 2,7 cm² Startfläche. Dieselbe sechste Generation endet mit Startzellen und Startfläche bei 7,8 cm², ohne bei 5,8 cm². DNA je Wechsel 730 T bis 1,3e15.
 - **Für das Balancing in Schritt 3:** (1) Baumstumpf und Waldlichtung sind in neun Generationen nicht in Sicht; die Fläche wächst nur noch über die Gene, weil die Zellzahl bei rund 200 je Typ stehen bleibt. (2) Startzellen und Startfläche helfen der Reichweite, der DNA aber kaum (1,13e15 gegen 1,12e15), denn 30 Zellen sind nach kurzer Zeit nachgekauft. (3) Laubstreu und Waldboden kommen sehr schnell nacheinander. (4) Die DNA je Wechsel wächst weiter nur langsam. (5) ATP bleibt kein Engpass (Auslastung etwa 0 %).
+
+## Umsetzung (v0.71.0, Schritt 3 von 3)
+**Freigegeben:** *csaA* ist nach dem Sieg über das Mimivirus für 150 T DNA kaufbar (geplant waren 300 T). Der Generations-Reiter nennt in Stufe 3 den „Schritt zum Zellverbund“, in Stufe 4 „Schwarm: bald“. Die Angaben unter Schritt 1 und 2 sind der damalige Stand; bei Zahlen gilt dieser Abschnitt und `balancing.md`.
+- **Kampf (Variante A):** Die Schutzzellen sind die neuen Jägerzellen (`fighters`, `fighterName` in `core/tick/stage.ts`). Anzahl mit Biomasse, Stufe mit cAMP. Merkmale, Kampf-Enzyme und Endosymbionten wirken weiter.
+- **Gegner** (`ENEMY4`, `foe4`): Myxobakterien-Schwarm (Schaden), Pilzhyphen (Lebenspunkte), Fadenwürmer (Schaden), *Pseudomonas*-Biofilm (Gift). Jeder Typ kommt erst mit seinem Lebensraum; bis dahin füllt ein schon bekannter den Platz. Gegen Hyphen helfen Chitinasen, gegen Würmer Proteasen, gegen den Biofilm die Entgiftung.
+- **Bosse** (`BOSSES4`, `MYXO`, `CAVEATUM`): 5 Bdellovibrio-Rudel · 10 Wimpertierchen-Schwarm · 15 *Vampirella* · **20 *Myxococcus*-Fruchtkörper** · 25 *Physarum* · 30 *Arthrobotrys* · 35 Betrüger-Verbund · **40 *Dictyostelium caveatum***. Danach „Rivalen-Verbund“. Keiner bringt einen Endosymbionten.
+- **Wellen** (`STAGE4_WAVE`): Einstieg über 14 Wellen auf die Höhe eines späten Eukaryoten, danach ×2,4 Stärke je Welle.
+- **Stammbaum 4, Abwehr:** *TirA* ×1,25 Kampfkraft, *DNA-Fallen* ×1,3 Schaden, *TgrB/TgrC* ×1,3 Lebenspunkte (je 20 Stufen), *NOX-Enzyme* zählen besiegte Wellen.
+- **Stammbaum 4, Erbgut:** *Parasexueller Zyklus* und *Makrozyste* DNA je ×1,25, *Countin* Zellteilung ×0,95, *Kooperation* zählt alle Zellen. Dazu *fAR1* (zählt Lebensräume) und *RegA* (zählt Fruchtkörper).
+- **ATP der Zelltypen** (`CELL_ATP`): Fress-, Signal-, Wander-, Schutz- und halb die Speicherzellen verbrauchen ATP. Der Bedarf wächst langsamer (hoch 0,75) als der Energie-Ausbau des Laufs, jeder Ausbau entlastet also. **Der Kern wird zuerst versorgt**, die Zelltypen bekommen den Rest: Eine neue Zelle kann den Lauf nie bremsen. Energiezellen versorgen sich selbst.
+- **Startzellen** zählen nicht in den Preis der nächsten Teilung (`cells[].seed`) und wachsen mit Sporen hoch 0,65 (vorher Wurzel).
+- **Lebensräume:** Schwellen jetzt 1 mm² · 5 cm² · 25 cm² · 2 dm² · 1 m² (vorher 1 cm², 10 cm², 1 dm²). Chemotaxis und Schleimscheide ×1,35, Phototaxis und Sporenhülle ×1,3.
+- **Biologische Vereinfachungen:** Sentinel-Zellen sind im Spiel dauerhafte Kämpfer, in Wirklichkeit werden sie laufend abgestoßen und ersetzt. Der parasexuelle Zyklus ist bei *Dictyostelium* vor allem aus dem Labor bekannt.

@@ -69,6 +69,8 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
   if (stageOf(s) === 4) factors.push({ id: 'euk', label: 'Genom der Kernzellen', value: STAGE4.dna, detail: 'viele Zellen kopieren dasselbe Genom' });
   geneFactorRow('telomer', 'Telomerase, TERC');
   geneFactorRow('histon', 'Histone');
+  geneFactorRow('makrozyste', 'Makrozyste');
+  geneFactorRow('parasex', 'Parasexueller Zyklus');
   // Punkt 268: vier DNA-Gene der späten Stufe 2, zusammen eine Zeile
   const late = (['orc', 'porvor', 'mcm', 'kondensin'] as const).filter((g) => s.prestige.genes[g] > 0);
   if (late.length) factors.push({ id: 'chromosom', label: 'Chromosomen-Gene', value: late.reduce((a, g) => a * geneMult(s, g), 1), detail: late.map((g) => s.prestige.genes[g]).join(' + ') });
@@ -225,7 +227,7 @@ export function prestige(s: GameState): number {
   const seed = sporeSeed(s); // v0.70.0: Startzellen und Startfläche aus dem besten Fruchtkörper
   s.run = newRun(s.prestige);
   s.run.synth = lab;
-  for (const id of Object.keys(seed.cells) as (keyof typeof seed.cells)[]) s.run.cells[id].n = seed.cells[id];
+  for (const id of Object.keys(seed.cells) as (keyof typeof seed.cells)[]) s.run.cells[id] = { n: seed.cells[id], lvl: 0, seed: seed.cells[id] };
   s.run.reach = seed.area;
   emit({ a: 'prestige', lvl: s.prestige.generation, n: gain });
   return gain;
@@ -321,7 +323,6 @@ export function evolve3(s: GameState): void {
 /**
  * Schritt zum Zellverbund (Gen csaA, Wurzel von Stammbaum 4): dauerhaft. DNA, Genomgröße und Genom-Strang, alle Gene
  * (auch das Mitochondrium), Endosymbionten, Labor und Einstellungen bleiben; alle Anzahlen und Vorräte fallen auf 0.
- * Solange csaA `soon` ist, kommt im Spiel niemand hierher (geneOpen); Tests rufen die Funktion direkt auf.
  */
 export function evolve4(s: GameState): void {
   s.prestige.stage = 4;

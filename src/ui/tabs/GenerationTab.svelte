@@ -1,9 +1,9 @@
 <script lang="ts">
   import { store, toast, saveNow, jumpTo } from '../game.svelte';
-  import { DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
+  import { DNA_BOOST, GENE, GENES, ASGARD, ALPHA, MIMI, MYXO, CAVEATUM, type DnaBoostId } from '../../core/data';
   import { dnaBoostMult, dnaBoostStep, dnaBoosts, dnaBoostStock, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle, dnaGoalBar } from '../../core/actions';
   import { cycleStatus, cycleDnaMult, cycleDnaStep } from '../../core/cycles';
-  import { genomeMult, genomeMultAt, stageOf } from '../../core/tick';
+  import { genomeMult, genomeMultAt, stageOf, waveOf } from '../../core/tick';
   import Bar from '../components/Bar.svelte';
   import GateButton from '../components/GateButton.svelte';
   import { D, fmt, fmtMass, fmtTime, fmtClock, fmtFactor } from '../../core/num';
@@ -44,23 +44,23 @@
   const newSections = $derived(sectionOf(p.genome.toNumber() + (below ? preview : gain)) - genomeSection(s));
   const minBio = $derived(minBiomassOf(s));
   const stage = $derived(stageOf(s));
-  /** Nächster großer Schritt (prominent): Stufe 1 → Kernhülle, Stufe 2 → Mitochondrium, dann Eukaryot; Stufe 3 → Mimivirus, Zellverbund bald */
-  type Goal = { id: 'kernhuelle' | 'mito' | 'eukaryot' | 'csaA'; title: string; won: boolean; boss: string | null; gate: { type: 'boss' | 'alpha' | 'mimi' } | null; btn: string; preview: string; soon?: boolean };
-  const goal = $derived<Goal | null>(stage >= 3
-    ? stage >= 4
-    ? { id: 'csaA', title: 'Kampf im Verbund', soon: true, won: false, boss: null, gate: null, btn: '',
-        preview: 'Als Nächstes lernen Schutzzellen, den Verbund zu verteidigen: gegen Myxobakterien, Pilzhyphen und Fadenwürmer. Das kommt bald. Bis dahin kannst du neue Lebensräume erreichen, Fruchtkörper bilden und den Stammbaum ausbauen.' }
-    : { id: 'csaA', title: 'Zellverbund', soon: !!GENE.csaA.soon, won: p.mimi, boss: `${MIMI.name} (Welle ${MIMI.wave})`, gate: { type: 'mimi' }, btn: 'Evolution: Zellverbund',
-        preview: p.mimi
-          ? 'Als Nächstes tun sich Zellen zusammen und teilen sich die Arbeit. Diese Stufe kommt bald. Das Finale des Eukaryoten hast du geschafft; bis dahin kannst du weiter DNA sammeln und den Stammbaum ausbauen.'
-          : `Als Nächstes tun sich Zellen zusammen und teilen sich die Arbeit. Diese Stufe kommt bald. Bis dahin: Das ${WIMPER.name} (Welle ${WIMPER.wave}) und das ${MIMI.name} (Welle ${MIMI.wave}) besiegen${p.wimper ? ' (Wimpertierchen ✓)' : ''}.` }
+  /** Nächster großer Schritt (prominent): Stufe 1 → Kernhülle, Stufe 2 → Mitochondrium, dann Eukaryot; Stufe 3 → Zellverbund, Stufe 4 → D. caveatum, danach der Schwarm (bald) */
+  type Goal = { id: 'kernhuelle' | 'mito' | 'eukaryot' | 'csaA'; title: string; won: boolean; boss: string | null; gate: { type: 'boss' | 'alpha' | 'mimi' | 'caveatum' } | null; btn: string; preview: string; soon?: boolean };
+  const goal = $derived<Goal | null>(stage >= 4
+    ? { id: 'csaA', title: 'Schwarm', soon: true, won: p.caveatum, boss: `${CAVEATUM.name} (Welle ${CAVEATUM.wave})`, gate: { type: 'caveatum' }, btn: '',
+        preview: p.caveatum
+          ? 'Dein Verbund hat seinen gefährlichsten Verwandten besiegt. Als Nächstes ziehen viele Verbünde gemeinsam los. Diese Stufe kommt bald; bis dahin kannst du neue Lebensräume erreichen und den Stammbaum ausbauen.'
+          : `Wer ${CAVEATUM.name} besiegt, ist reif für den Schwarm: viele Verbünde, die gemeinsam ziehen. Diese Stufe kommt später. Auf dem Weg dorthin wartet in Welle ${MYXO.wave} der ${MYXO.name}${p.myxo ? ' (✓ besiegt)' : ''}.` }
+    : stage === 3
+    ? { id: 'csaA', title: 'Schritt zum Zellverbund', won: p.mimi, boss: `das ${MIMI.name} (Welle ${MIMI.wave})`, gate: { type: 'mimi' }, btn: 'Evolution: Zellverbund',
+        preview: 'Mit dem Gen csaA haften Amöben aneinander und teilen sich die Arbeit. Neu: sechs Zelltypen, der Botenstoff cAMP, Reichweite mit Lebensräumen, Fruchtkörper, ein vierter Stammbaum und neue Gegner. DNA, Genomgröße, alle Gene, das Mitochondrium und die Endosymbionten bleiben.' }
     : stage === 1
-    ? { id: 'kernhuelle' as const, title: 'Schritt zum Proto-Eukaryoten', won: p.asgard, boss: `${ASGARD.name} (Welle ${ASGARD.wave})`, gate: { type: 'boss' as const }, btn: 'Evolution: Proto-Eukaryot',
+    ? { id: 'kernhuelle' as const, title: 'Schritt zum Proto-Eukaryoten', won: p.asgard, boss: `das ${ASGARD.name} (Welle ${ASGARD.wave})`, gate: { type: 'boss' as const }, btn: 'Evolution: Proto-Eukaryot',
         preview: 'Zellkern und raues ER, eine viel größere Zelle ohne Wand, Lipide als neues Baumaterial, der Golgi-Apparat, ein neuer Stammbaum und neue Gegner. DNA und alle Gene bleiben.' }
     : p.genes.mito > 0
     ? { id: 'eukaryot', title: 'Schritt zum Eukaryoten', won: true, boss: null, gate: null, btn: 'Evolution: Eukaryot',
         preview: 'Aktin und Myosin machen die Zelle formbar. Neu: Globine für mehr ATP aus der Zellatmung, die Sauerstoffkatastrophe, Lysosomen, glattes ER, ein dritter Stammbaum und neue Gegner bis zum Mimivirus. DNA, Genomgröße, die Gene und das Mitochondrium bleiben.' }
-    : { id: 'mito' as const, title: 'Endosymbiose: Mitochondrium', won: p.alpha, boss: `${ALPHA.name} (Welle ${ALPHA.wave})`, gate: { type: 'alpha' as const }, btn: 'Endosymbiose: Mitochondrium',
+    : { id: 'mito' as const, title: 'Endosymbiose: Mitochondrium', won: p.alpha, boss: `das ${ALPHA.name} (Welle ${ALPHA.wave})`, gate: { type: 'alpha' as const }, btn: 'Endosymbiose: Mitochondrium',
         preview: 'Das besiegte Alphaproteobakterium wandert in die Zelle und wird zum Mitochondrium. Wirkt sofort und dauerhaft: Zellatmung mit rund 30 statt 2 ATP pro Glukose, Biomasse ×1,5. Danach ist der Schritt zum Eukaryoten möglich.' });
   const goalCost = $derived(goal && !goal.soon ? geneCost(s, goal.id) : null);
   /** Punkt 216: zweiteiliger DNA-Balken (Vorrat + DNA aus dem Wechsel jetzt, gedeckelt) */
@@ -78,14 +78,14 @@
   let confirm = $state(false);
 
   // ---------- Feedback 180: Zeitleiste, Hochrechnung, nächste Ziele ----------
-  const STAGES = [{ name: 'Prokaryot' }, { name: 'Proto-Euk.' }, { name: 'Eukaryot' }, { name: 'Zellverbund' }];
-  /** Fortschritt in der Stufe: halb Endboss (Welle), halb DNA für den nächsten Schritt; Stufe 3 nur das Mimivirus */
+  const STAGES = [{ name: 'Prokaryot' }, { name: 'Proto-Euk.' }, { name: 'Eukaryot' }, { name: 'Verbund' }, { name: 'Schwarm' }];
+  /** Fortschritt in der Stufe: halb Endboss (Welle), halb DNA für den nächsten Schritt */
   const stageProgress = $derived.by(() => {
-    // Stufe 4: Weg zur Waldlichtung (1 m²), logarithmisch ab 0,01 mm²; der Kampf folgt mit Schritt 3
-    if (stage >= 4) return Math.max(0, Math.min(1, Math.log10(Math.max(1e4, s.run.reach) / 1e4) / 8));
+    // Stufe 4: wie Stufe 3 nur der Weg zum Finale (Dictyostelium caveatum)
+    if (stage >= 4) return p.caveatum ? 1 : Math.min(1, s.run.highestWave / CAVEATUM.wave);
     const bossWave = stage === 1 ? ASGARD.wave : stage === 2 ? ALPHA.wave : MIMI.wave;
     const bossPart = (stage === 1 ? p.asgard : stage === 2 ? p.alpha : p.mimi) ? 1 : Math.min(1, s.run.highestWave / bossWave);
-    if (stage >= 3 || !goalCost) return bossPart;
+    if (!goalCost) return bossPart;
     return 0.5 * bossPart + 0.5 * Math.min(1, p.dna.div(goalCost).toNumber());
   });
   /** Timer (v0.39.0): echte Laufzeit der Generation inklusive Offline-Zeit, jede Sekunde neu */
@@ -116,7 +116,7 @@
     }
     if (combatUnlocked(s)) {
       const n = (Math.floor(s.run.highestWave / 5) + 1) * 5;
-      out.push({ key: 'boss', name: `Boss: ${waveDef(n, stage).name}`, value: `Welle ${n}`, ok: false, wait: true, go: () => jumpTo('kampf', 'wave') });
+      out.push({ key: 'boss', name: `Boss: ${waveOf(s, n).name}`, value: `Welle ${n}`, ok: false, wait: true, go: () => jumpTo('kampf', 'wave') });
     }
     return out;
   });
@@ -171,7 +171,7 @@
       <span class="cyl">Zeit</span><Bar value={cyc.time} color="var(--ochre)" height={7} /><span class="cyv num" class:ok={cyc.time >= 1}>{cyc.time >= 1 ? '✓' : fmtTime(cyc.wait)}</span>
       <span class="cyl">Nukleotide</span><Bar value={cyc.nuc} color="var(--r-nukleotid)" height={7} /><span class="cyv num" class:ok={cyc.nuc >= 1}>{cyc.need.nuc.lte(0) ? 'keine nötig' : cyc.nuc >= 1 ? '✓' : `${Math.floor(cyc.nuc * 100)} %`}</span>
     </div>
-    <div class="small nw cynext">DNA {fmtFactor(cycleDnaMult(cyc.done))} · nächster Zyklus +{Math.round(cycleDnaStep(cyc.done) * 100)} %{cycDna.now > 0 ? `: ${fmt(cycDna.now)} → ${fmt(cycDna.next)}` : ''}</div>
+    <div class="small nw cynext">DNA {fmtFactor(cycleDnaMult(cyc.done))} · nächster Zyklus +{Math.round(cycleDnaStep(cyc.done) * 100)} %{cycDna.now > 0 ? `: ${cycDna.now >= 1e15 ? '' : `${fmt(cycDna.now)} → `}${fmt(cycDna.next)}` : ''}</div>
   </div>
   {#if stage >= 4}<SeedLine />{/if}
   {#if canPrestige(s)}
@@ -192,11 +192,11 @@
 {#if goal && goal.soon}
   <div class="goal">
     <Membrane tint="violet">
-      <div class="head"><Icon id="verbund" size={42} /><div><div class="small muted">{stage >= 4 ? 'Als Nächstes' : 'Nächste Stufe'}</div><h2>{goal.title}: bald</h2></div></div>
+      <div class="head"><Icon id="verbund" size={42} /><div><div class="small muted">Nächste Stufe</div><h2>{goal.title}: bald</h2></div></div>
       <p class="small">{goal.preview}</p>
       {#if goal.boss}
       <div class="conds small">
-        <div class="cond" class:met={goal.won}>{goal.won ? '✓' : '✗'} Sieg über das {goal.boss}</div>
+        <div class="cond" class:met={goal.won}>{goal.won ? '✓' : '✗'} Sieg über {goal.boss}</div>
       </div>
       {/if}
       {#if !goal.won && goal.gate}<GateButton gate={goal.gate} />{/if}
@@ -206,10 +206,10 @@
   <!-- Der große Schritt der Stufe, prominent (Stufe 2, Entscheidung „Kernhülle“) -->
   <div class="goal">
     <Membrane tint="rose" pulse>
-      <div class="head"><Icon id={goal.id === 'mito' ? 'mito' : 'eukaryot'} size={42} /><div><div class="small muted">Nächste Evolution</div><h2>{goal.title}</h2></div></div>
+      <div class="head"><Icon id={goal.id === 'mito' ? 'mito' : goal.id === 'csaA' ? 'verbund' : 'eukaryot'} size={42} /><div><div class="small muted">Nächste Evolution</div><h2>{goal.title}</h2></div></div>
       <p class="small">{goal.preview}</p>
       <div class="conds small">
-        {#if goal.boss}<div class="cond" class:met={goal.won}>{goal.won ? '✓' : '✗'} Sieg über das {goal.boss}</div>{/if}
+        {#if goal.boss}<div class="cond" class:met={goal.won}>{goal.won ? '✓' : '✗'} Sieg über {goal.boss}</div>{/if}
         {#if GENE[goal.id].minGen}{@const wait = geneGenWait(s, goal.id)}<div class="cond" class:met={!wait}>{wait ? '✗' : '✓'} {genGateText({ level: GENE[goal.id].minGen ?? 0, stage: 1 })} <span class="muted">(jetzt {p.generation})</span></div>{/if}
         <!-- Punkt 212: nur die fehlende Menge; Punkt 216: dazu, was der Wechsel jetzt brächte -->
         <div class="cond num" class:met={goalBar?.met}>{goalBar?.text}</div>
@@ -318,7 +318,7 @@
 {#if confirm}
   <Vesicle onclose={() => (confirm = false)}>
     <h2>{stage >= 4 ? 'Sporen keimen lassen?' : 'Neue Generation?'}</h2>
-    <p>Du erhältst <Amt res="dna" value={fmt(gain)} strong />. Biomasse, Strukturen, Enzyme, Proteine und Jägerzellen gehen verloren{stage >= 4 ? ', ebenso die Zellen des Verbunds, cAMP und Reichweite' : ''}.</p>
+    <p>Du erhältst <Amt res="dna" value={fmt(gain)} strong />. Biomasse, Strukturen, Enzyme{stage >= 4 ? ' und Proteine' : ', Proteine und Jägerzellen'} gehen verloren{stage >= 4 ? ', ebenso die Zellen des Verbunds, cAMP und Reichweite' : ''}.</p>
     {#if stage >= 4}<SeedLine />{/if}
     <div class="row">
       <button class="btn violet" onclick={doPrestige}>{stage >= 4 ? 'Ja, keimen' : 'Ja, teilen'}</button>
@@ -332,7 +332,7 @@
   .head { display: flex; gap: 12px; align-items: center; }
   /* eine feste Zeile (Feedback 167) */
   /* Abstand zur festen Leiste wie in den anderen Reitern (Feedback 177) */
-  .timeline { list-style: none; padding: 0; margin: 2px 0 10px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .timeline { list-style: none; padding: 0; margin: 2px 0 10px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .timeline li { display: flex; flex-direction: column; gap: 4px; align-items: center; min-width: 0; font-size: 0.72rem; color: var(--ink-3); }
   .tbar { display: block; width: 100%; height: 6px; border-radius: 99px; background: var(--line-soft); overflow: hidden; }
   .tbar span { display: block; height: 100%; background: var(--ochre); border-radius: 99px; }

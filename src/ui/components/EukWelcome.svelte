@@ -12,7 +12,7 @@
   const show = $derived(first || store.eukWelcome);
   function close() { if (verbund) store.s.settings.seenVerbund = true; else store.s.settings.seenEuk = true; store.eukWelcome = false; }
 
-  type Item = { icon: string; name: string; text: string; gene?: string; soon?: boolean };
+  type Item = { icon: string; name: string; text: string; gene?: string };
   /** gene: kommt erst über den Stammbaum */
   const EUK: Item[] = [
     { icon: 'sauerstoff', name: 'Sauerstoff', text: 'Bald reichern Cyanobakterien die Umwelt mit O₂ an: Die Mitochondrien veratmen mehr Zucker.' },
@@ -26,13 +26,13 @@
   ];
   const VERBUND: Item[] = [
     { icon: 'verbund', name: 'Verbund', text: 'Der Reiter Zelle heißt jetzt Verbund. Der Kern ist das, was du kennst: Jeder Ausbau gilt für alle Kernzellen.' },
-    { icon: 'fress', name: 'Zelltypen', text: 'Fress-, Energie-, Speicher-, Signal- und Wanderzellen teilen sich die Arbeit. Zellteilung kostet Biomasse.' },
+    { icon: 'fress', name: 'Zelltypen', text: 'Fress-, Energie-, Speicher-, Signal-, Wander- und Schutzzellen teilen sich die Arbeit. Zellteilung kostet Biomasse.' },
     { icon: 'camp', name: 'cAMP', text: 'Der Botenstoff hungernder Amöben. Signalzellen bilden ihn, er bezahlt die Stufen der Zelltypen.' },
-    { icon: 'gen', name: 'Stammbaum 4', text: 'Drei Zweige: Signale, Wanderung und Fruchtkörper.' },
+    { icon: 'gen', name: 'Stammbaum 4', text: 'Vier Zweige: Signale, Wanderung, Fruchtkörper und Abwehr, dazu neues Erbgut.' },
     { icon: 'reichweite', name: 'Reichweite', text: 'Wanderzellen besiedeln neue Flächen. Mit der Fläche öffnen sich Lebensräume mit festen Boni.' },
     { icon: 'frucht', name: 'Fruchtkörper', text: 'Bringt viel Fläche auf einmal. Aus seinen Sporen keimt die nächste Generation, mit Startzellen und Startfläche.' },
     { icon: 'mito', name: 'Alles Alte bleibt', text: 'DNA, Gene, Mitochondrium, Endosymbionten und Labor wirken weiter.' },
-    { icon: 'schutz', name: 'Kampf im Verbund', text: 'Schutzzellen verteidigen alle gemeinsam.', soon: true },
+    { icon: 'schutz', name: 'Kampf im Verbund', text: 'Schutzzellen verteidigen alle gemeinsam, gegen Myxobakterien, Pilzhyphen, Fadenwürmer und Biofilme.' },
   ];
   const NEW = $derived(verbund ? VERBUND : EUK);
   const has = (g?: string) => !g || ((s.prestige.genes as Record<string, number>)[g] ?? 0) > 0;
@@ -47,7 +47,7 @@
         <div class="it">
           <span class="pic">{#if n.icon === 'symb'}<SymbiontIcon id="chromatophor" size={34} />{:else}<Icon id={n.icon} size={34} />{/if}</span>
           <div class="grow">
-            <div><b>{n.name}</b>{#if n.gene}{' '}<span class="chip tiny" class:ok={has(n.gene)}>{has(n.gene) ? '✓ freigeschaltet' : 'im Stammbaum'}</span>{:else if n.soon}{' '}<span class="chip tiny">kommt bald</span>{/if}</div>
+            <div><b>{n.name}</b>{#if n.gene}{' '}<span class="chip tiny" class:ok={has(n.gene)}>{has(n.gene) ? '✓ freigeschaltet' : 'im Stammbaum'}</span>{/if}</div>
             <div class="small muted">{n.text}</div>
           </div>
         </div>

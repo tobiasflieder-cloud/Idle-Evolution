@@ -44,6 +44,7 @@
     (id === 'bewegung' && s.run.structures.geissel.count > 0) ||
     (id === 'kampf' && s.run.creatures > 0) ||
     (id === 'synthese' && (s.run.meta.aaTransport > 0 || s.run.meta.denovo > 0 || (['fettsaeure', 'golgi', 'globin', 'lysosom', 'ser'] as const).some((k) => s.run.structures[k].count > 0))) ||
+    (id === 'zellen' && s.live.sinkDemand.zellen > 0) ||
     (id === 'faltung' && s.run.structures.chaperon.count > 0);
 
   // ---------- Energiekette (Feedback 138): Umgebung → Aufnahme → Umwandlung → ATP ----------
@@ -253,7 +254,7 @@
     if (rest > 0.0005) parts.unshift({ name: 'Transporter und Nukleotidsynthese', v: rest });
     return parts;
   });
-  const COST_RES: Record<EnergyCostRes, ResId> = { biomasse: 'biomasse', lipid: 'lipid', protein: 'protein', enzym: 'enzym', nad: 'cofaktor' };
+  const COST_RES: Record<EnergyCostRes, ResId> = { biomasse: 'biomasse', lipid: 'lipid', protein: 'protein', enzym: 'enzym', nad: 'cofaktor', camp: 'camp' };
   const costVal = (c: { res: EnergyCostRes; amount: number }) => (c.res === 'nad' ? `${fmt(c.amount)} NAD⁺` : fmt(c.amount));
   const secsTxt = (x: number) => (x < 90 ? `${fmt(Math.max(1, x), 0)} s` : x < 5400 ? `${fmt(x / 60, 0)} min` : x < 172800 ? `${fmt(x / 3600, 1)} h` : `${fmt(x / 86400, 0)} Tage`);
   /** Statuszeile oben im geöffneten Glied (Feedback 181) */

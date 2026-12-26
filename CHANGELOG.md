@@ -69,6 +69,18 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.68.0 | `ff8ecac` |
 | v0.69.0 | `b90877d` |
 | v0.70.0 | `0836fd3` |
+| v0.71.0 | `HASH71` |
+
+## v0.71.0 – Zellverbund, Schritt 3 von 3: Kampf, Abwehr, Erbgut, Balancing, Freigabe
+**Der Zellverbund ist spielbar:** *csaA* ist nach dem Mimivirus für 150 T DNA kaufbar (geplant waren 300 T).
+- **Kampf:** Schutzzellen sind die neuen Jägerzellen (Anzahl mit Biomasse, Stufe mit cAMP). Vier Gegnertypen, die mit den Lebensräumen dazukommen. Bosse alle 5 Wellen, Zwischenboss *Myxococcus*-Fruchtkörper (20), Finale *Dictyostelium caveatum* (40), beide mit Porträt. Neue Figuren in der Arena.
+- **Stammbaum 4:** Abwehr (*TirA*, DNA-Fallen, *TgrB/TgrC*, NOX-Enzyme), Erbgut (Parasexueller Zyklus, *Countin*, Kooperation, Makrozyste), dazu *fAR1* und *RegA*.
+- **ATP:** Zelltypen verbrauchen Energie (`CELL_ATP`). Der Kern wird zuerst versorgt, eine neue Zelle bremst den Lauf also nie.
+- **Balancing:** Maßstab der Stufe, Wellen (`STAGE4_WAVE`), Schwellen der Lebensräume (5 cm², 25 cm², 2 dm²), Startzellen (hoch 0,65, zählen nicht in den Preis). Ergebnis in `docs/design/balancing.md`.
+- **Freigabe:** Generations-Reiter Stufe 3 „Schritt zum Zellverbund“, Stufe 4 „Schwarm: bald“. Nichts heißt im Verbund mehr „kommt bald“.
+- **Anzeige:** Energie-Empfehlung kennt Energiezellen; große Zahlen an festen Plätzen gekürzt.
+- **Spielstand:** neu `prestige.myxo`, `prestige.caveatum`, `settings.seenMyxo`, `settings.seenCaveatum`, `run.cells[].seed`; Standardwerte genügen, keine Migration.
+- **Tests:** `src/core/tests/v071-kampf-verbund.test.ts`.
 
 ## v0.70.0 – Zellverbund, Schritt 2 von 3: Reichweite, Fruchtkörper, Lebensräume
 **Im Spiel noch nicht erreichbar:** *csaA* bleibt `soon: true`, bis Schritt 3 fertig ist. In den Stufen 1 bis 3 ändert sich nichts.

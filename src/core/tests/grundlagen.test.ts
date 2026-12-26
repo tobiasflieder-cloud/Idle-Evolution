@@ -11,17 +11,17 @@ import { atpPerUnit, structMult, traitMult, energyPath } from '../tick';
 
 describe('Energieverteilung', () => {
   it('bei Mangel wird zuerst die Proteinsynthese gedrosselt (mit der Faltung)', () => {
-    const e = allocate(12, { wachstum: 4, protein: 16, bewegung: 0, kampf: 0, synthese: 0, faltung: 4 });
+    const e = allocate(12, { wachstum: 4, protein: 16, bewegung: 0, kampf: 0, synthese: 0, faltung: 4, zellen: 0 });
     expect(e.wachstum).toBe(1);
     expect(e.protein).toBeCloseTo(0.4);
     expect(e.faltung).toBeCloseTo(0.4);
     // starker Mangel: Translation gedrosselt, aber nicht null (halber gleichmäßiger Anteil 0,5 · 6/24)
-    const m = allocate(6, { wachstum: 4, protein: 16, bewegung: 0, kampf: 0, synthese: 0, faltung: 4 });
+    const m = allocate(6, { wachstum: 4, protein: 16, bewegung: 0, kampf: 0, synthese: 0, faltung: 4, zellen: 0 });
     expect(m.protein).toBeCloseTo(0.125);
     expect(m.wachstum).toBeCloseTo(0.875);
   });
   it('genug Energie: alles läuft voll', () => {
-    const e = allocate(100, { wachstum: 4, protein: 2, bewegung: 0, kampf: 0, synthese: 0, faltung: 0 });
+    const e = allocate(100, { wachstum: 4, protein: 2, bewegung: 0, kampf: 0, synthese: 0, faltung: 0, zellen: 0 });
     expect(e.wachstum).toBe(1);
     expect(e.protein).toBe(1);
   });

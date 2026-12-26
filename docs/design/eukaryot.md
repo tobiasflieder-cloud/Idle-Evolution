@@ -1,7 +1,7 @@
 # Proto-Eukaryot und Eukaryot
 
 ## Stufe 2: Eukaryot (Proto-Eukaryot gebaut in v0.19.0, Stufe Eukaryot gebaut in v0.26.0)
-Der Proto-Eukaryot (bis zum Mitochondrium) und die Stufe Eukaryot (bis zum Mimivirus) sind gebaut, siehe „Umsetzung Proto-Eukaryot (v0.19.0)“ und „Umsetzung Stufe Eukaryot (v0.26.0)“ am Ende dieses Abschnitts. Als Nächstes kommt der Zellverbund (Schritt 1 von 3 gebaut in v0.69.0, noch gesperrt; siehe `zellverbund.md`).
+Der Proto-Eukaryot (bis zum Mitochondrium) und die Stufe Eukaryot (bis zum Mimivirus) sind gebaut, siehe „Umsetzung Proto-Eukaryot (v0.19.0)“ und „Umsetzung Stufe Eukaryot (v0.26.0)“ am Ende dieses Abschnitts. Danach folgt der Zellverbund (seit v0.71.0 spielbar, siehe `zellverbund.md`).
 
 **Entschieden**
 - **Der Übergang ist eine echte Evolution und dauerhaft:** Ist der Eukaryot einmal erreicht, startet jede neue Generation direkt als Eukaryot. Die Prokaryoten-Stufe spielt man also nur einmal.
@@ -63,7 +63,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
   - **Übergang:** wie beim Proto-Eukaryoten, alle Anzahlen und Vorräte auf 0, ab dann startet jede Generation als Eukaryot; DNA, Gene (Stammbaum 1 und 2 mit Wirkung) und Mitochondrium bleiben. Wieder ein Preis-Maßstab für die Stufe (Höhe per Simulation).
   - **Spezial-Pfad** (Punkt 147) kommt in die Stufe Eukaryot, als eines der späteren Gene.
   - **Kampf:** neue Figur für die Jägerzelle; **Phagozytose** und **Hydrolasen** sind jeweils eigene Upgrades. Welche Gegner in welche Wellen kommen und wo Wimpertierchen und Mimivirus stehen, legt das Balancing fest.
-  - **Nach dem Mimivirus:** „Zellverbund: bald“ (wie heute beim Eukaryoten).
+  - **Nach dem Mimivirus:** Schritt zum Zellverbund (seit v0.71.0 spielbar, vorher „bald“).
   - **Boss-Porträts:** Tobi erstellt Wimpertierchen und Mimivirus mit Leonardo (`public/bosses/wimpertierchen.webp`, `public/bosses/mimivirus.webp`, 768×768). **Beide liegen im Repo (9.12.).** Einbau wie beim Asgard- und Alpha-Boss (Intro mit Name und einem Satz Biologie, großer Boss im Kampf, weiche Kanten).
 - **Stammbaum 3 (Entwurf, Tobi: passt erstmal):** Wurzel **Aktomyosin** (Schritt zum Eukaryoten) → Ebene 1: Cytochrom-c-Oxidase (Zellatmung effizienter, weniger Sauerstoff je ATP), **Globine** (zweiter Sauerstoffweg) → Ebene 2: **V-ATPase** (Lysosomen), M6P-Rezeptor (Hydrolasen ×) → Ebene 3: **Arp2/3-Komplex** (Phagozytose), **Carnitin-Shuttle** (β-Oxidation; ab v0.27.0 ersetzt durch den **TOM/TIM-Komplex**, Punkt 149) → Ebene 4: RNA-Interferenz (weniger Schaden durch Viren), **Genomduplikation** (Spezial-Pfad, Punkt 147) → Ebene 5: **Fettsäure-Synthase** (glattes ER, Lipid-Synthese), Mitochondriale Teilung (Mitochondrium-Ausbau stärker) → Ebene 6: **Cytochrom P450** (Entgiftung, zusammen mit der Giftlast) → Spitze „Zellverbund: bald“. Fett = große Neuerung. Wimpertierchen etwa in der Mitte (nach der Phagozytose), Mimivirus als Finale.
 - **Tempo der Neuerungen (Tobi):** Große Neuerungen dürfen weit auseinanderliegen; **4–5 Generationen ohne Neuerung sind in Ordnung** (dazwischen Ausbau-Gene und Wachstum). Für die Simulation als Ziel übernehmen.
@@ -100,7 +100,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - **Kampf:** Wellen ab 1, so stark wie Stufe-1-Welle n + 28 (Einstieg über 6 Wellen). Normale Gegner im Wechsel mit Profil (LP/Schaden): Viren-Schwarm (0,35/2,8, klein → Verteidigung), Pseudomonaden (0,8/1,3, klein), Mykobakterien (3,2/0,3, mittel, Wachshülle → Angriff), Legionellen (1/1, mittel). Bosse alle 5 Wellen mit eigenem Profil (Marseillevirus, Mykobakterien-Kolonie, Legionellen-Biofilm, Pandoravirus, Naegleria, Mycobacterium-Kapsel, sonst Rivalen-Amöben). **Wimpertierchen** Welle 20 (×8), **Mimivirus** Welle 40 (×70), beide mit Porträt, Intro und SVG-Figur. Der Kampf-Reiter zeigt Gegnertyp, Größe und was hilft. Neue Jägerzelle (amöboid mit Scheinfüßchen, Zellkern, Mitochondrium, Lysosomen).
 - **Phagozytose** (Kampf-Upgrade, Gen *Arp2/3*, Enzyme 600 × Maßstab × 2^Stufe plus Fremdgene, bis 25): kleine Gegner (ab Hydrolasen-Upgrade „Große Nahrungsvakuole“ auch mittlere) werden sofort verschlungen, wenn der Schwarm mindestens 60 % × 0,9^(Stufe−1) so stark ist. Nie gegen Bosse. **Hydrolasen-Upgrades** (bezahlt mit Hydrolasen): Große Nahrungsvakuole (einmalig), Lipasen gegen Wachs (LP der Mykobakterien ×0,8 je Stufe, bis 15), Nukleasen im Endosom (Schaden durch Viren ×0,85 je Stufe, bis 15).
 - **Keine Aminosäuren oder Lipide aus dem Kampf;** Beute bleibt Beutereste (Nukleotide) und Fremdgene.
-- **Generations-Reiter:** Ziel „Schritt zum Eukaryoten“ nach dem Mitochondrium, als Eukaryot „Zellverbund: bald“ mit Bedingung Mimivirus.
+- **Generations-Reiter:** Ziel „Schritt zum Eukaryoten“ nach dem Mitochondrium, als Eukaryot „Schritt zum Zellverbund“ mit Bedingung Mimivirus (bis v0.70.0 „bald“).
 
 **Eukaryot-Paket (v0.66.0, Punkt 274; ersetzt oben die Angaben zu Toren, Wellenstärke und den Bossen 15 und 35)**
 - **Grundsatz (Tobi):** Kosten statt Sperren, keine Regler, keine vielen Entscheidungen. Neues soll sich kurz und belohnend anfühlen.

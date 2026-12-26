@@ -2,7 +2,7 @@
   import { store } from '../game.svelte';
   import { PROD, BOOST_LABEL, type StructureDef, type StructureId, type BoostKind } from '../../core/data';
   import { quoteStructure, buyStructure, structureVisible, structureUnlocked, unlockStructure, nextMilestone, milestonesBetween, canSpecialize, quotePath, pathLevel, pathUnlocked, pathGate, structuresOf, unlockCostOf, nukDnaPer, type PathId } from '../../core/actions';
-  import { structMult, plasmidBonus, stageOf, golgiBonus, golgiWork, preyMult, geneMult } from '../../core/tick';
+  import { structMult, plasmidBonus, stageOf, golgiBonus, golgiWork, preyMult, geneMult, fighterName } from '../../core/tick';
   import { GOLGI } from '../../core/data';
   import { structIcon } from '../resources';
   import { toast, flashRes, cellFx, keepFilterFor } from '../game.svelte';
@@ -235,7 +235,7 @@
       }
       case 'golgi': {
         const g = golgiBonus(s);
-        return { segs: [`Enzyme ${fmtFactor(g.enz)} · Schaden der Jägerzellen ${fmtFactor(g.dmg)}`, ` · je Stapel +${fmt(GOLGI.enzPer * golgiWork(s) * 100, 1)} % / +${fmt(GOLGI.dmgPer * golgiWork(s) * 100, 1)} %`] };
+        return { segs: [`Enzyme ${fmtFactor(g.enz)} · Schaden der ${fighterName(stageOf(s))}n ${fmtFactor(g.dmg)}`, ` · je Stapel +${fmt(GOLGI.enzPer * golgiWork(s) * 100, 1)} % / +${fmt(GOLGI.dmgPer * golgiWork(s) * 100, 1)} %`] };
       }
       case 'globin': {
         // Punkt 223: Globine wirken immer: mehr ATP je veratmeter Glukose

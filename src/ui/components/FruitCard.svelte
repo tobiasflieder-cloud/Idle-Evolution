@@ -20,7 +20,7 @@
     <Icon id="frucht" size={26} />
     <div class="grow">
       <b>Fruchtkörper</b>
-      <div class="small muted num nw">{#if q.why === 'busy'}bringt {fmtArea(f.area)} und {fmt(f.spores)} Sporen{:else if q.why === 'cells'}braucht {FRUIT.minCells} Zellen, du hast {q.cells}{:else}+{fmtArea(q.area)} · {fmt(q.spores)} Sporen · {fmtTime(q.time)}{/if}</div>
+      <div class="small muted num nw">{#if q.why === 'busy'}bringt {fmtArea(f.area)} und {fmt(f.spores)} Sporen{:else if q.why === 'cells'}braucht {FRUIT.minCells} Zellen, du hast {q.cells}{:else}+{fmtArea(q.area)} · {fmt(q.spores)} Sporen · {`${Math.ceil(q.time / 60)} min`}{/if}</div>
     </div>
     <button class="qm" aria-label="Was ist ein Fruchtkörper?" aria-expanded={info} onclick={() => (info = !info)}>?</button>
   </div>

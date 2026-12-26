@@ -57,7 +57,8 @@ export interface RunState {
   /** Hydrolasen (Stufe 3): von Lysosomen aus Proteinen gebildet, bezahlen Hydrolasen-Upgrades im Kampf */
   hydrolases: Num;
   /** Stufe 4: Zelltypen im Verbund (Anzahl und gemeinsame Stufe des Typs) und der Botenstoff cAMP */
-  cells: Record<CellTypeId, { n: number; lvl: number }>;
+  /** `seed`: davon Startzellen aus Sporen, sie zählen beim Preis der Zellteilung nicht mit */
+  cells: Record<CellTypeId, { n: number; lvl: number; seed: number }>;
   camp: Num;
   /** v0.70.0: Reichweite (besiedelte Fläche in µm²), laufender Fruchtkörper (total 0 = keiner) und der beste dieser Generation */
   reach: number;
@@ -148,6 +149,9 @@ export interface PrestigeState {
   /** Stufe 3: Wimpertierchen (Mitte) und Mimivirus (Finale) besiegt, Sauerstoffkatastrophe eingetreten (bleibt) */
   wimper: boolean;
   mimi: boolean;
+  /** Stufe 4: Zwischenboss Myxococcus-Fruchtkörper und Finale Dictyostelium caveatum besiegt */
+  myxo: boolean;
+  caveatum: boolean;
   o2Event: boolean;
   /** Punkt 274e: Endosymbionten (Stufe) und die Generation der letzten Aufnahme; bleiben über alle Generationen */
   symb: Record<SymbiontId, number>;
@@ -203,6 +207,9 @@ export interface Settings {
   /** Intros der Bosse der Stufe 3 gesehen */
   seenWimper: boolean;
   seenMimi: boolean;
+  /** Intros der Bosse der Stufe 4 gesehen */
+  seenMyxo: boolean;
+  seenCaveatum: boolean;
   /** Punkt 274c: Willkommens-Bildschirm „Eukaryot“ gesehen */
   seenEuk: boolean;
   /** Willkommens-Bildschirm „Zellverbund“ gesehen; Kolonie-Bild über den Zelltypen ausgeklappt */
@@ -322,10 +329,10 @@ export interface LiveStats {
 }
 
 export function emptyLive(): LiveStats {
-  const z = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0, synthese: 0, faltung: 0 };
+  const z = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0, synthese: 0, faltung: 0, zellen: 0 };
   return {
     sugarUptake: 0, transportCap: 0, foodMult: 1, atpSupply: 0, atpDemand: 0,
-    sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1 },
+    sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1, zellen: 1 },
     biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoUse: 0, synthAaFrac: 1, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
     envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, synthAa: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
@@ -359,7 +366,7 @@ export function newRun(prestige?: PrestigeState): RunState {
     enzStock: D(0),
     lipids: D(0),
     hydrolases: D(0),
-    cells: rec(CELL_TYPES, () => ({ n: 0, lvl: 0 })),
+    cells: rec(CELL_TYPES, () => ({ n: 0, lvl: 0, seed: 0 })),
     camp: D(0),
     reach: 0,
     fruit: { left: 0, total: 0, area: 0, spores: 0, mix: rec(CELL_TYPES, () => 0) },
@@ -396,7 +403,7 @@ export function newRun(prestige?: PrestigeState): RunState {
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, symb: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, symbGen: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0, milesSeen: [], habitat: 0, habSeen: 0 };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, myxo: false, caveatum: false, o2Event: false, symb: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, symbGen: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0, milesSeen: [], habitat: 0, habSeen: 0 };
   return {
     version: SAVE_VERSION,
     lastSaved: now,
@@ -421,6 +428,8 @@ export function newGame(now = Date.now()): GameState {
       seenAlpha: false,
       seenWimper: false,
       seenMimi: false,
+      seenMyxo: false,
+      seenCaveatum: false,
       seenEuk: false,
       seenVerbund: false,
       colony: true,

@@ -4,7 +4,7 @@
 // immer nur der Block des aktuellen Tages neu geschrieben wird. Export als JSON zum Auswerten
 // (`npm run analyze -- datei.json`).
 import type { GameState } from '../core/state';
-import { squadStrength } from '../core/tick';
+import { squadStrength, fighters } from '../core/tick';
 import { VERSION } from './version';
 
 const PREFIX = 'ie-log-';
@@ -105,7 +105,7 @@ export function snapshot(s: GameState) {
     bio: n(r.biomass), bioR: n(L.biomassRate), amino: n(r.amino), aminoR: L.aminoRate,
     prot: n(r.proteins), protR: L.proteinNet, enz: n(r.enzStock), enzR: L.enzymeRate, lip: n(r.lipids), nuc: n(r.nucleotides), fg: n(r.fremdgene), loot: n(r.loot),
     dna: n(s.prestige.dna), atpS: L.atpSupply, atpD: L.atpDemand,
-    wave: r.highestWave, cyc: r.cycles ?? 0, bw: r.battle.wave, str: r.creatures > 0 ? squadStrength(s) : 0, cr: r.creatures, taps,
+    wave: r.highestWave, cyc: r.cycles ?? 0, bw: r.battle.wave, str: fighters(s) > 0 ? squadStrength(s) : 0, cr: fighters(s), taps,
   });
   taps = 0;
 }

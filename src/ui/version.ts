@@ -5,6 +5,13 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.71.0': [
+    'Der Zellverbund ist fertig. Nach dem Sieg über das Mimivirus kaufst du im Evolution-Reiter das Gen csaA (150 T DNA), und aus deiner Zelle werden viele.',
+    'Sechs Zelltypen arbeiten von selbst: Fress-, Energie-, Speicher-, Signal-, Wander- und Schutzzellen. Zellteilung kostet Biomasse, bessere Zellen kosten den neuen Botenstoff cAMP.',
+    'Dein Verbund breitet sich aus: Wanderzellen und Fruchtkörper bringen Reichweite und öffnen fünf neue Lebensräume, von der Laubstreu bis zur Waldlichtung.',
+    'Die Schutzzellen kämpfen gegen neue Gegner. In Welle 20 wartet der Myxococcus-Fruchtkörper, in Welle 40 Dictyostelium caveatum, ein Verwandter, der Amöben frisst.',
+    'Ein vierter Stammbaum mit 19 Genen. Beim Wechsel keimen jetzt Sporen: Sie geben Startzellen und Startfläche an die nächste Generation weiter.',
+  ],
   '0.70.0': [
     'Der Zellverbund ist weiter im Bau, Teil 2 von 3: Wanderzellen, Reichweite, Fruchtkörper und Lebensräume. Im Spiel siehst du davon noch nichts, csaA im Stammbaum bleibt „kommt später“.',
   ],

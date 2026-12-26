@@ -60,7 +60,7 @@
 {#if store.evoTab === 'generation'}
   <GenerationTab />
 {:else if store.evoTab === 'stammbaum'}
-  <p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). {stage === 1 ? 'Ganz oben wartet die Kernhülle.' : stage === 2 ? 'Der Proto-Eukaryot hat einen eigenen Baum; ganz oben warten das Mitochondrium und der Schritt zum Eukaryoten. Der alte Baum wirkt weiter.' : stage === 4 ? 'Der Zellverbund hat einen vierten Baum, Wurzel csaA. Signale, Wanderung und Fruchtkörper wachsen schon, Abwehr und Erbgut kommen bald. Die alten Bäume wirken weiter.' : 'Der Eukaryot hat einen dritten Baum, Wurzel Aktomyosin; ganz oben wartet der Zellverbund (bald). Die alten Bäume wirken weiter.'}</p>
+  <p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). {stage === 1 ? 'Ganz oben wartet die Kernhülle.' : stage === 2 ? 'Der Proto-Eukaryot hat einen eigenen Baum; ganz oben warten das Mitochondrium und der Schritt zum Eukaryoten. Der alte Baum wirkt weiter.' : stage === 4 ? 'Der Zellverbund hat einen vierten Baum, Wurzel csaA. Signale, Wanderung, Fruchtkörper, Abwehr und Erbgut wachsen dort. Die alten Bäume wirken weiter.' : 'Der Eukaryot hat einen dritten Baum, Wurzel Aktomyosin; ganz oben wartet der Zellverbund. Die alten Bäume wirken weiter.'}</p>
   <div data-focus="tree"><GeneTree /></div>
 {:else}
   <p class="small muted intro">Deine bisherigen Generationen: Dauer, höchste Welle, DNA {wechselWort(stage)} und besondere Ereignisse. Die Chronik behält die letzten 50.</p>

@@ -4,7 +4,7 @@
   import { store, toast } from '../game.svelte';
   import { CELL_LEVEL, CELL_TYPES, type CellTypeId } from '../../core/data';
   import { autoKey, autoUnlocked, buyAmountOf, buyCell, buyCellLevel, quoteCell, quoteCellLevel } from '../../core/actions';
-  import { cellCount, cellFactor } from '../../core/tick';
+  import { cellCount, cellFactor, squadStrength } from '../../core/tick';
   import { fmt, fmtArea, fmtMass, fmtFactor } from '../../core/num';
   import type { ResId } from '../resources';
   import { sfx } from '../sound';
@@ -22,6 +22,7 @@
   let info = $state<string | null>(null);
   const COLOR: Record<CellTypeId, string> = { fress: 'var(--r-biomasse)', energie: 'var(--r-atp)', speicher: 'var(--r-lipid)', signal: 'var(--r-camp)', wander: 'var(--r-reichweite)', schutz: 'var(--r-beutereste)' };
   function rate(id: CellTypeId): { res: ResId; value: string } | null {
+    // Schutzzellen: ihre Kampfkraft, eigene Anzeige im Kopf der Karte
     switch (id) {
       case 'fress': return { res: 'biomasse', value: `${fmtMass(L.cells.bio)}/s` };
       case 'energie': return { res: 'atp', value: `${fmt(L.cells.atp)}/s` };
@@ -52,13 +53,6 @@
 <BulkBar kinds={['cell', 'cellLvl']} />
 
 {#each CELL_TYPES as d (d.id)}
-  {#if d.soon}
-    <div class="row soon" style:--c={COLOR[d.id]}>
-      <Icon id={d.id} size={30} />
-      <div class="grow"><b>{d.name}</b><div class="small muted">{d.short}</div></div>
-      <span class="chip small">kommt bald</span>
-    </div>
-  {:else}
     {@const c = s.run.cells[d.id]}
     {@const q = quoteCell(s, d.id, want)}
     {@const ql = quoteCellLevel(s, d.id, want)}
@@ -67,7 +61,7 @@
       <div class="head">
         <Icon id={d.id} size={26} />
         <div class="grow">
-          <div class="nm"><b>{d.name}</b> <span class="count num">{c.n}</span><span class="rt">{#if r}<Amt res={r.res} value={r.value.replace(/(,\d)\d(?=e\d)/, '$1')} />{/if}</span></div>
+          <div class="nm"><b>{d.name}</b> <span class="count num">{c.n}</span><span class="rt">{#if r}<Amt res={r.res} value={r.value.replace(/(,\d)\d(?=e\d)/, '$1')} />{:else}<span class="small muted num">Kraft {fmt(c.n > 0 ? squadStrength(s) : 0).replace(/(,\d)\d(?=e\d)/, '$1')}</span>{/if}</span></div>
           <div class="nm small muted"><span class="sh">{d.short}</span>{#if autoUnlocked(s)}<span class="rt"><AutoBadge k={autoKey.cell(d.id)} /></span>{/if}</div>
         </div>
         <button class="qm" aria-label="Was sind {d.name}?" aria-expanded={info === d.id} onclick={() => (info = info === d.id ? null : d.id)}>?</button>
@@ -78,7 +72,6 @@
         <button class="btn pbtn camp" disabled={!ql.ok} onclick={() => level(d.id, d.name)}><span class="pl">{fmtFactor(cellFactor(s, d.id) * Math.pow(CELL_LEVEL.mult, ql.n || 1))} statt {fmtFactor(cellFactor(s, d.id))}</span><span class="pc"><Amt res="camp" value={fmt(ql.cost)} /><span class="lvl">Stufe {c.lvl} → {c.lvl + (ql.n || 1)}</span></span></button>
       </div>
     </div>
-  {/if}
 {/each}
 <p class="small muted foot">Eine Stufe gilt für alle Zellen des Typs, auch für spätere. Alle Typen arbeiten von selbst.</p>
 
@@ -88,14 +81,12 @@
   .chead .arr { margin-left: auto; color: var(--ink-2); }
   .mini { position: relative; height: 132px; }
   .row { border: 1.3px solid var(--line-soft); border-left: 3px solid var(--c); border-radius: 16px; padding: 8px 10px; margin: 0 0 8px; background: var(--paper-2); }
-  .row.soon { display: flex; align-items: center; gap: 10px; opacity: 0.6; border-style: dashed; border-left-width: 3px; }
-  .chip { flex: none; border: 1px solid var(--ink-3); border-radius: 999px; padding: 1px 8px; color: var(--ink-2); }
   .head { display: flex; align-items: center; gap: 8px; }
   .grow { flex: 1; min-width: 0; line-height: 1.3; }
   .nm { display: flex; align-items: center; gap: 6px; }
   .rt { margin-left: auto; flex: none; }
   .sh { min-width: 0; }
-  @media (max-width: 380px) { .head { gap: 6px; } .nm b { font-size: 0.94rem; } }
+  @media (max-width: 380px) { .head { gap: 4px; } .nm b { font-size: 0.94rem; } }
   .count { color: var(--c); font-weight: 700; }
   .qm { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.3px solid var(--line-soft); background: none; color: var(--ink-2); font-weight: 700; }
   .btns { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 6px; margin-top: 7px; }

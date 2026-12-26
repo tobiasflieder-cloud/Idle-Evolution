@@ -1,8 +1,10 @@
 # Feedback
 
-**Nächste freie Nummer: 280.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 281.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
+280. **Beobachten (Simulation v0.71.0, noch nicht bauen): lange Zeit zwischen Mimivirus und Zellverbund.** Der Bot besiegt das Mimivirus an Tag 23, kann *csaA* aber erst an Tag 43 kaufen, auch wenn es nur 100 T kostet. Ursache: Die DNA der Stufe 3 wächst in den letzten Generationen nur ×1,0–2,5 je Wechsel. Mögliche Hebel: DNA-Gene im Stammbaum 3 oder ein DNA-Bonus für den Sieg über das Mimivirus. Mit Tobis Protokollen vergleichen.
+
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
 
 

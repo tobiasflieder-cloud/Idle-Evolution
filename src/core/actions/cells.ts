@@ -7,17 +7,16 @@ import { buyAmountOf, quote, steep, type BuyAmount, type Quote } from './quotes'
 
 const NONE = (s: GameState): Quote => ({ n: 0, cost: s.run.camp.mul(0), ok: false });
 
-/** Kaufbar: Stufe 4 und schon im Spiel (Wander- und Schutzzellen folgen) */
-export function cellOpen(s: GameState, id: CellTypeId): boolean {
-  return colonyOpen(s) && !CELL[id].soon;
-}
 /** Kaufbare Zelltypen */
-export const cellTypesOf = (s: GameState): CellTypeId[] => CELL_TYPES.filter((c) => cellOpen(s, c.id)).map((c) => c.id);
+export const cellTypesOf = (s: GameState): CellTypeId[] => (colonyOpen(s) ? CELL_TYPES.map((c) => c.id) : []);
 
-/** Zellteilung: weitere Zellen des Typs (Biomasse) */
+/** Preisanstieg je Zelle; Gen Countin flacht ihn ab (größere Verbünde) */
+export const cellRatio = (s: GameState, id: CellTypeId): number => 1 + (steep(s, CELL[id].ratio) - 1) * geneMult(s, 'countin');
+/** Zellteilung: weitere Zellen des Typs (Biomasse). Startzellen aus Sporen zählen beim Preis nicht mit. */
 export function quoteCell(s: GameState, id: CellTypeId, want: BuyAmount = buyAmountOf(s, 'struct')): Quote {
-  if (!cellOpen(s, id)) return NONE(s);
-  return quote(s.run.biomass, CELL[id].baseCost * scaleOf(s, 'bio'), steep(s, CELL[id].ratio), s.run.cells[id].n, want);
+  if (!colonyOpen(s)) return NONE(s);
+  const c = s.run.cells[id];
+  return quote(s.run.biomass, CELL[id].baseCost * scaleOf(s, 'bio') * (id === 'schutz' ? geneMult(s, 'quorum') : 1), cellRatio(s, id), c.n - (c.seed ?? 0), want);
 }
 export function buyCell(s: GameState, id: CellTypeId, want?: BuyAmount): boolean {
   const q = quoteCell(s, id, want);
@@ -30,7 +29,7 @@ export function buyCell(s: GameState, id: CellTypeId, want?: BuyAmount): boolean
 
 /** Stufe eines Typs (cAMP); gilt für alle Zellen des Typs, auch für spätere. Gen carA senkt den Preis. */
 export function quoteCellLevel(s: GameState, id: CellTypeId, want: BuyAmount = buyAmountOf(s, 'struct')): Quote {
-  if (!cellOpen(s, id)) return NONE(s);
+  if (!colonyOpen(s)) return NONE(s);
   return quote(s.run.camp, CELL_LEVEL.baseCost * geneMult(s, 'carA'), steep(s, CELL_LEVEL.ratio), s.run.cells[id].lvl, want);
 }
 export function buyCellLevel(s: GameState, id: CellTypeId, want?: BuyAmount): boolean {

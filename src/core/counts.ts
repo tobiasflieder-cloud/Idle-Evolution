@@ -2,11 +2,11 @@
  * Zählende Boni (Feedback 188): Gene, deren Wirkung mit dem eigenen Fortschritt wächst.
  * Einfach „+x %“ ohne Deckel; mehrere Boni auf dieselbe Größe addieren sich (1 + Summe).
  */
-import { GENES, GENE, PARTS, wave, waveStage, ASGARD, ALPHA, MIMI, COUNTERS as COUNTERS_TEXT, COUNT_TARGET as COUNT_TARGET_TEXT, type CounterId, type CountTarget, type GeneId, type Stage, metaEff } from './data';
+import { GENES, GENE, PARTS, wave, HABITATS, ASGARD, ALPHA, MIMI, COUNTERS as COUNTERS_TEXT, COUNT_TARGET as COUNT_TARGET_TEXT, type CounterId, type CountTarget, type GeneId, type Stage, metaEff } from './data';
 import type { GameState } from './state';
 
 /** Schlüssel eines Gegnertyps: gleiche Namen in verschiedenen Stufen zählen getrennt */
-export const foeKey = (stage: Stage, name: string) => `${waveStage(stage)}:${name}`;
+export const foeKey = (stage: Stage, name: string) => `${stage}:${name}`;
 
 /** Gekaufte Upgrade-Stufen dieser Generation: Pfade, Enzym-Stufen, Stoffwechsel, Merkmale, Kampf und DNA (ohne Strukturen und Jägerzellen) */
 export function upgradesBought(s: GameState): number {
@@ -50,6 +50,10 @@ export function counterValue(s: GameState, id: CounterId): number {
     case 'waveMax': return s.run.highestWave ?? 0;
     case 'membran': return s.run.structures.membran.count;
     case 'chaperon': return s.run.structures.chaperon.count;
+    // Stufe 4: Zellen, Fruchtkörper und Lebensräume des Verbunds (davor 0)
+    case 'cells': return s.prestige.stage === 4 ? Object.values(s.run.cells).reduce((a, c) => a + c.n, 0) : 0;
+    case 'fruits': return s.prestige.stage === 4 ? s.run.fruits : 0;
+    case 'habitats': return s.prestige.stage === 4 ? HABITATS.filter((h) => h.at > 0 && s.run.reach >= h.at).length : 0;
   }
 }
 
@@ -77,9 +81,9 @@ export function countBonus(s: GameState, to: CountTarget): number {
  * Sieg über eine Welle zum ersten Mal in dieser Generation: Gesamtzähler fortschreiben.
  * Gegnertypen zählen einmal (gesamt), Bosse und Virus-Wellen je Generation.
  */
-export function noteWin(s: GameState, stage: Stage, n: number): void {
+export function noteWin(s: GameState, stage: Stage, n: number, hab = 0): void {
   const p = s.prestige;
-  const w = wave(n, stage);
+  const w = wave(n, stage, hab);
   const key = foeKey(stage, w.name);
   const foes = (p.foes ??= []);
   if (!foes.includes(key)) foes.push(key);

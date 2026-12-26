@@ -10,7 +10,7 @@ import type { EnzymeId } from './metabolism';
 export type StructureId = 'zytoplasma' | 'membran' | 'ribosom' | 'geissel' | 'plasmid' | 'nukleoid' | 'chaperon' | 'fettsaeure' | 'golgi' | 'globin' | 'lysosom' | 'ser';
 /** Evolutionsstufe: 1 = Prokaryot, 2 = Proto-Eukaryot, 3 = Eukaryot */
 export type Stage = 1 | 2 | 3 | 4;
-export type SinkId = 'wachstum' | 'protein' | 'bewegung' | 'kampf' | 'synthese' | 'faltung';
+export type SinkId = 'wachstum' | 'protein' | 'bewegung' | 'kampf' | 'synthese' | 'faltung' | 'zellen';
 
 /**
  * „Tor“: Bedingung aus einem anderen Bereich (Feedback 54). Ab einer bestimmten Stufe braucht ein Upgrade
@@ -25,6 +25,7 @@ export type Gate =
   | { type: 'boss' }
   | { type: 'alpha' }
   | { type: 'mimi' }
+  | { type: 'caveatum' }
   /** Mindest-Generation innerhalb der Stufe `stage` (Feedback 156); Gene früherer Stufen sind nie gesperrt */
   | { type: 'generation'; level: number; stage: Stage };
 /**
@@ -441,7 +442,8 @@ export const SINKS: { id: SinkId; name: string; info: string }[] = [
   { id: 'wachstum', name: 'Wachstum', info: 'Zytoplasma: Biomasse und Aminosäuren' },
   { id: 'protein', name: 'Proteinsynthese', info: 'Ribosomen: Aminosäuren → Proteine' },
   { id: 'bewegung', name: 'Bewegung', info: 'Geißeln: Chemotaxis zur Beute (mehr Beutereste und Fremdgene je Sieg)' },
-  { id: 'kampf', name: 'Kampf', info: 'Jägerzellen im Gefecht' },
+  { id: 'kampf', name: 'Kampf', info: 'Jäger- oder Schutzzellen im Gefecht' },
   { id: 'synthese', name: 'Synthese & Transport', info: 'Aminosäure-Transporter, De-novo-Nukleotide, Fettsäure-Transporter, Golgi, Globine, Lysosomen und glattes ER' },
   { id: 'faltung', name: 'Faltung', info: 'Chaperone falten Proteine zu Enzymen' },
+  { id: 'zellen', name: 'Zellen des Verbunds', info: 'Kriechen, Phagozytose und cAMP-Signale der Zelltypen; Energiezellen versorgen sich selbst' },
 ];

@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, newRun, type GameState } from '../state';
 import { D, fmtArea } from '../num';
-import { AREA, CELL_TYPES, FRUIT, GENE, GENES, HABITATS, TREE4_SOON } from '../data';
+import { AREA, CELL_TYPES, FRUIT, GENE, GENES, HABITATS } from '../data';
 import { cellCount, cellWork, foodMult, fruitActive, fruitTime, fruitYield, globalMult, habitatAt, habitatMult, habitatNow, newHabitats, reachFood, reachRate, seeHabitats, sporeSeed, tick } from '../tick';
 import { buyCell, buyGene, evolve4, geneOpen, prestige, quoteCell, quoteFruit, startFruit } from '../actions';
 import { fromJSON, serialize } from '../save';
@@ -24,7 +24,7 @@ function verbund(n = 20): GameState {
   const s = euk();
   evolve4(s);
   for (const id of ['zytoplasma', 'membran', 'ribosom', 'fettsaeure'] as const) s.run.structures[id].count = 20;
-  for (const c of CELL_TYPES) if (!c.soon) s.run.cells[c.id].n = n;
+  for (const c of CELL_TYPES) s.run.cells[c.id].n = n;
   s.run.biomass = D(1e30); s.run.camp = D(1e30);
   tick(s, 0.1);
   return s;
@@ -125,7 +125,7 @@ describe('Fruchtkörper', () => {
   });
   it('Sporen und Fläche hängen an der Größe beim Start, 80 % werden Sporen', () => {
     const s = verbund(20);
-    expect(fruitYield(s).spores).toBe(Math.floor(100 * FRUIT.spores));
+    expect(fruitYield(s).spores).toBe(Math.floor(120 * FRUIT.spores));
     startFruit(s);
     const spores = s.run.fruit.spores;
     s.run.cells.fress.n = 5000; // später dazugekommene Zellen zählen nicht
@@ -137,7 +137,7 @@ describe('Fruchtkörper', () => {
     const s = verbund(50);
     finish(s);
     const best = { ...s.run.bestFruit, mix: { ...s.run.bestFruit.mix } };
-    for (const c of CELL_TYPES) if (!c.soon) s.run.cells[c.id].n = 5;
+    for (const c of CELL_TYPES) s.run.cells[c.id].n = 5;
     s.run.cells.fress.n = 40;
     finish(s);
     expect(s.run.bestFruit.spores).toBe(best.spores);
@@ -156,7 +156,7 @@ describe('Sporen keimen', () => {
     expect(seed.total).toBe(Math.round(Math.pow(s.run.bestFruit.spores, FRUIT.startPow)));
     expect(Object.values(seed.cells).reduce((a, b) => a + b, 0)).toBe(seed.total);
     expect(seed.cells.fress).toBeGreaterThan(seed.cells.signal);
-    expect(seed.cells.schutz).toBe(0);
+    expect(seed.cells.schutz).toBeGreaterThan(0);
     expect(prestige(s)).toBeGreaterThan(0);
     expect(s.prestige.generation).toBe(gen + 1);
     expect(cellCount(s)).toBe(seed.total);
@@ -167,11 +167,11 @@ describe('Sporen keimen', () => {
     expect(s.run.fruits).toBe(0);
     expect(s.prestige.history.at(-1)!.events.some((e) => e.startsWith('Bester Fruchtkörper'))).toBe(true);
   });
-  it('10.000 Sporen geben rund 100 Startzellen', () => {
+  it('10.000 Sporen geben rund 400 Startzellen (v0.71.0, vorher 100)', () => {
     const s = verbund();
     s.run.bestFruit = { spores: 10000, area: 4e8, mix: { ...s.run.bestFruit.mix, fress: 1, signal: 1 } };
-    expect(sporeSeed(s).total).toBe(100);
-    expect(sporeSeed(s).cells.fress).toBe(50);
+    expect(sporeSeed(s).total).toBe(398);
+    expect(sporeSeed(s).cells.fress).toBe(199);
   });
   it('ohne Fruchtkörper beginnt der Lauf bei null; ein unfertiger zählt nicht', () => {
     const s = verbund();
@@ -182,11 +182,12 @@ describe('Sporen keimen', () => {
     expect(s.run.reach).toBe(0);
     expect(fruitActive(s)).toBe(false);
   });
-  it('Startzellen sind normale Zellen: die nächste kostet so viel wie sonst auch', () => {
+  it('Startzellen zählen nicht beim Preis (v0.71.0): Die nächste Zelle kostet so viel wie ohne sie', () => {
     const a = verbund(0), b = verbund(0);
-    a.run.cells.fress.n = 7;
-    buyCell(b, 'fress', 5); buyCell(b, 'fress', 1); buyCell(b, 'fress', 1);
-    expect(b.run.cells.fress.n).toBe(7);
+    a.run.cells.fress.n = a.run.cells.fress.seed = 50;
+    expect(quoteCell(a, 'fress', 1).cost.eq(quoteCell(b, 'fress', 1).cost)).toBe(true);
+    buyCell(a, 'fress', 5); buyCell(b, 'fress', 5);
+    expect(a.run.cells.fress.n).toBe(55);
     expect(quoteCell(a, 'fress', 1).cost.eq(quoteCell(b, 'fress', 1).cost)).toBe(true);
   });
   it('Texte heißen in Stufe 4 „Keimen“, davor bleibt „Wechsel“', () => {
@@ -200,7 +201,7 @@ describe('Sporen keimen', () => {
 describe('Lebensräume', () => {
   it('schalten genau an ihren Flächen frei', () => {
     expect(HABITATS.map((h) => h.name)).toEqual(['Bodenkrümel', 'Laubstreu', 'Waldboden', 'Tierkot', 'Baumstumpf', 'Waldlichtung']);
-    expect(HABITATS.map((h) => h.at)).toEqual([0, 1e6, 1e8, 1e9, 1e10, 1e12]);
+    expect(HABITATS.map((h) => h.at)).toEqual([0, 1e6, 5e8, 2.5e9, 2e10, 1e12]);
     HABITATS.forEach((h, i) => {
       expect(habitatAt(h.at)).toBe(i);
       if (i) expect(habitatAt(h.at * 0.999)).toBe(i - 1);
@@ -208,6 +209,7 @@ describe('Lebensräume', () => {
   });
   it('ihre Boni wirken, alle erreichten zusammen', () => {
     const s = verbund();
+    s.run.structures.membran.count = 5000; // genug ATP für alle Zellen
     const at = (reach: number) => { s.run.reach = reach; return s; };
     expect(habitatMult(at(9e5), 'biomasse')).toBe(1);
     const bio0 = (tick(s, 0.001), s.live.cells.bio);
@@ -215,18 +217,18 @@ describe('Lebensräume', () => {
     tick(s, 0.001);
     expect(s.live.cells.bio / bio0).toBeCloseTo(1.5, 2);
     const store = cellWork(s, 'speicher');
-    expect(cellWork(at(1e8), 'speicher') / store).toBeCloseTo(1.5, 9);
-    const sugar = foodMult(at(9.999e8), 0);
-    expect(foodMult(at(1e9), 0) / sugar).toBeCloseTo(2, 2);
+    expect(cellWork(at(HABITATS[2].at), 'speicher') / store).toBeCloseTo(1.5, 9);
+    const sugar = foodMult(at(HABITATS[3].at * 0.9999), 0);
+    expect(foodMult(at(HABITATS[3].at), 0) / sugar).toBeCloseTo(2, 2);
     const reach = reachRate(s);
-    expect(reachRate(at(1e10)) / reach).toBeCloseTo(2, 9);
+    expect(reachRate(at(HABITATS[4].at)) / reach).toBeCloseTo(2, 9);
     const all = globalMult(s);
     expect(globalMult(at(1e12)) / all).toBeCloseTo(2, 9);
     expect(habitatMult(s, 'biomasse')).toBe(1.5);
   });
   it('das Fenster meldet jeden neuen Lebensraum einmal, auch über Generationen', () => {
     const s = verbund();
-    s.run.reach = 2e8;
+    s.run.reach = HABITATS[2].at;
     tick(s, 0.1);
     expect(newHabitats(s).map((h) => h.id)).toEqual(['laub', 'wald']);
     seeHabitats(s);
@@ -237,18 +239,17 @@ describe('Lebensräume', () => {
     s.run.reach = 2e6;
     tick(s, 0.1);
     expect(newHabitats(s)).toEqual([]);
-    s.run.reach = 2e9;
+    s.run.reach = HABITATS[3].at;
     tick(s, 0.1);
     expect(newHabitats(s).map((h) => h.id)).toEqual(['kot']);
   });
 });
 
 describe('Stammbaum 4: Wanderung und Fruchtkörper', () => {
-  it('sechs neue Gene in ihrer Reihenfolge; Abwehr und Erbgut bleiben verdeckt', () => {
+  it('sechs neue Gene in ihrer Reihenfolge', () => {
     const s = verbund();
     for (const id of ['phototaxis', 'schleim', 'dif1', 'stiel', 'sporenhuelle'] as const) expect(geneOpen(s, id), id).toBe(false);
     for (const id of ['chemotaxis', 'phototaxis', 'schleim', 'acaA', 'carA', 'pdsA', 'dif1', 'stiel', 'sporenhuelle'] as const) expect(buyGene(s, id), id).toBe(true);
-    expect(new Set(TREE4_SOON.map((x) => x.branch))).toEqual(new Set(['erbgut', 'abwehr']));
   });
   it('jedes Gen wirkt', () => {
     const s = verbund();
@@ -270,7 +271,7 @@ describe('Stammbaum 4: Wanderung und Fruchtkörper', () => {
     g.stiel = GENE.stiel.max;
     expect(fruitTime(s)).toBeGreaterThanOrEqual(300);
     g.sporenhuelle = 1;
-    expect(fruitYield(s).spores).toBe(Math.floor(100 * FRUIT.spores * GENE.sporenhuelle.mult));
+    expect(fruitYield(s).spores).toBe(Math.floor(120 * FRUIT.spores * GENE.sporenhuelle.mult));
     expect(fruitYield(s).area / y0.area).toBeCloseTo(GENE.phototaxis.mult * GENE.sporenhuelle.mult, 9);
   });
 });

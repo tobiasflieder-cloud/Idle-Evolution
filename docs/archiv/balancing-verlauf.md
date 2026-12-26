@@ -2,6 +2,32 @@
 
 Nur zum Nachschlagen, der aktuelle Stand steht in `docs/design/balancing.md`.
 
+- **Balancing-Stand v0.68.0 (Punkte 275–278; Profile `ziel`, `dna`, `viel`, je 32 Generationen ab Spielstart):** Energie-Hebel angeglichen, Sparsamkeit mit Knick. Genom-Strang und Meilensteine wie in v0.67.0 (siehe unten).
+  - **Zuwachs je Verdopplung der Kosten** (ln Faktor ÷ ln Preisverhältnis): Affinität 0,32, mit dem Mitochondrium 0,28 (vorher 0,35) · Bindeproteine 0,23 (0,14) · Cristae 0,25 (0,11) · Amylase 0,23 (0,10, gilt für das Stärke-Angebot; die Aufnahme wächst nur mit dem Logarithmus davon).
+  - **Tagesziele (v0.67.0 → v0.68.0):**
+
+    | | Asgard | Proto-Eukaryot | Mitochondrium | Eukaryot |
+    |---|---|---|---|---|
+    | Ziel-Profil | 6,5 → 6,3 | 12,0 → **12,1** ✔ | 13,6 → 13,0 | 22,1 → **22,0** ✔ |
+    | DNA zuerst | 6,5 → 6,3 | 12,0 → **12,1** ✔ | 12,6 → 13,6 | 22,0 → **24,0** ✔ |
+    | Vielspieler | 6,1 → 6,2 | 11,5 → **10,5** ✔ | 12,5 → 11,5 | 19,5 → 19,5 |
+
+    Mit der Kernhülle zu 20 M kam der Proto-Eukaryot schon an Tag 10,0 (ein Lauf weniger), darum 25 M. Beim Vielspieler bringen einzelne frühe Läufe weniger DNA als vorher (Generation 1–9), der Proto-Eukaryot kommt trotzdem früher.
+  - **Energie-Empfehlung, Anteil je Hebel (v0.67.0 → v0.68.0):**
+
+    | | Affinität | Cristae | Bindeproteine | Amylase | Rest |
+    |---|---|---|---|---|---|
+    | Stufe 2, Ziel-Profil | 88 → 57 % | 3 → 31 % | – | 4 → 6 % | 6 → 5 % |
+    | Stufe 3, Ziel-Profil | 87 → 64 % | 1 → 12 % | 7 → 20 % | 0 → 1 % | 3 → 2 % |
+    | Stufe 2, DNA zuerst | 95 → 59 % | 3 → 34 % | – | 0 → 2 % | 1 → 6 % |
+    | Stufe 3, DNA zuerst | 86 → 56 % | 2 → 16 % | 8 → 25 % | 0 → 1 % | 3 → 3 % |
+    | Stufe 2, Vielspieler | 96 → 70 % | 1 → 27 % | – | 1 → 2 % | 1 → 1 % |
+    | Stufe 3, Vielspieler | 92 → 80 % | 1 → 10 % | 4 → 8 % | 0 → 0 % | 3 → 2 % |
+
+  - **Energiemangel (Auslastung über 100 %) in den ersten 2 h, ganze Zeit:** Stufe 1: Ziel und DNA 17 → 7 %, Vielspieler 20 → 23 %. Stufe 2: Ziel 40 → 43 %, DNA 54 → 34 %, Vielspieler 24 → 28 %. Stufe 3: 0 → 0–1 %.
+  - **Schwankung in Stufe 2 (Punkt 262), offline 90 %-Quantil der Auslastung:** Ziel 270 → 122 %, DNA 375 → 78 %, Vielspieler 205 → 79 %.
+  - **ATP-Auslastung, Median (Ziel-Profil):** Stufe 1 89 → 59 %, Stufe 2 21 → 4 %, Stufe 3 3 → 0 %. **Nicht erreicht:** In Stufe 3 ist Energie für den Bot kein Engpass, schon vor v0.68.0. Auch ein elfmal so hoher Bedarf (4.000) ändert den Median nicht, weil alle Hebel als Faktoren wirken und der Bedarf langsamer wächst. Ein fester Faktor trifft nur den Start eines Laufs.
+  - **Endosymbionten (Punkt 277):** Welle 15, 20 und 35 fallen in allen drei Profilen in jeder Eukaryot-Generation (Ziel und DNA 14 von 14, Vielspieler 12 von 12). In der ersten: Welle 15 nach 3–24 min, Welle 20 nach 8 min bis 2 h 45 min, Welle 35 nach 48 min bis 5 h 30 min; ab der vierten Generation alle drei meist in den ersten Minuten. Keine Anpassung.
 - **Balancing-Stand v0.67.0 (Punkte 271–273; Profile `ziel`, `dna`, `viel`, je 32 Generationen ab Spielstart):** Genom-Strang, Meilensteine, stärkere Replikation. Der Kampf der ersten Eukaryot-Generation (v0.66.0) ist nicht verändert; seine Zahlen stehen in `docs/archiv/balancing-verlauf.md`.
   - **Strang gegen Kurve:** Über alle Abschnitte im Schnitt +0,2 %, innerhalb eines Abschnitts von +11 % (Beginn) bis −10 % (Ende), ab Stufe 2 +9 bis −8 %. Nur der Strang, ohne DNA-Bonus und mit alter Replikation (Ziel-Profil): Proto-Eukaryot Tag 12,1 statt 12,6, Eukaryot unverändert Tag 22,0.
   - **Tagesziele (v0.65.0 → v0.67.0):**

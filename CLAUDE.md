@@ -10,7 +10,7 @@ Handy-Idle-Spiel über Evolution (Svelte 5, TypeScript, Vite-PWA). Sprache im Sp
 - Die Biologie soll stimmen: vereinfacht, aber nicht falsch.
 
 ## Zweige
-**`main` ist der aktuelle Stand** (seit 22.12.2026, zuletzt v0.70.0). Neue Sitzungen gehen vom neuesten `main` aus.
+**`main` ist der aktuelle Stand** (seit 22.12.2026, zuletzt v0.71.0). Neue Sitzungen gehen vom neuesten `main` aus.
 - Gebaut wird auf dem Zweig der Sitzung. Danach fragst du Tobi, ob der Stand nach `main` soll; sonst beginnt die nächste Sitzung mit einem alten Spiel.
 - Zu Beginn prüfen, ob `claude/affectionate-brown-wnyxzi` (letzter Arbeitszweig) neuer ist als `main`: `git log --oneline origin/main..origin/claude/affectionate-brown-wnyxzi`. Wenn ja, davon ausgehen und Tobi darauf hinweisen.
 - `claude/confident-bohr-844pwg` und `game-design` sind veraltet und nicht mehr zu benutzen: Ein Push von dort überschreibt das veröffentlichte Spiel.
@@ -26,7 +26,7 @@ Nur lesen, was die Aufgabe braucht. Immer: diese Datei und **GAME_DESIGN.md** (k
 | Balancing: Ziele und aktueller Stand | `docs/design/balancing.md` |
 | Proto-Eukaryot und Eukaryot | `docs/design/eukaryot.md` |
 | Labor (Biosynthese) | `docs/design/biosynthese.md` |
-| Zellverbund (Planung; Schritt 2 von 3 gebaut, noch nicht erreichbar) | `docs/design/zellverbund.md` |
+| Zellverbund (Stufe 4: Planung und Umsetzung) | `docs/design/zellverbund.md` |
 | Ideen für später | `docs/design/ideen.md` |
 | Was welche Version geändert hat | `CHANGELOG.md` |
 

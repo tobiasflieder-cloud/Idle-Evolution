@@ -5,18 +5,18 @@
 // wie zehn Minuten Einkommen, sonst wirkt eine Währung mit vollem Lager, aber ohne laufende Bildung, unbezahlbar.
 import type { GameState } from './state';
 import type { Num } from './num';
-import { energyBudget, hasMito, stageOf } from './tick';
+import { colonyOpen, energyBudget, hasMito, stageOf } from './tick';
 import { countBonus } from './counts';
 import { labMult, synthMult, synthOpen, upLock, upCost, SYNTH_UP, recipeDur, recipeYield } from './synth';
 import {
   quoteStructure, structureUnlocked, structDef, pathUnlocked, pathGate, quotePath, upRes,
   enzymeAvailable, enzymeCost, quoteEnzymeLevel, enzymeLevelGate, metaVisible, quoteMeta,
-  fermentAvailable, fermentPreview,
+  fermentAvailable, fermentPreview, quoteCell, quoteCellLevel,
 } from './actions';
 import { FERMENTS, type FermentId } from './data';
 
-export type EnergyOptId = 'membran' | 'membranEff' | 'membranSpecial' | 'amylase' | 'cristae' | 'nadpool' | 'ferment';
-export type EnergyCostRes = 'biomasse' | 'lipid' | 'protein' | 'enzym' | 'nad';
+export type EnergyOptId = 'membran' | 'membranEff' | 'membranSpecial' | 'amylase' | 'cristae' | 'nadpool' | 'ferment' | 'zellen' | 'zellStufe';
+export type EnergyCostRes = 'biomasse' | 'lipid' | 'protein' | 'enzym' | 'nad' | 'camp';
 export interface EnergyCost { res: EnergyCostRes; amount: number }
 export interface EnergyOpt {
   id: EnergyOptId;
@@ -59,6 +59,7 @@ function probe(s: GameState): GameState {
       enzymes: { ...r.enzymes },
       enzLvl: { ...r.enzLvl },
       meta: { ...r.meta },
+      cells: { ...r.cells, energie: { ...r.cells.energie } },
       synth: r.synth ? { ...r.synth, up: { ...r.synth.up } } : r.synth,
     },
   } as GameState;
@@ -78,6 +79,7 @@ function stockOf(s: GameState, res: EnergyCostRes): number {
     case 'protein': return num(r.proteins);
     case 'enzym': return num(r.enzStock);
     case 'nad': return r.synth?.cof.nad ?? 0;
+    case 'camp': return num(r.camp);
   }
 }
 /** Einkommen je Währung (pro Sekunde) */
@@ -88,6 +90,7 @@ function rateOf(s: GameState, res: EnergyCostRes): number {
     case 'lipid': return L.lipidRate;
     case 'protein': return Math.max(0, L.proteinNet); // was nach Faltung und Lysosomen übrig bleibt
     case 'enzym': return L.enzymeRate;
+    case 'camp': return L.campRate;
     case 'nad': {
       // laufende NAD⁺-Aufträge; ohne Auftrag: was ein Platz liefern würde
       const sy = s.run.synth;
@@ -156,6 +159,12 @@ export function energyOptions(s: GameState): EnergyOpt[] {
   if (synthOpen(s) && !upLock(s, 'nadpool') && (s.run.synth.up.nadpool ?? 0) < SYNTH_UP.nadpool.max) {
     const cost = upCost(s, 'nadpool');
     add('nadpool', 'NAD⁺-Pool +1', 'bonus', [{ res: 'nad', amount: cost }], s.run.synth.cof.nad >= cost, { tab: 'labor', focus: 'synth' }, (c) => { c.run.synth.up.nadpool = (c.run.synth.up.nadpool ?? 0) + 1; });
+  }
+  // Zellverbund (Stufe 4): Energiezellen und ihre Stufe; sie liefern ATP, ohne selbst welches zu brauchen
+  if (colonyOpen(s)) {
+    const q = quoteCell(s, 'energie', 1), l = quoteCellLevel(s, 'energie', 1);
+    add('zellen', 'Energiezelle +1', 'bonus', [{ res: 'biomasse', amount: num(q.cost) }], q.ok, { tab: 'zelle', focus: 'cell-energie' }, (c) => { c.run.cells.energie.n += 1; });
+    if (s.run.cells.energie.n > 0) add('zellStufe', 'Energiezellen Stufe +1', 'bonus', [{ res: 'camp', amount: num(l.cost) }], l.ok, { tab: 'zelle', focus: 'cell-energie' }, (c) => { c.run.cells.energie.lvl += 1; });
   }
   // Gärungsweg (Stufe 1, vor dem Mitochondrium): kostenloser Tausch, wenn ein anderer Weg mehr ATP bringt
   if (!hasMito(s) && fermentAvailable(s) && stageOf(s) === 1) {

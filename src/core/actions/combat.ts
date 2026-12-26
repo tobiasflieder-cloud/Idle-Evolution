@@ -1,8 +1,9 @@
 // Kampf-Käufe: Jägerzellen, Merkmale, Kampf-Enzyme, Phagozytose, Hydrolasen, Boss-Start
-import { CENZ, CREATURE, FREMD, HYDRO, PHAGO, TRAIT, TRAIT2, type CombatEnzId, type HydroUpId, type TraitId } from '../data';
+import { CENZ, CREATURE, FREMD, HYDRO, HYDRO4, PHAGO, TRAIT, TRAIT2, TRAIT4, type CombatEnzId, type HydroUpId, type TraitId } from '../data';
 import { D, type Num } from '../num';
 import type { GameState } from '../state';
-import { fremdPrice, geneMult, scaleOf, stageOf } from '../tick';
+import { fighterName, fighters, fremdPrice, geneMult, scaleOf, stageOf } from '../tick';
+import { buyCell, quoteCell } from './cells';
 import { gateMissing } from './gates';
 import { emit } from './log';
 import { buyAmountOf, quote, steep, type BuyAmount, type Quote } from './quotes';
@@ -10,17 +11,21 @@ import { combatUnlocked } from './structures';
 
 /** Merkmal-Name und -Text der aktuellen Stufe (keine Zellwand beim Eukaryoten) */
 export function traitText(s: GameState, id: TraitId): { name: string; info: string } {
+  if (stageOf(s) === 4 && TRAIT4[id]) return TRAIT4[id];
   return stageOf(s) >= 2 ? TRAIT2[id] : { name: TRAIT[id].name, info: TRAIT[id].info };
 }
 
 // ---------- Kampf ----------
 
+/** Weitere Kämpfer: Jägerzellen, im Zellverbund Zellteilung der Schutzzellen (derselbe Kauf wie unter „Zelltypen“) */
 export function quoteCreature(s: GameState, want: BuyAmount = buyAmountOf(s, 'fight')): Quote {
+  if (stageOf(s) === 4) return quoteCell(s, 'schutz', want);
   if (!combatUnlocked(s)) return { n: 0, cost: D(0), ok: false };
   return quote(s.run.biomass, CREATURE.baseCost * geneMult(s, 'quorum') * scaleOf(s, 'bio'), steep(s, CREATURE.costRatio), s.run.creatures, want);
 }
 
 export function buyCreature(s: GameState): boolean {
+  if (stageOf(s) === 4) return buyCell(s, 'schutz', buyAmountOf(s, 'fight'));
   const q = quoteCreature(s);
   if (!q.ok) return false;
   s.run.biomass = s.run.biomass.sub(q.cost);
@@ -48,7 +53,7 @@ export function quoteCombatEnz(s: GameState, id: CombatEnzId): Quote {
 }
 
 export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
-  if (!s.run.enzymeEra || s.run.creatures <= 0) return false;
+  if (!s.run.enzymeEra || fighters(s) <= 0) return false;
   const q = quoteCombatEnz(s, id);
   if (!q.ok) return false;
   s.run.enzStock = s.run.enzStock.sub(q.cost);
@@ -61,7 +66,7 @@ export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
 
 /** Phagozytose verfügbar: Stufe Eukaryot, Gen Arp2/3, mindestens eine Jägerzelle */
 export function phagoOpen(s: GameState): boolean {
-  return stageOf(s) >= 3 && (s.prestige.genes.arp23 ?? 0) > 0 && s.run.creatures > 0;
+  return stageOf(s) >= 3 && (s.prestige.genes.arp23 ?? 0) > 0 && fighters(s) > 0;
 }
 export function quotePhago(s: GameState): Quote {
   const lvl = s.run.phago ?? 0;
@@ -82,11 +87,15 @@ export function buyPhago(s: GameState): boolean {
 
 /** Hydrolasen-Upgrades: ab dem ersten Lysosom (Gen V-ATPase) */
 export function hydroOpen(s: GameState): boolean {
-  return stageOf(s) >= 3 && (s.run.structures.lysosom?.count ?? 0) > 0 && s.run.creatures > 0;
+  return stageOf(s) >= 3 && (s.run.structures.lysosom?.count ?? 0) > 0 && fighters(s) > 0;
 }
 export function quoteHydro(s: GameState, id: HydroUpId): Quote {
   const d = HYDRO[id];
   return quote(s.run.hydrolases ?? D(0), d.baseCost * scaleOf(s, 'prot'), steep(s, d.ratio), s.run.hydro?.[id] ?? 0, 1, d.max);
+}
+/** Name und Text eines Hydrolasen-Upgrades in der aktuellen Stufe */
+export function hydroText(s: GameState, id: HydroUpId): { name: string; info: string } {
+  return stageOf(s) === 4 ? HYDRO4[id] : HYDRO[id];
 }
 export function hydroGate(s: GameState, id: HydroUpId): string | null {
   if (id === 'gross' && (s.run.phago ?? 0) <= 0) return 'Phagozytose';
@@ -104,7 +113,7 @@ export function buyHydro(s: GameState, id: HydroUpId): boolean {
 
 /** Tor: Merkmale erst, wenn es mindestens eine Jägerzelle gibt (Feedback 59) */
 export function traitGate(s: GameState): string | null {
-  return s.run.creatures > 0 ? null : 'erste Jägerzelle';
+  return fighters(s) > 0 ? null : `erste ${fighterName(stageOf(s))}`;
 }
 
 export function buyTrait(s: GameState, id: TraitId): boolean {

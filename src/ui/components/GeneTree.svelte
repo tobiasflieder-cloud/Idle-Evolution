@@ -4,7 +4,7 @@
   // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“), Stufe 3 (Wurzel „Aktomyosin“) und Stufe 4 (Wurzel csaA) ebenso; die alten bleiben über den Umschalter einsehbar.
   import { wechselText } from '../wechsel';
   import { store } from '../game.svelte';
-  import { GENE, PARTS, TREE4_SOON, branchesOf, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
+  import { GENE, PARTS, branchesOf, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
   import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText, dnaGoalBar, branchPlan, buyBranch } from '../../core/actions';
   import { stageOf, geneFactor, groupFactor } from '../../core/tick';
   import { treeEdges, farParents } from '../../core/treeLayout';
@@ -25,7 +25,7 @@
   /** Angezeigter Baum: Standard ist die aktuelle Stufe */
   let view = $state<Stage>(stageOf(store.s));
   const GENES = $derived(genesOf(view));
-  const MAX_TIER = $derived(Math.max(...GENES.map((g) => g.tier), ...(view === 4 ? TREE4_SOON.map((x) => x.tier) : [])));
+  const MAX_TIER = $derived(Math.max(...GENES.map((g) => g.tier)));
   const ROW = 100; // px je Ebene (Platz für Zwischen-Ebenen wie rpoS)
   const H = $derived((MAX_TIER + 1) * ROW);
   const COLOR: Record<BranchId, string> = {
@@ -43,7 +43,7 @@
   const ROOT = $derived({ x: 50, y: yOf(0) });
 
   /** Gen-Symbole der Bakterien kursiv (ptsG, rpoS …), Namen von Systemen nicht */
-  const italic = (id: GeneId) => ((GENE[id].stage ?? 1) === 1 || ['acaA', 'carA', 'pdsA'].includes(id) || id === 'csaA') && id !== 'kernhuelle' && !GENE[id].count;
+  const italic = (id: GeneId) => ((GENE[id].stage ?? 1) === 1 || ['acaA', 'carA', 'pdsA', 'tirA', 'tgrB'].includes(id) || id === 'csaA') && id !== 'kernhuelle' && !GENE[id].count;
   const owned = (id: GeneId) => (p.genes[id] ?? 0) > 0;
   type State = 'owned' | 'avail' | 'locked' | 'soon';
   function stateOf(id: GeneId): State {
@@ -152,7 +152,7 @@
       case 'fas': return { label: 'Glattes ER (Lipide)', now: xe(lvl), next: xe(lvl + 1) };
       case 'mitoteil': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };
       case 'p450': return { label: 'Entgiftung', now: xe(lvl), next: xe(lvl + 1) };
-      case 'csaA': return { label: 'Nächste Stufe', now: lvl > 0 ? 'Zellverbund' : 'noch nicht', next: GENE.csaA.soon ? 'kommt später' : 'Zellverbund' };
+      case 'csaA': return { label: 'Nächste Stufe', now: lvl > 0 ? 'Zellverbund' : 'noch nicht', next: 'Zellverbund' };
       case 'acaA': return { label: 'cAMP-Bildung', now: x(lvl), next: x(lvl + 1) };
       case 'carA': return { label: 'Kosten der Typ-Stufen (cAMP)', now: x(lvl), next: x(lvl + 1) };
       case 'chemotaxis': case 'schleim': return { label: 'Neue Fläche der Wanderzellen', now: x(lvl), next: x(lvl + 1) };
@@ -160,6 +160,11 @@
       case 'dif1': return { label: 'Kosten der Fruchtkörper', now: x(lvl), next: x(lvl + 1) };
       case 'stiel': return { label: 'Dauer eines Fruchtkörpers', now: x(lvl), next: x(lvl + 1) };
       case 'sporenhuelle': return { label: 'Fläche und Sporen je Fruchtkörper', now: x(lvl), next: x(lvl + 1) };
+      case 'countin': return { label: 'Preisanstieg der Zellteilung', now: x(lvl), next: x(lvl + 1) };
+      case 'makrozyste': case 'parasex': return { label: 'DNA beim Wechsel', now: x(lvl), next: x(lvl + 1) };
+      case 'tirA': return { label: 'Kampfkraft der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'dnaFalle': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'tgrB': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'pdsA': return { label: 'Leistung aller Zelltypen', now: x(lvl), next: x(lvl + 1) };
       case 'operon': return { label: 'Auto-Kauf für Strukturen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'rpoS': return { label: 'Spezialisierungen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
@@ -249,11 +254,6 @@
     <span class="small">{view === 4 ? 'csaA' : view === 3 ? 'Aktomyosin' : view === 2 ? 'Kernhülle' : 'Erste Zelle'}</span>
   </div>
 
-  {#if view === 4}
-    {#each TREE4_SOON as x (`${x.tier}:${x.col}`)}
-      <div class="node soon hid" style:--c={COLOR[x.branch]} style:left="{xOf(x.col)}%" style:top="{yOf(x.tier)}px"><span class="nm">?</span><span class="lv">kommt bald</span></div>
-    {/each}
-  {/if}
   {#each GENES as g (g.id)}
     {@const st = stateOf(g.id)}
     {@const lvl = p.genes[g.id] ?? 0}
@@ -295,9 +295,6 @@
     {#if g.parents.length}<div class="small faint">Braucht: {g.parents.map((x) => GENE[x].name).join(' + ')}{g.parents.length > 1 ? ' (Kreuzung)' : ''}</div>{/if}
     <div class="acts">
       {#if g.soon}
-        {#if g.gate?.type === 'mimi'}
-          <div class="conds small"><div class="cond" class:met={p.mimi}><span>{p.mimi ? '✓' : '✗'} Sieg über das {MIMI.name} (Welle {MIMI.wave} der Stufe 3)</span></div></div>
-        {/if}
         <button class="btn blocked" disabled><span class="need">Kommt später</span></button>
       {:else if (g.stage ?? 1) > stageOf(s)}
         <button class="btn blocked" disabled><span class="need">{g.stage === 4 ? 'Erst nach dem Schritt zum Zellverbund (Gen csaA)' : g.stage === 3 ? 'Erst nach der Evolution zum Eukaryoten (Gen Eukaryot)' : 'Erst nach der Evolution zum Proto-Eukaryoten (Kernhülle)'}</span></button>
@@ -308,21 +305,22 @@
         </div>
         <DnaBuy id="gene:{g.id}" cost={c} disabled={!geneOpen(s, g.id) || p.dna.lt(c)} onbuy={() => buy(g.id)}>Evolution: Eukaryot · <Amt res="dna" value={fmt(c)} /></DnaBuy>
         <div class="small faint">Dauerhaft: DNA, Genomgröße, die Gene der Stammbäume 1 und 2 und das Mitochondrium bleiben; alle Anzahlen und Vorräte fallen auf 0. Danach startet jede Generation als Eukaryot.</div>
-      {:else if (g.id === 'kernhuelle' || g.id === 'mito') && lvl < g.max}
+      {:else if (g.id === 'kernhuelle' || g.id === 'mito' || g.id === 'csaA') && lvl < g.max}
         <!-- Beide Bedingungen sichtbar (Feedback 84): Sieg über den Endboss und DNA -->
-        {@const won = g.id === 'kernhuelle' ? p.asgard : p.alpha}
-        {@const bossName = g.id === 'kernhuelle' ? `das ${ASGARD.name} (Welle ${ASGARD.wave})` : `das ${ALPHA.name} (Welle ${ALPHA.wave} der Stufe 2)`}
+        {@const won = g.id === 'kernhuelle' ? p.asgard : g.id === 'csaA' ? p.mimi : p.alpha}
+        {@const bossName = g.id === 'kernhuelle' ? `das ${ASGARD.name} (Welle ${ASGARD.wave})` : g.id === 'csaA' ? `das ${MIMI.name} (Welle ${MIMI.wave} der Stufe 3)` : `das ${ALPHA.name} (Welle ${ALPHA.wave} der Stufe 2)`}
         <div class="conds small">
           <div class="cond" class:met={won}><span>{won ? '✓' : '✗'} Sieg über {bossName}</span></div>
           {#if g.minGen}{@const wait = geneGenWait(s, g.id)}<div class="cond" class:met={!wait}><span>{wait ? '✗' : '✓'} {genGateText({ level: g.minGen, stage: g.stage ?? 1 })} (jetzt Generation {stageGeneration(s)})</span></div>{/if}
           {#if miss.length}<div class="cond"><span>✗ Noch {miss.map((x) => GENE[x].name).join(', ')}</span></div>{/if}
           <div class="cond num" class:met={dnaNeedText(p.dna, c).met}><span>{dnaGoalBar(s, c).text}</span></div>
         </div>
-        {#if !won}<GateButton gate={{ type: g.id === 'kernhuelle' ? 'boss' : 'alpha' }} onjump={() => (sel = null)} />{/if}
+        {#if !won}<GateButton gate={{ type: g.id === 'kernhuelle' ? 'boss' : g.id === 'csaA' ? 'mimi' : 'alpha' }} onjump={() => (sel = null)} />{/if}
         <DnaBuy id="gene:{g.id}" cost={c} disabled={!geneOpen(s, g.id) || p.dna.lt(c)} onbuy={() => buy(g.id)}>
-          {g.id === 'kernhuelle' ? 'Evolution: Proto-Eukaryot' : 'Endosymbiose: Mitochondrium'} · <Amt res="dna" value={fmt(c)} />
+          {g.id === 'kernhuelle' ? 'Evolution: Proto-Eukaryot' : g.id === 'csaA' ? 'Evolution: Zellverbund' : 'Endosymbiose: Mitochondrium'} · <Amt res="dna" value={fmt(c)} />
         </DnaBuy>
         {#if g.id === 'kernhuelle'}<div class="small faint">Dauerhaft: DNA, Genomgröße und alle Gene bleiben; alle Anzahlen und Vorräte fallen auf 0. Danach startet jede Generation als Proto-Eukaryot.</div>{/if}
+        {#if g.id === 'csaA'}<div class="small faint">Dauerhaft: DNA, Genomgröße, alle Gene, das Mitochondrium und die Endosymbionten bleiben; alle Anzahlen und Vorräte fallen auf 0. Danach startet jede Generation als Zellverbund.</div>{/if}
       {:else if lvl >= g.max}
         <span class="small ok">✓ Voll ausgebaut</span>
       {:else if g.gate?.type === 'generation' && gateMissing(s, g.gate)}

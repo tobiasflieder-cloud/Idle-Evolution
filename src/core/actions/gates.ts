@@ -1,5 +1,5 @@
 // Tore: Bedingungen aus anderen Bereichen und ihre Texte
-import { ALPHA, ASGARD, ENZ, GENE, MIMI, TRAIT, type Gate, type GateAt, type Stage, type StructureId } from '../data';
+import { ALPHA, ASGARD, CAVEATUM, ENZ, GENE, MIMI, TRAIT, type Gate, type GateAt, type Stage, type StructureId } from '../data';
 import type { GameState } from '../state';
 import { enzymeLevel, stageOf } from '../tick';
 
@@ -18,6 +18,7 @@ export function gateMissing(s: GameState, g: Gate | undefined): string | null {
     case 'boss': return s.prestige.asgard ? null : `Sieg über das ${ASGARD.name}`;
     case 'alpha': return s.prestige.alpha ? null : `Sieg über das ${ALPHA.name}`;
     case 'mimi': return s.prestige.mimi ? null : `Sieg über das ${MIMI.name}`;
+    case 'caveatum': return s.prestige.caveatum ? null : `Sieg über ${CAVEATUM.name}`;
     case 'generation': return genGateOk(s, g) ? null : genGateText(g);
   }
 }
@@ -80,6 +81,7 @@ export function gateInfo(s: GameState, g: Gate): GateInfo {
     case 'alpha': return { need: `Braucht einen Sieg über das ${ALPHA.name}`, where: `Kampf-Tab, Welle ${ALPHA.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'boss': return { need: `Braucht einen Sieg über das ${ASGARD.name}`, where: `Kampf-Tab, Welle ${ASGARD.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'mimi': return { need: `Braucht einen Sieg über das ${MIMI.name}`, where: `Kampf-Tab, Welle ${MIMI.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
+    case 'caveatum': return { need: `Braucht einen Sieg über ${CAVEATUM.name}`, where: `Kampf-Tab, Welle ${CAVEATUM.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'gene': return { need: `Braucht Gen ${GENE[g.id].name} im Stammbaum`, where: 'Reiter Evolution, mit DNA nach dem Generationswechsel', tab: 'generation', focus: 'tree' };
     case 'generation': {
       const n = stageGeneration(s);

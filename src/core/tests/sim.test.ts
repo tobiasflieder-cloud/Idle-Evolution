@@ -5,7 +5,7 @@ import { it, expect } from 'vitest';
 import { newGame, type GameState } from '../state';
 import { tick } from '../tick';
 import { dnaBreakdown } from '../actions';
-import { genomeMult, globalMult, squadStrength, waveStrength, waveGenes, creatureStats, creatureStatsFor, waveOf } from '../tick';
+import { cellWork, fighters, genomeMult, globalMult, squadStrength, waveStrength, waveGenes, creatureStats, creatureStatsFor, waveOf } from '../tick';
 import {
   quoteStructure, buyStructure, quoteEff, buyEff, buyEnzyme, enzymeAvailable,
   quoteCreature, buyCreature, quoteTrait, buyTrait, dnaGain, prestige, canPrestige, buyGene, geneCost,
@@ -33,7 +33,7 @@ import { upCost, upCofs, synthOpen, RECIPES, canBuyUp, buySynthUp, upLock, slotC
 /** Summe aller gekauften Einheiten (zum Zählen von Käufen) */
 function units(s: GameState): number {
   const r = s.run;
-  let n = r.creatures + Object.values(r.dnaBoost).reduce((a, b) => a + b, 0);
+  let n = fighters(s) + Object.values(r.dnaBoost).reduce((a, b) => a + b, 0);
   for (const st of Object.values(r.structures)) n += st.count + st.eff + (st.eff2 ?? 0) + (st.eco ?? 0) + (st.spec ? 1 : 0);
   for (const v of Object.values(r.traits)) n += v;
   for (const v of Object.values(r.enzLvl ?? {})) n += v;
@@ -54,7 +54,7 @@ function levels(s: GameState): Map<string, number> {
   for (const [k, v] of Object.entries(r.traits)) m.set('t' + k, v);
   for (const [k, v] of Object.entries(r.enzLvl ?? {})) m.set('z' + k, v);
   for (const [k, v] of Object.entries(r.meta ?? {})) m.set('m' + k, v);
-  m.set('creat', r.creatures); for (const [k, v] of Object.entries(r.dnaBoost)) m.set('dna-' + k, v);
+  m.set('creat', fighters(s)); for (const [k, v] of Object.entries(r.dnaBoost)) m.set('dna-' + k, v);
   return m;
 }
 
@@ -267,6 +267,10 @@ function milestones(s: GameState) {
   reach('Eukaryot', stageOf(s) >= 3);
   reach('Wimpertierchen besiegt', !!s.prestige.wimper);
   reach('Mimivirus besiegt', !!s.prestige.mimi);
+  reach('Zellverbund', stageOf(s) >= 4);
+  if (stageOf(s) >= 4) for (const w of [5, 10, 15, 25, 30, 35]) reach(`Verbund-Welle ${w}`, s.run.highestWave >= w);
+  reach('Myxococcus besiegt', !!s.prestige.myxo);
+  reach('D. caveatum besiegt', !!s.prestige.caveatum);
   for (let i = 1; i <= s.prestige.habitat; i++) reach(`Lebensraum ${DATA.HABITATS[i].name}`, true);
 }
 /** v0.51.0 (Punkt 214): Langtest je Generation, DNA bei 1,5- und 3-facher Dauer (Spalte „Lang ×1,5/×3“) */
@@ -340,7 +344,7 @@ function bot(s: GameState, tr: Tracker): void {
   if (r.battle.bossWait && squadStrength(s) >= 0.8 * waveStrengthFor(s, r.battle.bossWait)) startBoss(s);
   const qc = quoteCreature(s);
   if (combatUnlocked(s) && qc.cost.lt(r.biomass.mul(0.3))) {
-    const first = r.creatures === 0;
+    const first = fighters(s) === 0;
     if (buy(buyCreature(s)) && first) news('Jägerzelle');
   }
 
@@ -364,7 +368,7 @@ function bot(s: GameState, tr: Tracker): void {
     }
     // Kampf-Upgrades: ohne genug Fremdgene nicht kaufbar (Feedback 136); gezählt wird, welche Kostenart bremst
     const fgOk = (q: { genes?: { lte(x: unknown): boolean } }) => !q.genes || q.genes.lte(r.fremdgene);
-    if (r.creatures > 0) for (const tr2 of TRAITS) {
+    if (fighters(s) > 0) for (const tr2 of TRAITS) {
       const q = quoteTrait(s, tr2.id);
       if (!fgOk(q)) { if (r.proteins.gte(q.cost)) tr.fgBlock = (tr.fgBlock ?? 0) + 1; continue; }
       if (r.proteins.lt(q.cost)) tr.protBlock = (tr.protBlock ?? 0) + 1;
@@ -377,7 +381,7 @@ function bot(s: GameState, tr: Tracker): void {
       const q = quoteEnzymeLevel(s, e.id);
       if (q && !enzymeLevelGate(s, e.id)) opts.push({ res: 'protein', cost: q.cost.toNumber() * 1.3, buy: () => buyEnzymeLevel(s, e.id), what: r.enzLvl[e.id] === 0 ? `${e.name} Stufe 2` : undefined });
     }
-    if (r.enzymeEra && r.creatures > 0) for (const ce of COMBAT_ENZ) {
+    if (r.enzymeEra && fighters(s) > 0) for (const ce of COMBAT_ENZ) {
       const q = quoteCombatEnz(s, ce.id);
       if (!fgOk(q)) continue;
       opts.push({ res: 'enzym', cost: q.cost.toNumber() * 1.2, buy: () => buyCombatEnz(s, ce.id) });
@@ -425,15 +429,15 @@ function bot(s: GameState, tr: Tracker): void {
   if (stageOf(s) >= 2 && t < 2 * 3600 && L.mitoCap > 0) tr.o2.push(L.respired / Math.max(1e-9, L.sugarUptake));
   // Gärungsweg: gemischte Säuregärung bei ATP-Mangel, sonst Milchsäure (schnellere Aufnahme)
   if (fermentAvailable(s)) {
-    const want = L.atpSupply < L.atpDemand ? 'gemischt' : r.creatures > 0 ? 'ethanol' : 'milch';
+    const want = L.atpSupply < L.atpDemand ? 'gemischt' : fighters(s) > 0 ? 'ethanol' : 'milch';
     if (r.ferment !== want) { if (r.ferment === 'keine') news('Gärungsweg'); chooseFerment(s, want); }
   }
-  if (TOBI && r.creatures > 0) while (bulkPlan(s, 'trait').ok && buyBulk(s, 'trait') > 0) buy(true);
+  if (TOBI && fighters(s) > 0) while (bulkPlan(s, 'trait').ok && buyBulk(s, 'trait') > 0) buy(true);
   if (t < 2 * 3600 && L.atpDemand > 0) tr.cover.push(L.atpSupply / L.atpDemand);
   const fgr = fgRatio(s);
   if (fgr !== undefined) (tr.fg ??= []).push(fgr);
   if (t < 2 * 3600 && L.riboMax > 0) tr.amino.push((L.aminoProd + L.aminoImport) / L.riboMax);
-  if (r.creatures > 0 && tr.traitsAtFirst === undefined) tr.traitsAtFirst = Object.values(r.traits).reduce((a, b) => a + b, 0);
+  if (fighters(s) > 0 && tr.traitsAtFirst === undefined) tr.traitsAtFirst = Object.values(r.traits).reduce((a, b) => a + b, 0);
   // Spezialisierung, sobald möglich und höchstens die halbe Biomasse kostet
   for (const d of STRUCTURES) {
     if (d.spec && canSpecialize(s, d.id).ok && r.biomass.mul(0.5).gte(specBiomass(s, d.id))) { const pr = r.proteins.toNumber(); if (buy(specialize(s, d.id))) news(`${d.spec.name} (Proteine ${Math.round(pr)})`); }
@@ -500,7 +504,7 @@ function simTick(s: GameState, dt: number, acc?: BioAcc) {
  */
 function fgRatio(s: GameState): number | undefined {
   const r = s.run;
-  if (r.creatures <= 0) return undefined;
+  if (fighters(s) <= 0) return undefined;
   const prices: number[] = TRAITS.map((x) => quoteTrait(s, x.id)).filter((q) => q.n > 0).map((q) => q.genes!.toNumber());
   if (phagoOpen(s)) { const q = quotePhago(s); if (q.n > 0) prices.push(q.genes!.toNumber()); }
   if (!prices.length) return undefined;
@@ -509,7 +513,7 @@ function fgRatio(s: GameState): number | undefined {
 
 /** Messpunkt einer Generation: DNA, Kampfkraft, höchste Welle und Fremdgen-Vorrat in Upgrade-Preisen */
 interface Snap { dna: number; str: number; wave: number; fg?: number }
-const snapOf = (s: GameState): Snap => ({ dna: dnaGain(s), str: s.run.creatures > 0 ? squadStrength(s) : 0, wave: s.run.highestWave, fg: fgRatio(s) });
+const snapOf = (s: GameState): Snap => ({ dna: dnaGain(s), str: fighters(s) > 0 ? squadStrength(s) : 0, wave: s.run.highestWave, fg: fgRatio(s) });
 
 /**
  * Kampfkraft-Zuwachs je Sekunde Einkommen (Feedback 119): „eine Zelle mehr“ (Biomasse) gegen das billigste
@@ -517,12 +521,12 @@ const snapOf = (s: GameState): Snap => ({ dna: dnaGain(s), str: s.run.creatures 
  */
 function cellVsUpgrade(s: GameState): string {
   const r = s.run;
-  if (r.creatures <= 0) return '–';
+  if (fighters(s) <= 0) return '–';
   const base = squadStrength(s);
   const cs = creatureStats(s);
   const qc = quoteCreature(s);
   const cellCost = qc.cost.toNumber() / Math.max(1, qc.n);
-  const cellGain = squadStrength(s, cs, r.creatures + 1) / base - 1;
+  const cellGain = squadStrength(s, cs, fighters(s) + 1) / base - 1;
   const cellSec = cellCost / Math.max(1e-9, s.live.biomassRate.toNumber());
   let best = { gain: 0, sec: Infinity, name: '' };
   for (const t of TRAITS) {
@@ -588,7 +592,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     mark('1. Zytoplasma', r.structures.zytoplasma.count > 0);
     mark('Ribosomen', r.structures.ribosom.count > 0);
     mark('Amylase', r.enzymes.amylase);
-    mark('1. Jägerzelle', r.creatures > 0);
+    mark('1. Jägerzelle', fighters(s) > 0);
     mark('Welle 1', r.highestWave >= 1);
     mark('Welle 10', r.highestWave >= 10);
     mark('1. Chaperon', r.structures.chaperon.count > 0);
@@ -646,7 +650,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   };
   const labRates = (act: number) => {
     const L = s.live;
-    return `${act / 60}min: Bio ${fmtNum(L.biomassRate.toNumber())} Nuk ${fmtNum(L.nucleotideRate)} AS ${fmtNum(L.aminoProd + L.aminoImport)} Lip ${fmtNum(L.lipidRate)} (Vorrat Nuk ${fmtNum(s.run.nucleotides.toNumber())} Bio ${fmtNum(s.run.biomass.toNumber())} Lip ${fmtNum(s.run.lipids.toNumber())})`;
+    return `${act / 60}min: ATP ${fmtNum(L.atpSupply)}/${((100 * L.atpDemand) / Math.max(1e-9, L.atpSupply)).toPrecision(2)} % (Zellen ${Math.round((100 * L.sinkDemand.zellen) / Math.max(1e-9, L.atpDemand))} %) M${s.run.structures.membran.count} E${s.run.cells.energie.n} Y${fmtNum(L.atpSupply / Math.max(1, s.run.structures.membran.count + cellWork(s, 'energie')))} W${s.run.highestWave} Bio ${fmtNum(L.biomassRate.toNumber())} Nuk ${fmtNum(L.nucleotideRate)} AS ${fmtNum(L.aminoProd + L.aminoImport)} Lip ${fmtNum(L.lipidRate)} (Vorrat Nuk ${fmtNum(s.run.nucleotides.toNumber())} Bio ${fmtNum(s.run.biomass.toNumber())} Lip ${fmtNum(s.run.lipids.toNumber())})`;
   };
   const genWall0 = wall;
   const hist0: { t: number; g: number }[] = [];
@@ -661,7 +665,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
       if (!ss.in) {
         const gap = ss.next - wall;
         const capped = Math.min(gap, offlineCapHours(s) * 3600);
-        const dt = Math.max(0.5, capped / (VIEL ? 1000 : 6000)); // viel: 40 kurze Lücken am Tag, gröbere Schritte
+        const dt = Math.max(0.5, capped / Number(ENV0().SIM_OFF_STEPS ?? (VIEL ? 1000 : 6000))); // viel: 40 kurze Lücken am Tag, gröbere Schritte
         let nextL = 0;
         for (let t = 0; t < capped; ) { const st = Math.min(dt, capped - t); simTick(s, st, bio); autoBuy(s, st); t += st; if (t >= nextL && s.live.atpSupply > 0) { const ld = s.live.atpDemand / s.live.atpSupply; (tr.loadOff ??= []).push(ld); if (ld > (tr.peak?.ld ?? 0)) tr.peak = { ld, t: s.run.time, txt: peakTxt(s) }; nextL += 600; } }
         s.run.away = (s.run.away ?? 0) + gap;
@@ -768,7 +772,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     log.push(`  Fremdgen-Vorrat in Upgrade-Preisen (Ziel Median ≤ 3): Median ${f1(fg[Math.floor(fg.length / 2)])}, Maximum ${f1(fg[fg.length - 1])} · bei 1 / 2 / 4 h: ${[1, 2, 4].map((h) => (snaps.has(h) ? f1(snaps.get(h)!.fg) : '–')).join(' / ')}`);
   }
   if (synthOpen(s)) log.push(`  Labor-Raten: ${[...(tr.rates ?? []), labRates(0).replace('0min', 'Ende')].join(' | ')} · Aufträge ${(s.prestige.orders ?? 0) - (tr.ord0 ?? 0)}`);
-  log.push(`  Kampfkraft am Ende ${fmtNum(r.creatures > 0 ? squadStrength(s) : 0)} · ${cellVsUpgrade(s)}`);
+  log.push(`  Kampfkraft am Ende ${fmtNum(fighters(s) > 0 ? squadStrength(s) : 0)} · ${cellVsUpgrade(s)}`);
   log.push(`  Käufe (aktive Phase): ${buyTimes.length}, Abstand Ø ${fmtTime(avg(buyGaps))}, max ${fmtTime(max(buyGaps))}, Lücken > 5 min: ${longBuyGaps}`);
   {
     const activeH = Math.max(0.1, (TOBI ? sessions.reduce((a, [x, y]) => a + Math.max(0, y - Math.max(x, startBuy)), 0) : Math.min(r.time, ACTIVE_H * 3600) - startBuy) / 3600);
@@ -801,7 +805,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     const o2 = [...tr.o2].sort((a, b) => a - b);
     const L3 = s.live;
     const tox = toxinState(s);
-    log.push(`  Stufe 3 · Wimpertierchen ${s.prestige.wimper ? 'besiegt' : 'offen'} (Stärke/Wimper ${(squadStrength(s) / waveStrengthFor(s, WIMPER.wave)).toExponential(2)}) · Mimivirus ${s.prestige.mimi ? 'besiegt' : 'offen'} (${(squadStrength(s) / waveStrengthFor(s, MIMI.wave)).toExponential(2)}) · höchste Welle ${r.highestWave} · O₂-Katastrophe ${s.prestige.o2Event ? 'ja' : 'nein'}`);
+    log.push(stageOf(s) === 4 ? `  Stufe 4 · Schutzzellen ${s.run.cells.schutz.n} (Stufe ${s.run.cells.schutz.lvl}, ${s.run.cells.schutz.seed} aus Sporen) · Stärke/Myxococcus ${(squadStrength(s) / waveStrengthFor(s, DATA.MYXO.wave)).toExponential(2)} · /D. caveatum ${(squadStrength(s) / waveStrengthFor(s, DATA.CAVEATUM.wave)).toExponential(2)} · höchste Welle ${s.run.highestWave}` : `  Stufe 3 · Wimpertierchen ${s.prestige.wimper ? 'besiegt' : 'offen'} (Stärke/Wimper ${(squadStrength(s) / waveStrengthFor(s, WIMPER.wave)).toExponential(2)}) · Mimivirus ${s.prestige.mimi ? 'besiegt' : 'offen'} (${(squadStrength(s) / waveStrengthFor(s, MIMI.wave)).toExponential(2)}) · höchste Welle ${r.highestWave} · O₂-Katastrophe ${s.prestige.o2Event ? 'ja' : 'nein'}`);
     log.push(`  Atmung: veratmeter Anteil Median ${Math.round(100 * (o2[Math.floor(o2.length / 2)] ?? 0))} %, schlechteste 10 % ${Math.round(100 * (o2[Math.floor(o2.length / 10)] ?? 0))} % · veratmet ${fmtNum(L3.respired)} von Kapazität ${fmtNum(L3.mitoCap)} Glc/s · Globine ×${L3.globinMult.toFixed(2)} · ATP-Angebot ${fmtNum(L3.atpSupply)}`);
     log.push(`  Lipide ${fmtNum(r.lipids)} (+${fmtNum(L3.lipidRate)}/s, ER ${fmtNum(L3.lipidSer)}) · Hydrolasen ${fmtNum(r.hydrolases)} (+${fmtNum(L3.hydroRate)}/s) · Upgrades ${JSON.stringify(r.hydro)} gebremst ${tr.hydroBlock ?? 0}× · Phagozytose ${r.phago} · Gift ${tox.load > 0 ? `Last ${fmtNum(tox.load)} / Entgiftung ${fmtNum(tox.detox)} = ${Math.round(100 * tox.cover)} % (Stufe ab Welle ${toxinStep(s).step.wave})` : 'aus'} · Globine ${r.structures.globin.count} · Lysosomen ${r.structures.lysosom.count} · glattes ER ${r.structures.ser.count} · Fettsäure-T. ${r.structures.fettsaeure.count} · Golgi ${r.structures.golgi.count}`);
   }
@@ -818,7 +822,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   log.push(`  Wechsel nach ${fmtTime(r.time)} Spielzeit${TOBI ? ` (${fmtTime(wall - genWall0)} Kalenderzeit, Tag ${(1 + wall / DAY).toFixed(1)}, ${sessions.length} Sitzungen)` : ''}: max ${fmtMass(r.maxBiomass)}, Welle ${r.highestWave}, ` +
     `Zyto ${r.structures.zytoplasma.count}, Mem ${r.structures.membran.count}, Ribo ${r.structures.ribosom.count}, ` +
     `Geißel ${r.structures.geissel.count}, Plasm ${r.structures.plasmid.count}, Nuk ${r.structures.nukleoid.count}, ` +
-    `Jäger ${r.creatures}, Spez ${STRUCTURES.filter((d) => r.structures[d.id].spec).map((d) => d.id).join('/') || '–'}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation}, Tochtermembran ${r.dnaBoost.membran}, Reparatur ${r.dnaBoost.reparatur}, Enzymstufen ${JSON.stringify(r.enzLvl)}, Stoffwechsel ${JSON.stringify(r.meta)}, Gärung ${r.ferment}, Chaperone ${r.structures.chaperon.count}, Enzyme ${Math.round(r.enzStock.toNumber())} (+${Math.round(s.live.enzymeRate)}/s) → DNA ${dnaGain(s)}`);
+    `Jäger ${fighters(s)}, Spez ${STRUCTURES.filter((d) => r.structures[d.id].spec).map((d) => d.id).join('/') || '–'}, Merkmale ${JSON.stringify(r.traits)}, Polymerase ${r.dnaBoost.polymerase}, Replikation ${r.dnaBoost.replikation}, Tochtermembran ${r.dnaBoost.membran}, Reparatur ${r.dnaBoost.reparatur}, Enzymstufen ${JSON.stringify(r.enzLvl)}, Stoffwechsel ${JSON.stringify(r.meta)}, Gärung ${r.ferment}, Chaperone ${r.structures.chaperon.count}, Enzyme ${Math.round(r.enzStock.toNumber())} (+${Math.round(s.live.enzymeRate)}/s) → DNA ${dnaGain(s)}`);
   // Feedback 188: zählende Boni zum Zeitpunkt des Wechsels
   log.push(`  Zähl-Boni: ${GENES.filter((g) => g.count).map((g) => `${g.id} ${s.prestige.genes[g.id] ? '' : '('}${Math.round(countShare(s, g.id) * 1000) / 10} %${s.prestige.genes[g.id] ? '' : ')'}`).join(' · ')}`);
   if (label.endsWith(' 1')) log.push('  Neues: ' + tr.news.filter((n) => active(n.t)).map((n) => `${fmtTime(n.t)} ${n.what}`).join(', '));
@@ -843,8 +847,8 @@ it('Balancing: fünf Generationen', async () => {
     if (!c || !buyGene(s, c.id)) break;
     if (!gene3.has(c.id)) gene3.set(c.id, 1);
   }
-  // v0.69.0: Der Zellverbund ist im Spiel noch nicht erreichbar; SIM_VERBUND=1 (mit SIM_SNAP_IN) startet ihn für die Probe
-  if (ENV.SIM_VERBUND) evolve4(s);
+  // SIM_VERBUND=1 (mit SIM_SNAP_IN): direkt in den Zellverbund, ohne csaA zu kaufen
+  if (ENV.SIM_VERBUND && stageOf(s) === 3) { s.prestige.genes.csaA = 1; evolve4(s); }
   const log: string[] = [];
   let total = 0;
   const GENS = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_GENS ?? 5);
@@ -893,6 +897,7 @@ it('Balancing: fünf Generationen', async () => {
       // Evolution zum Proto-Eukaryoten bzw. Endosymbiose, sobald möglich
       if (geneOpen(s, 'kernhuelle') && buyGene(s, 'kernhuelle')) { log.push(`  >>> Evolution zum Proto-Eukaryoten nach Generation ${g}`); evolved2 = true; continue; }
       if (geneOpen(s, 'mito') && buyGene(s, 'mito')) { log.push(`  >>> Endosymbiose: Mitochondrium nach Generation ${g}`); continue; }
+      if (geneOpen(s, 'csaA') && buyGene(s, 'csaA')) { log.push(`  >>> Evolution zum Zellverbund nach Generation ${g}`); evolved2 = true; continue; }
       if (geneOpen(s, 'eukaryot') && buyGene(s, 'eukaryot')) { log.push(`  >>> Evolution zum Eukaryoten nach Generation ${g}`); if (SNAP_OUT) saveSnap(s, g); continue; }
       if (DNA_FIRST && stageOf(s) === 2) {
         if (s.prestige.genes.mito > 0 && s.prestige.dna.gte(geneCost(s, 'eukaryot').mul(DNA_SAVE))) break;
@@ -954,7 +959,7 @@ it('Balancing: fünf Generationen', async () => {
   const q = (a: number[], f: number) => { const x = [...a].sort((p, r) => p - r); return x[Math.floor(x.length * f)] ?? 0; };
   stats.forEach((x) => log.push(`  ${String(x.g).padStart(3)} ${x.stage} ${String(x.b15 ?? '–').padStart(5)}/${String(x.b30 ?? '–').padEnd(5)} ${String(x.w10 ?? '–').padStart(3)}/${String(x.w60 ?? '–').padEnd(3)} ${Math.round(100 * q(x.load ?? [], 0.5))} %, ${over(x.load ?? [])} % · ${(x.loadOff ?? []).length ? `${Math.round(100 * q(x.loadOff ?? [], 0.5))} %, ${over(x.loadOff ?? [])} %, ${Math.round(100 * Math.max(...(x.loadOff ?? [])))} %` : '–'}`));
   stats.forEach((x) => { if (x.peak && x.peak.ld > 1.5) log.push(`  Spitze Gen ${x.g}: ${Math.round(100 * x.peak.ld)} % bei ${fmtTime(x.peak.t)}: ${x.peak.txt}`); });
-  for (const st of [1, 2, 3]) {
+  for (const st of [1, 2, 3, 4]) {
     const all = stats.filter((x) => x.stage === st).flatMap((x) => x.load ?? []);
     const off = stats.filter((x) => x.stage === st).flatMap((x) => x.loadOff ?? []);
     if (all.length) log.push(`ATP-Auslastung Stufe ${st}: Median ${Math.round(100 * q(all, 0.5))} % · 25–75 % ${Math.round(100 * q(all, 0.25))}–${Math.round(100 * q(all, 0.75))} % · Zeit > 95 %: ${Math.round((100 * all.filter((v) => v > 0.95).length) / all.length)} % · Zeit > 100 %: ${over(all)} %${off.length ? ` · offline Median ${Math.round(100 * q(off, 0.5))} %, Zeit > 100 %: ${over(off)} %, 90 %-Quantil ${Math.round(100 * q(off, 0.9))} %` : ''}`);
@@ -997,4 +1002,4 @@ it('Balancing: fünf Generationen', async () => {
     expect(noBuyMax).toBeLessThanOrEqual(DAY); // keine Phase über 1 Tag ohne Kaufmöglichkeit im Stammbaum
   }
   expect(log.some((l) => l.includes('!!!'))).toBe(false);
-}, 600_000);
+}, 1_800_000); // v0.71.0: 46 Generationen (Spielstart bis Ende Zellverbund) dauern etwa 12 min

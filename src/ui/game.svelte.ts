@@ -5,7 +5,7 @@ import { fmtArea } from '../core/num';
 import { simulateOffline, type OfflineReport } from '../core/offline';
 import { load, save, serialize, fromJSON, clearSave, brokenSaves, type BrokenSave } from '../core/save';
 import { sfx, unlockAudio, pauseAudio } from './sound';
-import { ASGARD, ALPHA, WIMPER, MIMI, HABITATS, SYMBIONTS } from '../core/data';
+import { ASGARD, ALPHA, WIMPER, MIMI, MYXO, CAVEATUM, HABITATS, SYMBIONTS } from '../core/data';
 import { symbiontOpen } from '../core/symbionts';
 import { setActionHook, autoBuy, structDef, specialPathsActive } from '../core/actions';
 import type { StructureId } from '../core/data';
@@ -63,6 +63,8 @@ export const store = $state({
   /** Stufe 3: Zwischenboss und Finale erreicht */
   wimperReached: false,
   mimiReached: false,
+  myxoReached: false,
+  caveatumReached: false,
   /** Punkt 194: Replikationszyklus abgeschlossen, Reiter Evolution noch nicht angesehen (Abzeichen) */
   cycleNew: (start.report?.cycles.length ?? 0) > 0 || start.first.some((e) => e.type === 'cycle'),
   /** Großes Ereignis: Evolution zum Proto-Eukaryoten läuft gerade */
@@ -148,6 +150,8 @@ function handle(events: GameEvent[]) {
     if ((e.type === 'loss' || e.type === 'win') && e.wave === ALPHA.wave && store.s.prestige.stage === 2) store.alphaReached = true;
     if ((e.type === 'loss' || e.type === 'win') && e.wave === WIMPER.wave && store.s.prestige.stage === 3) store.wimperReached = true;
     if ((e.type === 'loss' || e.type === 'win') && e.wave === MIMI.wave && store.s.prestige.stage === 3) store.mimiReached = true;
+    if ((e.type === 'loss' || e.type === 'win') && e.wave === MYXO.wave && store.s.prestige.stage === 4) store.myxoReached = true;
+    if ((e.type === 'loss' || e.type === 'win') && e.wave === CAVEATUM.wave && store.s.prestige.stage === 4) store.caveatumReached = true;
     if (e.type === 'o2Event') { toast('Sauerstoffkatastrophe: Cyanobakterien reichern die Umgebung mit O₂ an. Die Mitochondrien veratmen dauerhaft mehr Zucker!', 'good'); sfx('milestone'); }
     // Punkt 274e: Boss besiegt, der sich als Endosymbiont eignet
     if (e.type === 'win' && e.firstTime && store.s.prestige.stage === 3 && store.tab !== 'kampf' && SYMBIONTS.some((x) => x.wave === e.wave && symbiontOpen(store.s, x.id))) toast('Im Kampf wartet ein Endosymbiont: jetzt aufnehmen!', 'good');
@@ -262,7 +266,7 @@ export function saveNow(): boolean {
 /** Merker der Oberfläche, die zum bisherigen Spielstand gehören, zurücksetzen (Punkt 258) */
 function resetUi() {
   Object.assign(store, {
-    offline: null, asgardReached: false, alphaReached: false, wimperReached: false, mimiReached: false, cycleNew: false,
+    offline: null, asgardReached: false, alphaReached: false, wimperReached: false, mimiReached: false, myxoReached: false, caveatumReached: false, cycleNew: false,
     evolving: false, endosymbiosis: false, showTree: false, focus: null, metaOpen: null, cellFx: null,
     evoTab: 'generation', cellView: 'struct', upFilter: 'eff',
   });

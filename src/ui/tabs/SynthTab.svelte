@@ -109,8 +109,8 @@
       case 'carboxylase': return rate('Lipide', L.lipidRate, per, 'lipid');
       case 'transaminase': return rate('Aminosäure-Bildung', L.aminoProd, per, 'aminosaeure');
       case 'cytochrom': return s.run.creatures > 0
-        ? rate('Lebenspunkte je Jägerzelle', creatureStats(s).hp, (x) => fmt(x), undefined)
-        : { label: `Lebenspunkte der Jägerzellen ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}` };
+        ? rate(wechselText(s.prestige.stage, 'Lebenspunkte je Jägerzelle'), creatureStats(s).hp, (x) => fmt(x), undefined)
+        : { label: wechselText(s.prestige.stage, `Lebenspunkte der Jägerzellen ${pct}`), now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}` };
       case 'purin': return { label: `Nukleotid-Bildung ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'nukleotid' };
       case 'methyl': return { label: wechselText(s.prestige.stage, `DNA beim Generationswechsel ${pct}`), now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'dna' };
       default: return { label: u.name, now: `${lvl}`, next: `${lvl + 1}` };

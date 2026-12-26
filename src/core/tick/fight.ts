@@ -5,12 +5,14 @@ import { D } from '../num';
 import type { GameState } from '../state';
 import { labMult, synthMult } from '../synth';
 import { energyPath, hydroLevel } from './eukaryote';
+import { cellFactor } from './colony';
 import { geneMult, golgiBonus, preyMult } from './mults';
-import { stageOf } from './stage';
+import { habitatNow } from './reach';
+import { fighters, stageOf } from './stage';
 
 /** Welle in der aktuellen Stufe */
 export function waveOf(s: GameState, n: number): WaveDef {
-  return wave(n, stageOf(s));
+  return wave(n, stageOf(s), habitatNow(s));
 }
 
 // ---------- Kampfwerte ----------
@@ -35,6 +37,11 @@ export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>):
   const taken = kat / m('kapsel');
   // Feedback 188: zählende Boni auf die Kampfkraft (Lebenspunkte und Schaden gleich)
   const cb = countBonus(s, 'kampf') * labMult(s, 'kampf');
+  // Stufe 4: Schutzzellen. Typ-Stufe und cAMP-Wellen wirken wie bei allen Zelltypen, dazu der Zweig Abwehr
+  if (stageOf(s) === 4) {
+    const w = cellFactor(s, 'schutz') * geneMult(s, 'tirA') * cb;
+    return { hp: hp * w * geneMult(s, 'tgrB'), dps: dpsOut * w * geneMult(s, 'dnaFalle'), taken };
+  }
   return { hp: hp * cb, dps: dpsOut * cb, taken };
 }
 
@@ -51,7 +58,7 @@ export function creatureStats(s: GameState): CreatureStats {
  * Kampfstärke des Schwarms. Im Kampfmodell gewinnt, wer das größere Produkt aus
  * Gesamt-Lebenspunkten und Gesamt-Schaden hat (Lanchester). Angezeigt wird die Wurzel.
  */
-export function squadStrength(s: GameState, cs: CreatureStats = creatureStats(s), creatures = s.run.creatures): number {
+export function squadStrength(s: GameState, cs: CreatureStats = creatureStats(s), creatures = fighters(s)): number {
   return Math.sqrt(creatures * (cs.hp / cs.taken) * creatures * cs.dps);
 }
 
@@ -75,6 +82,10 @@ export function effectiveWave(s: GameState, n: number): WaveDef {
   let hp = w.hp, dps = w.dps;
   if (w.kind === 'myko') hp *= Math.pow(HYDRO.wachs.mult, hydroLevel(s, 'wachs'));
   if (w.kind === 'virus') dps *= geneMult(s, 'rnai') * Math.pow(HYDRO.virus.mult, hydroLevel(s, 'virus'));
+  // Stufe 4: dieselben Hydrolasen-Upgrades gegen Pilze und Würmer; Katalase wirkt gegen Biofilm-Gifte zusätzlich
+  if (w.kind === 'pilz') hp *= Math.pow(HYDRO.wachs.mult, hydroLevel(s, 'wachs'));
+  if (w.kind === 'wurm') dps *= Math.pow(HYDRO.virus.mult, hydroLevel(s, 'virus'));
+  if (w.kind === 'gift') dps *= Math.pow(CENZ.katalase.detox ?? 1, s.run.cEnz?.katalase ?? 0);
   return { ...w, hp, dps };
 }
 /** Größte Gegnergröße, die verschlungen werden kann (0 = keine Phagozytose) */
@@ -101,7 +112,7 @@ export function phagoNeed(s: GameState, lvl = s.run.phago ?? 0): number {
  * (jeweils bei voller Stärke beider Seiten). Weil im Kampf beide Seiten mit ihren Lebenspunkten schwächer
  * werden (Lanchester), gilt genau: Sieg, wenn `hold` > `kill`.
  */
-export function battleForecast(s: GameState, n: number, energy?: number, cs: CreatureStats = creatureStats(s), creatures = s.run.creatures): { kill: number; hold: number; win: boolean } {
+export function battleForecast(s: GameState, n: number, energy?: number, cs: CreatureStats = creatureStats(s), creatures = fighters(s)): { kill: number; hold: number; win: boolean } {
   const w = effectiveWave(s, n);
   const e = energy ?? (s.live.sinkEff?.kampf ?? 1);
   const bossBonus = w.boss ? Math.pow(CENZ.lysozym.boss ?? 1, s.run.cEnz?.lysozym ?? 0) : 1;
@@ -122,7 +133,7 @@ export function fremdPrice(s: GameState, c: { base: number; ratio: number }, lev
 /** Fremdgen-Preise aller nächsten Kampf-Upgrades (Merkmale, Phagozytose; Kampf-Enzyme ohne Fremdgene seit v0.46.0) */
 export function fremdNextPrices(s: GameState): number[] {
   const r = s.run;
-  if (r.creatures <= 0) return [];
+  if (fighters(s) <= 0) return [];
   const out = Object.values(r.traits).map((lvl) => fremdPrice(s, FREMD.trait, lvl));
   const ph = r.phago ?? 0;
   if (stageOf(s) >= 3 && (s.prestige.genes.arp23 ?? 0) > 0 && ph < PHAGO.max) out.push(fremdPrice(s, PHAGO.fremd, ph));

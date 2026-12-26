@@ -25,7 +25,9 @@ export type GeneId =
   | 'spase' | 'h3h4' | 'raptor' | 'u456'
   | 'coxn' | 'terc' | 'separase'
   // Stufe 4 (Zellverbund), Wurzel csaA
-  | 'acaA' | 'carA' | 'pdsA' | 'chemotaxis' | 'phototaxis' | 'schleim' | 'dif1' | 'stiel' | 'sporenhuelle';
+  | 'acaA' | 'carA' | 'pdsA' | 'chemotaxis' | 'phototaxis' | 'schleim' | 'dif1' | 'stiel' | 'sporenhuelle'
+  // v0.71.0: Abwehr, Erbgut und kleine zählende Gene
+  | 'tirA' | 'dnaFalle' | 'tgrB' | 'nox' | 'countin' | 'kooperation' | 'makrozyste' | 'parasex' | 'regA' | 'far1';
 /** Äste des Stammbaums (Feedback 56) */
 export type BranchId = 'wachstum' | 'stoffwechsel' | 'kampf' | 'erbgut' | 'signale' | 'wanderung' | 'frucht' | 'abwehr';
 export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
@@ -34,7 +36,7 @@ export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
   { id: 'kampf', name: 'Kampf', res: 'beutereste' },
   { id: 'erbgut', name: 'Erbgut', res: 'dna' },
 ];
-/** Äste des Stammbaums 4 (Zellverbund); gebaut sind „Signale“, „Wanderung“ und „Fruchtkörper“ */
+/** Äste des Stammbaums 4 (Zellverbund) */
 export const BRANCHES4: { id: BranchId; name: string; res: string }[] = [
   { id: 'wanderung', name: 'Wanderung', res: 'reichweite' },
   { id: 'signale', name: 'Signale', res: 'camp' },
@@ -43,13 +45,8 @@ export const BRANCHES4: { id: BranchId; name: string; res: string }[] = [
   { id: 'abwehr', name: 'Abwehr', res: 'beutereste' },
 ];
 export const branchesOf = (stage: Stage) => (stage === 4 ? BRANCHES4 : BRANCHES);
-/** Verdeckte Plätze im Stammbaum 4 („kommt bald“): nur Anzeige, noch keine Gene */
-export const TREE4_SOON: { branch: BranchId; tier: number; col: number }[] = [
-  { branch: 'erbgut', tier: 3, col: 2 }, { branch: 'erbgut', tier: 4, col: 2 },
-  { branch: 'abwehr', tier: 1, col: 3 }, { branch: 'abwehr', tier: 2, col: 3 }, { branch: 'abwehr', tier: 3, col: 3 },
-];
-/** Preiseinheit des Stammbaums 4 (DNA), geschätzt; Balancing mit Schritt 3 des Zellverbunds */
-export const G4 = 1e13;
+/** Preiseinheit des Stammbaums 4 (DNA), per Simulation eingestellt (v0.71.0) */
+export const G4 = 5e12;
 /** Preiseinheit des Stammbaums 3 (DNA), per Simulation eingestellt */
 export const G3 = 2e10;
 /**
@@ -102,7 +99,9 @@ export interface GeneDef {
 /** Zähler der zählenden Boni (Feedback 188) */
 export type CounterId = 'foes' | 'gens' | 'yield' | 'geneLv' | 'cristae' | 'bosses' | 'viruses' | 'orders'
   // Punkt 248
-  | 'structs' | 'cycles' | 'ups' | 'labRun' | 'waveMax' | 'membran' | 'chaperon';
+  | 'structs' | 'cycles' | 'ups' | 'labRun' | 'waveMax' | 'membran' | 'chaperon'
+  // v0.71.0 (Zellverbund)
+  | 'cells' | 'fruits' | 'habitats';
 /** Worauf ein zählender Bonus wirkt */
 export type CountTarget = 'kampf' | 'biomasse' | 'protein' | 'atp' | 'fremdgen' | 'enzym' | 'lipid' | 'nukleotid' | 'labor' | 'dna';
 export const COUNTERS: Record<CounterId, { text: string; many: string; scope: 'gesamt' | 'laufend' }> = {
@@ -121,6 +120,9 @@ export const COUNTERS: Record<CounterId, { text: string; many: string; scope: 'g
   waveMax: { text: 'besiegter Welle', many: 'besiegte Wellen', scope: 'laufend' },
   membran: { text: 'Membran', many: 'Membranen', scope: 'laufend' },
   chaperon: { text: 'Chaperon', many: 'Chaperone', scope: 'laufend' },
+  cells: { text: 'Zelle im Verbund', many: 'Zellen im Verbund', scope: 'laufend' },
+  fruits: { text: 'Fruchtkörper', many: 'Fruchtkörper', scope: 'laufend' },
+  habitats: { text: 'erreichtem Lebensraum', many: 'erreichte Lebensräume', scope: 'laufend' },
 };
 export const COUNT_TARGET: Record<CountTarget, string> = {
   kampf: 'Kampfkraft', biomasse: 'Biomasse', protein: 'Proteine', atp: 'ATP', fremdgen: 'Fremdgene', enzym: 'Enzyme',
@@ -260,20 +262,32 @@ export const GENES: GeneDef[] = [
   { id: 'ampk', stage: 3, name: 'AMPK', title: 'Energiesensor', info: 'Die AMP-aktivierte Kinase misst, wie knapp ATP ist. Bei Mangel drosselt sie teure Synthesen, fördert die Aufnahme von Zucker und den Bau neuer Mitochondrien. ATP wächst mit den gekauften Ertrag-Stufen dieser Generation.', baseCost: 160000 * G3, ratio: 1.5, max: 5, mult: 1, branch: 'stoffwechsel', tier: 7, col: 1, parents: ['metabolon'], count: { per: 0.01, on: 'yield', to: ['atp'], every: 10 } },
   { id: 'kinetochor', stage: 3, name: 'Kineto\u00ADchor', title: 'CENP-Proteine: Griff am Chromosom', info: 'CENP-Proteine bilden am Centromer das Kinetochor. Dort greifen die Mikrotubuli der Spindel an und ziehen die Chromosomen auseinander. Jede abgeschlossene Generation bringt mehr DNA beim Wechsel.', baseCost: 150000 * G3, ratio: 1.5, max: 5, mult: 1, branch: 'erbgut', tier: 7, col: 3, parents: ['cdk'], count: { per: 0.01, on: 'gens', to: ['dna'] } },
   // Spitze
-  // Wurzel von Stammbaum 4 (Zellverbund). `soon` bleibt, bis die Stufe fertig ist (Schritt 3 von 3): vorher ist sie nicht erreichbar.
-  { id: 'csaA', stage: 3, name: 'csaA', title: 'Contact site A: Haftprotein', info: 'csA ist ein Haftprotein auf der Oberfläche hungernder Dictyostelium-Amöben. Es bindet an das gleiche Protein der Nachbarzelle: Aus Einzelgängern wird ein Verbund, der sich die Arbeit teilt. Löst den Schritt zum Zellverbund aus. Braucht einen Sieg über das Mimivirus.', baseCost: 3e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 10, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' }, soon: true },
+  // Wurzel von Stammbaum 4 (Zellverbund), seit v0.71.0 erreichbar
+  { id: 'csaA', stage: 3, name: 'csaA', title: 'Contact site A: Haftprotein', info: 'csA ist ein Haftprotein auf der Oberfläche hungernder Dictyostelium-Amöben. Es bindet an das gleiche Protein der Nachbarzelle: Aus Einzelgängern wird ein Verbund, der sich die Arbeit teilt. Löst den Schritt zum Zellverbund aus. Braucht einen Sieg über das Mimivirus.', baseCost: 1.5e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 10, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' } },
 
   // ---------- Stammbaum Stufe 4 (Zellverbund), Wurzel csaA (v0.69.0: Zweig Signale) ----------
   { id: 'acaA', stage: 4, name: 'acaA', title: 'Adenylatcyclase A', info: 'Das Enzym in der Membran baut ATP zu cAMP um, dem Botenstoff der Amöben. Trifft ein cAMP-Puls auf die Zelle, wird es selbst aktiv und gibt das Signal verstärkt weiter. cAMP ×1,25 pro Stufe.', baseCost: 2 * G4, ratio: 2.2, max: 10, mult: 1.25, branch: 'signale', tier: 1, col: 1, parents: [] },
   { id: 'carA', stage: 4, name: 'carA', title: 'cAMP-Rezeptor cAR1', info: 'Der Rezeptor cAR1 in der Plasmamembran erkennt cAMP von außen. Je mehr Rezeptoren eine Zelle trägt, desto schwächere Signale reichen ihr. Stufen der Zelltypen kosten ×0,93 cAMP pro Stufe.', baseCost: 3 * G4, ratio: 2.2, max: 10, mult: 0.93, branch: 'signale', tier: 1, col: 2, parents: [] },
-  { id: 'pdsA', stage: 4, name: 'pdsA', title: 'Phosphodiesterase: cAMP-Wellen', info: 'Die Phosphodiesterase baut cAMP zwischen den Zellen ab. Erst dadurch verebbt jeder Puls, und der nächste ist wieder zu erkennen: cAMP läuft in Wellen durch den Verbund und stimmt alle Zellen aufeinander ab. Alle Zelltypen ×1,1 pro Stufe.', baseCost: 20 * G4, ratio: 2.4, max: 10, mult: 1.1, branch: 'signale', tier: 2, col: 1.5, parents: ['acaA', 'carA'] },
+  { id: 'pdsA', stage: 4, name: 'pdsA', title: 'Phosphodiesterase: cAMP-Wellen', info: 'Die Phosphodiesterase baut cAMP zwischen den Zellen ab. Erst dadurch verebbt jeder Puls, und der nächste ist wieder zu erkennen: cAMP läuft in Wellen durch den Verbund und stimmt alle Zellen aufeinander ab. Alle Zelltypen ×1,1 pro Stufe.', baseCost: 8 * G4, ratio: 2.3, max: 10, mult: 1.1, branch: 'signale', tier: 2, col: 1.5, parents: ['acaA', 'carA'] },
   // v0.70.0: Zweige Wanderung und Fruchtkörper
-  { id: 'chemotaxis', stage: 4, name: 'Chemotaxis', title: 'Dem cAMP entgegen', info: 'Amöben messen, auf welcher Seite mehr cAMP an ihre Rezeptoren bindet, und strecken dort ein Scheinfüßchen aus. So finden sie zueinander und kriechen gemeinsam in eine Richtung. Wanderzellen ×1,3 pro Stufe.', baseCost: 2.5 * G4, ratio: 2.1, max: 10, mult: 1.3, branch: 'wanderung', tier: 1, col: 0, parents: [] },
-  { id: 'phototaxis', stage: 4, name: 'Photo\u00ADtaxis', title: 'Zum Licht', info: 'Die Schnecke kriecht zum Licht, schon bei sehr schwachem Schein. Licht heißt: Die Oberfläche ist nah, und dort verbreiten sich Sporen am besten. Jede neue Fläche ×1,25 pro Stufe, auch die der Fruchtkörper.', baseCost: 6 * G4, ratio: 2.1, max: 10, mult: 1.25, branch: 'wanderung', tier: 2, col: 0, parents: ['chemotaxis'] },
-  { id: 'schleim', stage: 4, name: 'Schleim\u00ADscheide', title: 'Hülle der Schnecke', info: 'Eine Hülle aus Zellulose und Proteinen hält die Schnecke zusammen und schützt sie vor dem Austrocknen. Sie bleibt beim Kriechen als Spur zurück. Wanderzellen ×1,3 pro Stufe.', baseCost: 15 * G4, ratio: 2.1, max: 10, mult: 1.3, branch: 'wanderung', tier: 3, col: 0, parents: ['phototaxis'] },
+  { id: 'chemotaxis', stage: 4, name: 'Chemotaxis', title: 'Dem cAMP entgegen', info: 'Amöben messen, auf welcher Seite mehr cAMP an ihre Rezeptoren bindet, und strecken dort ein Scheinfüßchen aus. So finden sie zueinander und kriechen gemeinsam in eine Richtung. Wanderzellen ×1,35 pro Stufe.', baseCost: 2.5 * G4, ratio: 2.1, max: 10, mult: 1.35, branch: 'wanderung', tier: 1, col: 0, parents: [] },
+  { id: 'phototaxis', stage: 4, name: 'Photo\u00ADtaxis', title: 'Zum Licht', info: 'Die Schnecke kriecht zum Licht, schon bei sehr schwachem Schein. Licht heißt: Die Oberfläche ist nah, und dort verbreiten sich Sporen am besten. Jede neue Fläche ×1,3 pro Stufe, auch die der Fruchtkörper.', baseCost: 6 * G4, ratio: 2.1, max: 10, mult: 1.3, branch: 'wanderung', tier: 2, col: 0, parents: ['chemotaxis'] },
+  { id: 'schleim', stage: 4, name: 'Schleim\u00ADscheide', title: 'Hülle der Schnecke', info: 'Eine Hülle aus Zellulose und Proteinen hält die Schnecke zusammen und schützt sie vor dem Austrocknen. Sie bleibt beim Kriechen als Spur zurück. Wanderzellen ×1,35 pro Stufe.', baseCost: 15 * G4, ratio: 2.1, max: 10, mult: 1.35, branch: 'wanderung', tier: 3, col: 0, parents: ['phototaxis'] },
   { id: 'dif1', stage: 4, name: 'DIF-1', title: 'Signal für die Stielzellen', info: 'DIF-1 ist ein kleiner chlorhaltiger Botenstoff. Er lässt einen Teil der Zellen zu Stielzellen werden; sie sterben ab und tragen die anderen nach oben. Fruchtkörper kosten ×0,9 pro Stufe.', baseCost: 15 * G4, ratio: 2.1, max: 10, mult: 0.9, branch: 'frucht', tier: 3, col: 1, parents: ['pdsA'] },
   { id: 'stiel', stage: 4, name: 'Zellulose-Stiel', title: 'Trägt den Sporenkopf', info: 'Die Stielzellen scheiden eine Röhre aus Zellulose ab, blähen sich auf und versteifen sie. So hebt sich der Sporenkopf ein bis zwei Millimeter über den Boden. Fruchtkörper brauchen ×0,84 Zeit pro Stufe.', baseCost: 20 * G4, ratio: 2.1, max: 10, mult: 0.84, branch: 'frucht', tier: 4, col: 1, parents: ['dif1'] },
-  { id: 'sporenhuelle', stage: 4, name: 'Sporen\u00ADhülle', title: 'Übersteht Trockenheit', info: 'Eine mehrschichtige Hülle aus Zellulose und Glykoproteinen macht Sporen widerstandsfähig gegen Hitze und Trockenheit. Mehr von ihnen überleben und kommen weiter. Fläche und Sporen je Fruchtkörper ×1,25 pro Stufe.', baseCost: 30 * G4, ratio: 2.1, max: 10, mult: 1.25, branch: 'frucht', tier: 5, col: 1, parents: ['stiel'] },
+  { id: 'sporenhuelle', stage: 4, name: 'Sporen\u00ADhülle', title: 'Übersteht Trockenheit', info: 'Eine mehrschichtige Hülle aus Zellulose und Glykoproteinen macht Sporen widerstandsfähig gegen Hitze und Trockenheit. Mehr von ihnen überleben und kommen weiter. Fläche und Sporen je Fruchtkörper ×1,3 pro Stufe.', baseCost: 30 * G4, ratio: 2.1, max: 10, mult: 1.3, branch: 'frucht', tier: 5, col: 1, parents: ['stiel'] },
+  { id: 'far1', stage: 4, name: 'fAR1', title: 'Folsäure-Rezeptor', info: 'Bakterien geben Folsäure ab. Der Rezeptor fAR1 riecht sie, und die Amöben kriechen der Spur bis zur Beute nach. Jeder neue Lebensraum lohnt sich damit mehr: Biomasse und Lipide wachsen je erreichtem Lebensraum.', baseCost: 40 * G4, ratio: 2.1, max: 10, mult: 1, branch: 'wanderung', tier: 4, col: 0, parents: ['schleim'], count: { per: 0.05, on: 'habitats', to: ['biomasse', 'lipid'] } },
+  { id: 'regA', stage: 4, name: 'RegA', title: 'Taktgeber der Sporenreifung', info: 'RegA baut cAMP im Inneren der Zelle ab. Erst wenn es gehemmt wird, reifen Stiel und Sporen, und zwar überall gleichzeitig. Jeder Fruchtkörper dieser Generation bringt mehr DNA beim Wechsel.', baseCost: 60 * G4, ratio: 2.1, max: 10, mult: 1, branch: 'frucht', tier: 6, col: 1, parents: ['sporenhuelle'], count: { per: 0.01, on: 'fruits', to: ['dna'] } },
+  // v0.71.0: Zweig Erbgut
+  { id: 'countin', stage: 4, name: 'Countin', title: 'Zählfaktor: Größe des Verbunds', info: 'Amöben geben ständig etwas Countin ab. Wird es zu viel, zerfällt der Verbund in kleinere Gruppen. Bilden sie weniger davon, bleiben größere Verbünde zusammen. Zellteilungen verteuern sich je Zelle weniger: Anstieg ×0,95 pro Stufe.', baseCost: 12 * G4, ratio: 2.3, max: 10, mult: 0.95, branch: 'erbgut', tier: 4, col: 2, parents: ['parasex'] },
+  { id: 'kooperation', stage: 4, name: 'Koope\u00ADration', title: 'Arbeitsteilung unter Verwandten', info: 'Etwa jede fünfte Zelle opfert sich für den Stiel. Das lohnt sich, weil die anderen meist dieselben Gene tragen und sie weitergeben. Jede Zelle im Verbund macht alle ein wenig besser.', baseCost: 25 * G4, ratio: 2.2, max: 10, mult: 1, branch: 'erbgut', tier: 5, col: 2, parents: ['countin'], count: { per: 0.0002, on: 'cells', to: ['biomasse', 'protein', 'enzym', 'lipid'] } },
+  { id: 'makrozyste', stage: 4, name: 'Makro\u00ADzyste', title: 'Sexueller Zyklus', info: 'Bei Nässe und Dunkelheit verschmelzen zwei Amöben verschiedenen Paarungstyps zu einer Riesenzelle. Sie lockt andere an, frisst sie und umgibt sich mit einer dicken Wand. Darin mischen sich die Gene neu. Pro Stufe mehr DNA beim Wechsel.', baseCost: 6 * G4, ratio: 2.2, max: 20, mult: 1.25, branch: 'erbgut', tier: 6, col: 2, parents: ['kooperation'] },
+  { id: 'parasex', stage: 4, name: 'Para\u00ADsexueller Zyklus', title: 'Erbgut mischen ohne Paarung', info: 'Selten verschmelzen zwei Amöben samt ihren Kernen. Die Zelle mit doppeltem Erbgut verliert nach und nach wieder Chromosomen; dabei entstehen neue Mischungen. Pro Stufe mehr DNA beim Wechsel.', baseCost: 1.5 * G4, ratio: 2.2, max: 20, mult: 1.25, branch: 'erbgut', tier: 3, col: 2, parents: ['pdsA'] },
+  // v0.71.0: Zweig Abwehr
+  { id: 'tirA', stage: 4, name: 'TirA', title: 'Sensor der Sentinel-Zellen', info: 'Sentinel-Zellen wandern durch die Schnecke und sammeln Bakterien und Gifte ein. TirA ähnelt den Signalproteinen unseres eigenen Immunsystems; ohne es sterben die Amöben an Bakterien. Kampfkraft der Schutzzellen ×1,25 pro Stufe.', baseCost: 2 * G4, ratio: 2.2, max: 20, mult: 1.25, branch: 'abwehr', tier: 1, col: 3, parents: [] },
+  { id: 'dnaFalle', stage: 4, name: 'DNA-Fallen', title: 'Netze aus DNA', info: 'Sentinel-Zellen schleudern Netze aus DNA aus, vermutlich aus ihren Mitochondrien. Bakterien bleiben darin hängen und sterben. Weiße Blutkörperchen des Menschen machen es genauso. Schaden der Schutzzellen ×1,3 pro Stufe.', baseCost: 5 * G4, ratio: 2.2, max: 20, mult: 1.3, branch: 'abwehr', tier: 2, col: 3, parents: ['tirA'] },
+  { id: 'tgrB', stage: 4, name: 'TgrB/TgrC', title: 'Verwandte erkennen', info: 'TgrB und TgrC passen wie Schlüssel und Schloss, aber nur unter nahen Verwandten. Fremde und Betrüger, die nur Sporen werden wollen, bleiben draußen. Der Verbund hält fester zusammen: Lebenspunkte der Schutzzellen ×1,3 pro Stufe.', baseCost: 5 * G4, ratio: 2.2, max: 20, mult: 1.3, branch: 'abwehr', tier: 3, col: 3, parents: ['dnaFalle'] },
+  { id: 'nox', stage: 4, name: 'NOX-Enzyme', title: 'Sauerstoffradikale als Waffe', info: 'NADPH-Oxidasen bilden Sauerstoffradikale. Ohne sie können die Sentinel-Zellen ihre DNA-Fallen nicht auswerfen. Mit jeder besiegten Welle dieser Generation sind sie besser eingestellt: mehr Kampfkraft.', baseCost: 40 * G4, ratio: 2.2, max: 10, mult: 1, branch: 'abwehr', tier: 4, col: 3, parents: ['tgrB'], count: { per: 0.005, on: 'waveMax', to: ['kampf'] } },
 ];
 /** Gene, die sich eine Wirkung teilen (Punkt 264): Original zuerst, dann seine Teil-Gene */
 export const PARTS: Partial<Record<GeneId, GeneId[]>> = {};

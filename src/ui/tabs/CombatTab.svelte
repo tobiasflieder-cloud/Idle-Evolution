@@ -5,8 +5,8 @@
   import { store, jumpTo } from '../game.svelte';
   import { sfx } from '../sound';
   import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, FREMD, PHAGO, HYDRO_UP, WAVE_DNA, type TraitId, type EnemyKind } from '../../core/data';
-  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat, phagoOpen, quotePhago, buyPhago, hydroOpen, quoteHydro, hydroGate, buyHydro, waveDnaMult } from '../../core/actions';
-  import { creatureStats, creatureStatsFor, squadStrength, waveStrengthFor, waveLoot, waveGenes, waveOf, stageOf, battleForecast, engulfs, phagoNeed, phagoSize, hydroLevel, type CreatureStats } from '../../core/tick';
+  import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat, phagoOpen, quotePhago, buyPhago, hydroOpen, quoteHydro, hydroGate, buyHydro, hydroText, waveDnaMult, quoteCellLevel, buyCellLevel } from '../../core/actions';
+  import { creatureStats, creatureStatsFor, squadStrength, waveStrengthFor, waveLoot, waveGenes, waveOf, stageOf, battleForecast, engulfs, phagoNeed, phagoSize, hydroLevel, type CreatureStats, fighters, fighterName, cellFactor } from '../../core/tick';
   import { RES } from '../resources';
   import { D, fmt, fmtMass, fmtFactor, type Num } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -20,6 +20,11 @@
   import AutoBadge from '../components/AutoBadge.svelte';
 
   const s = $derived(store.s);
+  /** Zellverbund (v0.71.0): Schutzzellen kämpfen statt Jägerzellen; ihre Stufe kostet cAMP */
+  const s4 = $derived(stageOf(s) >= 4);
+  const FN = $derived(fighterName(stageOf(s)));
+  const troop = $derived(s4 ? 'Verbund' : 'Schwarm');
+  const ql = $derived(quoteCellLevel(s, 'schutz'));
   const r = $derived(s.run);
   const b = $derived(r.battle);
   const w = $derived(waveOf(s, b.wave));
@@ -27,7 +32,7 @@
   const q = $derived(quoteCreature(s));
   const status = $derived(
     !s.settings.fighting ? 'Pausiert' :
-    r.creatures === 0 ? 'Keine Jägerzellen' :
+    fighters(s) === 0 ? `Keine ${FN}n` :
     b.cooldown > 0 && b.squadHp <= 0 ? `Welle ${b.wave + (b.farm > 0 ? 1 : 0)} verloren. Erholung … ${Math.ceil(b.cooldown)} s` :
     b.cooldown > 0 ? 'Nächste Welle naht …' :
     b.farm > 0 ? `Sammelt Beute auf Welle ${b.wave}` :
@@ -37,14 +42,14 @@
   // solange der Zustand gilt, statt bei jeder Erholungspause zu verschwinden und wiederzukommen.
   const farmText = $derived(b.farm > 0 ? `Welle ${b.wave + 1} verloren (${waveOf(s, b.wave + 1).name}). Neuer Versuch in ${b.farm} ${b.farm === 1 ? 'Sieg' : 'Siegen'}, › oben sofort.` : '');
   let kampfEff = $state(1);
-  $effect(() => { if (b.active && b.cooldown <= 0) kampfEff = s.live.sinkEff.kampf; else if (!s.settings.fighting || r.creatures === 0) kampfEff = 1; });
+  $effect(() => { if (b.active && b.cooldown <= 0) kampfEff = s.live.sinkEff.kampf; else if (!s.settings.fighting || fighters(s) === 0) kampfEff = 1; });
   // ---------- Stärke und Vorher/Nachher ----------
   const energy = $derived(Math.max(0.05, s.live.sinkEff.kampf));
-  const strength = (c: CreatureStats, n = r.creatures) => squadStrength(s, { ...c, dps: c.dps * energy }, n);
+  const strength = (c: CreatureStats, n = fighters(s)) => squadStrength(s, { ...c, dps: c.dps * energy }, n);
   const ours = $derived(strength(cs));
   const theirs = $derived(waveStrengthFor(s, b.wave));
   const verdict = $derived(
-    r.creatures === 0 ? '' :
+    fighters(s) === 0 ? '' :
     ours >= theirs * 1.15 ? 'Sieg sicher' :
     ours >= theirs ? 'Knapp: Sieg wahrscheinlich' :
     ours >= theirs * 0.85 ? 'Knapp: eher Niederlage' : 'Zu schwach für diese Welle',
@@ -78,18 +83,18 @@
   const bossStr = $derived(b.bossWait ? waveStrengthFor(s, b.bossWait) : 0);
   /** Einschätzung in Worten, z. B. „Boss etwa 30× stärker als dein Schwarm“ */
   function compare(ourS: number, bossS: number): string {
-    if (ourS <= 0) return 'Ohne Jägerzellen kein Kampf.';
+    if (ourS <= 0) return `Ohne ${FN}n kein Kampf.`;
     const f = bossS / ourS;
-    if (f >= 1.15) return `Der Boss ist etwa ${fmtFactor(f).slice(1)}-mal so stark wie dein Schwarm.`;
+    if (f >= 1.15) return `Der Boss ist etwa ${fmtFactor(f).slice(1)}-mal so stark wie dein ${troop}.`;
     if (f > 1 / 1.15) return 'Ungefähr gleich stark: Es wird knapp.';
-    return `Dein Schwarm ist etwa ${fmtFactor(1 / f).slice(1)}-mal so stark wie der Boss.`;
+    return `Dein ${troop} ist etwa ${fmtFactor(1 / f).slice(1)}-mal so stark wie der Boss.`;
   }
   let later = $state(0);
 
   // ---------- Kampfkraft immer sichtbar, Zuwachs nach jedem Kauf (Feedback 120) ----------
   /** Kampfkraft ohne ATP-Schwankung: ändert sich nur durch Käufe */
-  const power = $derived(r.creatures > 0 ? squadStrength(s) : 0);
-  const buyKey = $derived(r.creatures + Object.values(r.traits).reduce((a, b) => a + b, 0) + Object.values(r.cEnz ?? {}).reduce((a, b) => a + b, 0));
+  const power = $derived(fighters(s) > 0 ? squadStrength(s) : 0);
+  const buyKey = $derived(fighters(s) + (s4 ? r.cells.schutz.lvl : 0) + Object.values(r.traits).reduce((a, b) => a + b, 0) + Object.values(r.cEnz ?? {}).reduce((a, b) => a + b, 0));
   let lastKey = -1;
   let lastPower = 0;
   let gain = $state<{ id: number; text: string } | null>(null);
@@ -115,7 +120,7 @@
   type Side = 'atk' | 'def';
   const SIDE: Record<string, Side> = { geissel: 'atk', toxin: 'atk', lysozym: 'atk', zellwand: 'def', kapsel: 'def', katalase: 'def' };
   const target = $derived(b.bossWait || b.wave);
-  const fc = $derived(r.creatures > 0 ? battleForecast(s, target, energy) : null);
+  const fc = $derived(fighters(s) > 0 ? battleForecast(s, target, energy) : null);
   function fcAfter(id: string) {
     const traits = id in r.traits ? { ...r.traits, [id]: r.traits[id as TraitId] + 1 } : r.traits;
     const cEnz = id in r.traits ? r.cEnz : { ...(r.cEnz ?? { lysozym: 0, katalase: 0 }), [id]: (r.cEnz?.[id as 'lysozym' | 'katalase'] ?? 0) + 1 };
@@ -154,10 +159,10 @@
     const needProt = minOf(tq.map((q) => q.cost));
     const needEnz = minOf(cq.map((q) => q.cost));
     const out: { res: 'fremdgen' | 'protein' | 'enzym' | 'beutereste' | 'hydrolase'; v: Num; short: boolean }[] = [
-      { res: 'fremdgen', v: fg, short: r.creatures > 0 && fg.toNumber() < needFg },
-      { res: 'protein', v: r.proteins, short: r.creatures > 0 && r.proteins.toNumber() < needProt },
+      { res: 'fremdgen', v: fg, short: fighters(s) > 0 && fg.toNumber() < needFg },
+      { res: 'protein', v: r.proteins, short: fighters(s) > 0 && r.proteins.toNumber() < needProt },
     ];
-    if (r.enzymeEra) out.push({ res: 'enzym', v: r.enzStock ?? D(0), short: r.creatures > 0 && (r.enzStock ?? D(0)).toNumber() < needEnz });
+    if (r.enzymeEra) out.push({ res: 'enzym', v: r.enzStock ?? D(0), short: fighters(s) > 0 && (r.enzStock ?? D(0)).toNumber() < needEnz });
     if (stageOf(s) >= 3 && (r.structures.lysosom?.count ?? 0) > 0) out.push({ res: 'hydrolase', v: r.hydrolases ?? D(0), short: false });
     out.push({ res: 'beutereste', v: r.loot, short: false });
     return out;
@@ -182,10 +187,18 @@
     myko: { label: 'Mykobakterium', tip: 'Dicke Wachshülle, wenig Schaden: Hier zählt Angriff. Hilft: Lipasen gegen Wachs.' },
     cyano: { label: 'Cyanobakterium', tip: 'Zäh durch Schleim, aber wenig Schaden: Hier zählt Angriff. Lässt sich nach dem Sieg aufnehmen.' },
     protist: { label: 'Einzeller', tip: 'Ein Eukaryot wie du: groß, stark und ausgeglichen.' },
+    // Stufe 4 (Zellverbund)
+    schwarm: { label: 'Räuber-Schwarm', tip: 'Viele und schnell, kaum Lebenspunkte: Hier zählt Verteidigung.' },
+    pilz: { label: 'Pilz', tip: 'Zähe Wand aus Chitin, wenig Schaden: Hier zählt Angriff. Hilft: Chitinasen.' },
+    wurm: { label: 'Fadenwurm', tip: 'Frisst schnell, hält wenig aus: Hier zählt Verteidigung. Hilft: Proteasen.' },
+    gift: { label: 'Biofilm mit Gift', tip: 'Schleim schützt ihn, Pyocyanin erzeugt Radikale. Hilft: Katalase und SOD, sie entgiften hier zusätzlich.' },
+    amoebe: { label: 'Amöbe', tip: 'Ein Rivale von deiner Größe: stark und ausgeglichen.' },
   };
   const SIZE = ['', 'klein', 'mittel', 'groß'];
-  const eat = $derived(s3 && r.creatures > 0 && engulfs(s, b.wave));
+  const eat = $derived(s3 && fighters(s) > 0 && engulfs(s, b.wave));
   const qp = $derived(quotePhago(s));
+  /** große Zahlen an der Plakette mit einer Nachkommastelle, damit sie in die feste Breite passen */
+  const short = (x: number) => fmt(x).replace(/(,\d)\d(?=e\d)/, '$1');
   const secs = (x: number) => (Number.isFinite(x) ? `${fmt(x, x < 10 ? 1 : 0)} s` : '–');
 </script>
 
@@ -218,7 +231,7 @@
   {/if}
 </div>
 
-{#if s3}<SymbiontOffer />{/if}
+{#if s3 && !s4}<SymbiontOffer />{/if}
 <div data-focus="wave"></div>
 {#if bw && later !== b.bossWait}
   <!-- Boss-Pause: erst ansehen, dann selbst starten -->
@@ -227,13 +240,13 @@
     <h2>{bw.name}</h2>
     {#if bw.info}<p class="small muted">{bw.info}</p>{/if}
     <div class="vs">
-      <div><div class="small muted">Dein Schwarm</div><b class="big num">{fmt(ours)}</b></div>
+      <div><div class="small muted">Dein {troop}</div><b class="big num">{fmt(ours)}</b></div>
       <div class="right"><div class="small muted">Boss</div><b class="big num">{fmt(bossStr)}</b></div>
     </div>
     <Bar value={ours / (ours + bossStr)} color={ours >= bossStr ? 'var(--sage)' : 'var(--rose)'} height={10} />
     <p class="small"><b>{compare(ours, bossStr)}</b></p>
     {#if b.lastBoss?.wave === b.bossWait}<p class="small muted">Letzter Versuch: Boss noch bei <b class="num">{fmt(b.lastBoss.hp * 100, 0)} %</b> Lebenspunkten.</p>{/if}
-    <p class="small faint">Bis du startest, kämpft dein Schwarm weiter auf Welle {b.wave} und sammelt Beute.</p>
+    <p class="small faint">Bis du startest, kämpft dein {troop} weiter auf Welle {b.wave} und sammelt Beute.</p>
     <div class="actions">
       <button class="btn rose" onclick={begin}>Kampf beginnen</button>
       <button class="btn ghost" onclick={() => { later = b.bossWait; logCombat('bossLater', b.bossWait); }}>Später</button>
@@ -267,8 +280,9 @@
   {#if b.lastBoss?.wave === b.wave && !b.bossWait}<div class="small muted">Letzter Versuch: Boss noch bei <b class="num">{fmt(b.lastBoss.hp * 100, 0)} %</b> Lebenspunkten.</div>{/if}
   <!-- Status und Beute in getrennten Zeilen (Feedback 167) -->
   <div class="status small"><div class="st1"><b>{status}</b></div>{#if farmText}<div class="faint">{farmText}</div>{/if}<div class="pc">Beute: <Amt res="beutereste" value={fmt(waveLoot(s, b.wave))} /> <Amt res="fremdgen" value={fmt(waveGenes(s, b.wave))} /></div></div>
+  {#if s4 && w.info}<div class="small faint">{w.info}</div>{/if}
   {#if w.kind}<div class="small faint">{KIND[w.kind].tip}</div>{/if}
-  {#if eat}<div class="small ok">Phagozytose: Dein Schwarm verschlingt diesen Gegner sofort.</div>{/if}
+  {#if eat}<div class="small ok">Phagozytose: Dein {troop} verschlingt diesen Gegner sofort.</div>{/if}
   {#if kampfEff < 1}
     <div class="small warn">Zu wenig ATP für den Kampf: {fmt(kampfEff * 100, 0)} % Schlagkraft</div>
   {/if}
@@ -279,10 +293,10 @@
   </div>
 </Membrane>
 
-{#if r.creatures > 0}
+{#if fighters(s) > 0}
   <Membrane tint={ours >= theirs ? 'sage' : 'rose'}>
     <div class="vs">
-      <div><div class="small muted">Dein Schwarm</div><b class="big num">{fmt(ours)}</b></div>
+      <div><div class="small muted">Dein {troop}</div><b class="big num">{fmt(ours)}</b></div>
       <div class="mid small"><b>{verdict}</b></div>
       <div class="right"><div class="small muted">Welle {b.wave}</div><b class="big num">{fmt(theirs)}</b></div>
     </div>
@@ -293,7 +307,7 @@
         <div class="vrow"><span>Gegner aufgelöst nach</span><b>{secs(fc.kill)}</b></div>
         <div class="vrow"><span>Deine Zellen halten</span><b>{secs(fc.hold)}</b></div>
       </div>
-      {#if advice}<p class="small adv"><b>{advice.text}</b>{#if target !== b.wave} <span class="muted">(für den wartenden Boss, Welle {target})</span>{/if}</p>{/if}
+      {#if advice}<p class="small adv"><b>{advice.text}</b>{#if target !== b.wave}{' '}<span class="muted">(für den wartenden Boss, Welle {target})</span>{/if}</p>{/if}
     {/if}
     <p class="small faint">Stärke = Wurzel aus (Lebenspunkte × Schaden) aller Zellen. Gewonnen ist, wenn deine Zellen länger halten, als sie zum Auflösen brauchen.</p>
   </Membrane>
@@ -307,11 +321,11 @@
       <!-- Zuwachs als Überlagerung über der Beschriftung: ändert weder Breite noch Höhe (Feedback 168) -->
       {#if gain}{#key gain.id}<span class="kgain">{gain.text}</span>{/key}{/if}
       <span class="pl-val">{fmt(power)}</span>
-      {#if cmp}<span class="pl-cmp tiny {cmp.tone}">Welle {target}: ~{fmt(cmp.str)}</span>{/if}
+      {#if cmp}<span class="pl-cmp tiny {cmp.tone}">{short(cmp.str).includes('e') ? 'W' : 'Welle'} {target}: ~{short(cmp.str)}</span>{/if}
     </div>
   {/if}
   <div class="kk">
-    <div class="ktop"><h2>{CREATURE.name}n</h2><BuyAmount compact area="fight" /></div>
+    <div class="ktop"><h2 class:long={s4}>{FN}n</h2><BuyAmount compact area="fight" /></div>
     <!-- Vorräte als Kapseln in den Ressourcenfarben (Feedback 146, 151): roter Rand, wenn für kein nächstes Upgrade genug da ist -->
     <div class="stocks tiny num">
       {#each stocks as st (st.res)}<span class="sk" class:short={st.short} style:--c={RES[st.res].color} style:--cs={RES[st.res].soft} title={RES[st.res].name + (st.short ? ': reicht für kein nächstes Upgrade' : '') + (st.res === 'fremdgen' && s.live.fremdDecay > 0 ? `: Restriktionsenzyme bauen ab, was über ${fmt(s.live.fremdCap)} liegt` : '')}><Icon id={RES[st.res].icon} size={13} />{fmt(st.v)}</span>{/each}
@@ -321,9 +335,9 @@
 <div data-focus="creature">
 <Membrane tint="sage">
   <div class="cr">
-    <Icon id="jaeger" size={44} />
+    <Icon id={s4 ? 'schutz' : 'jaeger'} size={44} />
     <div class="grow">
-      <h3>{r.creatures} × {CREATURE.name}</h3>
+      <h3>{fighters(s)} × {FN}</h3>
       <div class="small muted num">je {fmt(cs.hp)} LP · {fmt(cs.dps)} Schaden/s{cs.taken < 1 ? ` · erlittener Schaden ${fmtFactor(cs.taken)}` : ''} </div>
       <div class="small muted">im Kampf je <Amt res="atp" value="{fmt(CREATURE.atp)}/s" /></div>
       <!-- Feedback 188: zählende Boni auf die Kampfkraft als eigene Zeile (in LP und Schaden enthalten) -->
@@ -332,9 +346,11 @@
   </div>
   <div class="brow">
     <button class="btn green" disabled={!q.ok} onclick={() => buyCreature(s) && sfx('buy')}>+{q.n || 1} · <Amt res="biomasse" value={fmtMass(q.cost)} /></button>
+    {#if s4}<button class="btn pbtn camp" disabled={!ql.ok || fighters(s) <= 0} onclick={() => buyCellLevel(s, 'schutz') && sfx('buy')}><span class="pl">Stufe {r.cells.schutz.lvl} → {r.cells.schutz.lvl + (ql.n || 1)}</span><span class="pc"><Amt res="camp" value={fmt(ql.cost)} /></span></button>{/if}
   </div>
+  {#if s4}<p class="small muted">Dieselben Zellen wie im Reiter Verbund. Ihre Stufe wirkt auf Lebenspunkte und Schaden (jetzt {fmtFactor(cellFactor(s, 'schutz'))}), Merkmale und Enzyme kommen obendrauf.</p>{/if}
   {#if q.n > 0}
-    <div class="small muted delta">Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(cs, r.creatures + q.n))}</b></span></div>
+    <div class="small muted delta">Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(cs, fighters(s) + q.n))}</b></span></div>
   {/if}
 </Membrane>
 </div>
@@ -363,12 +379,12 @@
     </div>
     <div class="small delta">
       <div>{lvl === 0 ? 'Entwickeln' : 'Nächste Stufe'}: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, up)}</b></span>
-        {#if r.creatures > 0} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}
+        {#if fighters(s) > 0} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}
         {#if gainText(t.id)}<span class="faint"> · {gainText(t.id)}</span>{/if}</div>
     </div>
     <div class="actions">
       {#if traitGate(s)}
-        <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> <span class="small muted">(oben in diesem Tab) ›</span><span class="pc">danach <Amt res="protein" value={fmt(qt.cost)} /> <Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></span></button>
+        <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste {FN}</span> <span class="small muted">(oben in diesem Tab) ›</span><span class="pc">danach <Amt res="protein" value={fmt(qt.cost)} /> <Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></span></button>
       {:else}
       <button class="btn violet pbtn" class:milestone={nextIsMilestone} disabled={!qt.ok} onclick={() => {
         // Meilenstein vor dem Kauf merken: danach bezieht sich nextIsMilestone schon auf die übernächste Stufe (Feedback 71)
@@ -413,8 +429,8 @@
         <Bar value={inBlock / TRAIT_BLOCK.size} color="var(--r-enzym)" height={5} />
       </div>
       <div class="actions">
-        {#if r.creatures <= 0}
-          <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> ›<span class="pc">danach <Amt res="enzym" value={fmt(q.cost)} /></span></button>
+        {#if fighters(s) <= 0}
+          <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste {FN}</span> ›<span class="pc">danach <Amt res="enzym" value={fmt(q.cost)} /></span></button>
         {:else}
           <button class="btn blue pbtn" class:milestone={ms} disabled={!q.ok} onclick={() => { const m = ms; if (buyCombatEnz(s, ce.id)) sfx(m ? 'milestone' : 'buy'); }}>
             <span class="pl">{#if ms}★ {/if}<b class="fx">{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(ce.mult)}` : `Schaden ${fmtFactor(ce.mult)}`}</b>{#if ms} (Meilenstein){/if}</span>
@@ -435,15 +451,15 @@
       <Icon id="eukaryot" size={36} />
       <div class="grow">
         <h3>Phagozytose <span class="small muted">· Stufe {r.phago ?? 0}</span></h3>
-        <div class="small muted">Die Jägerzellen umfließen kleine Gegner mit Scheinfüßchen und schließen sie in eine Nahrungsvakuole ein: Der Kampf ist sofort vorbei. Wirkt, wenn dein Schwarm mindestens {fmt(phagoNeed(s, Math.max(1, r.phago ?? 0)) * 100, 0)} % so stark ist wie der Gegner; jede Stufe senkt das um 10 %. Nie gegen Bosse.</div>
+        <div class="small muted">Die {FN}n umfließen kleine Gegner mit Scheinfüßchen und schließen sie in eine Nahrungsvakuole ein: Der Kampf ist sofort vorbei. Wirkt, wenn dein {troop} mindestens {fmt(phagoNeed(s, Math.max(1, r.phago ?? 0)) * 100, 0)} % so stark ist wie der Gegner; jede Stufe senkt das um 10 %. Nie gegen Bosse.</div>
         {#if (r.phago ?? 0) > 0}<div class="small">Verschlingt Gegner bis Größe <b>{SIZE[phagoSize(s)]}</b>{phagoSize(s) < 2 ? ' (mittelgroße mit „Große Nahrungsvakuole“)' : ''}.</div>{/if}
       </div>
     </div>
     <div class="actions">
       {#if (s.prestige.genes.arp23 ?? 0) <= 0}
         <button class="btn blocked gate" onclick={() => jumpTo('generation', 'tree')}><span class="need">Braucht das Gen Arp2/3</span> ›</button>
-      {:else if r.creatures <= 0}
-        <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> ›</button>
+      {:else if fighters(s) <= 0}
+        <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste {FN}</span> ›</button>
       {:else if qp.n === 0 && (r.phago ?? 0) >= PHAGO.max}
         <span class="small ok">✓ voll ausgebaut</span>
       {:else}
@@ -463,22 +479,22 @@
       <div class="cr">
         <Icon id="hydrolase" size={34} />
         <div class="grow">
-          <h3>{h.name} <span class="small muted">· Stufe {lvl}{h.max > 1 ? `/${h.max}` : ''}</span></h3>
-          <div class="small muted">{h.info}</div>
+          <h3>{hydroText(s, h.id).name} <span class="small muted">· Stufe {lvl}{h.max > 1 ? `/${h.max}` : ''}</span></h3>
+          <div class="small muted">{hydroText(s, h.id).info}</div>
         </div>
       </div>
       <div class="actions">
         {#if (r.structures.lysosom?.count ?? 0) <= 0}
           <button class="btn blocked gate" onclick={() => jumpTo('zelle', 'struct-lysosom')}><span class="need">Braucht Lysosomen</span> (Gen V-ATPase) ›<span class="pc">danach <Amt res="hydrolase" value={fmt(qh.cost)} /></span></button>
-        {:else if r.creatures <= 0}
-          <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste Jägerzelle</span> ›</button>
+        {:else if fighters(s) <= 0}
+          <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste {FN}</span> ›</button>
         {:else if gate}
           <button class="btn blocked" disabled><span class="need">Braucht {gate}</span><span class="pc">danach <Amt res="hydrolase" value={fmt(qh.cost)} /></span></button>
         {:else if lvl >= h.max}
           <span class="small ok">✓ voll ausgebaut</span>
         {:else}
           <button class="btn violet pbtn" disabled={!qh.ok} onclick={() => buyHydro(s, h.id) && sfx('buy')}>
-            <span class="pl"><b class="fx">{h.max === 1 ? 'entwickeln' : h.id === 'wachs' ? `Lebenspunkte der Mykobakterien ${fmtFactor(h.mult)}` : `Schaden durch Viren ${fmtFactor(h.mult)}`}</b></span>
+            <span class="pl"><b class="fx">{h.max === 1 ? 'entwickeln' : h.id === 'wachs' ? `Lebenspunkte der ${s4 ? 'Pilze' : 'Mykobakterien'} ${fmtFactor(h.mult)}` : `Schaden durch ${s4 ? 'Fadenwürmer' : 'Viren'} ${fmtFactor(h.mult)}`}</b></span>
             <span class="pc"><Amt res="hydrolase" value={fmt(qh.cost)} />{#if h.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}</span>
           </button>
         {/if}
@@ -489,10 +505,13 @@
 
 <style>
   .ok { color: var(--good); font-weight: 600; }
+  .btn.camp:not(:disabled) { border-color: var(--r-camp); background: var(--r-camp-soft); }
   .needtxt { color: var(--r-atp-low); font-weight: 700; }
   .bosslater { width: 100%; margin: 0 0 8px; }
   .kk { display: grid; gap: 3px; min-width: 0; flex: 1; }
   .kk h2 { margin: 0; line-height: 1.1; font-size: 1.15rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kk h2.long { font-size: 1rem; }
+  @media (max-width: 380px) { .kk h2.long { font-size: 0.86rem; } }
   .ktop { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
   .ktop :global(.compact) { flex: none; }
   /* feste Breite (Feedback 168): die Kapseln daneben behalten ihr Raster */

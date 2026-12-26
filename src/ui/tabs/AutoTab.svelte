@@ -4,6 +4,8 @@
   // Biomasse. Seit v0.59.0 (Punkt 241) mit dem Gen Ras/MAPK zusätzlich die Gruppe „Ertrag“ mit Proteingrenze. Gesperrte Einträge ausgegraut mit Grund; „pausiert“ (Punkt 208), wenn ein Kauf gerade nichts bringt.
   // Nur hier wird ein- und ausgeschaltet; im Reiter Zelle steht nur ein Abzeichen „Auto“.
   import { store, closeSheet } from '../game.svelte';
+  import { wechselText } from '../wechsel';
+  import { stageOf } from '../../core/tick';
   import { autoEntries, autoEffEntries, autoTraitEntries, autoCellEntries, autoUnlocked, setAuto, setAutoAll, autoLimitOf, setAutoLimit, AUTO, autoActiveCount, type AutoEntry, type AutoGroup } from '../../core/actions';
   import { RES } from '../resources';
   import Membrane from '../components/Membrane.svelte';
@@ -68,7 +70,7 @@
           <label class="row">
             <span class="name">{e.name}
               {#if e.lock}<span class="why tiny">gesperrt: {e.lock}</span>
-              {:else if e.paused}<span class="why tiny">{g === 'trait' ? 'pausiert: erst eine Jägerzelle' : g === 'eff' ? 'pausiert: nächste Stufe noch gesperrt' : 'pausiert: bringt gerade nichts'}</span>{/if}
+              {:else if e.paused}<span class="why tiny">{g === 'trait' ? wechselText(stageOf(s), 'pausiert: erst eine Jägerzelle') : g === 'eff' ? 'pausiert: nächste Stufe noch gesperrt' : 'pausiert: bringt gerade nichts'}</span>{/if}
             </span>
             <input type="checkbox" role="switch" checked={e.on} disabled={!!e.lock} onchange={(ev) => toggle(e.key, ev.currentTarget.checked)} />
           </label>

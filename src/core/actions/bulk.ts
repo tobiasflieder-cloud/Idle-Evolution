@@ -2,7 +2,7 @@
 import { CENZ, ECO, ENZ, META, STRUCT, TRAIT } from '../data';
 import { D, costSeries, type Num } from '../num';
 import type { GameState } from '../state';
-import { scaleOf } from '../tick';
+import { fighters, scaleOf } from '../tick';
 import { buyCell, buyCellLevel, cellTypesOf, quoteCell, quoteCellLevel } from './cells';
 import { buyCombatEnz, buyTrait, quoteCombatEnz, quoteTrait, traitGate } from './combat';
 import { emit, setBulkCtx } from './log';
@@ -87,7 +87,7 @@ function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: B
       }
       return { res: id === 'meta' ? 'protein' : 'enzym', items };
     case 'cenz':
-      if (!r.enzymeEra || r.creatures <= 0) return { res: 'enzym', items };
+      if (!r.enzymeEra || fighters(s) <= 0) return { res: 'enzym', items };
       for (const c of Object.values(CENZ)) { const q = quoteCombatEnz(s, c.id); items.push({ cost: q.cost, buy: () => buyCombatEnz(s, c.id) }); }
       return { res: 'enzym', items };
     case 'cell':

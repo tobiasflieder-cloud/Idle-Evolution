@@ -1,11 +1,12 @@
 // Kampfablauf: Wellen, Siege, Niederlagen, Boss-Pause
 import { noteWin } from '../counts';
-import { ALPHA, ASGARD, CENZ, CREATURE, FREMD, MIMI, OXY, WIMPER } from '../data';
+import { ALPHA, ASGARD, CAVEATUM, CENZ, CREATURE, FREMD, MIMI, MYXO, OXY, WIMPER } from '../data';
 import { D } from '../num';
 import { noteEvent, type GameState } from '../state';
 import { creatureStats, effectiveWave, engulfs, squadStrength, waveGenes, waveLoot, waveOf, waveStrengthFor } from './fight';
 import type { GameEvent } from './loop';
-import { stageOf } from './stage';
+import { habitatNow } from './reach';
+import { fighters, stageOf } from './stage';
 
 /**
  * Boss-Pause (Feedback 107): Vor einer Boss-Welle, die in dieser Generation noch nicht besiegt ist, hält der
@@ -27,7 +28,7 @@ function startWave(s: GameState) {
   b.active = true;
   b.enemyMaxHp = w.hp;
   b.enemyHp = w.hp;
-  b.squadMaxHp = s.run.creatures * cs.hp;
+  b.squadMaxHp = fighters(s) * cs.hp;
   b.squadHp = b.squadMaxHp;
   b.cooldown = 0;
   b.t = 0;
@@ -36,7 +37,7 @@ function startWave(s: GameState) {
 export function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]) {
   const r = s.run;
   const b = r.battle;
-  if (!s.settings.fighting || r.creatures <= 0) {
+  if (!s.settings.fighting || fighters(s) <= 0) {
     b.active = false;
     b.cooldown = 0;
     return;
@@ -59,7 +60,7 @@ export function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]
     // Phagozytose (Stufe 3): kleine Gegner werden sofort verschlungen
     const engulfed = b.enemyHp > 0 && engulfs(s, b.wave, squadStrength(s, cs));
     // Neue Kreaturen oder Merkmale während des Kampfes übernehmen
-    const max = r.creatures * cs.hp;
+    const max = fighters(s) * cs.hp;
     if (max > b.squadMaxHp) { b.squadHp += max - b.squadMaxHp; }
     b.squadMaxHp = max;
     b.squadHp = Math.min(b.squadHp, max);
@@ -67,7 +68,7 @@ export function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]
     // Lysozym wirkt gegen gepanzerte Bosse zusätzlich
     const bossBonus = w.boss ? Math.pow(CENZ.lysozym.boss ?? 1, r.cEnz?.lysozym ?? 0) : 1;
     const pace = w.boss ? CREATURE.bossPace : CREATURE.pace;
-    const ourDps = r.creatures * cs.dps * bossBonus * energy * (b.squadHp / b.squadMaxHp) * pace;
+    const ourDps = fighters(s) * cs.dps * bossBonus * energy * (b.squadHp / b.squadMaxHp) * pace;
     const theirDps = w.dps * (b.enemyHp / b.enemyMaxHp) * cs.taken * pace;
     b.t = (b.t ?? 0) + h;
     if (engulfed) b.enemyHp = 0;
@@ -82,7 +83,7 @@ export function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]
       // Erstsieg-Bonus nur für Welle 1: bezahlt das erste Merkmal (Feedback 141, 152)
       r.fremdgene = (r.fremdgene ?? D(0)).add(waveGenes(s, b.wave) * (first && b.wave === 1 ? FREMD.first : 1));
       if (first) r.highestWave = b.wave;
-      if (first) noteWin(s, stageOf(s), b.wave);
+      if (first) noteWin(s, stageOf(s), b.wave, habitatNow(s));
       if (stageOf(s) === 1 && b.wave === ASGARD.wave && !s.prestige.asgard) {
         s.prestige.asgard = true;
         noteEvent(s, `Sieg: ${ASGARD.name}`);
@@ -102,12 +103,24 @@ export function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]
         if (b.wave === MIMI.wave && !s.prestige.mimi) {
           s.prestige.mimi = true;
           noteEvent(s, `Sieg: ${MIMI.name}`);
-          ev.push({ type: 'unlock', text: 'Das Mimivirus ist besiegt! Der Zellverbund rückt näher (kommt bald).' });
+          ev.push({ type: 'unlock', text: 'Das Mimivirus ist besiegt! Der Schritt zum Zellverbund steht offen.' });
         }
         if (b.wave >= OXY.eventWave && !s.prestige.o2Event) {
           s.prestige.o2Event = true;
           noteEvent(s, 'Sauerstoffkatastrophe');
           ev.push({ type: 'o2Event' });
+        }
+      }
+      if (stageOf(s) === 4) {
+        if (b.wave === MYXO.wave && !s.prestige.myxo) {
+          s.prestige.myxo = true;
+          noteEvent(s, `Sieg: ${MYXO.name}`);
+          ev.push({ type: 'unlock', text: 'Der Myxococcus-Fruchtkörper ist zerfallen! Amöben gegen Bakterien: 1 zu 0.' });
+        }
+        if (b.wave === CAVEATUM.wave && !s.prestige.caveatum) {
+          s.prestige.caveatum = true;
+          noteEvent(s, `Sieg: ${CAVEATUM.name}`);
+          ev.push({ type: 'unlock', text: 'Dictyostelium caveatum ist besiegt! Die nächste Stufe, der Schwarm, kommt bald.' });
         }
       }
       ev.push({ type: 'win', wave: b.wave, name: w.name, firstTime: first, dur: b.t ?? 0, engulfed });

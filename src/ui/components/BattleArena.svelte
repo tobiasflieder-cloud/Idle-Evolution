@@ -3,10 +3,10 @@
   // und Bosse, dezente Animationen (Schwimmen, Vorstoß, Treffer, Toxin, Schadenszahlen, Lyse, Siegesleuchten).
   // Bei „Animationen reduzieren“ (Systemeinstellung) laufen keine Animationen und keine Schadenszahlen.
   import { store } from '../game.svelte';
-  import { creatureStats, waveOf, stageOf } from '../../core/tick';
+  import { creatureStats, waveOf, stageOf, fighters } from '../../core/tick';
   import { fmt } from '../../core/num';
-  import { hunter, hunter2, hunter3, foe, boss, foeColor, asgard, alpha, wimper, mimi } from '../combatArt';
-  import { ASGARD, ALPHA, WIMPER, MIMI } from '../../core/data';
+  import { hunter, hunter2, hunter3, hunter4, foe, boss, foeColor, asgard, alpha, wimper, mimi, myxo, caveatum } from '../combatArt';
+  import { ASGARD, ALPHA, WIMPER, MIMI, MYXO, CAVEATUM } from '../../core/data';
 
   const s = $derived(store.s);
   const r = $derived(s.run);
@@ -15,20 +15,22 @@
   const stage = $derived(stageOf(s));
   const color = $derived(foeColor(b.wave, w.boss));
   const look = $derived({ ...r.traits, lysozym: r.cEnz?.lysozym ?? 0, katalase: r.cEnz?.katalase ?? 0 });
-  const hunterSvg = $derived(stage >= 3 ? hunter3(look) : stage === 2 ? hunter2(look) : hunter(look));
+  const hunterSvg = $derived(stage >= 4 ? hunter4(look) : stage === 3 ? hunter3(look) : stage === 2 ? hunter2(look) : hunter(look));
   const foeSvg = $derived(w.boss ? boss(w.name, color) : foe(w.name, color));
-  /** Bosse mit Porträt: Asgard-Archaeon (Stufe 1), Alphaproteobakterium (Stufe 2), Wimpertierchen und Mimivirus (Stufe 3) */
+  /** Bosse mit Porträt: Asgard-Archaeon (Stufe 1), Alphaproteobakterium (Stufe 2), Wimpertierchen und Mimivirus (Stufe 3), Myxococcus und D. caveatum (Stufe 4) */
   const portrait = $derived(stage === 1 && b.wave === ASGARD.wave ? { img: 'bosses/asgard.webp', svg: asgard() }
     : stage === 2 && b.wave === ALPHA.wave ? { img: 'bosses/alphaproteobakterium.webp', svg: alpha() }
-    : stage >= 3 && b.wave === WIMPER.wave ? { img: 'bosses/wimpertierchen.webp', svg: wimper() }
-    : stage >= 3 && b.wave === MIMI.wave ? { img: 'bosses/mimivirus.webp', svg: mimi() } : null);
+    : stage === 3 && b.wave === WIMPER.wave ? { img: 'bosses/wimpertierchen.webp', svg: wimper() }
+    : stage === 3 && b.wave === MIMI.wave ? { img: 'bosses/mimivirus.webp', svg: mimi() }
+    : stage === 4 && b.wave === MYXO.wave ? { img: 'bosses/myxococcus.webp', svg: myxo() }
+    : stage === 4 && b.wave === CAVEATUM.wave ? { img: 'bosses/dictyostelium-caveatum.webp', svg: caveatum() } : null);
   const scale = $derived(1 + Math.min(0.35, (b.wave - 1) * 0.01));
 
-  const fighting = $derived(s.settings.fighting && r.creatures > 0 && b.active && b.cooldown <= 0 && b.enemyHp > 0);
+  const fighting = $derived(s.settings.fighting && fighters(s) > 0 && b.active && b.cooldown <= 0 && b.enemyHp > 0);
   const won = $derived(b.cooldown > 0 && b.enemyHp <= 0);
   const lost = $derived(b.cooldown > 0 && b.squadHp <= 0);
 
-  const nHunters = $derived(Math.min(6, r.creatures));
+  const nHunters = $derived(Math.min(6, fighters(s)));
   const hunterAlive = (i: number) => b.squadMaxHp <= 0 || i / Math.max(1, nHunters) < b.squadHp / b.squadMaxHp;
   const foeSlots = [[205, 30], [245, 22], [282, 38], [222, 76], [265, 82]];
   const foeAlive = (i: number) => b.enemyMaxHp <= 0 || i / 5 < b.enemyHp / b.enemyMaxHp;
@@ -42,7 +44,7 @@
     const t = setInterval(() => {
       if (!fighting) return;
       const cs = creatureStats(s);
-      const dmg = r.creatures * cs.dps * Math.max(0.05, s.live.sinkEff.kampf) * 0.8;
+      const dmg = fighters(s) * cs.dps * Math.max(0.05, s.live.sinkEff.kampf) * 0.8;
       const [x, y] = w.boss ? [235 + Math.random() * 30, 40 + Math.random() * 25] : foeSlots[Math.floor(Math.random() * 5)];
       const id = ++uid;
       floats = [...floats.slice(-5), { id, x, y: y - 8, text: `−${fmt(dmg)}` }];

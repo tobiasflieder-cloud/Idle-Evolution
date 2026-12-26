@@ -1,13 +1,13 @@
 // Energie verteilen: ATP-Angebot, Bedarf und Raten eines Ticks
 import { CREATURE, FERMENT, GENE, META_VAL, metaEff, PROD, SINKS, STAGE2, STAGE3, STAGE4, type SinkId } from '../data';
-import { cellAtp } from './colony';
+import { cellAtp, cellDemand } from './colony';
 import { countBonus } from '../counts';
 import type { GameState } from '../state';
 import { symbiontMult } from '../symbionts';
 import { labMult, synthMult } from '../synth';
 import { energyPath, hasMito, mitoCapacity, o2PerGlucose, respirationAtp } from './eukaryote';
 import { atpPerUnit, effMult, foodMult, geneMult, genomeMult, globalMult, structMult, transportCap } from './mults';
-import { stageOf } from './stage';
+import { fighters, stageOf } from './stage';
 
 // ---------- Energie verteilen ----------
 
@@ -16,12 +16,19 @@ import { stageOf } from './stage';
  * Feedback 176: Bei Energiemangel drosselt die Zelle zuerst die Proteinsynthese (stringente Antwort bei Bakterien,
  * AMPK/mTOR bei Eukaryoten). Die Ribosomen bekommen nur, was die übrigen Prozesse übrig lassen, damit ein großer
  * Ribosomen-Bedarf nicht das ganze Wachstum lahmlegt.
+ * v0.71.0: Im Verbund versorgt sich zuerst der Kern, die Zelltypen bekommen den Rest. So bremst eine neue Zelle nie den
+ * Kern: Bei Mangel arbeiten nur die Zelltypen langsamer.
  */
 export function allocate(supply: number, demand: Record<SinkId, number>): Record<SinkId, number> {
+  if (demand.zellen > 0) {
+    const core = allocate(supply, { ...demand, zellen: 0 });
+    const used = SINKS.reduce((a, k) => a + (k.id === 'zellen' ? 0 : demand[k.id]), 0);
+    return { ...core, zellen: Math.min(1, Math.max(0, supply - used) / demand.zellen) };
+  }
   const total = SINKS.reduce((a, k) => a + demand[k.id], 0);
   if (!PROD.atpProteinLast) {
     const f = total > 0 ? Math.min(1, supply / total) : 1;
-    return { wachstum: f, protein: f, bewegung: f, kampf: f, synthese: f, faltung: f };
+    return { wachstum: f, protein: f, bewegung: f, kampf: f, synthese: f, faltung: f, zellen: f };
   }
   // Proteinsynthese und Faltung (Chaperone falten nur, was die Ribosomen liefern) bekommen den Rest.
   const last = demand.protein + demand.faltung;
@@ -31,7 +38,7 @@ export function allocate(supply: number, demand: Record<SinkId, number>): Record
   const fair = total > 0 ? Math.min(1, supply / total) : 1;
   const p = last > 0 ? Math.min(1, Math.max(fair * PROD.atpProteinFloor, (supply - rest) / last)) : 1;
   const f = rest > 0 ? Math.min(1, Math.max(0, supply - last * p) / rest) : 1;
-  return { wachstum: f, protein: p, bewegung: f, kampf: f, synthese: f, faltung: p };
+  return { wachstum: f, protein: p, bewegung: f, kampf: f, synthese: f, faltung: p, zellen: f };
 }
 
 /** Punkt 229: Anteil des Aminosäure-Zustroms, den De novo und Labor trotz Vorrang der Ribosomen bekommen dürfen */
@@ -103,7 +110,8 @@ export function energyBudget(s: GameState, dt: number) {
   const foldMax = r.enzymeEra ? st.chaperon.count * PROD.chapProtein * chapWork * gm : 0;
   // Punkt 248 (v0.62.0): Zählende Gene auf Biomasse und Proteine kosten ATP wie jede andere Mehrarbeit (rrn, Sec61 …),
   // sonst wäre Energie in späten Generationen bedeutungslos
-  const zytoGrowthAtp = st.zytoplasma.count * atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork * countBonus(s, 'biomasse') * labMult(s, 'biomasse'), W) * gm;
+  const zytoAtp = atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork * countBonus(s, 'biomasse') * labMult(s, 'biomasse'), W) * gm;
+  const zytoGrowthAtp = st.zytoplasma.count * zytoAtp;
   // Stufe 2: Fettsäure-Transporter und Golgi arbeiten mit ATP (Verbraucher „Synthese & Transport“)
   const stage2 = stageOf(s) >= 2;
   const fatWork = effMult(s, 'fettsaeure') * structMult(s, 'fettsaeure', 'lipid') * geneMult(s, 'fatp');
@@ -118,16 +126,17 @@ export function energyBudget(s: GameState, dt: number) {
     wachstum: zytoGrowthAtp * (1 + META_VAL.anabAtp * anabLvl),
     protein: st.ribosom.count * atpPerUnit(s, 'ribosom') * riboLoad * Math.pow(riboWork * countBonus(s, 'protein'), W) * gen,
     bewegung: st.geissel.count * atpPerUnit(s, 'geissel') * Math.pow(geisselWork, W),
-    kampf: fightingNow ? r.creatures * CREATURE.atp : 0,
+    kampf: fightingNow ? fighters(s) * CREATURE.atp : 0,
     // Kosten als Anteil am ATP des Wachstums, damit sie mit der Zelle mitwachsen, aber nicht explodieren
     synthese: zytoGrowthAtp * (META_VAL.aaAtpShare * aaLvl + META_VAL.nucAtpShare * nucLvl) + s2Atp,
     faltung: r.enzymeEra ? st.chaperon.count * atpPerUnit(s, 'chaperon') * Math.pow(chapWork, W) * gm : 0,
+    zellen: cellDemand(s, food), // ohne den Stufen-Faktor unten: hängt schon am Angebot
   };
   // Mit der Atmung leistet sich die Zelle mehr Gene, Proteine und Membranen (Energie je Gen, Lane & Martin 2010).
   // Punkt 246 (v0.62.0): fester Faktor je Stufe, nicht mehr am veratmeten Anteil. Vorher fraß der Mehrbedarf den Gewinn
   // jedes Ausbaus der Atmung fast ganz auf.
   const stageAtp = stageOf(s) === 4 ? STAGE4.atp : s3 ? STAGE3.atp : stage2 ? STAGE2.atp * (hasMito(s) ? STAGE2.atpMito : 1) : 1;
-  if (stageAtp !== 1) for (const k of Object.keys(demand) as SinkId[]) if (k !== 'kampf') demand[k] *= stageAtp;
-  const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung;
+  if (stageAtp !== 1) for (const k of Object.keys(demand) as SinkId[]) if (k !== 'kampf' && k !== 'zellen') demand[k] *= stageAtp;
+  const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung + demand.zellen;
   return { cap, food, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, respired, mitoCap, o2Glc, o2Used, respAtp, stageAtp, colonyAtp };
 }

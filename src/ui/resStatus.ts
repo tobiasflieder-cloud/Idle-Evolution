@@ -2,7 +2,7 @@ import { D, fmt } from '../core/num';
 // Feedback 189: Zustand aller Ressourcen für die Ressourcenleiste (oben 4 feste je Stufe, aufklappbar alle).
 // Reine Funktionen, damit Warnpunkt und Spaltenwahl testbar sind.
 import type { GameState } from '../core/state';
-import { stageOf } from '../core/tick';
+import { stageOf, fighters } from '../core/tick';
 import { cycleStatus } from '../core/cycles';
 import type { Num } from '../core/num';
 import type { ResId } from './resources';
@@ -53,14 +53,14 @@ export function resStatus(s: GameState): ResStat[] {
     { id: 'enzym', show: r.enzymeEra, stock: r.enzStock, rate: L.enzymeRate, bad: L.enzymeRate < -1e-9, empty: false },
     { id: 'lipid', show: st >= 2, stock: r.lipids, rate: L.lipidRate, bad: L.lipidRate < -1e-9, empty: false },
     {
-      id: 'nukleotid', show: !!r.enzymes.nuklease || (r.meta.denovo ?? 0) > 0 || L.fremdNuc > 0 || r.creatures > 0 || r.nucleotides.gt(0),
+      id: 'nukleotid', show: !!r.enzymes.nuklease || (r.meta.denovo ?? 0) > 0 || L.fremdNuc > 0 || fighters(s) > 0 || r.nucleotides.gt(0),
       // Feedback 198: Mangel = der nächste Replikationszyklus wartet nur noch auf Nukleotide
       stock: r.nucleotides, rate: L.nucleotideRate, bad: nucShort, empty: nucShort,
     },
     // Punkt 223 (v0.53.0): Sauerstoff ist kein eigener Engpass mehr und steht nicht in der Übersicht
     // Fremdgene und Beutereste nehmen gewollt ab (Abbau, Verdauung): kein Warnpunkt
-    { id: 'fremdgen', show: r.creatures > 0 || r.fremdgene.gt(0), stock: r.fremdgene, rate: -L.fremdDecay, bad: false, empty: false },
-    { id: 'beutereste', show: r.creatures > 0 || r.loot.gt(0), stock: r.loot, rate: -L.lootDigest, bad: false, empty: false },
+    { id: 'fremdgen', show: fighters(s) > 0 || r.fremdgene.gt(0), stock: r.fremdgene, rate: -L.fremdDecay, bad: false, empty: false },
+    { id: 'beutereste', show: fighters(s) > 0 || r.loot.gt(0), stock: r.loot, rate: -L.lootDigest, bad: false, empty: false },
     { id: 'hydrolase', show: st >= 3 && (r.structures.lysosom?.count ?? 0) > 0, stock: r.hydrolases, rate: L.hydroRate, bad: false, empty: false },
     { id: 'camp', show: st >= 4, stock: r.camp, rate: L.campRate, bad: false, empty: false },
     { id: 'reichweite', show: st >= 4, stock: D(r.reach), rate: L.reachRate, bad: false, empty: false },

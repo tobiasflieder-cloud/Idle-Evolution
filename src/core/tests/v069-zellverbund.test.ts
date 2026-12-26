@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, newRun, type GameState } from '../state';
 import { D } from '../num';
-import { CELL_BUFFER, CELL_LEVEL, CELL_TYPES, GENE, GENES, STRUCTURES, TREE4_SOON, genesOf } from '../data';
+import { CELL_BUFFER, CELL_LEVEL, CELL_TYPES, GENE, GENES, STRUCTURES, genesOf } from '../data';
 import { campRate, cellAtp, cellBuffer, cellCount, cellWork, stageOf, tick } from '../tick';
 import { autoBuy, autoCellEntries, autoKey, branchPlan, bulkPlan, buyBulk, buyCell, buyCellLevel, buyGene, cellTypesOf, dnaGain, evolve3, evolve4, geneCost, geneOpen, gateMissing, prestige, quoteCell, quoteCellLevel, quoteStructure, setAuto, setAutoAll, structDef } from '../actions';
 import { fromJSON, serialize } from '../save';
@@ -21,7 +21,7 @@ function euk(): GameState {
   s.run = newRun(p);
   return s;
 }
-/** Stufe 4 mit laufendem Kern; nur in Tests, im Spiel führt noch kein Weg dorthin */
+/** Stufe 4 mit laufendem Kern; seit v0.71.0 über das Gen csaA erreichbar */
 function verbund(): GameState {
   const s = euk();
   evolve4(s);
@@ -31,17 +31,18 @@ function verbund(): GameState {
   return s;
 }
 
-describe('Stufe 4 ist für Spieler noch nicht erreichbar', () => {
-  it('csaA bleibt „kommt bald“: auch mit Mimivirus-Sieg, allen Eltern und unbegrenzt DNA nicht kaufbar', () => {
+describe('Stufe 4 beginnt erst mit csaA', () => {
+  it('csaA braucht den Sieg über das Mimivirus (freigegeben mit v0.71.0) und kommt nie über das Operon-Paket', () => {
     const s = euk();
+    s.prestige.genes.csaA = 0;
     s.prestige.dna = D('1e300');
-    expect(GENE.csaA.soon).toBe(true);
-    expect(gateMissing(s, GENE.csaA.gate)).toBeNull();
-    for (const p of GENE.csaA.parents) expect(s.prestige.genes[p], p).toBeGreaterThan(0);
-    expect(geneOpen(s, 'csaA')).toBe(false);
+    s.prestige.mimi = false;
+    expect(gateMissing(s, GENE.csaA.gate)).not.toBeNull();
     expect(buyGene(s, 'csaA')).toBe(false);
+    s.prestige.mimi = true;
     expect(branchPlan(s, 'erbgut', 3).ids).not.toContain('csaA');
     expect(stageOf(s)).toBe(3);
+    expect(geneOpen(s, 'csaA')).toBe(true);
   });
   it('vor Stufe 4: keine Zelltypen, kein cAMP, keine Gene aus Stammbaum 4, Leiste und Bild unverändert', () => {
     const s = euk();
@@ -110,9 +111,9 @@ describe('Übergang evolve4', () => {
 });
 
 describe('Zelltypen', () => {
-  it('fünf Typen kaufbar (Wanderzellen seit v0.70.0), Schutzzellen „kommt bald“', () => {
-    expect(cellTypesOf(verbund())).toEqual(['fress', 'energie', 'speicher', 'signal', 'wander']);
-    expect(CELL_TYPES.filter((c) => c.soon).map((c) => c.id)).toEqual(['schutz']);
+  it('sechs Typen kaufbar (Wanderzellen seit v0.70.0, Schutzzellen seit v0.71.0)', () => {
+    expect(cellTypesOf(verbund())).toEqual(['fress', 'energie', 'speicher', 'signal', 'wander', 'schutz']);
+    expect(CELL_TYPES).toHaveLength(6);
   });
   it('Zellteilung kostet Biomasse, eine Typ-Stufe cAMP und gilt für alle Zellen des Typs', () => {
     const s = verbund();
@@ -133,6 +134,7 @@ describe('Zelltypen', () => {
   it('jeder Typ liefert das Seine', () => {
     const rates = (id?: 'fress' | 'energie' | 'speicher' | 'signal') => {
       const s = verbund();
+      s.run.structures.membran.count = 500; // genug ATP: die Zelltypen bekommen erst, was der Kern übrig lässt (v0.71.0)
       if (id) s.run.cells[id].n = 50;
       tick(s, 0.1);
       const L = s.live;
@@ -164,15 +166,15 @@ describe('Zelltypen', () => {
   });
   it('„Alle +1“ und Auto-Kauf', () => {
     const s = verbund();
-    expect(bulkPlan(s, 'cell').n).toBe(5);
-    expect(buyBulk(s, 'cell')).toBe(5);
-    expect(cellCount(s)).toBe(5);
+    expect(bulkPlan(s, 'cell').n).toBe(6);
+    expect(buyBulk(s, 'cell')).toBe(6);
+    expect(cellCount(s)).toBe(6);
     s.run.camp = D(1e6);
-    expect(buyBulk(s, 'cellLvl')).toBe(5);
+    expect(buyBulk(s, 'cellLvl')).toBe(6);
     s.run.biomass = D(1e12);
     setAutoAll(s, true, 'cell');
     expect(autoBuy(s, 10)).toBeGreaterThan(0);
-    expect(cellCount(s)).toBe(10);
+    expect(cellCount(s)).toBe(12);
     setAutoAll(s, false, 'cell');
     setAuto(s, autoKey.cell('signal'), true);
     autoBuy(s, 10);
@@ -207,12 +209,12 @@ describe('Stammbaum 4: Zweig Signale', () => {
     ['fress', 'energie', 'speicher', 'signal'].forEach((c, i) => expect(cellWork(s, c as 'fress') / work[i]).toBeCloseTo(GENE.pdsA.mult, 9));
     expect(cellAtp(s, 1)).toBeGreaterThan(atp);
   });
-  it('eigener Kostenmaßstab; verdeckte Plätze liegen nicht auf Genen', () => {
+  it('eigener Kostenmaßstab; kein Platz ist doppelt belegt', () => {
     const s = verbund();
     expect(geneCost(s, 'acaA').toNumber()).toBeGreaterThan(1e12);
     const taken = genesOf(4).map((g) => `${g.tier}:${g.col}`);
-    for (const x of TREE4_SOON) for (const g of genesOf(4)) if (g.tier === x.tier) expect(Math.abs(g.col - x.col), `${x.branch} ${x.tier}`).toBeGreaterThanOrEqual(1);
-    expect(new Set([...taken, ...TREE4_SOON.map((x) => `${x.tier}:${x.col}`)]).size).toBe(taken.length + TREE4_SOON.length);
+    for (const a of genesOf(4)) for (const b of genesOf(4)) if (a !== b && a.tier === b.tier) expect(Math.abs(a.col - b.col), `${a.id} ${b.id}`).toBeGreaterThanOrEqual(1);
+    expect(new Set(taken).size).toBe(taken.length);
   });
 });
 
@@ -224,7 +226,7 @@ describe('Spielstand und Anzeige', () => {
     for (const g of ['csaA', 'acaA', 'carA', 'pdsA']) delete old.prestige.genes[g];
     old.prestige.genes.zellverbund = 0; // früherer Name des Platzhalters
     const back = fromJSON(JSON.stringify(old));
-    expect(back.run.cells.fress).toEqual({ n: 0, lvl: 0 });
+    expect(back.run.cells.fress).toMatchObject({ n: 0, lvl: 0 });
     expect(back.run.camp.toNumber()).toBe(0);
     expect(back.prestige.genes.csaA).toBe(0);
     expect(stageOf(back)).toBe(3);
@@ -234,7 +236,7 @@ describe('Spielstand und Anzeige', () => {
     const s = verbund();
     buyCell(s, 'signal', 5); s.run.cells.signal.lvl = 2; s.run.camp = D(42);
     const back = fromJSON(serialize(s));
-    expect(back.run.cells.signal).toEqual({ n: 5, lvl: 2 });
+    expect(back.run.cells.signal).toMatchObject({ n: 5, lvl: 2 });
     expect(back.run.camp.toNumber()).toBe(42);
     expect(stageOf(back)).toBe(4);
   });
