@@ -69,7 +69,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.68.0 | `ff8ecac` |
 | v0.69.0 | `b90877d` |
 | v0.70.0 | `0836fd3` |
-| v0.71.0 | `HASH71` |
+| v0.71.0 | `938bc64` |
 
 ## v0.71.0 – Zellverbund, Schritt 3 von 3: Kampf, Abwehr, Erbgut, Balancing, Freigabe
 **Der Zellverbund ist spielbar:** *csaA* ist nach dem Mimivirus für 150 T DNA kaufbar (geplant waren 300 T).
