@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 274.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 275.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
@@ -44,7 +44,7 @@
    - **Tobi (25.12.): Ideen gut.** Sorge bei den Umweltbedingungen: Ein Lauf könnte schlechter werden als der vorige, und alles müsste neu ausbalanciert werden. Vorschlag Claude: Umweltbedingungen **nur mit Vorteil, ohne Nachteil** (jede verstärkt einen anderen Bereich gleich stark, z. B. +25 % Kampf, +25 % Biomasse oder +25 % Labor-Ertrag) → kein Lauf schlechter, nur anders gewichtet; oder ganz weglassen. **Tobi (25.12.): Umweltbedingungen ganz weglassen** (gute Idee, passt aber nicht zu diesem Spiel). Statt „Alternatives Spleißen“ einen anderen Meilenstein wählen.
    - **Tobi (25.12.): neue Labor-Ausbauten als Meilenstein-Belohnung** — keine neuen Ressourcen, sondern neue Boni und Kombi-Boni, die man aufwerten kann (mit den vorhandenen Cofaktoren). Vorschlag Claude, je Meilenstein ein bis zwei neue Ausbauten, additiv, viele Stufen:
      - **Pyruvat-Dehydrogenase-Komplex** (NAD⁺ + CoA): +1 % ATP und Lipide je Stufe (verbindet Glykolyse und Fettsäuresynthese über Acetyl-CoA).
-     - **Fettsäure-Synthase** (CoA, über das Acyl-Carrier-Protein): +1 % Lipide und Biomasse je Stufe.
+     - **Acyl-Carrier-Protein** (CoA, trägt die wachsende Fettsäure): +1 % Lipide und Biomasse je Stufe. (Nicht „Fettsäure-Synthase“: so heißt schon ein Gen der Stufe 3.)
      - **Serin-Hydroxymethyltransferase** (PLP + Folat): +1 % Aminosäuren und Nukleotide je Stufe (Serin → Glycin, liefert die C1-Einheit für die Nukleotidsynthese).
      - **Succinat-Dehydrogenase** (FAD + Häm): +1 % ATP und Enzyme je Stufe (Komplex II: Citratzyklus und Atmungskette in einem).
      - **Globine** (Häm): +1 % Kampf und ATP je Stufe (Sauerstoff binden und speichern).
@@ -53,6 +53,12 @@
    - Liste mit Tobi abstimmen; zusammen mit 271 bauen.
 273. **„Replikation vorbereiten“ (Nukleotide) etwas stärker (Tobi, 25.12.):** Biologisch naheliegend (dNTPs sind der Rohstoff der Kopie), und der Abbau der Fremdgene zu Nukleotiden fühlt sich dann belohnender an. „Nicht übertreiben, aber etwas anheben.“ Heute `DNA_BOOST.replikation` (`core/data/progress.ts`): +10 % je Stufe, ab Stufe 11 +5 %, Kosten ×4. **Entschieden (Vorschlag Claude): +15 % je Stufe bis Stufe 10, danach +7,5 %** (Stufe 10: ×2,5 statt ×2,0; Stufe 20: ×3,25 statt ×2,5, also etwa ×1,3 mehr). Kosten unverändert. Eukaryot-Preis in der Sim mitprüfen (zusammen mit 271).
    - **Zeitpunkt (Tobi, 25.12.): 271–273 erst bauen, wenn Tobi Eukaryot ist.** Der Eukaryot-Preis soll nicht kurz vor dem Ziel wieder steigen.
+274. **Eukaryot: erster Eindruck (Tobi, 26.12., v0.65.0, gerade Eukaryot geworden):**
+   - **a) Gen-Freischaltungen haben zu hohe Generations-Voraussetzungen.** Im Code hat kein Gen der Stufe 3 `minGen`; zu klären, was Tobi genau sieht (Screenshot): ggf. zählende Gene „je Generation“ (z. B. Kinetochor +1 % DNA je Generation), die als frischer Eukaryot bei 0 stehen, oder Tore an Strukturen.
+   - **b) Optik: Der Eukaryot muss sich deutlicher vom Proto-Eukaryoten unterscheiden** (`core/cellScene.ts`, `ui/cellDraw.ts`). Vorschlag Claude: größere, unregelmäßige Zelle mit Scheinfüßchen (amöboid, Aktin), Zellkern mit Nukleolus und sichtbaren Kernporen, mehrere Mitochondrien statt einem, Golgi als Stapel, Zentrosom mit Zentriolen, Lysosomen/Peroxisomen als eigene Bläschen, eigene Farbstimmung.
+   - **c) Beim Wechsel muss direkt etwas Neues kommen.** Heute kommt fast alles erst über Gene. Vorschlag Claude: beim Eintritt sofort (1) eine neue Struktur ohne Gen (z. B. Globine oder Peroxisomen als Grundstock), (2) ein erstes Stufe-3-Gen nach Wahl gratis, (3) ein „Willkommen, Eukaryot“-Bildschirm, der die neuen Systeme zeigt (Sauerstoff, Lysosomen, Phagozytose, Zellkern).
+   - **d) Globine ohne merkliche Wirkung:** ATP der Atmung ×(1 + `OXY.globinAtp` 0,15 × ln(1 + Globine × …)) in `core/tick/eukaryote.ts` → flacht sofort ab. Vorschlag Claude: stärker und spürbarer, z. B. Faktor 0,15 → 0,5 oder je Globin-Meilenstein ein fester Schritt; mit Sim prüfen.
+   - Zusammen mit 271–273 bauen (Tobi ist jetzt Eukaryot, Preisänderung am Eukaryoten unkritisch).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
