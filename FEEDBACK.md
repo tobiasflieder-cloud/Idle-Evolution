@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 279.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 280.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 77. **Beobachtungspunkt (noch nicht bauen): Fokus-Schalter Proteine/Enzyme.** Falls sich zeigt, dass man Proteinmangel bei Enzymüberschuss hat (oder umgekehrt), einen einfachen Dreifach-Schalter einbauen: Fokus Proteine · ausgeglichen · Fokus Enzyme (Anteil der neuen Proteine, den die Chaperone falten). Bewusst kein stufenloser Regler (vgl. die frühere ATP-Verteilung, die gestresst hat). Erst bauen, wenn Tobi es beim Spielen braucht.
@@ -30,6 +30,7 @@
      2. **DNA-Vorschau sichtbar machen:** in der Leiste oder im Evolution-Reiter „DNA beim Wechsel: X (+Y/h)“, damit der Fortschritt auch an der Wand sichtbar ist.
    - **Tobi (24.12.): Zwischenziele (1) nein, DNA-Vorschau mit /h (2) nein** (DNA pro Stunde hängt an zu vielen Variablen). Schnellere Zyklen (3) ebenfalls nicht (Tobi, 24.12.). Lösung über mehr DNA-Hebel, siehe 268.
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
+279. **Eukaryot: ATP-Auslastung nach v0.68.0 wieder sehr gering (Tobi, 26.12., Beobachtung):** Nach dem Angleichen der Energie-Hebel (276) und der längeren Sparsamkeit (278) ist die Auslastung im Eukaryoten wieder niedrig (Energie kein Thema mehr). Tobi testet nach der nächsten Generation erneut und schickt ggf. ein Protokoll. Dann prüfen: welcher Hebel überschießt (Cristae ×1,5, Sparsamkeit über Stufe 6, Globine aus 274d, Chromatophor/Chlorella) und ob die Stufe-3-Werte gedämpft werden müssen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
