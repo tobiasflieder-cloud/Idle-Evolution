@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { wechselText, wechselWort } from '../wechsel';
   import { countParts, fmtShare } from '../../core/counts';
   import { GENE } from '../../core/data';
   import { store, jumpTo } from '../game.svelte';
@@ -211,7 +212,7 @@
   </div>
   {#if fgInfo}
     <div class="fgtext">
-      <p class="small muted">{FREMD.info}</p>
+      <p class="small muted">{wechselText(stageOf(s), FREMD.info)}</p>
       <p class="tiny faint">Schalter „Abbau“ auf der Kachel (auch in den Optionen): An bauen Restriktionsenzyme überzählige Fremdgene ab (Halbwertszeit 1 Minute, auch während du weg bist); daraus werden Nukleotide. Aus wächst der Vorrat unbegrenzt.</p>
     </div>
   {/if}
@@ -253,7 +254,7 @@
   </div>
 
   <!-- Punkt 266: jede erreichte Welle bringt DNA -->
-  <div class="tiny muted rec">Jede Welle: +{fmt(WAVE_DNA.per * 100, 1)} % DNA beim Wechsel{#if r.highestWave > 0}{' · '}<b class="ok">jetzt +{fmt((waveDnaMult(s) - 1) * 100, 1)} %</b>{/if}</div>
+  <div class="tiny muted rec">Jede Welle: +{fmt(WAVE_DNA.per * 100, 1)} % DNA {wechselWort(stageOf(s))}{#if r.highestWave > 0}{' · '}<b class="ok">jetzt +{fmt((waveDnaMult(s) - 1) * 100, 1)} %</b>{/if}</div>
 
   <BattleArena />
 

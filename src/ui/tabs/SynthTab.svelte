@@ -1,6 +1,7 @@
 <script lang="ts">
   // Reiter Synthese (v0.32.0): Aufträge in Syntheseplätzen stellen Cofaktoren her, der Synthese-Baum
   // nutzt sie. Seit v0.55.0 bleibt das Labor dauerhaft.
+  import { wechselText } from '../wechsel';
   import { store } from '../game.svelte';
   import { fmt, fmtMass, fmtTime, type Num } from '../../core/num';
   import { creatureStats } from '../../core/tick';
@@ -111,7 +112,7 @@
         ? rate('Lebenspunkte je Jägerzelle', creatureStats(s).hp, (x) => fmt(x), undefined)
         : { label: `Lebenspunkte der Jägerzellen ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}` };
       case 'purin': return { label: `Nukleotid-Bildung ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'nukleotid' };
-      case 'methyl': return { label: `DNA beim Generationswechsel ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'dna' };
+      case 'methyl': return { label: wechselText(s.prestige.stage, `DNA beim Generationswechsel ${pct}`), now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'dna' };
       default: return { label: u.name, now: `${lvl}`, next: `${lvl + 1}` };
     }
   }
@@ -266,7 +267,7 @@
             {#if full}<b>{fx.now}</b>{:else}<span>{fx.now}</span> → <b class="gain">{fx.next}</b>{/if}
             {#if ms !== null && ms - lvl <= 5}<span class="msn" class:gain={ms === lvl + 1}> · Stufe {ms}: ×{f2(SYNTH_UP[u.id].ms ?? 1).replace(/,?0+$/, '')}</span>{/if}
           </div>
-          {#if open[`u:${u.id}`]}<div class="tiny muted info">{u.info}{#if ms !== null} Nächster Meilenstein: Stufe {ms}.{/if}</div>{/if}
+          {#if open[`u:${u.id}`]}<div class="tiny muted info">{wechselText(s.prestige.stage, u.info)}{#if ms !== null} Nächster Meilenstein: Stufe {ms}.{/if}</div>{/if}
         </div>
         {#if full}
           <span class="small ok">✓</span>

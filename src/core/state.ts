@@ -59,6 +59,13 @@ export interface RunState {
   /** Stufe 4: Zelltypen im Verbund (Anzahl und gemeinsame Stufe des Typs) und der Botenstoff cAMP */
   cells: Record<CellTypeId, { n: number; lvl: number }>;
   camp: Num;
+  /** v0.70.0: Reichweite (besiedelte Fläche in µm²), laufender Fruchtkörper (total 0 = keiner) und der beste dieser Generation */
+  reach: number;
+  fruit: { left: number; total: number; area: number; spores: number; mix: Record<CellTypeId, number> };
+  /** fertige Fruchtkörper dieser Generation */
+  fruits: number;
+  /** meiste Sporen mit der Verteilung ihres Verbunds; größte Fläche nach einem Fruchtkörper */
+  bestFruit: { spores: number; area: number; mix: Record<CellTypeId, number> };
   /** Punkt 248: fertige Labor-Aufträge dieser Generation (Ubiquitin) */
   labOrders: number;
   /** Phagozytose (Stufe 3, Kampf-Upgrade): Stufe (0 = nicht gelernt) */
@@ -160,6 +167,9 @@ export interface PrestigeState {
   orders: number;
   /** Punkt 272: schon gemeldete Meilensteine des Genom-Strangs (erreicht sind sie über `genome`) */
   milesSeen: MilestoneId[];
+  /** v0.70.0: bester je erreichter Lebensraum (Nummer in HABITATS) und bis wohin gemeldet */
+  habitat: number;
+  habSeen: number;
 }
 
 export interface Settings {
@@ -301,6 +311,8 @@ export interface LiveStats {
   toxEff: number;
   /** Stufe 4: cAMP/s und Leistung der Zelltypen (Biomasse/s, ATP/s mit Boni, Lipide/s, cAMP/s, gedecktes ATP) */
   campRate: number;
+  /** Stufe 4: neue Fläche der Wanderzellen (µm²/s) */
+  reachRate: number;
   cells: { bio: number; atp: number; lipid: number; camp: number; buffer: number };
   /** Fremdgene: Schwelle der Restriktionsenzyme und Abbau je Sekunde (Feedback 153) */
   fremdCap: number;
@@ -319,7 +331,7 @@ export function emptyLive(): LiveStats {
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
     lipidSer: 0, o2Used: 0, respAtp: 0, globinMult: 1, respired: 0, mitoCap: 0, o2PerGlc: 0,
     hydroRate: 0, lysoProtein: 0, toxLoad: 0, toxDetox: 0, toxCover: 1, toxEff: 1,
-    campRate: 0, cells: { bio: 0, atp: 0, lipid: 0, camp: 0, buffer: 0 },
+    campRate: 0, reachRate: 0, cells: { bio: 0, atp: 0, lipid: 0, camp: 0, buffer: 0 },
     fremdCap: 0, fremdDecay: 0, fremdNuc: 0,
   };
 }
@@ -349,6 +361,10 @@ export function newRun(prestige?: PrestigeState): RunState {
     hydrolases: D(0),
     cells: rec(CELL_TYPES, () => ({ n: 0, lvl: 0 })),
     camp: D(0),
+    reach: 0,
+    fruit: { left: 0, total: 0, area: 0, spores: 0, mix: rec(CELL_TYPES, () => 0) },
+    fruits: 0,
+    bestFruit: { spores: 0, area: 0, mix: rec(CELL_TYPES, () => 0) },
     phago: 0,
     labOrders: 0,
     hydro: rec(HYDRO_UP, () => 0),
@@ -380,7 +396,7 @@ export function newRun(prestige?: PrestigeState): RunState {
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, symb: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, symbGen: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0, milesSeen: [] };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, symb: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, symbGen: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0, milesSeen: [], habitat: 0, habSeen: 0 };
   return {
     version: SAVE_VERSION,
     lastSaved: now,

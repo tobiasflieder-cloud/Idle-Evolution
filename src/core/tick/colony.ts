@@ -3,6 +3,7 @@ import { CAMP, CELL, CELL_BUFFER, CELL_LEVEL, type CellTypeId } from '../data';
 import type { GameState } from '../state';
 import { respirationAtp } from './eukaryote';
 import { geneMult, globalMult, transportPer } from './mults';
+import { habitatMult } from './reach';
 import { stageOf } from './stage';
 
 /** Gibt es Zelltypen und cAMP? */
@@ -16,7 +17,7 @@ export function cellFactor(s: GameState, id: CellTypeId, lvl = s.run.cells[id].l
 /** Anzahl × Leistung je Zelle × Faktor, in Stück der passenden Kern-Struktur (Signalzellen: cAMP/s vor Boni); 0 vor Stufe 4 */
 export function cellWork(s: GameState, id: CellTypeId): number {
   if (!colonyOpen(s) || CELL[id].soon) return 0;
-  return s.run.cells[id].n * CELL[id].per * cellFactor(s, id);
+  return s.run.cells[id].n * CELL[id].per * cellFactor(s, id) * (id === 'speicher' ? habitatMult(s, 'speicher') : 1);
 }
 /** Energiezellen: ATP/s aus eigenem Zucker, ganz veratmet (vor den Boni auf das ATP-Angebot) */
 export function cellAtp(s: GameState, food: number): number {

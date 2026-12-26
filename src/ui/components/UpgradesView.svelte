@@ -3,6 +3,7 @@
   // Oben (fest in der Kopfzeile des Zellreiters) der Filter Alle · Ertrag · Sparsamkeit · Spezial. „Alle“ zeigt
   // je Struktur alle Pfade, die Spezialisierung, Meilensteine und die Biologie; ein Filter zeigt nur diese Art
   // für alle Strukturen untereinander. Antippen einer Strukturkarte springt hierher zur Struktur (data-focus).
+  import { wechselText } from '../wechsel';
   import { store, cellFx } from '../game.svelte';
   import { structuresOf, structureVisible, structureUnlocked, pathUnlocked, quotePath, pathGate, canSpecialize, specialPathsActive, type PathId } from '../../core/actions';
   import { stageOf } from '../../core/tick';
@@ -49,7 +50,7 @@
         {open[d.id] ? '▾' : '▸'} Meilensteine {reached}/{ms.length} · Biologie
       </button>
       {#if open[d.id]}
-        <p class="small muted info">{d.short}. {d.info}</p>
+        <p class="small muted info">{wechselText(stage, `${d.short}. ${d.info}`)}</p>
         <ul class="ms">
           {#each ms as m (m.at)}
             {@const ok = st.count >= m.at}

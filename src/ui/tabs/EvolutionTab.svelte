@@ -37,6 +37,7 @@
     store.evoTab = t;
     document.querySelector('main')?.scrollTo({ top: 0 });
   }
+  import { wechselWort } from '../wechsel';
 </script>
 
 <!-- Unterteilung und DNA-Vorrat fest oben (Feedback 98) -->
@@ -59,15 +60,15 @@
 {#if store.evoTab === 'generation'}
   <GenerationTab />
 {:else if store.evoTab === 'stammbaum'}
-  <p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). {stage === 1 ? 'Ganz oben wartet die Kernhülle.' : stage === 2 ? 'Der Proto-Eukaryot hat einen eigenen Baum; ganz oben warten das Mitochondrium und der Schritt zum Eukaryoten. Der alte Baum wirkt weiter.' : stage === 4 ? 'Der Zellverbund hat einen vierten Baum, Wurzel csaA. Bisher wächst der Zweig Signale, die anderen kommen bald. Die alten Bäume wirken weiter.' : 'Der Eukaryot hat einen dritten Baum, Wurzel Aktomyosin; ganz oben wartet der Zellverbund (bald). Die alten Bäume wirken weiter.'}</p>
+  <p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). {stage === 1 ? 'Ganz oben wartet die Kernhülle.' : stage === 2 ? 'Der Proto-Eukaryot hat einen eigenen Baum; ganz oben warten das Mitochondrium und der Schritt zum Eukaryoten. Der alte Baum wirkt weiter.' : stage === 4 ? 'Der Zellverbund hat einen vierten Baum, Wurzel csaA. Signale, Wanderung und Fruchtkörper wachsen schon, Abwehr und Erbgut kommen bald. Die alten Bäume wirken weiter.' : 'Der Eukaryot hat einen dritten Baum, Wurzel Aktomyosin; ganz oben wartet der Zellverbund (bald). Die alten Bäume wirken weiter.'}</p>
   <div data-focus="tree"><GeneTree /></div>
 {:else}
-  <p class="small muted intro">Deine bisherigen Generationen: Dauer, höchste Welle, DNA beim Wechsel und besondere Ereignisse. Die Chronik behält die letzten 50.</p>
+  <p class="small muted intro">Deine bisherigen Generationen: Dauer, höchste Welle, DNA {wechselWort(stage)} und besondere Ereignisse. Die Chronik behält die letzten 50.</p>
   <Membrane tint="violet">
     {@render entry(current, true)}
   </Membrane>
   {#if past.length === 0}
-    <p class="small faint">Noch keine abgeschlossene Generation in der Chronik. {p.generation > 1 ? 'Sie beginnt mit dem nächsten Generationswechsel (ältere Generationen wurden vor v0.38.0 nicht aufgezeichnet).' : ''}</p>
+    <p class="small faint">Noch keine abgeschlossene Generation in der Chronik. {p.generation > 1 ? 'Sie beginnt mit dem nächsten Wechsel (ältere Generationen wurden vor v0.38.0 nicht aufgezeichnet).' : ''}</p>
   {:else}
     <div class="list">
       {#each past as h (h.gen)}

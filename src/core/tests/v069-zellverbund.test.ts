@@ -110,9 +110,9 @@ describe('Übergang evolve4', () => {
 });
 
 describe('Zelltypen', () => {
-  it('vier Typen kaufbar, Wander- und Schutzzellen „kommt bald“', () => {
-    expect(cellTypesOf(verbund())).toEqual(['fress', 'energie', 'speicher', 'signal']);
-    expect(CELL_TYPES.filter((c) => c.soon).map((c) => c.id)).toEqual(['wander', 'schutz']);
+  it('fünf Typen kaufbar (Wanderzellen seit v0.70.0), Schutzzellen „kommt bald“', () => {
+    expect(cellTypesOf(verbund())).toEqual(['fress', 'energie', 'speicher', 'signal', 'wander']);
+    expect(CELL_TYPES.filter((c) => c.soon).map((c) => c.id)).toEqual(['schutz']);
   });
   it('Zellteilung kostet Biomasse, eine Typ-Stufe cAMP und gilt für alle Zellen des Typs', () => {
     const s = verbund();
@@ -164,15 +164,15 @@ describe('Zelltypen', () => {
   });
   it('„Alle +1“ und Auto-Kauf', () => {
     const s = verbund();
-    expect(bulkPlan(s, 'cell').n).toBe(4);
-    expect(buyBulk(s, 'cell')).toBe(4);
-    expect(cellCount(s)).toBe(4);
+    expect(bulkPlan(s, 'cell').n).toBe(5);
+    expect(buyBulk(s, 'cell')).toBe(5);
+    expect(cellCount(s)).toBe(5);
     s.run.camp = D(1e6);
-    expect(buyBulk(s, 'cellLvl')).toBe(4);
+    expect(buyBulk(s, 'cellLvl')).toBe(5);
     s.run.biomass = D(1e12);
     setAutoAll(s, true, 'cell');
     expect(autoBuy(s, 10)).toBeGreaterThan(0);
-    expect(cellCount(s)).toBe(8);
+    expect(cellCount(s)).toBe(10);
     setAutoAll(s, false, 'cell');
     setAuto(s, autoKey.cell('signal'), true);
     autoBuy(s, 10);
@@ -238,9 +238,9 @@ describe('Spielstand und Anzeige', () => {
     expect(back.run.camp.toNumber()).toBe(42);
     expect(stageOf(back)).toBe(4);
   });
-  it('Leiste mit cAMP; Kolonie zeigt je Typ höchstens 7 Zellen', () => {
+  it('Leiste mit cAMP und Reichweite; Kolonie zeigt je Typ höchstens 7 Zellen', () => {
     const s = verbund();
-    expect(barCols(4)).toEqual(['biomasse', 'protein', 'lipid', 'camp']);
+    expect(barCols(4)).toEqual(['biomasse', 'protein', 'camp', 'reichweite']);
     expect(resStatus(s).find((x) => x.id === 'camp')?.show).toBe(true);
     s.run.cells.fress.n = 1e6; s.run.cells.signal.n = 2;
     const c = cellScene(s).colony!;

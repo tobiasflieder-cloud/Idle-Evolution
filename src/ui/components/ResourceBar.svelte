@@ -5,11 +5,11 @@
   import { slide } from 'svelte/transition';
   import { store, openOptions, openAuto } from '../game.svelte';
   import { autoMenuOpen, autoActiveCount } from '../../core/actions';
-  import { fmt, fmtMass, fmtFactor, fmtRatio } from '../../core/num';
+  import { fmt, fmtArea, fmtMass, fmtFactor, fmtRatio } from '../../core/num';
   import { RES, RES_UNIT, splitRate, type ResId } from '../resources';
   import Icon from './Icon.svelte';
-  import { stageOf, aminoPerProtein } from '../../core/tick';
-  import { PROD } from '../../core/data';
+  import { stageOf, aminoPerProtein, habitatNow, reachFood } from '../../core/tick';
+  import { HABITATS, PROD } from '../../core/data';
   import { barCols, hiddenWarn, resStatus, aminoFlowText } from '../resStatus';
   import { countParts, fmtShare } from '../../core/counts';
   import { GENE, type CountTarget } from '../../core/data';
@@ -184,6 +184,16 @@
       hint: 'Botenstoff des Verbunds, bezahlt die Stufen der Zelltypen. Hungernde Dictyostelium-Amöben senden cAMP in Pulsen aus. Die Nachbarn antworten, leiten das Signal weiter und wandern zur Quelle. So sammeln sich bis zu 100.000 Zellen.',
       show: stageOf(s) >= 4,
     },
+    {
+      id: 'reichweite', short: fmtArea(s.run.reach), amount: fmtArea(s.run.reach), rate: `+${fmtArea(L.reachRate * 3600)}/h`,
+      rows: [
+        { label: 'Wanderzellen', value: `${fmtArea(L.reachRate * 3600)}/h` },
+        { label: 'Lebensraum', value: HABITATS[habitatNow(s)].name },
+        { label: 'Erreichbare Glukose', value: fmtFactor(reachFood(s)) },
+      ],
+      hint: 'Besiedelte Fläche. Je größer sie ist, desto mehr Zucker erreicht der Verbund; an festen Schwellen öffnen sich neue Lebensräume. Die „Schnecke“ (Pseudoplasmodium) von Dictyostelium kriecht mehrere Zentimeter weit zum Licht. Einen großen Sprung bringt ein Fruchtkörper (Verbund, Zelltypen).',
+      show: stageOf(s) >= 4,
+    },
   ]);
   const visible = $derived(chips.filter((c) => c.show));
   const atp = $derived(visible.find((c) => c.id === 'atp'));
@@ -336,6 +346,10 @@
   .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
   .bio .val { font-size: 0.95rem; }
   /* e-Schreibweise: eine Nummer kleiner, damit sie auch bei 360 px ganz zu sehen ist */
+  /* Reichweite: die Einheit ist länger als bei den anderen (v0.70.0) */
+  .item[data-res='reichweite'] .val { font-size: 0.72rem; letter-spacing: -0.04em; }
+  .item[data-res='reichweite'] .rate { font-size: 0.6rem; letter-spacing: -0.04em; }
+  @media (max-width: 380px) { .item[data-res='reichweite'] .val { font-size: 0.64rem; } .item[data-res='reichweite'] .rate { font-size: 0.55rem; } }
   .val.exp { font-size: 0.8rem; letter-spacing: -0.03em; }
   .rate.neg, .val.neg { color: var(--bad); }
   /* Punkt 250: Rate bleibt sichtbar, Mangel nur markiert */

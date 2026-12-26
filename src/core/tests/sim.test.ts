@@ -14,7 +14,7 @@ import {
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, chooseFerment, fermentAvailable,
   upgradeRes, upRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
   unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, autoUnlocked, effAutoUnlocked, autoKey, metaVisible, offlineCapHours,
-  buyCell, buyCellLevel, cellTypesOf, quoteCell, evolve4,
+  buyCell, buyCellLevel, cellTypesOf, quoteCell, evolve4, startFruit,
   phagoOpen, quotePhago, buyPhago, hydroOpen, hydroGate, quoteHydro, buyHydro,
 } from '../actions';
 import * as DATA from '../data';
@@ -22,8 +22,8 @@ import { countShare } from '../counts';
 import { META_VAL } from '../data';
 import { LIPID, STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, ASGARD, ALPHA, MIMI, WIMPER, FREMD, HYDRO_UP, type StructureId } from '../data';
 import { waveStrengthFor, toxinState, toxinStep, yieldFactor as proteinFactor } from '../tick';
-import { stageOf, effMult, geneMult, structMult, foodMult, enzymePower } from '../tick';
-import { fmtMass, fmtTime, fmt as fmtNum } from '../num';
+import { habitatNow, sporeSeed, stageOf, effMult, geneMult, structMult, foodMult, enzymePower } from '../tick';
+import { fmtArea, fmtMass, fmtTime, fmt as fmtNum } from '../num';
 import { serialize, fromJSON } from '../save';
 import { takeAllSymbionts } from '../symbionts';
 import { cycleNeed, cycleStatus } from '../cycles';
@@ -267,6 +267,7 @@ function milestones(s: GameState) {
   reach('Eukaryot', stageOf(s) >= 3);
   reach('Wimpertierchen besiegt', !!s.prestige.wimper);
   reach('Mimivirus besiegt', !!s.prestige.mimi);
+  for (let i = 1; i <= s.prestige.habitat; i++) reach(`Lebensraum ${DATA.HABITATS[i].name}`, true);
 }
 /** v0.51.0 (Punkt 214): Langtest je Generation, DNA bei 1,5- und 3-facher Dauer (Spalte „Lang ×1,5/×3“) */
 const LONG = ENV0().SIM_LONG === '1';
@@ -320,6 +321,8 @@ function bot(s: GameState, tr: Tracker): void {
     for (const id of ['plasmid', 'nukleoid'] as StructureId[]) {
       if (structureUnlocked(s, id) && quoteStructure(s, id).cost.lt(r.biomass.mul(0.25))) want.unshift(id);
     }
+    // Stufe 4 (v0.70.0): bei jedem Besuch einen Fruchtkörper, sobald er bezahlbar ist
+    if (buy(startFruit(s)) && r.fruits === 0) news('Fruchtkörper');
     // Stufe 4 (v0.69.0): Zellteilung, sobald eine Zelle höchstens ein Drittel der Biomasse kostet; Typ-Stufen mit cAMP
     for (const c of cellTypesOf(s)) {
       if (quoteCell(s, c, 1).cost.lt(r.biomass.mul(0.34)) && buy(buyCell(s, c, 1)) && r.cells[c].n === 1) news(`Zelltyp ${c}`);
@@ -793,6 +796,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   if (stageOf(s) >= 2 && s.live.mitoCap > 0) { const o2 = [...tr.o2].sort((a, b) => a - b); log.push(`  Atmung (alle 2 h): veratmeter Anteil Median ${Math.round(100 * (o2[Math.floor(o2.length / 2)] ?? 0))} % · am Ende veratmet ${fmtNum(s.live.respired)} von Aufnahme ${fmtNum(s.live.sugarUptake)}, Kapazität ${fmtNum(s.live.mitoCap)} Glc/s · Cristae ${s.run.meta.cristae ?? 0} · ATP je Glukose ${s.live.atpPerGlucose.toFixed(1)} · Globine ×${s.live.globinMult.toFixed(2)}`); }
   if (stageOf(s) === 1) log.push(`  Endboss: ${s.prestige.asgard ? 'besiegt' : 'offen'} · Stärke Schwarm/Asgard ${(squadStrength(s) / waveStrength(ASGARD.wave)).toExponential(2)} · höchste Welle ${s.run.highestWave}`);
   else if (stageOf(s) >= 3) {
+    if (stageOf(s) === 4) { const sd = sporeSeed(s); log.push(`  Reichweite: ${fmtArea(s.run.reach)} (+${fmtArea(s.live.reachRate * 3600)}/h) · ${DATA.HABITATS[habitatNow(s)].name} · ${s.run.fruits} Fruchtkörper · nimmt mit: ${sd.total} Startzellen, ${fmtArea(sd.area)}`); }
     if (stageOf(s) === 4) log.push(`  Verbund: ${Object.entries(s.run.cells).map(([k, c]) => `${k} ${c.n} (Stufe ${c.lvl})`).join(' · ')} · cAMP ${fmtNum(s.run.camp.toNumber())} (+${fmtNum(s.live.campRate)}/s) · Anteil Zelltypen: Biomasse ${Math.round((100 * s.live.cells.bio) / Math.max(1e-9, s.live.biomassRate.toNumber()))} %, ATP ${Math.round((100 * s.live.cells.atp) / Math.max(1e-9, s.live.atpSupply))} %, Lipide ${Math.round((100 * s.live.cells.lipid) / Math.max(1e-9, s.live.lipidRate))} %`);
     const o2 = [...tr.o2].sort((a, b) => a - b);
     const L3 = s.live;

@@ -30,3 +30,24 @@ Vorbild *Dictyostelium*: Amöben fressen und teilen sich, sammeln sich bei Nahru
 - **Stammbaum 4:** *acaA* mehr cAMP, *carA* Typ-Stufen ×0,93 je Stufe, *pdsA* alle Zelltypen ×1,1 je Stufe (braucht beide). Verdeckte Plätze der übrigen Zweige: `TREE4_SOON`.
 - **Probe-Simulation** (Ziel-Profil, drei Generationen, Start aus einem nachgebauten späten Eukaryot-Stand, Generation 33): 786 / 925 / 811 T DNA in 62 / 58 / 48 h; derselbe Stand bringt als Eukaryot 283 T in 48 h. Am Ende 175–200 Zellen je Typ auf Stufe 19–20, sie liefern rund 70 % von Biomasse, ATP und Lipiden. Keine Fehler.
 - **Für das Balancing in Schritt 3:** (1) Ab der zweiten Generation wächst die DNA je Wechsel kaum noch, es fehlen die Gene der übrigen Zweige. (2) Zwischen den Generationen kamen bei den Zellen keine neuen Höchststände dazu (Fresszellen 199 → 196). (3) ATP ist im Verbund kein Engpass (Auslastung etwa 0 %), Energiezellen und der Puffer der Speicherzellen zählen deshalb noch wenig. (4) Die ersten Käufe folgen sehr schnell aufeinander, weil der Stand sehr viel Genom-Bonus mitbringt.
+
+## Umsetzung (v0.70.0, Schritt 2 von 3)
+**Weiter gesperrt:** *csaA* behält `soon: true`. Alle Werte stehen in `core/data/reach.ts` und sind geschätzt; das Balancing folgt mit Schritt 3.
+- **Reichweite** (`run.reach`, in µm², `core/tick/reach.ts`): gilt je Lauf. Erreichbare Glukose × (1 + Fläche / 0,1 mm²)^0,2, also ×1,6 bei zehnfacher Fläche. Angehängt an `foodMult`. Anzeige `fmtArea`.
+- **Leiste:** Bei vier festen Spalten sind die Lipide in die Übersicht gewandert, weil sie im Verbund selten der Engpass sind.
+- **Wanderzellen:** 0,2 µm²/s je Zelle × Typ-Stufe × *pdsA* × Chemotaxis × Schleimscheide × Phototaxis × Lebensraum.
+- **Fruchtkörper** (`core/actions/fruit.ts`): kostet so viel wie eine weitere Zellteilung je Typ (Biomasse) und eine halbe mittlere Typ-Stufe (cAMP), damit der Preis mit dem Verbund wächst. Ab 5 Zellen, 30 min, immer nur einer, läuft offline. Bringt 0,02 mm² je Zelle; 80 % der Zellen zählen als Sporen. Größe und Verteilung werden beim Start festgehalten. **Die Zellen bleiben erhalten** (biologisch vereinfacht), damit ein Fruchtkörper den Lauf nie zurückwirft.
+- **Bester Fruchtkörper** (`run.bestFruit`): meiste Sporen mit ihrer Verteilung und, getrennt davon, die größte Fläche nach einem Fruchtkörper. Ein kleinerer verschlechtert nichts.
+- **„Sporen keimen“:** Startzellen = Wurzel der Sporenzahl, Startfläche = 25 % der größten Fläche (`sporeSeed`). Ohne Fruchtkörper Start bei 0. Texte über `ui/wechsel.ts`; in den Stufen 1 bis 3 bleibt „Wechsel“.
+- **Lebensräume** (`HABITATS`), alle erreichten wirken zusammen: Laubstreu Biomasse ×1,5 · Waldboden Lipide ×2, Speicherzellen ×1,5 · Tierkot Zucker ×2 · Baumstumpf neue Fläche ×2 · Waldlichtung alles ×2. Das Fenster kommt nur beim allerersten Erreichen, danach eine kurze Meldung.
+- **Gegner je Lebensraum** (für Schritt 3, bisher nur Feld `foe`): Myxobakterien von Anfang an, Pilzhyphen ab Laubstreu, Fadenwürmer ab Waldboden, *Pseudomonas*-Biofilm ab Tierkot.
+- **Stammbaum 4:** Chemotaxis ×1,3, Phototaxis ×1,25 (jede neue Fläche), Schleimscheide ×1,3; DIF-1 Kosten ×0,9, Zellulose-Stiel Dauer ×0,84 (Stufe 10: gut 5 min), Sporenhülle ×1,25 auf Fläche und Sporen. Je 10 Stufen, Preis ×2,1 je Stufe. Abwehr und Erbgut bleiben verdeckt.
+- **Probe-Simulation** (Start aus demselben späten Eukaryot-Stand wie bei v0.69.0, Generation 33; ab der sechsten Generation vom gespeicherten Ende der fünften weitergespielt):
+
+  | Verbund-Generation | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Ziel-Profil, Fläche am Ende (cm²) | 2,3 | 4,8 | 5,0 | 8,8 | 8,1 | 7,8 | 10,0 | 10,3 | 11,1 |
+  | Viel-Profil, Fläche am Ende (cm²) | 1,9 | 4,2 | 5,0 | 4,8 | 7,9 | – | – | – | – |
+
+  Je Generation 9 bis 17 Fruchtkörper. Laubstreu und Waldboden fallen in der ersten Generation, Tierkot in der achten (Ziel-Profil). Mitgenommen werden 26 bis 31 Startzellen und 0,4 bis 2,7 cm² Startfläche. Dieselbe sechste Generation endet mit Startzellen und Startfläche bei 7,8 cm², ohne bei 5,8 cm². DNA je Wechsel 730 T bis 1,3e15.
+- **Für das Balancing in Schritt 3:** (1) Baumstumpf und Waldlichtung sind in neun Generationen nicht in Sicht; die Fläche wächst nur noch über die Gene, weil die Zellzahl bei rund 200 je Typ stehen bleibt. (2) Startzellen und Startfläche helfen der Reichweite, der DNA aber kaum (1,13e15 gegen 1,12e15), denn 30 Zellen sind nach kurzer Zeit nachgekauft. (3) Laubstreu und Waldboden kommen sehr schnell nacheinander. (4) Die DNA je Wechsel wächst weiter nur langsam. (5) ATP bleibt kein Engpass (Auslastung etwa 0 %).

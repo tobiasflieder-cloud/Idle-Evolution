@@ -9,10 +9,10 @@ export type ColonyHit = (x: number, y: number, r: number, name: string) => void;
 type Kind = 'kern' | CellTypeId;
 /** Farbe und Name je Zelltyp (wie die Ressource, die er liefert) */
 export const COLONY_COLOR: Record<Kind, string> = {
-  kern: '245,150,105', fress: '94,240,143', energie: '255,196,60', speicher: '196,226,80', signal: '40,220,205', wander: '255,161,74', schutz: '255,107,139',
+  kern: '245,150,105', fress: '94,240,143', energie: '255,196,60', speicher: '196,226,80', signal: '40,220,205', wander: '235,212,165', schutz: '255,107,139',
 };
 const NAME: Record<Kind, string> = {
-  kern: 'Kernzelle (Zentralverbund)', fress: 'Fresszelle', energie: 'Energiezelle (viele Mitochondrien)', speicher: 'Speicherzelle (Lipidtröpfchen)', signal: 'Signalzelle (Taktgeber für cAMP)', wander: 'Wanderzelle', schutz: 'Schutzzelle',
+  kern: 'Kernzelle (Zentralverbund)', fress: 'Fresszelle', energie: 'Energiezelle (viele Mitochondrien)', speicher: 'Speicherzelle (Lipidtröpfchen)', signal: 'Signalzelle (Taktgeber für cAMP)', wander: 'Wanderzelle (kriecht als Teil der Schnecke)', schutz: 'Schutzzelle',
 };
 const KERN = 3;
 const h = (i: number, k: number) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -100,6 +100,13 @@ export function drawColony(g: CanvasRenderingContext2D, sc: ColonyScene, c: { x:
         const f = (t * 0.35 + j / 9 + h(q.i, 3)) % 1, a = j * 0.7 + q.i;
         g.fillStyle = A('190,255,245', 0.9 * (1 - f)); g.beginPath(); g.arc(q.x + Math.cos(a) * u * f, q.y + Math.sin(a) * u * f, u * 0.05, 0, TAU); g.fill();
       }
+    } else if (q.kind === 'wander') {
+      // Aktin im Scheinfüßchen: alle Wanderzellen strecken sich in dieselbe Richtung (nach oben rechts, zum Licht)
+      for (let j = 0; j < 7; j++) {
+        const a = -0.75 + (j - 3) * 0.24, p = 0.72 + 0.14 * Math.sin(t * 0.9 + j + q.i);
+        g.strokeStyle = A('255,215,160', 0.75); g.lineWidth = u * 0.05; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(q.x + Math.cos(a) * u * 0.42, q.y + Math.sin(a) * u * 0.42); g.lineTo(q.x + Math.cos(a) * u * (0.4 + p * 0.75), q.y + Math.sin(a) * u * (0.4 + p * 0.75)); g.stroke();
+      }
     }
     // Zellkern mit Nukleolus
     const nr = u * (q.kind === 'kern' ? 0.36 : 0.27);
@@ -130,6 +137,24 @@ export function drawColony(g: CanvasRenderingContext2D, sc: ColonyScene, c: { x:
       g.beginPath(); g.ellipse(src.x, src.y, r + dr, (r + dr) * 0.75, 0, 0, TAU); g.stroke();
     }
     g.globalCompositeOperation = 'source-over';
+  }
+  // Fruchtkörper im Bau (v0.70.0): Der Stiel wächst aus der Mitte, oben schwillt der Sporenkopf an
+  if (sc.fruit !== undefined) {
+    const f = Math.max(0.04, Math.min(1, sc.fruit)), base = c.y + 14, top = base - 22 - hgt * 0.26 * f, sway = Math.sin(t * 0.4) * 3 * f;
+    const head = 5 + 11 * f, tx = c.x + sway;
+    const side = (d: number, wb: number, wt: number) => { g.moveTo(c.x + d * wb, base); g.quadraticCurveTo(c.x + d * wt + sway * 0.2, (base + top) / 2, tx + d * wt, top); };
+    g.fillStyle = A('20,16,20', 0.6); g.beginPath(); g.ellipse(c.x, base + 1, 15, 5, 0, 0, TAU); g.fill();
+    g.strokeStyle = A('30,24,20', 0.85); g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(c.x, base); g.quadraticCurveTo(c.x + sway * 0.2, (base + top) / 2, tx, top); g.stroke();
+    g.strokeStyle = A('225,240,170', 0.95); g.lineWidth = 1.2; g.beginPath(); side(-1, 5.5, 2.6); side(1, 5.5, 2.6); g.stroke();
+    // Stielzellen: leer und aufgebläht
+    g.strokeStyle = A('225,240,170', 0.45); g.lineWidth = 0.8;
+    for (let y = base - 5; y > top + head * 0.6; y -= 7) { const k = (base - y) / (base - top); g.beginPath(); g.ellipse(c.x + sway * k * k, y, 4.6 - 2 * k, 2.6, 0, 0, TAU); g.stroke(); }
+    const hg = g.createRadialGradient(tx - head * 0.3, top - head * 0.4, head * 0.1, tx, top, head * 1.1);
+    hg.addColorStop(0, A('250,250,190', 1)); hg.addColorStop(0.6, A('205,190,80', 0.98)); hg.addColorStop(1, A('130,105,40', 0.98));
+    g.fillStyle = hg; g.beginPath(); g.ellipse(tx, top, head, head * 0.95, 0, 0, TAU); g.fill();
+    g.strokeStyle = A('255,250,190', 0.9); g.lineWidth = 1.1; g.stroke();
+    for (let j = 0; j < 16; j++) { const a = j * 2.4, r = head * 0.8 * Math.sqrt(j / 16); g.fillStyle = A('255,255,225', 0.55); g.beginPath(); g.ellipse(tx + Math.cos(a) * r, top + Math.sin(a) * r, 1.5, 0.9, a, 0, TAU); g.fill(); }
+    hit(tx, top, head, 'Sporenkopf (etwa 80 % der Zellen)'); hit(c.x, (base + top) / 2, 7, 'Stiel (etwa 20 % der Zellen)');
   }
   if (o.ring > 0) {
     g.lineWidth = 3; g.strokeStyle = A('255,225,74', o.ring * 0.7);

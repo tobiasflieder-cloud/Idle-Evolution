@@ -1,4 +1,4 @@
-import { fmt } from '../core/num';
+import { D, fmt } from '../core/num';
 // Feedback 189: Zustand aller Ressourcen für die Ressourcenleiste (oben 4 feste je Stufe, aufklappbar alle).
 // Reine Funktionen, damit Warnpunkt und Spaltenwahl testbar sind.
 import type { GameState } from '../core/state';
@@ -23,8 +23,8 @@ export interface ResStat {
 
 /** Die vier festen Ressourcen der Leiste je Stufe (Feedback 189). ATP steht immer als Balken darunter. */
 export function barCols(stage: number, enzymeEra = false): ResId[] {
-  // v0.69.0: im Zellverbund steht der Botenstoff cAMP in der Leiste, die Enzyme in der Übersicht
-  if (stage >= 4) return ['biomasse', 'protein', 'lipid', 'camp'];
+  // Zellverbund: cAMP (v0.69.0) und Reichweite (v0.70.0) in der Leiste, Enzyme und Lipide in der Übersicht
+  if (stage >= 4) return ['biomasse', 'protein', 'camp', 'reichweite'];
   if (stage >= 2) return ['biomasse', 'protein', 'enzym', 'lipid'];
   // Feedback 198 (v0.44.0): mit freigeschalteten Enzymen (groEL) stehen sie auf Platz 4, die Nukleotide in der Übersicht
   if (enzymeEra) return ['biomasse', 'aminosaeure', 'protein', 'enzym'];
@@ -63,6 +63,7 @@ export function resStatus(s: GameState): ResStat[] {
     { id: 'beutereste', show: r.creatures > 0 || r.loot.gt(0), stock: r.loot, rate: -L.lootDigest, bad: false, empty: false },
     { id: 'hydrolase', show: st >= 3 && (r.structures.lysosom?.count ?? 0) > 0, stock: r.hydrolases, rate: L.hydroRate, bad: false, empty: false },
     { id: 'camp', show: st >= 4, stock: r.camp, rate: L.campRate, bad: false, empty: false },
+    { id: 'reichweite', show: st >= 4, stock: D(r.reach), rate: L.reachRate, bad: false, empty: false },
   ];
 }
 

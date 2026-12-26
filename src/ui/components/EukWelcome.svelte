@@ -26,12 +26,12 @@
   ];
   const VERBUND: Item[] = [
     { icon: 'verbund', name: 'Verbund', text: 'Der Reiter Zelle heißt jetzt Verbund. Der Kern ist das, was du kennst: Jeder Ausbau gilt für alle Kernzellen.' },
-    { icon: 'fress', name: 'Zelltypen', text: 'Fress-, Energie-, Speicher- und Signalzellen teilen sich die Arbeit. Zellteilung kostet Biomasse.' },
+    { icon: 'fress', name: 'Zelltypen', text: 'Fress-, Energie-, Speicher-, Signal- und Wanderzellen teilen sich die Arbeit. Zellteilung kostet Biomasse.' },
     { icon: 'camp', name: 'cAMP', text: 'Der Botenstoff hungernder Amöben. Signalzellen bilden ihn, er bezahlt die Stufen der Zelltypen.' },
-    { icon: 'gen', name: 'Stammbaum 4', text: 'Der Zweig Signale: mehr cAMP, günstigere Stufen und cAMP-Wellen für alle Zelltypen.' },
+    { icon: 'gen', name: 'Stammbaum 4', text: 'Drei Zweige: Signale, Wanderung und Fruchtkörper.' },
+    { icon: 'reichweite', name: 'Reichweite', text: 'Wanderzellen besiedeln neue Flächen. Mit der Fläche öffnen sich Lebensräume mit festen Boni.' },
+    { icon: 'frucht', name: 'Fruchtkörper', text: 'Bringt viel Fläche auf einmal. Aus seinen Sporen keimt die nächste Generation, mit Startzellen und Startfläche.' },
     { icon: 'mito', name: 'Alles Alte bleibt', text: 'DNA, Gene, Mitochondrium, Endosymbionten und Labor wirken weiter.' },
-    { icon: 'wander', name: 'Reichweite', text: 'Wanderzellen erschließen neue Flächen.', soon: true },
-    { icon: 'generation', name: 'Fruchtkörper', text: 'Ein Teil der Zellen bildet den Stiel, die anderen werden zu Sporen.', soon: true },
     { icon: 'schutz', name: 'Kampf im Verbund', text: 'Schutzzellen verteidigen alle gemeinsam.', soon: true },
   ];
   const NEW = $derived(verbund ? VERBUND : EUK);

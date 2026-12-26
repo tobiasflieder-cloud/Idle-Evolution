@@ -69,6 +69,18 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.68.0 | `ff8ecac` |
 | v0.69.0 | `b90877d` |
 
+## v0.70.0 – Zellverbund, Schritt 2 von 3: Reichweite, Fruchtkörper, Lebensräume
+**Im Spiel noch nicht erreichbar:** *csaA* bleibt `soon: true`, bis Schritt 3 fertig ist. In den Stufen 1 bis 3 ändert sich nichts.
+- **Reichweite:** neue Ressource, besiedelte Fläche (µm² bis m²). Mehr Fläche heißt mehr erreichbare Glukose (hoch 0,2). In der Leiste statt der Lipide, die in die Übersicht wandern.
+- **Wanderzellen:** fünfter Zelltyp, bringt laufend Fläche.
+- **Fruchtkörper:** kostet Biomasse und cAMP, dauert 30 min (mit *Zellulose-Stiel* kürzer), läuft offline weiter, immer nur einer. Bringt einen Sprung Reichweite; die Zellen bleiben erhalten.
+- **„Sporen keimen“:** So heißt der Generationswechsel in Stufe 4. Der beste Fruchtkörper gibt Startzellen (Wurzel der Sporenzahl) und 25 % seiner Fläche mit. Vorschau im Generations-Reiter, Eintrag in der Chronik.
+- **Lebensräume:** Bodenkrümel, Laubstreu, Waldboden, Tierkot, Baumstumpf, Waldlichtung mit festen Boni; Liste im Verbund-Reiter, Fenster beim ersten Erreichen.
+- **Stammbaum 4:** Zweige Wanderung (Chemotaxis, Phototaxis, Schleimscheide) und Fruchtkörper (DIF-1, Zellulose-Stiel, Sporenhülle).
+- **Kolonie-Bild:** Wanderzellen mit Scheinfüßchen, wachsender Fruchtkörper.
+- **Spielstand:** neu `run.reach`, `run.fruit`, `run.fruits`, `run.bestFruit`, `prestige.habitat`, `prestige.habSeen`; Standardwerte genügen, keine Migration.
+- **Tests:** `src/core/tests/v070-reichweite.test.ts`. Probe-Simulation in `docs/design/zellverbund.md`.
+
 ## v0.69.0 – Zellverbund, Schritt 1 von 3: Grundgerüst
 **Im Spiel noch nicht erreichbar:** *csaA* bleibt `soon: true`, bis Schritt 3 fertig ist.
 - **Stufe 4:** `Stage` 4, `STAGE4`-Maßstab, `evolve4()`. Das Platzhalter-Gen `zellverbund` heißt jetzt *csaA*. Es bleiben DNA, Genom, Gene, Mitochondrium, Endosymbionten, Labor und Einstellungen.

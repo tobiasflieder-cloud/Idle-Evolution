@@ -31,7 +31,7 @@
 <div class="path spec" class:done={st.spec}>
   <div class="pline"><b>{sp.name}</b>{#if st.spec}<span class="small spec-on">Stufe {next - 1}</span>{/if}</div>
   <div class="small"><b class="fx">{effects}</b></div>
-  <div class="small faint">{sp.info} Gilt bis zum nächsten Generationswechsel.{#if st.spec} Jede weitere Stufe kostet das 30-Fache.{/if}</div>
+  <div class="small faint">{sp.info} Gilt bis zum Ende dieser Generation.{#if st.spec} Jede weitere Stufe kostet das 30-Fache.{/if}</div>
   {#if specGate(s, id)}
     <GateButton gate={specGate(s, id)!} extra={st.count < sp.at ? ` und ${sp.at} ${d.name} (du hast ${st.count})` : ''} {onjump}><Amt res="biomasse" value={fmtMass(specBiomass(s, id))} /><Amt res="protein" value={fmt(specProteins(s, id))} /></GateButton>
   {:else if st.count < sp.at}

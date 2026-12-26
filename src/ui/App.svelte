@@ -3,7 +3,7 @@
   import { log } from './log';
   import { UNLOCK } from '../core/data';
   import { combatUnlocked } from '../core/actions';
-  import { fmt, fmtMass, fmtTime } from '../core/num';
+  import { fmt, fmtArea, fmtMass, fmtTime } from '../core/num';
   import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
   import Tips from './components/Tips.svelte';
@@ -11,6 +11,7 @@
   import SaveAlert from './components/SaveAlert.svelte';
   import EukWelcome from './components/EukWelcome.svelte';
   import MilestoneNews from './components/MilestoneNews.svelte';
+  import HabitatNews from './components/HabitatNews.svelte';
   import EvolutionEvent from './components/EvolutionEvent.svelte';
   import { VERSION, WHATS_NEW } from './version';
   import { setSoundSettings } from './sound';
@@ -151,6 +152,7 @@
 <EvolutionEvent />
 <EukWelcome ready={!whatsNew} />
 <MilestoneNews ready={!whatsNew} />
+<HabitatNews ready={!whatsNew} />
 <SaveAlert />
 
 {#if store.offline}
@@ -165,6 +167,8 @@
       {#if o.enzymes?.gt(0)}<li>+<b class="num">{fmt(o.enzymes)} U</b> Enzyme gebildet{#if o.spent.enzymes.gt(0)}, davon {fmt(o.spent.enzymes)} U automatisch ausgegeben{/if}</li>{/if}
       {#if o.bought?.length}<li>Gekauft: {o.bought.slice(0, 4).map((b) => `${b.name} +${b.n}`).join(', ')}{#if o.bought.length > 4} + {o.bought.length - 4} weitere{/if}</li>{/if}
       {#if o.wins + o.losses > 0}<li>{o.wins} Siege, {o.losses} Niederlagen</li>{/if}
+      {#if o.fruits}<li>{o.fruits === 1 ? 'Ein Fruchtkörper' : `${o.fruits} Fruchtkörper`} fertig</li>{/if}
+      {#if o.reach > 0}<li>+<b class="num">{fmtArea(o.reach)}</b> Reichweite</li>{/if}
       {#if o.newHighest}<li>Neue Bestmarke: Welle {o.newHighest}</li>{/if}
       <!-- Punkt 226: Labor -->
       {#if o.lab && (o.lab.made.length || o.lab.free.length)}

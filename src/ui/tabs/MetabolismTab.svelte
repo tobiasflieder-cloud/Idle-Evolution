@@ -1,5 +1,6 @@
 <script lang="ts">
   // Stoffwechsel als Fluss (Feedback 179): ein Bild von der Umgebung bis zum Wachstum, Engpass rot; Antippen öffnet den Ausbau.
+  import { wechselText, wechselWort } from '../wechsel';
   import { store, toast, jumpTo } from '../game.svelte';
   import type { FlowNode } from '../nav';
   import { ECO, ecoMax, SINKS, ENZYMES, PROD, METAS, META_VAL, metaEff, FERMENTS, MITO, OXY, TOX, GENE, type GeneId, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
@@ -467,7 +468,7 @@
 {#snippet nukS()}
   <!-- Feedback 187: Aminosäuren → Nukleotide → DNA beim Wechsel -->
   <Membrane tint="paper">
-    <p class="small flowtxt"><Amt res="aminosaeure" value="Aminosäuren" /> → <Amt res="nukleotid" value="Nukleotide" /> → <Amt res="dna" value="DNA" /> beim Wechsel</p>
+    <p class="small flowtxt"><Amt res="aminosaeure" value="Aminosäuren" /> → <Amt res="nukleotid" value="Nukleotide" /> → <Amt res="dna" value="DNA" /> {wechselWort(stageOf(s))}</p>
     <div class="erow small"><span>Vorrat</span><Amt res="nukleotid" value={fmt(s.run.nucleotides)} /></div>
     <div class="erow small"><span>Aus verdauter Beute</span><span class="num">{fmt(Math.max(0, L.nucleotideRate - L.nucDeNovo - L.fremdNuc), 2)}/s</span></div>
     <div class="erow small"><span>Aus abgebauten Fremdgenen</span><span class="num">{fmt(L.fremdNuc, 2)}/s</span></div>
@@ -605,7 +606,7 @@
 {/snippet}
 
 {#snippet chainNoteS()}
-  <p class="tiny faint">Nur die Membran bestimmt die Aufnahme: Transport {fmt(L.transportCap)} Glukose/s × Nahrung {fmt(L.foodMult, 2)} (Stärke nach Amylase, Nährstoffpulse{s3 ? ', giftige Lebensräume mit P450' : ''}).{#if mito}{' '}Die Mitochondrien veratmen bis {fmt(L.mitoCap)} Glukose/s mit {fmt(L.respAtp)} ATP je Glukose{L.globinMult > 1.001 ? ` (Globine ${fmtFactor(L.globinMult)})` : ''}, den Rest vergärt die Zelle (2 ATP). Ihre Kapazität ist ein Anteil der Aufnahme: Mehr Membran und Amylase vergrößern sie mit. Cristae erhöhen das ATP je Glukose{(s.run.meta.cristae ?? 0) > 0 ? ` (jetzt ${fmtFactor(cristaeMult(s))})` : ''}.{#if s3}{' '}{s.prestige.o2Event ? `Sauerstoffkatastrophe: mehr O₂ in der Umgebung, Kapazität ${fmtFactor(OXY.eventMult)}.` : `Ab Welle ${OXY.eventWave} ändert sich die Umgebung.`}{/if}{/if}{#if L.glyCap > 0}{' '}Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}.{/if}</p>
+  <p class="tiny faint">Nur die Membran bestimmt die Aufnahme: Transport {fmt(L.transportCap)} Glukose/s × Nahrung {fmt(L.foodMult, 2)} (Stärke nach Amylase, Nährstoffpulse{s3 ? ', giftige Lebensräume mit P450' : ''}{s.run.reach > 0 ? ', Reichweite des Verbunds' : ''}).{#if mito}{' '}Die Mitochondrien veratmen bis {fmt(L.mitoCap)} Glukose/s mit {fmt(L.respAtp)} ATP je Glukose{L.globinMult > 1.001 ? ` (Globine ${fmtFactor(L.globinMult)})` : ''}, den Rest vergärt die Zelle (2 ATP). Ihre Kapazität ist ein Anteil der Aufnahme: Mehr Membran und Amylase vergrößern sie mit. Cristae erhöhen das ATP je Glukose{(s.run.meta.cristae ?? 0) > 0 ? ` (jetzt ${fmtFactor(cristaeMult(s))})` : ''}.{#if s3}{' '}{s.prestige.o2Event ? `Sauerstoffkatastrophe: mehr O₂ in der Umgebung, Kapazität ${fmtFactor(OXY.eventMult)}.` : `Ab Welle ${OXY.eventWave} ändert sich die Umgebung.`}{/if}{/if}{#if L.glyCap > 0}{' '}Glykogen: {fmt(s.run.glycogen)} von {fmt(L.glyCap)} Glukose{#if L.glyFlow < -0.001}, liefert gerade {fmt(-L.glyFlow * L.atpPerGlucose)} ATP/s{/if}.{/if}</p>
 {/snippet}
 
 
@@ -693,7 +694,7 @@
         <Icon id="enzym" size={34} />
         <div class="grow">
           <h3>{e.name}{#if has ? !enzymeLevelGateObj(s, e.id) && !!quoteEnzymeLevel(s, e.id)?.ok : avail && s.run.proteins.gte(enzymeCost(s, e.id))}<span class="dot2" aria-label="bezahlbar"></span>{/if} {#if has}<span class="small ok">✓ Stufe {enzymeLevel(s, e.id)}</span>{/if}</h3>
-          <p class="small muted">{e.info}</p>
+          <p class="small muted">{wechselText(stageOf(s), e.info)}</p>
         </div>
       </div>
       {#if avail}
@@ -802,7 +803,7 @@
       <Icon id={m.id === 'glykogen' ? 'glukose' : m.id === 'denovo' ? 'nukleotid' : m.id === 'qualitaet' ? 'chaperon' : m.id === 'lipidtropfen' ? 'lipid' : m.group === 'mito' ? 'mito' : 'aminosaeure'} size={34} />
       <div class="grow">
         <h3>{m.name}{#if !gate && q.ok && q.n > 0}<span class="dot2" aria-label="bezahlbar"></span>{/if} {#if lvl > 0}<span class="small ok">Stufe {lvl}{m.max ? `/${m.max}` : ''}</span>{/if}</h3>
-        <p class="small muted">{m.short}. {m.info}</p>
+        <p class="small muted">{wechselText(stageOf(s), `${m.short}. ${m.info}`)}</p>
         {#if lvl > 0}<div class="small">{metaNow(m.id)}</div>{/if}
         {#if m.knick && lvl >= m.knick}<div class="tiny faint">ab Stufe {m.knick} schwächer und teurer</div>{/if}
       </div>

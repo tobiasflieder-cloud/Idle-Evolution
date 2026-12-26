@@ -1,10 +1,11 @@
 // Verbindung zwischen Spielkern und Oberfläche: Spielschleife, Speichern, Meldungen.
 import { newGame, animModeOf, type GameState } from '../core/state';
-import { tick, type GameEvent } from '../core/tick';
+import { newHabitats, tick, type GameEvent } from '../core/tick';
+import { fmtArea } from '../core/num';
 import { simulateOffline, type OfflineReport } from '../core/offline';
 import { load, save, serialize, fromJSON, clearSave, brokenSaves, type BrokenSave } from '../core/save';
 import { sfx, unlockAudio, pauseAudio } from './sound';
-import { ASGARD, ALPHA, WIMPER, MIMI, SYMBIONTS } from '../core/data';
+import { ASGARD, ALPHA, WIMPER, MIMI, HABITATS, SYMBIONTS } from '../core/data';
 import { symbiontOpen } from '../core/symbionts';
 import { setActionHook, autoBuy, structDef, specialPathsActive } from '../core/actions';
 import type { StructureId } from '../core/data';
@@ -150,6 +151,9 @@ function handle(events: GameEvent[]) {
     if (e.type === 'o2Event') { toast('Sauerstoffkatastrophe: Cyanobakterien reichern die Umgebung mit O₂ an. Die Mitochondrien veratmen dauerhaft mehr Zucker!', 'good'); sfx('milestone'); }
     // Punkt 274e: Boss besiegt, der sich als Endosymbiont eignet
     if (e.type === 'win' && e.firstTime && store.s.prestige.stage === 3 && store.tab !== 'kampf' && SYMBIONTS.some((x) => x.wave === e.wave && symbiontOpen(store.s, x.id))) toast('Im Kampf wartet ein Endosymbiont: jetzt aufnehmen!', 'good');
+    if (e.type === 'fruit') { toast(`Fruchtkörper fertig: +${fmtArea(e.area)} Reichweite`, 'good'); sfx('milestone'); }
+    // Beim ersten Mal kommt das Fenster „Neuer Lebensraum“
+    if (e.type === 'habitat' && newHabitats(store.s).length === 0) toast(`Lebensraum erreicht: ${HABITATS[e.n].name} (${HABITATS[e.n].text})`, 'good');
     if (e.type === 'synth' && store.tab !== 'labor') toast('Labor: Ein Auftrag ist fertig, ein Platz ist frei.', 'good');
     if (e.type === 'cycle') {
       log('cycle', { n: e.n, gen: store.s.prestige.generation });

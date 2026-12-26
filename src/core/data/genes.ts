@@ -25,7 +25,7 @@ export type GeneId =
   | 'spase' | 'h3h4' | 'raptor' | 'u456'
   | 'coxn' | 'terc' | 'separase'
   // Stufe 4 (Zellverbund), Wurzel csaA
-  | 'acaA' | 'carA' | 'pdsA';
+  | 'acaA' | 'carA' | 'pdsA' | 'chemotaxis' | 'phototaxis' | 'schleim' | 'dif1' | 'stiel' | 'sporenhuelle';
 /** Äste des Stammbaums (Feedback 56) */
 export type BranchId = 'wachstum' | 'stoffwechsel' | 'kampf' | 'erbgut' | 'signale' | 'wanderung' | 'frucht' | 'abwehr';
 export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
@@ -34,9 +34,9 @@ export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
   { id: 'kampf', name: 'Kampf', res: 'beutereste' },
   { id: 'erbgut', name: 'Erbgut', res: 'dna' },
 ];
-/** Äste des Stammbaums 4 (Zellverbund); gebaut ist bisher nur „Signale“ */
+/** Äste des Stammbaums 4 (Zellverbund); gebaut sind „Signale“, „Wanderung“ und „Fruchtkörper“ */
 export const BRANCHES4: { id: BranchId; name: string; res: string }[] = [
-  { id: 'wanderung', name: 'Wanderung', res: 'biomasse' },
+  { id: 'wanderung', name: 'Wanderung', res: 'reichweite' },
   { id: 'signale', name: 'Signale', res: 'camp' },
   { id: 'frucht', name: 'Fruchtkörper', res: 'lipid' },
   { id: 'erbgut', name: 'Erbgut', res: 'dna' },
@@ -45,8 +45,6 @@ export const BRANCHES4: { id: BranchId; name: string; res: string }[] = [
 export const branchesOf = (stage: Stage) => (stage === 4 ? BRANCHES4 : BRANCHES);
 /** Verdeckte Plätze im Stammbaum 4 („kommt bald“): nur Anzeige, noch keine Gene */
 export const TREE4_SOON: { branch: BranchId; tier: number; col: number }[] = [
-  { branch: 'wanderung', tier: 1, col: 0 }, { branch: 'wanderung', tier: 2, col: 0 }, { branch: 'wanderung', tier: 3, col: 0 },
-  { branch: 'frucht', tier: 3, col: 1 }, { branch: 'frucht', tier: 4, col: 1 }, { branch: 'frucht', tier: 5, col: 1 },
   { branch: 'erbgut', tier: 3, col: 2 }, { branch: 'erbgut', tier: 4, col: 2 },
   { branch: 'abwehr', tier: 1, col: 3 }, { branch: 'abwehr', tier: 2, col: 3 }, { branch: 'abwehr', tier: 3, col: 3 },
 ];
@@ -269,6 +267,13 @@ export const GENES: GeneDef[] = [
   { id: 'acaA', stage: 4, name: 'acaA', title: 'Adenylatcyclase A', info: 'Das Enzym in der Membran baut ATP zu cAMP um, dem Botenstoff der Amöben. Trifft ein cAMP-Puls auf die Zelle, wird es selbst aktiv und gibt das Signal verstärkt weiter. cAMP ×1,25 pro Stufe.', baseCost: 2 * G4, ratio: 2.2, max: 10, mult: 1.25, branch: 'signale', tier: 1, col: 1, parents: [] },
   { id: 'carA', stage: 4, name: 'carA', title: 'cAMP-Rezeptor cAR1', info: 'Der Rezeptor cAR1 in der Plasmamembran erkennt cAMP von außen. Je mehr Rezeptoren eine Zelle trägt, desto schwächere Signale reichen ihr. Stufen der Zelltypen kosten ×0,93 cAMP pro Stufe.', baseCost: 3 * G4, ratio: 2.2, max: 10, mult: 0.93, branch: 'signale', tier: 1, col: 2, parents: [] },
   { id: 'pdsA', stage: 4, name: 'pdsA', title: 'Phosphodiesterase: cAMP-Wellen', info: 'Die Phosphodiesterase baut cAMP zwischen den Zellen ab. Erst dadurch verebbt jeder Puls, und der nächste ist wieder zu erkennen: cAMP läuft in Wellen durch den Verbund und stimmt alle Zellen aufeinander ab. Alle Zelltypen ×1,1 pro Stufe.', baseCost: 20 * G4, ratio: 2.4, max: 10, mult: 1.1, branch: 'signale', tier: 2, col: 1.5, parents: ['acaA', 'carA'] },
+  // v0.70.0: Zweige Wanderung und Fruchtkörper
+  { id: 'chemotaxis', stage: 4, name: 'Chemotaxis', title: 'Dem cAMP entgegen', info: 'Amöben messen, auf welcher Seite mehr cAMP an ihre Rezeptoren bindet, und strecken dort ein Scheinfüßchen aus. So finden sie zueinander und kriechen gemeinsam in eine Richtung. Wanderzellen ×1,3 pro Stufe.', baseCost: 2.5 * G4, ratio: 2.1, max: 10, mult: 1.3, branch: 'wanderung', tier: 1, col: 0, parents: [] },
+  { id: 'phototaxis', stage: 4, name: 'Photo\u00ADtaxis', title: 'Zum Licht', info: 'Die Schnecke kriecht zum Licht, schon bei sehr schwachem Schein. Licht heißt: Die Oberfläche ist nah, und dort verbreiten sich Sporen am besten. Jede neue Fläche ×1,25 pro Stufe, auch die der Fruchtkörper.', baseCost: 6 * G4, ratio: 2.1, max: 10, mult: 1.25, branch: 'wanderung', tier: 2, col: 0, parents: ['chemotaxis'] },
+  { id: 'schleim', stage: 4, name: 'Schleim\u00ADscheide', title: 'Hülle der Schnecke', info: 'Eine Hülle aus Zellulose und Proteinen hält die Schnecke zusammen und schützt sie vor dem Austrocknen. Sie bleibt beim Kriechen als Spur zurück. Wanderzellen ×1,3 pro Stufe.', baseCost: 15 * G4, ratio: 2.1, max: 10, mult: 1.3, branch: 'wanderung', tier: 3, col: 0, parents: ['phototaxis'] },
+  { id: 'dif1', stage: 4, name: 'DIF-1', title: 'Signal für die Stielzellen', info: 'DIF-1 ist ein kleiner chlorhaltiger Botenstoff. Er lässt einen Teil der Zellen zu Stielzellen werden; sie sterben ab und tragen die anderen nach oben. Fruchtkörper kosten ×0,9 pro Stufe.', baseCost: 15 * G4, ratio: 2.1, max: 10, mult: 0.9, branch: 'frucht', tier: 3, col: 1, parents: ['pdsA'] },
+  { id: 'stiel', stage: 4, name: 'Zellulose-Stiel', title: 'Trägt den Sporenkopf', info: 'Die Stielzellen scheiden eine Röhre aus Zellulose ab, blähen sich auf und versteifen sie. So hebt sich der Sporenkopf ein bis zwei Millimeter über den Boden. Fruchtkörper brauchen ×0,84 Zeit pro Stufe.', baseCost: 20 * G4, ratio: 2.1, max: 10, mult: 0.84, branch: 'frucht', tier: 4, col: 1, parents: ['dif1'] },
+  { id: 'sporenhuelle', stage: 4, name: 'Sporen\u00ADhülle', title: 'Übersteht Trockenheit', info: 'Eine mehrschichtige Hülle aus Zellulose und Glykoproteinen macht Sporen widerstandsfähig gegen Hitze und Trockenheit. Mehr von ihnen überleben und kommen weiter. Fläche und Sporen je Fruchtkörper ×1,25 pro Stufe.', baseCost: 30 * G4, ratio: 2.1, max: 10, mult: 1.25, branch: 'frucht', tier: 5, col: 1, parents: ['stiel'] },
 ];
 /** Gene, die sich eine Wirkung teilen (Punkt 264): Original zuerst, dann seine Teil-Gene */
 export const PARTS: Partial<Record<GeneId, GeneId[]>> = {};

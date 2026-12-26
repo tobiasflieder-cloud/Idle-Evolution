@@ -1,6 +1,7 @@
 <script lang="ts">
   // Punkte 271, 272 (v0.67.0): Genom-Strang im Reiter Evolution. Waagerecht wischbarer DNA-Doppelstrang, je Abschnitt eine
   // Windung. Erreichte Abschnitte farbig, der nächste grau mit Balken; Meilensteine tragen eine Fahne.
+  import { wechselWort } from '../wechsel';
   import { GENOME_MILES, type GenomeMilestone } from '../../core/data';
   import { genomeDnaMult, nextGenomeMilestone, sectionOf, sectionProgress, sectionStart } from '../../core/genome';
   import { genomeMult, genomeMultAt } from '../../core/tick';
@@ -60,7 +61,7 @@
     <button class="qm" aria-label="Erklärung Genom-Strang" aria-expanded={info} onclick={() => (info = !info)}>?</button>
   </div>
   <div class="small nw"><b class="num">{fmt(s.prestige.genome)} kbp</b> · {n > 0 ? `Abschnitt ${n}` : 'noch kein Abschnitt'}</div>
-  <div class="small nw">Jetzt <b class="gain num">{fmtFactor(genomeMult(s))}</b> auf alles, <b class="dna num">+{n} %</b> DNA beim Wechsel</div>
+  <div class="small nw">Jetzt <b class="gain num">{fmtFactor(genomeMult(s))}</b> auf alles, <b class="dna num">+{n} %</b> DNA {wechselWort(s.prestige.stage)}</div>
   {#if info}
     <p class="small muted">Das Genom wächst mit jeder gewonnenen DNA und schrumpft nie, auch wenn du DNA ausgibst. Bei jeder Verdopplung erreichst du einen neuen Abschnitt.</p>
     <p class="small muted">In der Natur wachsen Genome durch Genverdopplung, Transposons, horizontalen Gentransfer, Introns und Polyploidie. Ein größeres Genom heißt auch: Bei jeder Teilung wird mehr DNA kopiert.</p>

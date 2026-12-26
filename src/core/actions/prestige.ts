@@ -2,12 +2,12 @@
 import { countBonus, countParts, fmtShare } from '../counts';
 import { cycleDnaMult, cycleDnaStep } from '../cycles';
 import { DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, STAGE4, PARTS, WAVE_DNA, genesOf, type BranchId, type DnaBoostId, type GeneId, type Stage } from '../data';
-import { D, fmt as fmtNum, fmtMass, type Num } from '../num';
+import { D, fmt as fmtNum, fmtArea, fmtMass, type Num } from '../num';
 import { CHRONICLE_MAX, newRun, noteEvent, type ChronEntry, type GameState } from '../state';
 import { takeAllSymbionts } from '../symbionts';
 import { synthMult } from '../synth';
 import { genomeDnaMult, genomeSection, hasMilestone } from '../genome';
-import { geneMult, scaleOf, stageOf, structMult } from '../tick';
+import { geneMult, scaleOf, sporeSeed, stageOf, structMult } from '../tick';
 import { gateMissing } from './gates';
 import { emit } from './log';
 import { quote, type Quote } from './quotes';
@@ -213,6 +213,7 @@ export function prestige(s: GameState): number {
   // Rekord im Maßstab der Stufe 1 speichern, damit er über Stufenwechsel vergleichbar bleibt
   s.prestige.dnaRecord = Math.max(s.prestige.dnaRecord ?? 0, gain / stageDnaOf(s));
   s.prestige.genome = s.prestige.genome.add(gain);
+  if (s.run.bestFruit.spores > 0) noteEvent(s, `Bester Fruchtkörper: ${fmtNum(s.run.bestFruit.spores)} Sporen, ${fmtArea(s.run.bestFruit.area)}`);
   // Feedback 180: Chronik
   const hist = (s.prestige.history ??= []);
   hist.push(chronicleNow(s, gain));
@@ -221,8 +222,11 @@ export function prestige(s: GameState): number {
   rememberKnown(s);
   // Punkt 227 (v0.55.0): Das Labor bleibt (Ausbauten, Vorräte, Plätze, laufende Aufträge, Erfahrung)
   const lab = s.run.synth;
+  const seed = sporeSeed(s); // v0.70.0: Startzellen und Startfläche aus dem besten Fruchtkörper
   s.run = newRun(s.prestige);
   s.run.synth = lab;
+  for (const id of Object.keys(seed.cells) as (keyof typeof seed.cells)[]) s.run.cells[id].n = seed.cells[id];
+  s.run.reach = seed.area;
   emit({ a: 'prestige', lvl: s.prestige.generation, n: gain });
   return gain;
 }

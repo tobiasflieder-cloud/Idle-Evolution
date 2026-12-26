@@ -9,7 +9,7 @@ import { milestonesReached } from './actions';
 import { hasMito, stageOf } from './tick';
 
 /** v0.69.0: Zellverbund (Stufe 4): sichtbare Zellen je Typ (höchstens 7), cAMP-Wellen (Gen pdsA) */
-export interface ColonyScene { n: Record<CellTypeId, number>; waves: boolean }
+export interface ColonyScene { n: Record<CellTypeId, number>; waves: boolean; /** Fruchtkörper im Bau: Fortschritt 0–1 */ fruit?: number }
 
 export interface CellScene {
   stage: 1 | 2 | 3;
@@ -149,7 +149,7 @@ export function cellScene(s: GameState): CellScene {
     globins: stage >= 3 ? Math.min(18, Math.round(looks(st.globin?.count ?? 0, 12).length * 1.5)) : 0,
     perox: stage >= 3 ? Math.min(6, (g.peroxin ?? 0) > 0 ? 1 + g.peroxin : 0) : 0,
     symb: stage >= 3 ? { chromatophor: symbN(s, 'chromatophor'), chlorella: symbN(s, 'chlorella'), nitroplast: symbN(s, 'nitroplast') } : NO_SYMB,
-    colony: colony ? { n: Object.fromEntries(CELL_TYPES.map((c) => [c.id, colonyShown(s.run.cells[c.id].n)])) as Record<CellTypeId, number>, waves: (g.pdsA ?? 0) > 0 } : undefined,
+    colony: colony ? { n: Object.fromEntries(CELL_TYPES.map((c) => [c.id, colonyShown(s.run.cells[c.id].n)])) as Record<CellTypeId, number>, waves: (g.pdsA ?? 0) > 0, fruit: s.run.fruit.total > 0 ? 1 - s.run.fruit.left / s.run.fruit.total : undefined } : undefined,
   };
 }
 

@@ -17,12 +17,13 @@
   import Amt from '../components/Amt.svelte';
   import type { ResId } from '../resources';
   import CellTypes from '../components/CellTypes.svelte';
-  import { cellTypesOf, quoteCell, quoteCellLevel } from '../../core/actions';
+  import { cellTypesOf, quoteCell, quoteCellLevel, quoteFruit } from '../../core/actions';
   import UpgradesView from '../components/UpgradesView.svelte';
   import ImpactLine from '../components/ImpactLine.svelte';
   import { autoUnlocked, specialPathsActive, trpLRiboGain } from '../../core/actions';
   import AutoBadge from '../components/AutoBadge.svelte';
   import { log } from '../log';
+  import { wechselText, wechselWort } from '../wechsel';
 
   const ALL_PATHS: { id: PathId; name: string }[] = [
     { id: 'eff', name: 'Ertrag' },
@@ -72,7 +73,7 @@
   const verbund = $derived(stage >= 4);
   /** v0.69.0: im Verbund kommt „Zelltypen“ dazu */
   const view = $derived(store.cellView === 'typen' && !verbund ? 'struct' : store.cellView);
-  const anyCell = $derived(cellTypesOf(s).some((id) => quoteCell(s, id, 1).ok || quoteCellLevel(s, id, 1).ok));
+  const anyCell = $derived(quoteFruit(s).ok || cellTypesOf(s).some((id) => quoteCell(s, id, 1).ok || quoteCellLevel(s, id, 1).ok));
   function setView(v: 'struct' | 'typen' | 'up') { if (store.cellView !== v) log('tab', { id: 'zelle-' + v }); store.cellView = v; }
   /** Antippen einer Strukturkarte: in den Reiter „Upgrades“ zu dieser Struktur springen (Feedback 131) */
   function openUp(id: StructureId) {
@@ -225,7 +226,7 @@
               : half > 0 ? { text: 'Mehr Enzyme gibt es nur mit mehr Ribosomen.', label: 'Falten die Hälfte aller neuen Proteine', value: 'Höchstwert', neutral: true } : undefined,
         };
       }
-      case 'nukleoid': return { segs: [`DNA beim Generationswechsel ${fmtFactor(1 + st.count * nukDnaPer(s))}`] };
+      case 'nukleoid': return { segs: [`DNA ${wechselWort(stage)} ${fmtFactor(1 + st.count * nukDnaPer(s))}`] };
       case 'fettsaeure': {
         return {
           segs: ['Nehmen auf: ', { res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }, ` · aus dem Zytoplasma ${fmt(L.lipidZyto)}/s`],
@@ -318,7 +319,7 @@
     <div class="row locked" data-focus="struct-{d.id}" class:dim={s.run.biomass.lt(uc)}>
       <div class="r1">
         <span class="lockicon"><Icon id={structIcon(d.id, stage)} size={28} /></span>
-        <div class="grow"><b>{d.name}</b><div class="small muted">{d.short}</div></div>
+        <div class="grow"><b>{d.name}</b><div class="small muted">{wechselText(stage, d.short)}</div></div>
         <button class="btn buy" data-tip="unlock-{d.id}" disabled={s.run.biomass.lt(uc)} onclick={() => unlock(d)}>
           Freischalten <Amt res="biomasse" value={fmtMass(uc)} />
         </button>

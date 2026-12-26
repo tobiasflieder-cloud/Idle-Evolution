@@ -59,6 +59,9 @@ export interface OfflineReport {
   newHighest: number;
   /** Replikationszyklen, die offline abgeschlossen wurden (Nummern) */
   cycles: number[];
+  /** Stufe 4: neue Fläche (µm²) und fertige Fruchtkörper */
+  reach: number;
+  fruits: number;
   /** Punkt 226: Labor (null ohne Labor) */
   lab: LabReport | null;
 }
@@ -79,6 +82,8 @@ export function simulateOffline(s: GameState, awaySec: number): OfflineReport | 
   const h0 = s.run.highestWave;
   const cof0 = { ...(s.run.synth?.cof ?? {}) } as Record<CofactorId, number>;
   const exp0 = { ...(s.run.synth?.exp ?? {}) } as Record<CofactorId, number>;
+  const reach0 = s.run.reach;
+  let fruits = 0;
   let wins = 0;
   let losses = 0;
   const cycles: number[] = [];
@@ -89,6 +94,7 @@ export function simulateOffline(s: GameState, awaySec: number): OfflineReport | 
       if (e.type === 'win') wins++;
       else if (e.type === 'loss') losses++;
       else if (e.type === 'cycle') cycles.push(e.n);
+      else if (e.type === 'fruit') fruits++;
     }
     autoBuy(s, step, st);
     t += step;
@@ -105,6 +111,8 @@ export function simulateOffline(s: GameState, awaySec: number): OfflineReport | 
     losses,
     newHighest: s.run.highestWave > h0 ? s.run.highestWave : 0,
     cycles,
+    reach: s.run.reach - reach0,
+    fruits,
     lab: labReport(s, cof0, exp0),
   };
 }

@@ -9,6 +9,7 @@ import { symbiontMult } from '../symbionts';
 import { labMult, synthMult } from '../synth';
 import { sectionOf, sectionStart } from '../genome';
 import { energyPath, toxinActive } from './eukaryote';
+import { habitatMult, reachFood } from './reach';
 import { stageOf } from './stage';
 
 /** Produkt aller Faktoren der Protein-Ausbeute (genauere Translation, Paraloge Gene, Plasmide, groEL) */
@@ -101,7 +102,7 @@ export function plasmidBonus(s: GameState): number {
 }
 
 export function globalMult(s: GameState): number {
-  return genomeMult(s) * (1 + plasmidBonus(s));
+  return genomeMult(s) * (1 + plasmidBonus(s)) * habitatMult(s, 'alles');
 }
 
 /** Boost einer Struktur für eine Wirkung: Meilensteine, Spezialisierung und Spezial-Pfad. */
@@ -144,7 +145,7 @@ export function foodMult(s: GameState, t = s.run.time): number {
   // Stärke: wächst mit der Wirkung der Amylase, aber abflachend (log₂), damit die Nahrung die Energie nicht entwertet (Punkt 222)
   const starch = s.run.enzymes.amylase ? 1 + PROD.starchUptake * (1 + Math.log2(Math.max(1, enzymePower(s, 'amylase')))) : 1;
   const tox = toxinActive(s) ? TOX.envBonus : 1;
-  return starch * tox * envFactor(t);
+  return starch * tox * envFactor(t) * reachFood(s);
 }
 /** Zuckeraufnahme (Glukose/s) = Transport der Membran × Nahrung */
 export function sugarUptakeOf(s: GameState, t = s.run.time): number {

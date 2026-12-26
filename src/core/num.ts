@@ -77,6 +77,17 @@ export function fmtMass(pgIn: NumLike): string {
   return `${fmtSmall(pg.toNumber(), 3)} pg`;
 }
 
+const AREA_UNITS: [number, string][] = [[1e18, 'km²'], [1e12, 'm²'], [1e10, 'dm²'], [1e8, 'cm²'], [1e6, 'mm²']];
+/** Fläche in µm² → passende Einheit (µm² … km²), drei gültige Stellen; unter 0,01 mm² in µm² */
+export function fmtArea(um2: number): string {
+  if (!(um2 > 0)) return '0 µm²';
+  const dig = (v: number) => (v >= 99.95 ? 0 : v >= 9.995 ? 1 : 2);
+  if (um2 < 9999.5) return `${fmtSmall(um2, dig(um2))} µm²`;
+  if (um2 >= 9.995e23) return `${fmt(um2 / 1e18)} km²`;
+  for (const [u, name] of AREA_UNITS) if (um2 >= u * 0.99995) return `${fmtSmall(um2 / u, dig(um2 / u))} ${name}`;
+  return `${fmtSmall(um2 / 1e6, 2)} mm²`;
+}
+
 export function fmtTime(sec: number): string {
   sec = Math.max(0, Math.floor(sec));
   const h = Math.floor(sec / 3600);

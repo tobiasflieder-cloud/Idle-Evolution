@@ -8,6 +8,7 @@ import { freeSlots, labMult, synthAminoDraw, synthMult, synthTick } from '../syn
 import { combat } from './battle';
 import { AMINO_RESERVE, allocate, energyBudget } from './budget';
 import { campRate, cellBuffer, cellWork } from './colony';
+import { habitatMult, reachRate, reachStep } from './reach';
 import { energyPath, globinMult, toxinState } from './eukaryote';
 import { restriction } from './fight';
 import {
@@ -15,6 +16,8 @@ import {
 } from './mults';
 
 export type GameEvent =
+  | { type: 'fruit'; area: number }
+  | { type: 'habitat'; n: number }
   | { type: 'bossWait'; wave: number }
   | { type: 'win'; wave: number; name: string; firstTime: boolean; dur: number; engulfed?: boolean }
   | { type: 'o2Event' }
@@ -55,7 +58,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
 
   // Produktion
   // Biomasse je Stück Zytoplasma bei voller Energie; Fresszellen (Stufe 4) arbeiten mit denselben Boni, aber unabhängig vom ATP des Kerns
-  const bioPer = PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * labMult(s, 'biomasse') * countBonus(s, 'biomasse') * (1 + META_VAL.anabBio * metaEff('anabol', meta.anabol ?? 0)) * geneMult(s, 'ftsZ') * geneMult(s, 'tor') * geneMult(s, 'cdk');
+  const bioPer = PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * labMult(s, 'biomasse') * countBonus(s, 'biomasse') * (1 + META_VAL.anabBio * metaEff('anabol', meta.anabol ?? 0)) * geneMult(s, 'ftsZ') * geneMult(s, 'tor') * geneMult(s, 'cdk') * habitatMult(s, 'biomasse');
   const cellBio = cellWork(s, 'fress') * bioPer;
   const bioRate = D(st.zytoplasma.count * bioPer * eff.wachstum + cellBio);
   const aminoProd = aminoPot * eff.wachstum;
@@ -125,7 +128,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Lipide (Stufe 2): kleiner Teil aus dem Zytoplasma, Großteil über Fettsäure-Transporter; begrenzter Speicher
   let lipZ = 0, lipT = 0, lipS = 0, lipC = 0;
   if (stage2) {
-    const lb = lipidBoost(s);
+    const lb = lipidBoost(s) * habitatMult(s, 'lipid');
     lipZ = st.zytoplasma.count * PROD.zytoLipid * zytoMult * eff.wachstum * lb * tox.eff;
     lipT = (st.fettsaeure?.count ?? 0) * PROD.transLipid * fatWork * eff.synthese * lb * tox.eff;
     // Glattes ER (Stufe 3): eigene Synthese
@@ -137,6 +140,10 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Stufe 4: cAMP der Kern- und Signalzellen
   const camp = campRate(s);
   if (camp.core + camp.signal > 0) r.camp = r.camp.add((camp.core + camp.signal) * dt);
+  // Reichweite, Fruchtkörper, Lebensräume
+  const rs = reachStep(s, dt);
+  if (rs.fruit > 0) ev.push({ type: 'fruit', area: rs.fruit });
+  if (rs.habitat > 0) ev.push({ type: 'habitat', n: rs.habitat });
 
   // Kampf
   combat(s, dt, eff.kampf, ev);
@@ -185,6 +192,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.lipidRate = lipZ + lipT + lipS + lipC;
   live.cells = { bio: cellBio, atp: uptake * apg + colonyAtp > 0 ? (supply * colonyAtp) / ((uptake + Math.max(0, -glyFlow)) * apg + colonyAtp) : 0, lipid: lipC, camp: camp.signal, buffer: buffered };
   live.campRate = camp.core + camp.signal;
+  live.reachRate = reachRate(s);
   live.lipidSer = lipS;
   live.o2Used = o2Used;
   live.respAtp = respAtp;

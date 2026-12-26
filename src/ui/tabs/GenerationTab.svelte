@@ -15,9 +15,13 @@
   import { genomeSection, sectionOf } from '../../core/genome';
   import SymbiontList from '../components/SymbiontList.svelte';
   import DnaBuy from '../components/DnaBuy.svelte';
+  import SeedLine from '../components/SeedLine.svelte';
+  import { wechselText, wechselWort } from '../wechsel';
   import { sfx } from '../sound';
 
   const s = $derived(store.s);
+  /** „beim Wechsel“, im Zellverbund „beim Keimen“ */
+  const bw = $derived(wechselWort(stageOf(s)));
   const p = $derived(s.prestige);
   const breakdown = $derived(dnaBreakdown(s));
   const gain = $derived(breakdown.total);
@@ -44,8 +48,8 @@
   type Goal = { id: 'kernhuelle' | 'mito' | 'eukaryot' | 'csaA'; title: string; won: boolean; boss: string | null; gate: { type: 'boss' | 'alpha' | 'mimi' } | null; btn: string; preview: string; soon?: boolean };
   const goal = $derived<Goal | null>(stage >= 3
     ? stage >= 4
-    ? { id: 'csaA', title: 'Schnecke und Fruchtkörper', soon: true, won: false, boss: null, gate: null, btn: '',
-        preview: 'Als Nächstes lernt der Verbund zu wandern und bildet einen Fruchtkörper aus Stiel und Sporen. Das kommt bald. Bis dahin kannst du weiter Zellen teilen, cAMP sammeln und den Stammbaum ausbauen.' }
+    ? { id: 'csaA', title: 'Kampf im Verbund', soon: true, won: false, boss: null, gate: null, btn: '',
+        preview: 'Als Nächstes lernen Schutzzellen, den Verbund zu verteidigen: gegen Myxobakterien, Pilzhyphen und Fadenwürmer. Das kommt bald. Bis dahin kannst du neue Lebensräume erreichen, Fruchtkörper bilden und den Stammbaum ausbauen.' }
     : { id: 'csaA', title: 'Zellverbund', soon: !!GENE.csaA.soon, won: p.mimi, boss: `${MIMI.name} (Welle ${MIMI.wave})`, gate: { type: 'mimi' }, btn: 'Evolution: Zellverbund',
         preview: p.mimi
           ? 'Als Nächstes tun sich Zellen zusammen und teilen sich die Arbeit. Diese Stufe kommt bald. Das Finale des Eukaryoten hast du geschafft; bis dahin kannst du weiter DNA sammeln und den Stammbaum ausbauen.'
@@ -77,8 +81,8 @@
   const STAGES = [{ name: 'Prokaryot' }, { name: 'Proto-Euk.' }, { name: 'Eukaryot' }, { name: 'Zellverbund' }];
   /** Fortschritt in der Stufe: halb Endboss (Welle), halb DNA für den nächsten Schritt; Stufe 3 nur das Mimivirus */
   const stageProgress = $derived.by(() => {
-    // Stufe 4: bis Fruchtkörper und Kampf da sind, zählt der Ausbau des Stammbaums 4
-    if (stage >= 4) { const g = GENES.filter((x) => x.stage === 4); return g.reduce((a, x) => a + (p.genes[x.id] ?? 0) / x.max, 0) / g.length; }
+    // Stufe 4: Weg zur Waldlichtung (1 m²), logarithmisch ab 0,01 mm²; der Kampf folgt mit Schritt 3
+    if (stage >= 4) return Math.max(0, Math.min(1, Math.log10(Math.max(1e4, s.run.reach) / 1e4) / 8));
     const bossWave = stage === 1 ? ASGARD.wave : stage === 2 ? ALPHA.wave : MIMI.wave;
     const bossPart = (stage === 1 ? p.asgard : stage === 2 ? p.alpha : p.mimi) ? 1 : Math.min(1, s.run.highestWave / bossWave);
     if (stage >= 3 || !goalCost) return bossPart;
@@ -126,7 +130,7 @@
     // Direkt zum Stammbaum, damit die neue DNA gleich ausgegeben werden kann (Feedback 63)
     store.showTree = true;
     store.evoTab = 'stammbaum';
-    toast(`Generation ${s.prestige.generation}: +${fmt(g)} kbp DNA`, 'good');
+    toast(stage >= 4 ? `Sporen gekeimt, Generation ${s.prestige.generation}: +${fmt(g)} kbp DNA` : `Generation ${s.prestige.generation}: +${fmt(g)} kbp DNA`, 'good');
     if (s.prestige.generation === 3) setTimeout(() => toast('Neu: Kaufmenge ×5, ×10 und Max (oben rechts in den Listen)', 'info'), 1500);
   }
 </script>
@@ -152,7 +156,7 @@
   </div>
   <div class="tiny muted nw">{awayTime >= 60 ? `davon offline ${fmtTime(awayTime)}` : 'davon offline: noch nichts'}</div>
   <div class="dnarow">
-    <span>DNA beim Wechsel</span>
+    <span>DNA {bw}</span>
     <b class="bigdna num">{below ? (preview > 0 ? `≈ ${fmt(preview)}` : '–') : fmt(gain)}</b>
   </div>
   <Bar value={below ? Math.min(1, s.run.maxBiomass.div(minBio).toNumber()) : 1} color="var(--r-dna)" height={7} />
@@ -169,8 +173,9 @@
     </div>
     <div class="small nw cynext">DNA {fmtFactor(cycleDnaMult(cyc.done))} · nächster Zyklus +{Math.round(cycleDnaStep(cyc.done) * 100)} %{cycDna.now > 0 ? `: ${fmt(cycDna.now)} → ${fmt(cycDna.next)}` : ''}</div>
   </div>
+  {#if stage >= 4}<SeedLine />{/if}
   {#if canPrestige(s)}
-    <button class="btn violet big pbtn gen" onclick={() => (confirm = true)}><span class="pl">Neue Generation beginnen</span><span class="pc"><Amt res="dna" value="+{fmt(gain)}" /></span></button>
+    <button class="btn violet big pbtn gen" onclick={() => (confirm = true)}><span class="pl">{stage >= 4 ? 'Sporen keimen lassen' : 'Neue Generation beginnen'}</span><span class="pc"><Amt res="dna" value="+{fmt(gain)}" /></span></button>
   {:else}
     <button class="btn blocked big gen" disabled>
       <span class="need nw">Noch <Amt res="biomasse" value={fmtMass(D(minBio).sub(s.run.biomass))} /> bis {fmtMass(minBio)} Biomasse</span>{#if gain > 0 || preview > 0}<span class="pc">dann {below ? 'ca. ' : ''}<Amt res="dna" value="+{fmt(below ? preview : gain)}" /></span>{/if}
@@ -242,7 +247,7 @@
   <div class="kpi" style:--c="var(--r-dna)">
     <div class="klabel small"><Icon id="dna" size={18} />DNA</div>
     <div class="kval num">{fmt(p.dna)}</div>
-    <div class="krate small num">{gain > 0 ? `+${fmt(gain)} beim Wechsel` : preview > 0 ? `ab der Schwelle ca. +${fmt(preview)}` : 'noch kein Wechsel möglich'}</div>
+    <div class="krate small num">{gain > 0 ? `+${fmt(gain)} ${bw}` : preview > 0 ? `ab der Schwelle ca. +${fmt(preview)}` : 'noch kein Wechsel möglich'}</div>
   </div>
   {#if s.run.enzymes.nuklease || s.run.meta.denovo > 0 || s.run.nucleotides.gt(0)}
     <div class="kpi" style:--c="var(--r-nukleotid)">
@@ -256,7 +261,7 @@
 <h3 class="h">Woraus sich die DNA ergibt</h3>
 <Membrane>
   <p class="small muted">
-    Die Zelle teilt sich, eine neue Generation beginnt. <b>Alles wird zurückgesetzt außer der DNA.</b>
+    {#if stage >= 4}Die Sporen keimen, eine neue Generation beginnt. <b>Alles wird zurückgesetzt außer der DNA</b> und dem, was der beste Fruchtkörper mitgibt.{:else}Die Zelle teilt sich, eine neue Generation beginnt. <b>Alles wird zurückgesetzt außer der DNA.</b>{/if}
     Möglich, sobald du <Amt res="biomasse" value={fmtMass(minBio)} /> Biomasse <b>besitzt</b>. Die DNA richtet sich nach dem Höchststand dieser Generation und den abgeschlossenen Replikationszyklen. Dauer: <b>{fmtTime(s.run.time)}</b>.
   </p>
   <div class="small factors">
@@ -269,7 +274,7 @@
     {#if below}
       <div class="frow total"><span class="fl">Bei {fmtMass(minBio)} wären es ca.</span><Amt res="dna" value={fmt(preview)} strong /></div>
     {:else}
-      <div class="frow total"><span>DNA beim Wechsel</span><Amt res="dna" value={fmt(gain)} strong /></div>
+      <div class="frow total"><span>DNA {bw}</span><Amt res="dna" value={fmt(gain)} strong /></div>
     {/if}
   </div>
   <!-- immer da, damit die Karte nicht wächst, sobald der Wechsel möglich ist (Feedback 167) -->
@@ -278,7 +283,7 @@
 </Membrane>
 
 <h3 class="h">DNA-Ausbeute steigern</h3>
-<p class="small muted intro">Investitionen in diese Generation: Sie gehen beim Wechsel verloren, erhöhen aber die DNA, die du mitnimmst.</p>
+<p class="small muted intro">Investitionen in diese Generation: Sie gehen {bw} verloren, erhöhen aber die DNA, die du mitnimmst.</p>
 {#each boosts as id (id)}
   {@const d = DNA_BOOST[id]}
   {@const lvl = s.run.dnaBoost[id]}
@@ -289,10 +294,10 @@
       <Icon id={BOOST_UI[id].icon} size={34} />
       <div class="grow">
         <h3>{d.name} <span class="small muted">· Stufe {lvl}</span></h3>
-        <div class="small muted">{d.info}</div>
+        <div class="small muted">{wechselText(stage, d.info)}</div>
         <!-- feste Zeilen statt Umbruch je nach Zahlenlänge (Feedback 167) -->
         <div class="small eff nw">Nächste Stufe <Amt res="dna" value="+{fmt(dnaBoostStep(id, lvl) * 100, 1)} %" icon={false} strong />, jetzt {fmtFactor(dnaBoostMult(id, lvl))}</div>
-        <div class="small eff">Beim Wechsel: {#if gain > 0}<Amt res="dna" value={fmt(gain, 1)} /> → <Amt res="dna" value={fmt(Math.floor(gainAfter(id)), 1)} strong />{:else}<span class="faint">noch keine DNA</span>{/if}</div>
+        <div class="small eff">{stage >= 4 ? 'Beim Keimen' : 'Beim Wechsel'}: {#if gain > 0}<Amt res="dna" value={fmt(gain, 1)} /> → <Amt res="dna" value={fmt(Math.floor(gainAfter(id)), 1)} strong />{:else}<span class="faint">noch keine DNA</span>{/if}</div>
         <!-- Vorrat direkt auf der Karte (Feedback 98) -->
         <div class="small eff">Vorrat: <Amt res={d.res} value={fmt(dnaBoostStock(s, id))} /> <span class="num muted">{BOOST_UI[id].rate() > 0 ? `(+${fmt(BOOST_UI[id].rate(), 2)}/s)` : ''}</span></div>
         {#if !locked}<div class="small eff">{#if !q.ok}noch <Amt res={d.res} value={fmt(q.cost.sub(dnaBoostStock(s, id)).max(0))} />{:else}<span class="ok">✓ reicht</span>{/if}</div>{/if}
@@ -312,10 +317,11 @@
 
 {#if confirm}
   <Vesicle onclose={() => (confirm = false)}>
-    <h2>Neue Generation?</h2>
-    <p>Du erhältst <Amt res="dna" value={fmt(gain)} strong />. Biomasse, Strukturen, Enzyme, Proteine und Jägerzellen gehen verloren.</p>
+    <h2>{stage >= 4 ? 'Sporen keimen lassen?' : 'Neue Generation?'}</h2>
+    <p>Du erhältst <Amt res="dna" value={fmt(gain)} strong />. Biomasse, Strukturen, Enzyme, Proteine und Jägerzellen gehen verloren{stage >= 4 ? ', ebenso die Zellen des Verbunds, cAMP und Reichweite' : ''}.</p>
+    {#if stage >= 4}<SeedLine />{/if}
     <div class="row">
-      <button class="btn violet" onclick={doPrestige}>Ja, teilen</button>
+      <button class="btn violet" onclick={doPrestige}>{stage >= 4 ? 'Ja, keimen' : 'Ja, teilen'}</button>
       <button class="btn ghost" onclick={() => (confirm = false)}>Abbrechen</button>
     </div>
   </Vesicle>

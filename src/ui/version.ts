@@ -5,6 +5,9 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.70.0': [
+    'Der Zellverbund ist weiter im Bau, Teil 2 von 3: Wanderzellen, Reichweite, Fruchtkörper und Lebensräume. Im Spiel siehst du davon noch nichts, csaA im Stammbaum bleibt „kommt später“.',
+  ],
   '0.69.0': [
     'Die nächste Stufe ist im Bau: der Zellverbund, Teil 1 von 3. Im Spiel siehst du davon noch nichts, csaA im Stammbaum bleibt „kommt später“.',
     'Sehr große Zahlen stehen in der oberen Leiste jetzt ganz da und sind nicht mehr abgeschnitten.',

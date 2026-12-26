@@ -14,7 +14,7 @@ export interface CellTypeDef {
   ratio: number;
   /**
    * Leistung je Zelle. Fress-, Energie- und Speicherzellen: so viel wie `per` Stück der passenden Struktur des Kerns
-   * (Zytoplasma, Plasmamembran, Fettsäure-Transporter), damit alle Gene und Boni mitwirken. Signalzellen: cAMP/s.
+   * (Zytoplasma, Plasmamembran, Fettsäure-Transporter), damit alle Gene und Boni mitwirken. Signalzellen: cAMP/s, Wanderzellen: µm²/s.
    */
   per: number;
   /** Noch nicht im Spiel (Platz in der Liste, „kommt bald“) */
@@ -39,8 +39,8 @@ export const CELL_TYPES: CellTypeDef[] = [
     info: 'Einzelne Zellen beginnen als Taktgeber und geben etwa alle sechs Minuten einen Puls cAMP ab. Die Nachbarn antworten mit eigenem cAMP, und das Signal läuft als Welle durch den ganzen Verbund.',
   },
   {
-    id: 'wander', name: 'Wanderzellen', short: 'Neue Flächen besiedeln', baseCost: 1000, ratio: 1.2, per: 0, soon: true,
-    info: 'Als „Schnecke“ kriechen die Zellen gemeinsam an einen besseren Ort. Kommt mit dem nächsten Schritt.',
+    id: 'wander', name: 'Wanderzellen', short: 'Bilden die Schnecke: Fläche', baseCost: 700, ratio: 1.2, per: 0.2,
+    info: 'Bis zu 100.000 Amöben kriechen gemeinsam als „Schnecke“ (Pseudoplasmodium). Die Zellen an der Spitze geben mit cAMP-Pulsen die Richtung vor, hin zu Licht und Wärme. So erreicht der Verbund neue Flächen.',
   },
   {
     id: 'schutz', name: 'Schutzzellen', short: 'Verteidigen den Verbund', baseCost: 1000, ratio: 1.2, per: 0, soon: true,

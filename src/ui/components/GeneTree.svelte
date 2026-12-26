@@ -2,6 +2,7 @@
   // Gene als Stammbaum (Feedback 56): unten die Wurzel „Erste Zelle“, die Äste verzweigen nach oben.
   // Ein Gen ist erst erwerbbar, wenn seine Eltern erworben sind; Kreuzungen brauchen zwei Äste.
   // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“), Stufe 3 (Wurzel „Aktomyosin“) und Stufe 4 (Wurzel csaA) ebenso; die alten bleiben über den Umschalter einsehbar.
+  import { wechselText } from '../wechsel';
   import { store } from '../game.svelte';
   import { GENE, PARTS, TREE4_SOON, branchesOf, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
   import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText, dnaGoalBar, branchPlan, buyBranch } from '../../core/actions';
@@ -33,7 +34,7 @@
     kampf: 'var(--r-beutereste)',
     erbgut: 'var(--r-dna)',
     signale: 'var(--r-camp)',
-    wanderung: 'var(--r-glukose)',
+    wanderung: 'var(--r-reichweite)',
     frucht: 'var(--r-lipid)',
     abwehr: 'var(--r-beutereste)',
   };
@@ -42,7 +43,7 @@
   const ROOT = $derived({ x: 50, y: yOf(0) });
 
   /** Gen-Symbole der Bakterien kursiv (ptsG, rpoS …), Namen von Systemen nicht */
-  const italic = (id: GeneId) => ((GENE[id].stage ?? 1) === 1 || (GENE[id].stage === 4) || id === 'csaA') && id !== 'kernhuelle' && !GENE[id].count;
+  const italic = (id: GeneId) => ((GENE[id].stage ?? 1) === 1 || ['acaA', 'carA', 'pdsA'].includes(id) || id === 'csaA') && id !== 'kernhuelle' && !GENE[id].count;
   const owned = (id: GeneId) => (p.genes[id] ?? 0) > 0;
   type State = 'owned' | 'avail' | 'locked' | 'soon';
   function stateOf(id: GeneId): State {
@@ -154,6 +155,11 @@
       case 'csaA': return { label: 'Nächste Stufe', now: lvl > 0 ? 'Zellverbund' : 'noch nicht', next: GENE.csaA.soon ? 'kommt später' : 'Zellverbund' };
       case 'acaA': return { label: 'cAMP-Bildung', now: x(lvl), next: x(lvl + 1) };
       case 'carA': return { label: 'Kosten der Typ-Stufen (cAMP)', now: x(lvl), next: x(lvl + 1) };
+      case 'chemotaxis': case 'schleim': return { label: 'Neue Fläche der Wanderzellen', now: x(lvl), next: x(lvl + 1) };
+      case 'phototaxis': return { label: 'Jede neue Fläche', now: x(lvl), next: x(lvl + 1) };
+      case 'dif1': return { label: 'Kosten der Fruchtkörper', now: x(lvl), next: x(lvl + 1) };
+      case 'stiel': return { label: 'Dauer eines Fruchtkörpers', now: x(lvl), next: x(lvl + 1) };
+      case 'sporenhuelle': return { label: 'Fläche und Sporen je Fruchtkörper', now: x(lvl), next: x(lvl + 1) };
       case 'pdsA': return { label: 'Leistung aller Zelltypen', now: x(lvl), next: x(lvl + 1) };
       case 'operon': return { label: 'Auto-Kauf für Strukturen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'rpoS': return { label: 'Spezialisierungen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
@@ -277,14 +283,14 @@
         <div class="small muted">{g.title} · Ast {branchesOf(view).find((b) => b.id === g.branch)?.name}{g.max > 1 ? ` · Stufe ${lvl}/${g.max}` : ''}</div>
       </div>
     </div>
-    <p class="small">{g.info}</p>
+    <p class="small">{wechselText(stageOf(s), g.info)}</p>
     {#if g.count}
       {@const cv = counterValue(s, g.count.on)}
-      <div class="small eff">{ef.label}: {#if g.max > 1 && lvl < g.max}<b>{ef.now}</b> → <b class="gain">{ef.next}</b>{:else}<b class:gain={lvl > 0}>{fmtShare(countShare(s, g.id))}</b>{lvl > 0 ? '' : ' nach dem Kauf'}{/if}</div>
+      <div class="small eff">{wechselText(stageOf(s), ef.label)}: {#if g.max > 1 && lvl < g.max}<b>{ef.now}</b> → <b class="gain">{ef.next}</b>{:else}<b class:gain={lvl > 0}>{fmtShare(countShare(s, g.id))}</b>{lvl > 0 ? '' : ' nach dem Kauf'}{/if}</div>
       <div class="small muted">{countRule(g.id)} · ohne Obergrenze</div>
       <div class="small muted">Stand: <b class="num">{cv.toLocaleString('de-DE')}</b> {COUNTERS[g.count.on].many}</div>
     {:else}
-      <div class="small eff">{ef.label}: <b>{ef.now}</b>{#if ef.next && lvl < g.max} → <b class="gain">{ef.next}</b>{/if}</div>
+      <div class="small eff">{wechselText(stageOf(s), ef.label)}: <b>{ef.now}</b>{#if ef.next && lvl < g.max} → <b class="gain">{ef.next}</b>{/if}</div>
     {/if}
     {#if g.parents.length}<div class="small faint">Braucht: {g.parents.map((x) => GENE[x].name).join(' + ')}{g.parents.length > 1 ? ' (Kreuzung)' : ''}</div>{/if}
     <div class="acts">
@@ -327,7 +333,7 @@
         <button class="btn blocked" disabled><span class="need">Noch {miss.map((x) => GENE[x].name).join(' und ')} erwerben</span><span class="pc">dann <Amt res="dna" value={fmt(c)} /></span></button>
       {:else}
         <DnaBuy id="gene:{g.id}" cost={c} cls="btn violet pbtn" disabled={p.dna.lt(c)} onbuy={() => buy(g.id)}>
-          <span class="pl">{#if g.max === 1}<b class="gain">freischalten</b>{:else}<b class="gain">{ef.next}</b> {ef.label}{/if}</span>
+          <span class="pl">{#if g.max === 1}<b class="gain">freischalten</b>{:else}<b class="gain">{ef.next}</b> {wechselText(stageOf(s), ef.label)}{/if}</span>
           <span class="pc"><Amt res="dna" value={fmt(c)} />{#if g.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}</span>
         </DnaBuy>
       {/if}

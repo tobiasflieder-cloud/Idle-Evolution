@@ -5,26 +5,29 @@
   import { CELL_LEVEL, CELL_TYPES, type CellTypeId } from '../../core/data';
   import { autoKey, autoUnlocked, buyAmountOf, buyCell, buyCellLevel, quoteCell, quoteCellLevel } from '../../core/actions';
   import { cellCount, cellFactor } from '../../core/tick';
-  import { fmt, fmtMass, fmtFactor } from '../../core/num';
+  import { fmt, fmtArea, fmtMass, fmtFactor } from '../../core/num';
   import type { ResId } from '../resources';
   import { sfx } from '../sound';
   import Amt from './Amt.svelte';
   import AutoBadge from './AutoBadge.svelte';
   import BulkBar from './BulkBar.svelte';
   import CellCanvas from './CellCanvas.svelte';
+  import FruitCard from './FruitCard.svelte';
+  import HabitatRow from './HabitatRow.svelte';
   import Icon from './Icon.svelte';
 
   const s = $derived(store.s);
   const L = $derived(s.live);
   const want = $derived(buyAmountOf(s, 'struct'));
   let info = $state<string | null>(null);
-  const COLOR: Record<CellTypeId, string> = { fress: 'var(--r-biomasse)', energie: 'var(--r-atp)', speicher: 'var(--r-lipid)', signal: 'var(--r-camp)', wander: 'var(--r-glukose)', schutz: 'var(--r-beutereste)' };
+  const COLOR: Record<CellTypeId, string> = { fress: 'var(--r-biomasse)', energie: 'var(--r-atp)', speicher: 'var(--r-lipid)', signal: 'var(--r-camp)', wander: 'var(--r-reichweite)', schutz: 'var(--r-beutereste)' };
   function rate(id: CellTypeId): { res: ResId; value: string } | null {
     switch (id) {
       case 'fress': return { res: 'biomasse', value: `${fmtMass(L.cells.bio)}/s` };
       case 'energie': return { res: 'atp', value: `${fmt(L.cells.atp)}/s` };
       case 'speicher': return { res: 'lipid', value: `${fmt(L.cells.lipid)}/s` };
       case 'signal': return { res: 'camp', value: `${fmt(L.cells.camp, 2)}/s` };
+      case 'wander': return { res: 'reichweite', value: `${fmtArea(L.reachRate * 3600)}/h` };
       default: return null;
     }
   }
@@ -42,6 +45,9 @@
   </button>
   {#if s.settings.colony}<div class="mini"><CellCanvas zoom /></div>{/if}
 </section>
+
+<FruitCard />
+<HabitatRow />
 
 <BulkBar kinds={['cell', 'cellLvl']} />
 
