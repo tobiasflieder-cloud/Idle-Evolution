@@ -64,7 +64,7 @@ export function respirationAtp(s: GameState): number {
 }
 /** Entgiftung aktiv (Gen Cytochrom P450, Stufe 3) */
 export function toxinActive(s: GameState): boolean {
-  return stageOf(s) === 3 && (s.prestige.genes.p450 ?? 0) > 0;
+  return stageOf(s) >= 3 && (s.prestige.genes.p450 ?? 0) > 0;
 }
 /** Giftlast-Stufe nach höchster Welle und die nächste (angekündigte) Stufe */
 export function toxinStep(s: GameState): { step: (typeof TOX.steps)[number]; next: (typeof TOX.steps)[number] | null } {

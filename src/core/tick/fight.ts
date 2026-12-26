@@ -125,7 +125,7 @@ export function fremdNextPrices(s: GameState): number[] {
   if (r.creatures <= 0) return [];
   const out = Object.values(r.traits).map((lvl) => fremdPrice(s, FREMD.trait, lvl));
   const ph = r.phago ?? 0;
-  if (stageOf(s) === 3 && (s.prestige.genes.arp23 ?? 0) > 0 && ph < PHAGO.max) out.push(fremdPrice(s, PHAGO.fremd, ph));
+  if (stageOf(s) >= 3 && (s.prestige.genes.arp23 ?? 0) > 0 && ph < PHAGO.max) out.push(fremdPrice(s, PHAGO.fremd, ph));
   return out;
 }
 

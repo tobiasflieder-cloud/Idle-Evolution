@@ -5,6 +5,7 @@
 // damit Zoom und Zelle gleich aussehen und nichts springt.
 import { vivid, type CellScene } from '../core/cellScene';
 import type { Look } from '../core/visual';
+import { drawColony } from './colonyDraw';
 
 export const WORLD = { w: 370, h: 190 };
 const TAU = Math.PI * 2;
@@ -90,6 +91,7 @@ export class CellPainter {
   private mood: Mood = COOL;
   private t = 0;
   private hits: Hit[] = [];
+  private colony = false;
   private map = { k: 1, ox: 0, oy: 0 };
 
   private geom(stage: 1 | 2 | 3) {
@@ -149,6 +151,7 @@ export class CellPainter {
       if (d < slack && d < bd) { bd = d; best = h; }
     }
     if (best) return best.name;
+    if (this.colony) return null;
     // Membranband und Inneres
     const dx = (x - this.C.x) / this.RX, dy = (y - this.C.y) / this.RY;
     let e = Math.hypot(dx, dy);
@@ -192,6 +195,13 @@ export class CellPainter {
       let y = (d.y - t * (2 + d.z * 4)) % H; if (y < 0) y += H;
       g.fillStyle = A(M.dust, 0.05 + d.z * 0.08);
       g.beginPath(); g.arc(x, y, 0.6 + d.z * 1.4, 0, TAU); g.fill();
+    }
+    // v0.69.0: Zellverbund statt einer einzelnen Zelle
+    this.colony = !!sc.colony;
+    if (sc.colony) {
+      drawColony(g, sc.colony, { x: W / 2, y: H / 2 }, W, H, { t, few: o.few, flash: o.flash, ring: o.ring, starved: sc.starved }, A, (x, y, r, name) => this.hit(x, y, r, name));
+      if (!o.vb) this.vignette(g, o, 0.53 * W * k, k, ox, oy, 0.86);
+      return;
     }
     // Kapsel-Schein (Bakterium)
     if (S === 1 && sc.capsule > 0) {
@@ -313,17 +323,18 @@ export class CellPainter {
       g.save(); this.memPath(g, t, 1.06 + 0.1 * (1 - o.ring));
       g.lineWidth = lw(4); g.strokeStyle = A('255,225,74', o.ring * 0.8); g.stroke(); g.restore();
     }
-    // Vignette: Ränder weich ausblenden, damit das Bild ohne Kante in die Seite übergeht
-    if (!o.vb) {
-      g.globalCompositeOperation = 'destination-in';
-      // elliptisch: außen genau am oberen/unteren Rand, waagerecht mit Platz für die Geißeln
-      const ax = 1.6 * RX * k, ay = (H / 2) * k;
-      g.setTransform(o.dpr, 0, 0, o.dpr * (ay / ax), o.dpr * (ox + C.x * k), o.dpr * (oy + C.y * k));
-      const vg = g.createRadialGradient(0, 0, ax * (S === 3 ? 0.82 : 0.7), 0, 0, ax);
-      vg.addColorStop(0, 'rgba(0,0,0,1)'); vg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = vg; g.fillRect(-o.cw, -o.ch * (ax / ay), o.cw * 2, o.ch * 2 * (ax / ay));
-      g.globalCompositeOperation = 'source-over';
-    }
+    if (!o.vb) this.vignette(g, o, 1.6 * RX * k, k, ox, oy, S === 3 ? 0.82 : 0.7);
+  }
+  /** Ränder weich ausblenden, damit das Bild ohne Kante in die Seite übergeht; elliptisch, `ax` = halbe Breite in Pixeln */
+  private vignette(g: CanvasRenderingContext2D, o: DrawOpts, ax: number, k: number, ox: number, oy: number, inner: number) {
+    g.globalCompositeOperation = 'destination-in';
+    // außen genau am oberen/unteren Rand, waagerecht mit Platz für die Geißeln
+    const ay = (WORLD.h / 2) * k;
+    g.setTransform(o.dpr, 0, 0, o.dpr * (ay / ax), o.dpr * (ox + this.C.x * k), o.dpr * (oy + this.C.y * k));
+    const vg = g.createRadialGradient(0, 0, ax * inner, 0, 0, ax);
+    vg.addColorStop(0, 'rgba(0,0,0,1)'); vg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = vg; g.fillRect(-o.cw, -o.ch * (ax / ay), o.cw * 2, o.ch * 2 * (ax / ay));
+    g.globalCompositeOperation = 'source-over';
   }
 
   // ---------- Bakterium ----------

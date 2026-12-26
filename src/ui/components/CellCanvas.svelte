@@ -10,6 +10,7 @@
   import { fmtMass } from '../../core/num';
   import { cellScene } from '../../core/cellScene';
   import { CellPainter, type ViewBox } from '../cellDraw';
+  import { cellCount } from '../../core/tick';
   import { frameLoop } from '../frameLoop';
 
   let { zoom = false, vb = null, painter = $bindable() }: { zoom?: boolean; vb?: ViewBox | null; painter?: CellPainter } = $props();
@@ -29,7 +30,7 @@
   let flashAt = -1e9, ringAt = -1e9;
   let total = 0;
   $effect(() => {
-    const n = Object.values(store.s.run.structures).reduce((a, x) => a + x.count, 0);
+    const n = Object.values(store.s.run.structures).reduce((a, x) => a + x.count, 0) + cellCount(store.s);
     if (n > total && total > 0) flashAt = performance.now();
     total = n;
   });
@@ -109,7 +110,7 @@
     clearTimeout(popTimer);
     popTimer = setTimeout(() => (popping = false), 120);
   }
-  const label = $derived(stage === 1 ? 'Querschnitt durch die Bakterienzelle' : stage === 2 ? 'Querschnitt durch die Zelle mit Zellkern' : 'Querschnitt durch die Eukaryotenzelle');
+  const label = $derived(scene.colony ? 'Zellverbund: Kernzellen und Zelltypen' : stage === 1 ? 'Querschnitt durch die Bakterienzelle' : stage === 2 ? 'Querschnitt durch die Zelle mit Zellkern' : 'Querschnitt durch die Eukaryotenzelle');
 </script>
 
 {#if zoom}

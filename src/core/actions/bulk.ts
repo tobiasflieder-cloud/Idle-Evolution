@@ -3,6 +3,7 @@ import { CENZ, ECO, ENZ, META, STRUCT, TRAIT } from '../data';
 import { D, costSeries, type Num } from '../num';
 import type { GameState } from '../state';
 import { scaleOf } from '../tick';
+import { buyCell, buyCellLevel, cellTypesOf, quoteCell, quoteCellLevel } from './cells';
 import { buyCombatEnz, buyTrait, quoteCombatEnz, quoteTrait, traitGate } from './combat';
 import { emit, setBulkCtx } from './log';
 import { buyEnzymeLevel, buyMeta, enzymeLevelGate, metaVisible, quoteEnzymeLevel, quoteMeta } from './metabolism';
@@ -18,8 +19,8 @@ import { buyPath, pathGate, pathUnlocked, quotePath, upRes } from './upgrades';
  * Stoffwechsel-Upgrades (Punkt 269) und Sparsamkeit (Punkt 278) über ihrer Knickstufe sind Zugabe: Sie steigen mit, wenn nach allem anderen noch genug
  * übrig ist. Sonst würde ein sehr teures Upgrade über dem Knick den ganzen Knopf blockieren.
  */
-export type BulkId = 'struct' | 'eff' | 'eco' | 'special' | 'trait' | 'enzLvl' | 'meta' | 'metaE' | 'cenz';
-export type BulkRes = 'biomasse' | 'protein' | 'enzym';
+export type BulkId = 'struct' | 'eff' | 'eco' | 'special' | 'trait' | 'enzLvl' | 'meta' | 'metaE' | 'cenz' | 'cell' | 'cellLvl';
+export type BulkRes = 'biomasse' | 'protein' | 'enzym' | 'camp';
 export interface BulkPlan {
   /** Wie viele Dinge um +1 steigen */
   n: number;
@@ -35,7 +36,7 @@ export interface BulkPlan {
 }
 /** Was „Alle … +1“ kauft (Feedback 183: die Beschriftung nennt es) */
 export const BULK_LABEL: Record<BulkId, string> = {
-  struct: 'Strukturen', eff: 'Ertrags-Stufen', eco: 'Sparsamkeits-Stufen', special: 'Spezial-Stufen', trait: 'Merkmale', enzLvl: 'Enzym-Stufen', meta: 'Stoffwechsel-Upgrades', metaE: 'Stoffwechsel-Upgrades', cenz: 'Kampf-Enzyme',
+  struct: 'Strukturen', eff: 'Ertrags-Stufen', eco: 'Sparsamkeits-Stufen', special: 'Spezial-Stufen', trait: 'Merkmale', enzLvl: 'Enzym-Stufen', meta: 'Stoffwechsel-Upgrades', metaE: 'Stoffwechsel-Upgrades', cenz: 'Kampf-Enzyme', cell: 'Zelltypen', cellLvl: 'Typ-Stufen',
 };
 
 interface BulkItem { cost: Num; buy: () => boolean; lipids?: Num; genes?: Num; /** Zugabe über der Knickstufe */ extra?: boolean }
@@ -89,11 +90,17 @@ function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: B
       if (!r.enzymeEra || r.creatures <= 0) return { res: 'enzym', items };
       for (const c of Object.values(CENZ)) { const q = quoteCombatEnz(s, c.id); items.push({ cost: q.cost, buy: () => buyCombatEnz(s, c.id) }); }
       return { res: 'enzym', items };
+    case 'cell':
+      for (const c of cellTypesOf(s)) items.push({ cost: quoteCell(s, c, 1).cost, buy: () => buyCell(s, c, 1) });
+      return { res: 'biomasse', items };
+    case 'cellLvl':
+      for (const c of cellTypesOf(s)) items.push({ cost: quoteCellLevel(s, c, 1).cost, buy: () => buyCellLevel(s, c, 1) });
+      return { res: 'camp', items };
   }
 }
 
 function bulkBudget(s: GameState, res: BulkRes): Num {
-  return res === 'biomasse' ? s.run.biomass : res === 'protein' ? s.run.proteins : (s.run.enzStock ?? D(0));
+  return res === 'biomasse' ? s.run.biomass : res === 'protein' ? s.run.proteins : res === 'camp' ? s.run.camp : (s.run.enzStock ?? D(0));
 }
 
 /** Was der Knopf jetzt kauft: alles Übliche, dazu Zugaben (billigste zuerst), solange der Vorrat reicht */

@@ -42,4 +42,5 @@ export const START_STOCK: Record<Stage, Partial<Record<StructureId, number>>> = 
   1: { membran: 10, zytoplasma: 5, ribosom: 5 },
   2: { membran: 20, zytoplasma: 8, ribosom: 5, fettsaeure: 3 },
   3: { membran: 30, zytoplasma: 10, ribosom: 5, fettsaeure: 5 },
+  4: { membran: 30, zytoplasma: 10, ribosom: 5, fettsaeure: 5 },
 };

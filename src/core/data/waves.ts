@@ -178,8 +178,11 @@ export function ramp1(n: number): number {
   return r;
 }
 
+/** Stufe 4: bis der Kampf im Verbund kommt (Zellverbund, Schritt 3), gelten die Wellen des Eukaryoten weiter */
+export const waveStage = (stage: Stage): 1 | 2 | 3 => (stage === 4 ? 3 : stage);
+
 export function wave(n: number, stage: Stage = 1): WaveDef {
-  if (stage === 3) {
+  if (waveStage(stage) === 3) {
     const boss = n % 5 === 0;
     const mimi = n === MIMI.wave;
     const wim = n === WIMPER.wave;

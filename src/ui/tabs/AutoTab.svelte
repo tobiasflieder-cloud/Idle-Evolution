@@ -4,7 +4,7 @@
   // Biomasse. Seit v0.59.0 (Punkt 241) mit dem Gen Ras/MAPK zusätzlich die Gruppe „Ertrag“ mit Proteingrenze. Gesperrte Einträge ausgegraut mit Grund; „pausiert“ (Punkt 208), wenn ein Kauf gerade nichts bringt.
   // Nur hier wird ein- und ausgeschaltet; im Reiter Zelle steht nur ein Abzeichen „Auto“.
   import { store, closeSheet } from '../game.svelte';
-  import { autoEntries, autoEffEntries, autoTraitEntries, autoUnlocked, setAuto, setAutoAll, autoLimitOf, setAutoLimit, AUTO, autoActiveCount, type AutoEntry, type AutoGroup } from '../../core/actions';
+  import { autoEntries, autoEffEntries, autoTraitEntries, autoCellEntries, autoUnlocked, setAuto, setAutoAll, autoLimitOf, setAutoLimit, AUTO, autoActiveCount, type AutoEntry, type AutoGroup } from '../../core/actions';
   import { RES } from '../resources';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -17,15 +17,17 @@
   const effEntries = $derived(autoEffEntries(s));
   /** Punkt 272: dritte Gruppe „Merkmale“ (Meilenstein Transposons), teilt sich die Proteingrenze */
   const traitEntries = $derived(autoTraitEntries(s));
+  /** v0.69.0: Zelltypen (Stufe 4), teilen sich die Biomasse-Grenze mit den Strukturen */
+  const cellEntries = $derived(autoCellEntries(s));
   const what = $derived.by(() => {
-    const l = [structOpen ? 'je eingeschalteter Struktur ein Stück' : '', effEntries.length ? 'je eingeschaltetem Ertrag-Pfad eine Stufe' : '', traitEntries.length ? 'je eingeschaltetem Merkmal eine Stufe' : ''].filter(Boolean);
+    const l = [structOpen ? 'je eingeschalteter Struktur ein Stück' : '', cellEntries.length ? 'je eingeschaltetem Zelltyp eine Zelle' : '', effEntries.length ? 'je eingeschaltetem Ertrag-Pfad eine Stufe' : '', traitEntries.length ? 'je eingeschaltetem Merkmal eine Stufe' : ''].filter(Boolean);
     return l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}` : l[0] ?? '';
   });
   const freeOf = (l: AutoEntry[]) => l.filter((e) => !e.lock);
   const allOnOf = (l: AutoEntry[]) => freeOf(l).length > 0 && freeOf(l).every((e) => e.on);
   const lipids = $derived((s.prestige.stage ?? 1) >= 2);
   function toggle(key: string, on: boolean) { setAuto(store.s, key, on); log('auto', { id: key, on }); }
-  function all(on: boolean, group: AutoGroup) { setAutoAll(store.s, on, group); log('auto', { id: group === 'eff' ? 'alle-ertrag' : group === 'trait' ? 'alle-merkmale' : 'alle', on }); }
+  function all(on: boolean, group: AutoGroup) { setAutoAll(store.s, on, group); log('auto', { id: group === 'eff' ? 'alle-ertrag' : group === 'trait' ? 'alle-merkmale' : group === 'cell' ? 'alle-zelltypen' : 'alle', on }); }
 </script>
 
 <div class="ohead"><h2 class="h">Automatisierung</h2><button class="btn ghost small" onclick={closeSheet}>‹ Zurück</button></div>
@@ -33,6 +35,9 @@
 
 {#if structOpen}
   {@render group('Strukturen', 'struct', entries)}
+{/if}
+{#if cellEntries.length}
+  {@render group('Zelltypen', 'cell', cellEntries)}
 {/if}
 {#if effEntries.length}
   {@render group('Ertrag', 'eff', effEntries)}
@@ -42,12 +47,13 @@
 {/if}
 
 {#snippet group(title: string, g: AutoGroup, list: AutoEntry[])}
-  {@const res = g === 'struct' ? 'biomasse' : 'protein'}
+  {@const res = g === 'struct' || g === 'cell' ? 'biomasse' : 'protein'}
   <Membrane>
     <div class="ghead">
       <h3>{title} <span class="small muted num">{freeOf(list).filter((e) => e.on).length}/{freeOf(list).length}</span></h3>
       <button class="all small" disabled={freeOf(list).length === 0} onclick={() => all(!allOnOf(list), g)}>Alle {allOnOf(list) ? 'aus' : 'an'}</button>
     </div>
+    {#if g === 'cell'}<p class="small muted">Es gilt die Grenze für Biomasse von oben.</p>{:else}
     <div class="lims">
       <span class="lres small" style:--c={RES[res].color}><Icon id={RES[res].icon} size={18} />Grenze {RES[res].name}{g === 'struct' && lipids ? ' und Lipide' : g === 'trait' ? ' und Fremdgene' : ''}</span>
       <div class="seg2 mini" role="group" aria-label="Ausgabegrenze {RES[res].name}">
@@ -55,6 +61,7 @@
         <button class:on={autoLimitOf(s, res) !== 'none'} onclick={() => setAutoLimit(store.s, 'half', res)}>50 %</button>
       </div>
     </div>
+    {/if}
     <ul class="list">
       {#each list as e (e.key)}
         <li class:locked={!!e.lock}>

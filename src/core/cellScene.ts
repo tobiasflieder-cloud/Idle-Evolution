@@ -1,12 +1,15 @@
 // v0.60.0 (Punkt 244): Was die Zellansicht zeigt, rein aus dem Spielstand berechnet (ohne Zeichnen).
 // Anzahl, Größe und Farbstufe der Strukturen folgen dem Spielstand wie bisher (Feedback 48, 159, Punkt 242);
 // gezeichnet wird in `src/ui/cellDraw.ts` nach der Vorlage `docs/prototyp-zelle.html`.
-import type { SymbiontId } from './data';
+import { CELL_TYPES, type CellTypeId, type SymbiontId } from './data';
 import type { GameState } from './state';
 import { symbiontLevel } from './symbionts';
 import { looks, type Look } from './visual';
 import { milestonesReached } from './actions';
 import { hasMito, stageOf } from './tick';
+
+/** v0.69.0: Zellverbund (Stufe 4): sichtbare Zellen je Typ (höchstens 7), cAMP-Wellen (Gen pdsA) */
+export interface ColonyScene { n: Record<CellTypeId, number>; waves: boolean }
 
 export interface CellScene {
   stage: 1 | 2 | 3;
@@ -63,6 +66,8 @@ export interface CellScene {
   /** Punkt 274b/e: Peroxisomen (Gen Peroxine) und Endosymbionten (sichtbare Bläschen je Art, höchstens 3) */
   perox: number;
   symb: Record<SymbiontId, number>;
+  /** Stufe 4: statt einer Zelle der Verbund */
+  colony?: ColonyScene;
 }
 
 const step = (n: number) => (n <= 0 ? 0 : Math.min(5, 1 + Math.floor(Math.log2(n))));
@@ -72,12 +77,16 @@ const NO_SYMB: Record<SymbiontId, number> = { chromatophor: 0, chlorella: 0, nit
 /** Sichtbare Bläschen: 1 ab Stufe 1, 2 ab Stufe 5, 3 ab Stufe 15 */
 const symbN = (s: GameState, id: SymbiontId) => { const n = symbiontLevel(s, id); return n >= 15 ? 3 : n >= 5 ? 2 : n > 0 ? 1 : 0; };
 
+/** Zellen im Bild: die ersten drei einzeln, danach bei jeder Verdopplung eine mehr */
+export const colonyShown = (n: number) => (n <= 3 ? n : Math.min(7, 2 + Math.floor(Math.log2(n))));
+
 export function cellScene(s: GameState): CellScene {
   const st = s.run.structures;
   const tr = s.run.traits;
   const g = s.prestige.genes;
   const L = s.live;
-  const stage = stageOf(s) as 1 | 2 | 3;
+  const colony = stageOf(s) >= 4;
+  const stage = Math.min(3, stageOf(s)) as 1 | 2 | 3;
   const stg = stage >= 3 ? 3 : stage;
   const atpCov = L.atpDemand > 0 ? clamp(L.atpSupply / L.atpDemand, 0, 1) : 1;
   const zyto = looks(st.zytoplasma.count, 30);
@@ -140,6 +149,7 @@ export function cellScene(s: GameState): CellScene {
     globins: stage >= 3 ? Math.min(18, Math.round(looks(st.globin?.count ?? 0, 12).length * 1.5)) : 0,
     perox: stage >= 3 ? Math.min(6, (g.peroxin ?? 0) > 0 ? 1 + g.peroxin : 0) : 0,
     symb: stage >= 3 ? { chromatophor: symbN(s, 'chromatophor'), chlorella: symbN(s, 'chlorella'), nitroplast: symbN(s, 'nitroplast') } : NO_SYMB,
+    colony: colony ? { n: Object.fromEntries(CELL_TYPES.map((c) => [c.id, colonyShown(s.run.cells[c.id].n)])) as Record<CellTypeId, number>, waves: (g.pdsA ?? 0) > 0 } : undefined,
   };
 }
 

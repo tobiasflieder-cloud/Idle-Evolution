@@ -1,5 +1,6 @@
 // Energie verteilen: ATP-Angebot, Bedarf und Raten eines Ticks
-import { CREATURE, FERMENT, GENE, META_VAL, metaEff, PROD, SINKS, STAGE2, STAGE3, type SinkId } from '../data';
+import { CREATURE, FERMENT, GENE, META_VAL, metaEff, PROD, SINKS, STAGE2, STAGE3, STAGE4, type SinkId } from '../data';
+import { cellAtp } from './colony';
 import { countBonus } from '../counts';
 import type { GameState } from '../state';
 import { symbiontMult } from '../symbionts';
@@ -52,7 +53,7 @@ export function energyBudget(s: GameState, dt: number) {
   let apg = energyPath(s).atp;
   // Zellatmung (ab dem Gen Mitochondrium): begrenzt nur durch die Kapazität der Mitochondrien (Punkt 223);
   // der Rest wird vergoren (2 ATP). Globine erhöhen das ATP je veratmeter Glukose.
-  const s3 = stageOf(s) === 3;
+  const s3 = stageOf(s) >= 3;
   let respired = 0, mitoCap = 0, o2Glc = 0, o2Used = 0, respAtp = 0;
   if (hasMito(s)) {
     mitoCap = mitoCapacity(s);
@@ -62,6 +63,8 @@ export function energyBudget(s: GameState, dt: number) {
     apg = uptake > 0 ? (respired * respAtp + (uptake - respired) * FERMENT.keine.atp) / uptake : FERMENT.keine.atp;
     o2Used = respired * o2Glc;
   }
+  // Stufe 4: Energiezellen veratmen eigenen Zucker und geben das ATP an den Verbund ab
+  const colonyAtp = cellAtp(s, food);
   // Biosynthese: NAD⁺ für die Glykolyse (v0.32.0)
 
   // Bedarf: wächst mit der Arbeit pro Stück (Feedback 51)
@@ -123,8 +126,8 @@ export function energyBudget(s: GameState, dt: number) {
   // Mit der Atmung leistet sich die Zelle mehr Gene, Proteine und Membranen (Energie je Gen, Lane & Martin 2010).
   // Punkt 246 (v0.62.0): fester Faktor je Stufe, nicht mehr am veratmeten Anteil. Vorher fraß der Mehrbedarf den Gewinn
   // jedes Ausbaus der Atmung fast ganz auf.
-  const stageAtp = s3 ? STAGE3.atp : stage2 ? STAGE2.atp * (hasMito(s) ? STAGE2.atpMito : 1) : 1;
+  const stageAtp = stageOf(s) === 4 ? STAGE4.atp : s3 ? STAGE3.atp : stage2 ? STAGE2.atp * (hasMito(s) ? STAGE2.atpMito : 1) : 1;
   if (stageAtp !== 1) for (const k of Object.keys(demand) as SinkId[]) if (k !== 'kampf') demand[k] *= stageAtp;
   const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung;
-  return { cap, food, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, respired, mitoCap, o2Glc, o2Used, respAtp, stageAtp };
+  return { cap, food, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, respired, mitoCap, o2Glc, o2Used, respAtp, stageAtp, colonyAtp };
 }

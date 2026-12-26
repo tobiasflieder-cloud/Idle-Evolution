@@ -1,5 +1,5 @@
 // Strukturen: Texte je Stufe, freischalten, kaufen, Tippen
-import { LIPID, STAGE2_STRUCT, STAGE3_SPECIAL, STRUCT, STRUCTURES, TAP, type StructureDef, type StructureId } from '../data';
+import { LIPID, STAGE2_STRUCT, STAGE3_SPECIAL, STAGE4_STRUCT, STRUCT, STRUCTURES, TAP, type StructureDef, type StructureId } from '../data';
 import { MILESTONES2 } from '../milestones';
 import { D, costSeries, type Num } from '../num';
 import type { GameState } from '../state';
@@ -15,9 +15,9 @@ export function structDef(s: GameState, id: StructureId): StructureDef {
   const st = stageOf(s);
   if (st < 2) return d;
   const o = STAGE2_STRUCT[id];
-  const merged: StructureDef = { ...d, ...o, milestones: MILESTONES2[id] ?? d.milestones };
+  const merged: StructureDef = { ...d, ...o, ...(st === 4 ? STAGE4_STRUCT[id] : undefined), milestones: MILESTONES2[id] ?? d.milestones };
   // Stufe 3: Spezial-Pfad mit eukaryotischen Inhalten (Gen Genomduplikation)
-  const sp = st === 3 ? STAGE3_SPECIAL[id] : undefined;
+  const sp = st >= 3 ? STAGE3_SPECIAL[id] : undefined;
   if (sp && merged.special) merged.special = { ...merged.special, label: sp.label, info: sp.info };
   return merged;
 }

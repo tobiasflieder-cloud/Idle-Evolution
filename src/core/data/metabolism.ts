@@ -50,13 +50,13 @@ export const METAS: MetaDef[] = [
   {
     id: 'lipidtropfen', name: 'Lipidtröpfchen', short: 'Mehr Lipide pro Sekunde',
     info: 'Fettsäuren werden als Neutralfette in Tröpfchen eingelagert, umhüllt von einer einzelnen Lipidschicht. So nimmt die Zelle mehr auf, ohne dass freie Fettsäuren die Membranen stören. Jede Stufe: Lipide ×1,1.',
-    baseCost: 300, ratio: 1.9, knick: 20, stages: [2, 3], gate: { type: 'structure', id: 'fettsaeure', level: 1 },
+    baseCost: 300, ratio: 1.9, knick: 20, stages: [2, 3, 4], gate: { type: 'structure', id: 'fettsaeure', level: 1 },
   },
   // ---------- Mitochondrium (ab dem Gen Mitochondrium, Stufe 2 und 3): Ausbau nur über Upgrades und Gene ----------
   {
     id: 'cristae', name: 'Cristae', short: 'Mehr Atmungskette: mehr ATP je Glukose', group: 'mito',
     info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen, weniger Protonen gehen ungenutzt verloren: mehr ATP aus jeder veratmeten Glukose. Jede Stufe: ATP der Atmung ×1,5. Der Bedarf steigt dadurch nicht. (Vereinfacht: In echten Zellen ist bei rund 30 ATP je Glukose Schluss.)',
-    baseCost: 400, ratio: 5, knick: 12, stages: [2, 3], // v0.62.0 (Punkt 246): wenige, dafür spürbare Stufen (vorher ratio 3, max 40, je ×1,12)
+    baseCost: 400, ratio: 5, knick: 12, stages: [2, 3, 4], // v0.62.0 (Punkt 246): wenige, dafür spürbare Stufen (vorher ratio 3, max 40, je ×1,12)
   },
 ];
 export const META = Object.fromEntries(METAS.map((m) => [m.id, m])) as Record<MetaId, MetaDef>;

@@ -1,0 +1,57 @@
+// Zellverbund (Stufe 4, v0.69.0): Zelltypen und der Botenstoff cAMP. Alle Zahlen sind geschätzte Startwerte, das
+// Balancing der Stufe folgt mit Schritt 3 (docs/design/zellverbund.md).
+
+export type CellTypeId = 'fress' | 'energie' | 'speicher' | 'signal' | 'wander' | 'schutz';
+export interface CellTypeDef {
+  id: CellTypeId;
+  name: string;
+  /** Eine Zeile: was der Typ liefert */
+  short: string;
+  /** Biologie */
+  info: string;
+  /** Zellteilung: Biomasse der ersten Zelle (× Maßstab der Stufe) und Anstieg je Zelle */
+  baseCost: number;
+  ratio: number;
+  /**
+   * Leistung je Zelle. Fress-, Energie- und Speicherzellen: so viel wie `per` Stück der passenden Struktur des Kerns
+   * (Zytoplasma, Plasmamembran, Fettsäure-Transporter), damit alle Gene und Boni mitwirken. Signalzellen: cAMP/s.
+   */
+  per: number;
+  /** Noch nicht im Spiel (Platz in der Liste, „kommt bald“) */
+  soon?: boolean;
+}
+
+export const CELL_TYPES: CellTypeDef[] = [
+  {
+    id: 'fress', name: 'Fresszellen', short: 'Fressen Bakterien: Biomasse', baseCost: 400, ratio: 1.18, per: 0.4,
+    info: 'Amöben jagen Bakterien, indem sie sie umfließen und verdauen: Phagozytose. Dictyostelium riecht dafür Folsäure, die Bakterien abgeben, und kriecht ihr entgegen. Im Verbund übernehmen Fresszellen das für alle.',
+  },
+  {
+    id: 'energie', name: 'Energiezellen', short: 'Voller Mitochondrien: ATP', baseCost: 600, ratio: 1.18, per: 0.4,
+    info: 'Zellen mit besonders vielen Mitochondrien veratmen Zucker für die anderen mit. Im Tierreich sind Herzmuskelzellen das beste Beispiel: Bis zu einem Drittel ihres Volumens sind Mitochondrien.',
+  },
+  {
+    id: 'speicher', name: 'Speicherzellen', short: 'Lipide; mildern ATP-Mangel', baseCost: 800, ratio: 1.2, per: 0.4,
+    info: 'Speicherzellen legen Fett in Lipidtröpfchen an. Fehlt Energie, geben sie einen Teil ihrer Reserven ab, und der Verbund arbeitet weiter. Auch Amöben leben beim Hungern von dem, was sie vorher gespeichert haben.',
+  },
+  {
+    id: 'signal', name: 'Signalzellen', short: 'Taktgeber: bilden cAMP', baseCost: 500, ratio: 1.2, per: 0.05,
+    info: 'Einzelne Zellen beginnen als Taktgeber und geben etwa alle sechs Minuten einen Puls cAMP ab. Die Nachbarn antworten mit eigenem cAMP, und das Signal läuft als Welle durch den ganzen Verbund.',
+  },
+  {
+    id: 'wander', name: 'Wanderzellen', short: 'Neue Flächen besiedeln', baseCost: 1000, ratio: 1.2, per: 0, soon: true,
+    info: 'Als „Schnecke“ kriechen die Zellen gemeinsam an einen besseren Ort. Kommt mit dem nächsten Schritt.',
+  },
+  {
+    id: 'schutz', name: 'Schutzzellen', short: 'Verteidigen den Verbund', baseCost: 1000, ratio: 1.2, per: 0, soon: true,
+    info: 'Sentinel-Zellen wandern durch die Schnecke, sammeln Bakterien und Gifte ein und bleiben mit ihnen zurück. Kommt mit dem Kampf im Verbund.',
+  },
+];
+export const CELL = Object.fromEntries(CELL_TYPES.map((c) => [c.id, c])) as Record<CellTypeId, CellTypeDef>;
+
+/** Stufe eines Typs: gilt für alle seine Zellen; Wirkung mult^Stufe, bezahlt mit cAMP */
+export const CELL_LEVEL = { baseCost: 12, ratio: 2.2, mult: 1.1 };
+/** cAMP: Grundmenge der Kernzellen (je s); der Bonus auf alles wirkt nur mit `globalPow` (Wurzel), sonst liefern die Zelltypen bald alles und der Kern nichts */
+export const CAMP = { core: 0.05, globalPow: 0.5 };
+/** Speicherzellen: so viel vom fehlenden ATP decken sie höchstens; `half` = Zellen × Wirkung für die Hälfte davon */
+export const CELL_BUFFER = { max: 0.5, half: 40 };

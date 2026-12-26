@@ -3,6 +3,8 @@
   // damit die Grafik bei jeder Vergrößerung scharf bleibt. Antippen einer Struktur zeigt ihren Namen.
   import CellCanvas from './CellCanvas.svelte';
   import type { CellPainter } from '../cellDraw';
+  import { store } from '../game.svelte';
+  import { colonyOpen } from '../../core/tick';
 
   let { onclose }: { stage?: number; onclose: () => void } = $props();
   let painter = $state<CellPainter>();
@@ -118,7 +120,7 @@
     <button class="btn ghost" onclick={() => zoomAt(1 / 1.5, bw / 2, bh / 2)} disabled={scale <= MIN} aria-label="Verkleinern">−</button>
     <span class="num small">{scale.toFixed(1)}×</span>
     <button class="btn ghost" onclick={() => zoomAt(1.5, bw / 2, bh / 2)} disabled={scale >= MAX} aria-label="Vergrößern">+</button>
-    <button class="btn ghost" onclick={reset}>Ganze Zelle</button>
+    <button class="btn ghost" onclick={reset}>{colonyOpen(store.s) ? 'Ganze Kolonie' : 'Ganze Zelle'}</button>
   </div>
 </div>
 

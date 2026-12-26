@@ -17,7 +17,7 @@ const HALF_H = 0.36;
 const PAD = 0.03;
 
 /** Große Gene (Evolutionsschritte) haben breitere Karten */
-export const WIDE_GENES: readonly GeneId[] = ['kernhuelle', 'mito', 'eukaryot', 'zellverbund'];
+export const WIDE_GENES: readonly GeneId[] = ['kernhuelle', 'mito', 'eukaryot', 'csaA'];
 const halfW = (id: GeneId) => (WIDE_GENES.includes(id) ? HALF_W_WIDE : HALF_W);
 
 const ptOf = (id: GeneId): TreePt => ({ col: GENE[id].col, tier: GENE[id].tier });

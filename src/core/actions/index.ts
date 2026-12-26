@@ -7,6 +7,7 @@ export * from './upgrades';
 export * from './metabolism';
 export * from './combat';
 export * from './prestige';
+export * from './cells';
 export * from './bulk';
 export * from './impact';
 export * from './auto';

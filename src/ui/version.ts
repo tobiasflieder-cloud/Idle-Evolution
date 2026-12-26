@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.69.0': [
+    'Die nächste Stufe ist im Bau: der Zellverbund, Teil 1 von 3. Im Spiel siehst du davon noch nichts, csaA im Stammbaum bleibt „kommt später“.',
+    'Sehr große Zahlen stehen in der oberen Leiste jetzt ganz da und sind nicht mehr abgeschnitten.',
+  ],
   '0.68.0': [
     'Mehr Wege zu Energie: Cristae bringen je Stufe ×1,5 ATP (vorher ×1,2), Amylase und Bindeproteine sind ebenfalls stärker. Die Transporter-Affinität der Membran wird dafür etwas teurer.',
     'Sparsamkeit endet nicht mehr bei Stufe 6: Danach senkt jede Stufe den ATP-Bedarf um weitere 5 %, bis auf 15 % des Grundbedarfs.',

@@ -45,7 +45,7 @@ export interface EnergyOpt {
 /** ATP-Angebot ohne Glykogen (Glukose/s × ATP je Glukose × Boni), wie im Tick */
 export function atpSupplyOf(s: GameState): number {
   const b = energyBudget(s, 1);
-  return b.uptake * b.apg * countBonus(s, 'atp') * synthMult(s, 'nadpool') * labMult(s, 'atp');
+  return (b.uptake * b.apg + b.colonyAtp) * countBonus(s, 'atp') * synthMult(s, 'nadpool') * labMult(s, 'atp');
 }
 
 /** Kopie der Teile des Zustands, die ein Energie-Kauf ändert (der Rest wird nur gelesen) */

@@ -24,7 +24,7 @@
         {#if symbiontOpen(s, d.id)}
           <button class="btn green small" onclick={() => jumpTo('kampf', 'symbiont')}>Wartet im Kampf: aufnehmen ›</button>
         {:else}
-          <div class="tiny faint">{s.prestige.symbGen[d.id] === s.prestige.generation && lvl > 0 ? 'In dieser Generation schon aufgenommen' : `Nach dem Sieg über Welle ${d.wave}: ${wave(d.wave, 3).name}`}</div>
+          <div class="tiny faint">{(s.prestige.stage ?? 1) >= 4 ? 'Wirkt im Zellverbund weiter; neue kommen hier nicht dazu' : s.prestige.symbGen[d.id] === s.prestige.generation && lvl > 0 ? 'In dieser Generation schon aufgenommen' : `Nach dem Sieg über Welle ${d.wave}: ${wave(d.wave, 3).name}`}</div>
         {/if}
         {#if open === d.id}<p class="small">{d.real}</p>{/if}
       </div>

@@ -1,7 +1,7 @@
 // DNA, Generationswechsel, Gene, Evolution, Chronik
 import { countBonus, countParts, fmtShare } from '../counts';
 import { cycleDnaMult, cycleDnaStep } from '../cycles';
-import { DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, PARTS, WAVE_DNA, genesOf, type BranchId, type DnaBoostId, type GeneId, type Stage } from '../data';
+import { DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, STAGE4, PARTS, WAVE_DNA, genesOf, type BranchId, type DnaBoostId, type GeneId, type Stage } from '../data';
 import { D, fmt as fmtNum, fmtMass, type Num } from '../num';
 import { CHRONICLE_MAX, newRun, noteEvent, type ChronEntry, type GameState } from '../state';
 import { takeAllSymbionts } from '../symbionts';
@@ -66,6 +66,7 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
   geneFactorRow('gyrA', 'Gene gyrA/B');
   if (stageOf(s) === 2) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE2.dna, detail: 'größeres Genom als ein Bakterium' });
   if (stageOf(s) === 3) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE3.dna, detail: 'lineare Chromosomen, noch mehr DNA' });
+  if (stageOf(s) === 4) factors.push({ id: 'euk', label: 'Genom der Kernzellen', value: STAGE4.dna, detail: 'viele Zellen kopieren dasselbe Genom' });
   geneFactorRow('telomer', 'Telomerase, TERC');
   geneFactorRow('histon', 'Histone');
   // Punkt 268: vier DNA-Gene der späten Stufe 2, zusammen eine Zeile
@@ -111,7 +112,7 @@ export function dnaBoostStep(id: DnaBoostId, lvl: number): number {
 
 /**
  * Punkt 214 (v0.51.0): DNA-Basis aus der maximalen Biomasse, ohne Rekord-Vergleich. Bis x₀ (Stufe 1: dnaFlatFrom,
- * Stufe 2 und 3: dnaFlatFromEuk) wie dnaBase × x^dnaExp, darüber sinkt der Exponent mit der Größe:
+ * ab Stufe 2: dnaFlatFromEuk) wie dnaBase × x^dnaExp, darüber sinkt der Exponent mit der Größe:
  * Die Basis steigt immer weiter, nur immer langsamer.
  */
 export function dnaBaseOf(m: Num, stage = 1): number {
@@ -126,7 +127,7 @@ export function dnaBaseOf(m: Num, stage = 1): number {
 /** DNA-Faktor der Stufe (eukaryotisches Genom) */
 export function stageDnaOf(s: GameState): number {
   const st = stageOf(s);
-  return st === 3 ? STAGE3.dna : st === 2 ? STAGE2.dna : 1;
+  return st === 4 ? STAGE4.dna : st === 3 ? STAGE3.dna : st === 2 ? STAGE2.dna : 1;
 }
 
 /**
@@ -313,6 +314,17 @@ export function evolve3(s: GameState): void {
   freshRunKeepChronicle(s);
 }
 
+/**
+ * Schritt zum Zellverbund (Gen csaA, Wurzel von Stammbaum 4): dauerhaft. DNA, Genomgröße und Genom-Strang, alle Gene
+ * (auch das Mitochondrium), Endosymbionten, Labor und Einstellungen bleiben; alle Anzahlen und Vorräte fallen auf 0.
+ * Solange csaA `soon` ist, kommt im Spiel niemand hierher (geneOpen); Tests rufen die Funktion direkt auf.
+ */
+export function evolve4(s: GameState): void {
+  s.prestige.stage = 4;
+  s.prestige.stageStart = s.prestige.generation;
+  freshRunKeepChronicle(s);
+}
+
 export function buyGene(s: GameState, id: GeneId): boolean {
   const lvl = s.prestige.genes[id];
   if (!geneOpen(s, id)) return false;
@@ -323,6 +335,7 @@ export function buyGene(s: GameState, id: GeneId): boolean {
   emit({ a: 'gene', id, lvl: lvl + 1, cost: c.toString(), res: 'dna' });
   if (id === 'kernhuelle' && stageOf(s) === 1) { noteEvent(s, 'Evolution: Proto-Eukaryot'); evolve(s); return true; }
   if (id === 'eukaryot' && stageOf(s) === 2) { noteEvent(s, 'Evolution: Eukaryot'); evolve3(s); return true; }
+  if (id === 'csaA' && stageOf(s) === 3) { noteEvent(s, 'Evolution: Zellverbund'); evolve4(s); return true; }
   if (id === 'mito') noteEvent(s, 'Endosymbiose: Mitochondrium');
   if (id === 'amyE') s.run.enzymes.amylase = true;
   // groEL direkt nach dem Generationswechsel gekauft: gilt sofort, sonst ab der nächsten Generation
@@ -332,7 +345,7 @@ export function buyGene(s: GameState, id: GeneId): boolean {
 
 // ---------- Gene im Paket (Punkt 272, Meilenstein Operons) ----------
 /** Schritte der Evolution kauft man immer einzeln */
-const NOT_IN_BUNDLE: GeneId[] = ['kernhuelle', 'mito', 'eukaryot', 'zellverbund'];
+const NOT_IN_BUNDLE: GeneId[] = ['kernhuelle', 'mito', 'eukaryot', 'csaA'];
 /** Alle bezahlbaren Stufen eines Asts in einem Stammbaum, die günstigste zuerst; auch Gene, die der Kauf erst öffnet */
 export function branchPlan(s: GameState, branch: BranchId, stage: Stage): { ids: GeneId[]; cost: Num } {
   const ids: GeneId[] = [];

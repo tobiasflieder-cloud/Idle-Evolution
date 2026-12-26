@@ -14,6 +14,7 @@ import {
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, chooseFerment, fermentAvailable,
   upgradeRes, upRes, quoteCombatEnz, buyCombatEnz, bulkPlan, buyBulk, type BulkId,
   unlockCostOf, specBiomass, specProteins, geneOpen, startBoss, autoBuy, autoUnlocked, effAutoUnlocked, autoKey, metaVisible, offlineCapHours,
+  buyCell, buyCellLevel, cellTypesOf, quoteCell, evolve4,
   phagoOpen, quotePhago, buyPhago, hydroOpen, hydroGate, quoteHydro, buyHydro,
 } from '../actions';
 import * as DATA from '../data';
@@ -309,7 +310,7 @@ function bot(s: GameState, tr: Tracker): void {
       if (r.structures.golgi.count < r.structures.zytoplasma.count / 8) want.push('golgi');
     }
     // Stufe 3: Globine (mehr ATP je Glukose); Lysosomen; glattes ER (Lipide, Entgiftung)
-    if (stageOf(s) === 3) {
+    if (stageOf(s) >= 3) {
       const z = r.structures.zytoplasma.count;
       if (r.structures.globin.count < z / 6) want.push('globin');
       if (r.structures.lysosom.count < z / 6) want.push('lysosom');
@@ -318,6 +319,11 @@ function bot(s: GameState, tr: Tracker): void {
     want.push('zytoplasma');
     for (const id of ['plasmid', 'nukleoid'] as StructureId[]) {
       if (structureUnlocked(s, id) && quoteStructure(s, id).cost.lt(r.biomass.mul(0.25))) want.unshift(id);
+    }
+    // Stufe 4 (v0.69.0): Zellteilung, sobald eine Zelle höchstens ein Drittel der Biomasse kostet; Typ-Stufen mit cAMP
+    for (const c of cellTypesOf(s)) {
+      if (quoteCell(s, c, 1).cost.lt(r.biomass.mul(0.34)) && buy(buyCell(s, c, 1)) && r.cells[c].n === 1) news(`Zelltyp ${c}`);
+      if (buy(buyCellLevel(s, c, 1)) && r.cells[c].lvl === 1) news(`Stufe ${c}`);
     }
     let bought = false;
     for (const id of want) {
@@ -745,7 +751,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   if (longLog) log.push(longLog);
   if (dnaCurve) log.push(dnaCurve);
   const metaEnd = metaLevels(s);
-  log.push(`--- ${label}${stageOf(s) === 2 ? ' [Proto-Eukaryot]' : stageOf(s) === 3 ? ' [Eukaryot]' : ''} (Genom ${s.prestige.genome.toNumber()} kbp) ---`);
+  log.push(`--- ${label}${stageOf(s) === 2 ? ' [Proto-Eukaryot]' : stageOf(s) === 3 ? ' [Eukaryot]' : stageOf(s) === 4 ? ' [Zellverbund]' : ''} (Genom ${s.prestige.genome.toNumber()} kbp) ---`);
   log.push('  ' + [...marks].map(([k, t]) => `${k} ${fmtTime(t)}`).join(' · '));
   const sh = (h: number, f: (x: Snap) => string) => (snaps.has(h) ? f(snaps.get(h)!) : '–');
   log.push(`  DNA bei 1 / 2 / 4 / 11 / 24 h: ${[1, 2, 4, 11, 24].map((h) => sh(h, (x) => fmtNum(x.dna))).join(' / ')} · Kampfkraft: ${[1, 2, 4, 11, 24].map((h) => sh(h, (x) => fmtNum(x.str))).join(' / ')} · Welle: ${[1, 2, 4, 11, 24].map((h) => sh(h, (x) => String(x.wave))).join(' / ')}`);
@@ -786,7 +792,8 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
   log.push(`  Stoffwechsel-Stufen 1 h → Ende (${upgradeRes(s) === 'enzym' ? 'Enzym-Phase' : 'Protein-Phase'}): ` + Object.entries(metaEnd).map(([id, v]) => `${id} ${meta1h?.[id] ?? '–'}→${v}/${metaRef(id)} (${pctOf(id, meta1h?.[id])} → ${pctOf(id, v)})`).join(' · '));
   if (stageOf(s) >= 2 && s.live.mitoCap > 0) { const o2 = [...tr.o2].sort((a, b) => a - b); log.push(`  Atmung (alle 2 h): veratmeter Anteil Median ${Math.round(100 * (o2[Math.floor(o2.length / 2)] ?? 0))} % · am Ende veratmet ${fmtNum(s.live.respired)} von Aufnahme ${fmtNum(s.live.sugarUptake)}, Kapazität ${fmtNum(s.live.mitoCap)} Glc/s · Cristae ${s.run.meta.cristae ?? 0} · ATP je Glukose ${s.live.atpPerGlucose.toFixed(1)} · Globine ×${s.live.globinMult.toFixed(2)}`); }
   if (stageOf(s) === 1) log.push(`  Endboss: ${s.prestige.asgard ? 'besiegt' : 'offen'} · Stärke Schwarm/Asgard ${(squadStrength(s) / waveStrength(ASGARD.wave)).toExponential(2)} · höchste Welle ${s.run.highestWave}`);
-  else if (stageOf(s) === 3) {
+  else if (stageOf(s) >= 3) {
+    if (stageOf(s) === 4) log.push(`  Verbund: ${Object.entries(s.run.cells).map(([k, c]) => `${k} ${c.n} (Stufe ${c.lvl})`).join(' · ')} · cAMP ${fmtNum(s.run.camp.toNumber())} (+${fmtNum(s.live.campRate)}/s) · Anteil Zelltypen: Biomasse ${Math.round((100 * s.live.cells.bio) / Math.max(1e-9, s.live.biomassRate.toNumber()))} %, ATP ${Math.round((100 * s.live.cells.atp) / Math.max(1e-9, s.live.atpSupply))} %, Lipide ${Math.round((100 * s.live.cells.lipid) / Math.max(1e-9, s.live.lipidRate))} %`);
     const o2 = [...tr.o2].sort((a, b) => a - b);
     const L3 = s.live;
     const tox = toxinState(s);
@@ -832,6 +839,8 @@ it('Balancing: fünf Generationen', async () => {
     if (!c || !buyGene(s, c.id)) break;
     if (!gene3.has(c.id)) gene3.set(c.id, 1);
   }
+  // v0.69.0: Der Zellverbund ist im Spiel noch nicht erreichbar; SIM_VERBUND=1 (mit SIM_SNAP_IN) startet ihn für die Probe
+  if (ENV.SIM_VERBUND) evolve4(s);
   const log: string[] = [];
   let total = 0;
   const GENS = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SIM_GENS ?? 5);
@@ -902,10 +911,10 @@ it('Balancing: fünf Generationen', async () => {
         continue;
       }
       // Stufe 3: nur Bezahlbares, neue Knoten zuerst, sonst die billigste Stufe (Spieler sparen nicht ewig auf einen Knoten)
-      if (stageOf(s) === 3) {
+      if (stageOf(s) >= 3) {
         // v0.66.0: Ohne Generations-Tore spart ein Spieler auf den nächsten neuen Knoten, wenn er in Reichweite ist
         // (höchstens 4-fache DNA der letzten Generation): bis dahin nur Stufen für höchstens 5 % der DNA
-        const next = GENES.filter((x) => (x.stage ?? 1) === 3 && geneOpen(s, x.id) && s.prestige.genes[x.id] === 0).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
+        const next = GENES.filter((x) => (x.stage ?? 1) >= 3 && geneOpen(s, x.id) && s.prestige.genes[x.id] === 0).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
         const lim = next && geneCost(s, next.id).gt(s.prestige.dna) && geneCost(s, next.id).lte(gain * 4) ? s.prestige.dna.mul(0.05) : s.prestige.dna;
         const c3 = GENES.filter((x) => geneOpen(s, x.id) && geneCost(s, x.id).lte(lim)).sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
         if (!c3 || !buyGene(s, c3.id)) break;

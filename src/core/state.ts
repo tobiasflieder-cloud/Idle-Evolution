@@ -2,7 +2,7 @@ import { D, type Num } from './num';
 import { newSynth, type SynthState } from './synth';
 import {
   STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, HYDRO_UP, type Stage, type HydroUpId,
-  type SymbiontId, type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId, type DnaBoostId, type MilestoneId,
+  type SymbiontId, type CellTypeId, CELL_TYPES, type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId, type DnaBoostId, type MilestoneId,
 } from './data';
 import { startStock } from './genome';
 
@@ -56,6 +56,9 @@ export interface RunState {
   lipids: Num;
   /** Hydrolasen (Stufe 3): von Lysosomen aus Proteinen gebildet, bezahlen Hydrolasen-Upgrades im Kampf */
   hydrolases: Num;
+  /** Stufe 4: Zelltypen im Verbund (Anzahl und gemeinsame Stufe des Typs) und der Botenstoff cAMP */
+  cells: Record<CellTypeId, { n: number; lvl: number }>;
+  camp: Num;
   /** Punkt 248: fertige Labor-Aufträge dieser Generation (Ubiquitin) */
   labOrders: number;
   /** Phagozytose (Stufe 3, Kampf-Upgrade): Stufe (0 = nicht gelernt) */
@@ -131,7 +134,7 @@ export interface PrestigeState {
   generation: number;
   /** Endboss Asgard-Archaeon besiegt (bleibt über alle Generationen) */
   asgard: boolean;
-  /** Evolutionsstufe: 1 = Prokaryot, 2 = Proto-Eukaryot (dauerhaft) */
+  /** Evolutionsstufe: 1 = Prokaryot, 2 = Proto-Eukaryot, 3 = Eukaryot, 4 = Zellverbund (dauerhaft) */
   stage: Stage;
   /** Finale der Stufe 2: Alphaproteobakterium besiegt (bleibt) */
   alpha: boolean;
@@ -192,6 +195,9 @@ export interface Settings {
   seenMimi: boolean;
   /** Punkt 274c: Willkommens-Bildschirm „Eukaryot“ gesehen */
   seenEuk: boolean;
+  /** Willkommens-Bildschirm „Zellverbund“ gesehen; Kolonie-Bild über den Zelltypen ausgeklappt */
+  seenVerbund: boolean;
+  colony: boolean;
   /** Auto-Kauf je Struktur (Gen lac-Operon, Feedback 117) */
   auto: Record<string, boolean>;
   /** Ausgabegrenze des Auto-Kaufs: ohne Limit oder höchstens die Hälfte des Vorrats */
@@ -293,6 +299,9 @@ export interface LiveStats {
   toxDetox: number;
   toxCover: number;
   toxEff: number;
+  /** Stufe 4: cAMP/s und Leistung der Zelltypen (Biomasse/s, ATP/s mit Boni, Lipide/s, cAMP/s, gedecktes ATP) */
+  campRate: number;
+  cells: { bio: number; atp: number; lipid: number; camp: number; buffer: number };
   /** Fremdgene: Schwelle der Restriktionsenzyme und Abbau je Sekunde (Feedback 153) */
   fremdCap: number;
   fremdDecay: number;
@@ -310,6 +319,7 @@ export function emptyLive(): LiveStats {
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
     lipidSer: 0, o2Used: 0, respAtp: 0, globinMult: 1, respired: 0, mitoCap: 0, o2PerGlc: 0,
     hydroRate: 0, lysoProtein: 0, toxLoad: 0, toxDetox: 0, toxCover: 1, toxEff: 1,
+    campRate: 0, cells: { bio: 0, atp: 0, lipid: 0, camp: 0, buffer: 0 },
     fremdCap: 0, fremdDecay: 0, fremdNuc: 0,
   };
 }
@@ -337,6 +347,8 @@ export function newRun(prestige?: PrestigeState): RunState {
     enzStock: D(0),
     lipids: D(0),
     hydrolases: D(0),
+    cells: rec(CELL_TYPES, () => ({ n: 0, lvl: 0 })),
+    camp: D(0),
     phago: 0,
     labOrders: 0,
     hydro: rec(HYDRO_UP, () => 0),
@@ -394,6 +406,8 @@ export function newGame(now = Date.now()): GameState {
       seenWimper: false,
       seenMimi: false,
       seenEuk: false,
+      seenVerbund: false,
+      colony: true,
       seenSection: 0,
       auto: {},
       autoLimit: 'half',

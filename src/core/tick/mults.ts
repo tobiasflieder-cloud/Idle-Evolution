@@ -128,7 +128,11 @@ export const effMult = (s: GameState, id: keyof GameState['run']['structures']) 
 };
 
 export function transportCap(s: GameState): number {
-  return s.run.structures.membran.count * PROD.membranTransport * effMult(s, 'membran') * geneMult(s, 'ptsG') * structMult(s, 'membran', 'uptake') * energyPath(s).uptake * symbiontMult(s, 'chromatophor') * globalMult(s);
+  return s.run.structures.membran.count * transportPer(s);
+}
+/** Transport je Stück Membran mit allen Boni */
+export function transportPer(s: GameState): number {
+  return PROD.membranTransport * effMult(s, 'membran') * geneMult(s, 'ptsG') * structMult(s, 'membran', 'uptake') * energyPath(s).uptake * symbiontMult(s, 'chromatophor') * globalMult(s);
 }
 
 /**

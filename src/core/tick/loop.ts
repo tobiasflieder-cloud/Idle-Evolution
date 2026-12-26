@@ -7,6 +7,7 @@ import type { GameState } from '../state';
 import { freeSlots, labMult, synthAminoDraw, synthMult, synthTick } from '../synth';
 import { combat } from './battle';
 import { AMINO_RESERVE, allocate, energyBudget } from './budget';
+import { campRate, cellBuffer, cellWork } from './colony';
 import { energyPath, globinMult, toxinState } from './eukaryote';
 import { restriction } from './fight';
 import {
@@ -31,7 +32,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   const gm = globalMult(s);
   const prevMax = r.maxBiomass;
 
-  const { cap, food, uptake, apg, zytoMult, nukBio, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, respired, mitoCap, o2Glc, o2Used, respAtp, stageAtp } = energyBudget(s, dt);
+  const { cap, food, uptake, apg, zytoMult, nukBio, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, respired, mitoCap, o2Glc, o2Used, respAtp, stageAtp, colonyAtp } = energyBudget(s, dt);
   const tox = toxinState(s);
   const meta = r.meta;
 
@@ -47,11 +48,16 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   }
   r.glycogen = gly;
   // Punkt 239 (v0.58.0): NAD⁺-Pool im Labor, ATP auf das gesamte Angebot
-  const supply = (uptake + Math.max(0, -glyFlow)) * apg * countBonus(s, 'atp') * synthMult(s, 'nadpool') * labMult(s, 'atp');
-  const eff = allocate(supply, demand);
+  const supply = ((uptake + Math.max(0, -glyFlow)) * apg + colonyAtp) * countBonus(s, 'atp') * synthMult(s, 'nadpool') * labMult(s, 'atp');
+  // Stufe 4: Speicherzellen decken einen Teil des fehlenden ATP aus ihren Reserven
+  const buffered = Math.max(0, totalDemand - supply) * cellBuffer(s);
+  const eff = allocate(supply + buffered, demand);
 
   // Produktion
-  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * labMult(s, 'biomasse') * countBonus(s, 'biomasse') * (1 + META_VAL.anabBio * metaEff('anabol', meta.anabol ?? 0)) * geneMult(s, 'ftsZ') * geneMult(s, 'tor') * geneMult(s, 'cdk'));
+  // Biomasse je Stück Zytoplasma bei voller Energie; Fresszellen (Stufe 4) arbeiten mit denselben Boni, aber unabhängig vom ATP des Kerns
+  const bioPer = PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * labMult(s, 'biomasse') * countBonus(s, 'biomasse') * (1 + META_VAL.anabBio * metaEff('anabol', meta.anabol ?? 0)) * geneMult(s, 'ftsZ') * geneMult(s, 'tor') * geneMult(s, 'cdk');
+  const cellBio = cellWork(s, 'fress') * bioPer;
+  const bioRate = D(st.zytoplasma.count * bioPer * eff.wachstum + cellBio);
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
   let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;
@@ -117,15 +123,20 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   if (enzymeRate > 0) r.enzStock = (r.enzStock ?? D(0)).add(enzymeRate * dt);
 
   // Lipide (Stufe 2): kleiner Teil aus dem Zytoplasma, Großteil über Fettsäure-Transporter; begrenzter Speicher
-  let lipZ = 0, lipT = 0, lipS = 0;
+  let lipZ = 0, lipT = 0, lipS = 0, lipC = 0;
   if (stage2) {
     const lb = lipidBoost(s);
     lipZ = st.zytoplasma.count * PROD.zytoLipid * zytoMult * eff.wachstum * lb * tox.eff;
     lipT = (st.fettsaeure?.count ?? 0) * PROD.transLipid * fatWork * eff.synthese * lb * tox.eff;
     // Glattes ER (Stufe 3): eigene Synthese
     if (s3) lipS = (st.ser?.count ?? 0) * SER.lipid * effMult(s, 'ser') * structMult(s, 'ser', 'lipid') * geneExtra(s, 'fas') * eff.synthese * lb * tox.eff;
-    r.lipids = (r.lipids ?? D(0)).add((lipZ + lipT + lipS) * dt);
+    lipC = cellWork(s, 'speicher') * PROD.transLipid * fatWork * lb * tox.eff;
+    r.lipids = (r.lipids ?? D(0)).add((lipZ + lipT + lipS + lipC) * dt);
   }
+
+  // Stufe 4: cAMP der Kern- und Signalzellen
+  const camp = campRate(s);
+  if (camp.core + camp.signal > 0) r.camp = r.camp.add((camp.core + camp.signal) * dt);
 
   // Kampf
   combat(s, dt, eff.kampf, ev);
@@ -171,7 +182,9 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.riboLimit = riboMax <= 0 ? 'none' : riboLoad < 0.98 ? 'amino' : eff.protein < 0.98 ? 'atp' : 'none';
   live.lipidZyto = lipZ;
   live.lipidTrans = lipT;
-  live.lipidRate = lipZ + lipT + lipS;
+  live.lipidRate = lipZ + lipT + lipS + lipC;
+  live.cells = { bio: cellBio, atp: uptake * apg + colonyAtp > 0 ? (supply * colonyAtp) / ((uptake + Math.max(0, -glyFlow)) * apg + colonyAtp) : 0, lipid: lipC, camp: camp.signal, buffer: buffered };
+  live.campRate = camp.core + camp.signal;
   live.lipidSer = lipS;
   live.o2Used = o2Used;
   live.respAtp = respAtp;

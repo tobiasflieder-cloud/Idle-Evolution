@@ -22,7 +22,7 @@
     { id: 'stammbaum', label: 'Stammbaum' },
     { id: 'chronik', label: 'Chronik' },
   ];
-  const STAGE_NAME: Record<Stage, string> = { 1: 'Prokaryot', 2: 'Proto-Eukaryot', 3: 'Eukaryot' };
+  const STAGE_NAME: Record<Stage, string> = { 1: 'Prokaryot', 2: 'Proto-Eukaryot', 3: 'Eukaryot', 4: 'Zellverbund' };
   const showNuc = $derived(s.run.enzymes.nuklease || s.run.meta.denovo > 0 || s.run.nucleotides.gt(0));
 
   /** Chronik: laufende Generation oben, darunter die bisherigen (neueste zuerst) */
@@ -59,7 +59,7 @@
 {#if store.evoTab === 'generation'}
   <GenerationTab />
 {:else if store.evoTab === 'stammbaum'}
-  <p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). {stage === 1 ? 'Ganz oben wartet die Kernhülle.' : stage === 2 ? 'Der Proto-Eukaryot hat einen eigenen Baum; ganz oben warten das Mitochondrium und der Schritt zum Eukaryoten. Der alte Baum wirkt weiter.' : 'Der Eukaryot hat einen dritten Baum, Wurzel Aktomyosin; ganz oben wartet der Zellverbund (bald). Die alten Bäume wirken weiter.'}</p>
+  <p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). {stage === 1 ? 'Ganz oben wartet die Kernhülle.' : stage === 2 ? 'Der Proto-Eukaryot hat einen eigenen Baum; ganz oben warten das Mitochondrium und der Schritt zum Eukaryoten. Der alte Baum wirkt weiter.' : stage === 4 ? 'Der Zellverbund hat einen vierten Baum, Wurzel csaA. Bisher wächst der Zweig Signale, die anderen kommen bald. Die alten Bäume wirken weiter.' : 'Der Eukaryot hat einen dritten Baum, Wurzel Aktomyosin; ganz oben wartet der Zellverbund (bald). Die alten Bäume wirken weiter.'}</p>
   <div data-focus="tree"><GeneTree /></div>
 {:else}
   <p class="small muted intro">Deine bisherigen Generationen: Dauer, höchste Welle, DNA beim Wechsel und besondere Ereignisse. Die Chronik behält die letzten 50.</p>

@@ -1,9 +1,9 @@
 <script lang="ts">
   // Gene als Stammbaum (Feedback 56): unten die Wurzel „Erste Zelle“, die Äste verzweigen nach oben.
   // Ein Gen ist erst erwerbbar, wenn seine Eltern erworben sind; Kreuzungen brauchen zwei Äste.
-  // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“), Stufe 3 ebenso (Wurzel „Aktomyosin“); die alten bleiben über den Umschalter einsehbar.
+  // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“), Stufe 3 (Wurzel „Aktomyosin“) und Stufe 4 (Wurzel csaA) ebenso; die alten bleiben über den Umschalter einsehbar.
   import { store } from '../game.svelte';
-  import { GENE, PARTS, BRANCHES, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
+  import { GENE, PARTS, TREE4_SOON, branchesOf, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
   import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText, dnaGoalBar, branchPlan, buyBranch } from '../../core/actions';
   import { stageOf, geneFactor, groupFactor } from '../../core/tick';
   import { treeEdges, farParents } from '../../core/treeLayout';
@@ -24,7 +24,7 @@
   /** Angezeigter Baum: Standard ist die aktuelle Stufe */
   let view = $state<Stage>(stageOf(store.s));
   const GENES = $derived(genesOf(view));
-  const MAX_TIER = $derived(Math.max(...GENES.map((g) => g.tier)));
+  const MAX_TIER = $derived(Math.max(...GENES.map((g) => g.tier), ...(view === 4 ? TREE4_SOON.map((x) => x.tier) : [])));
   const ROW = 100; // px je Ebene (Platz für Zwischen-Ebenen wie rpoS)
   const H = $derived((MAX_TIER + 1) * ROW);
   const COLOR: Record<BranchId, string> = {
@@ -32,13 +32,17 @@
     stoffwechsel: 'var(--r-atp)',
     kampf: 'var(--r-beutereste)',
     erbgut: 'var(--r-dna)',
+    signale: 'var(--r-camp)',
+    wanderung: 'var(--r-glukose)',
+    frucht: 'var(--r-lipid)',
+    abwehr: 'var(--r-beutereste)',
   };
   const xOf = (col: number) => (col + 0.5) * 25; // Prozent
   const yOf = (tier: number) => (MAX_TIER - tier) * ROW + ROW / 2;
   const ROOT = $derived({ x: 50, y: yOf(0) });
 
   /** Gen-Symbole der Bakterien kursiv (ptsG, rpoS …), Namen von Systemen nicht */
-  const italic = (id: GeneId) => (GENE[id].stage ?? 1) === 1 && id !== 'kernhuelle' && !GENE[id].count;
+  const italic = (id: GeneId) => ((GENE[id].stage ?? 1) === 1 || (GENE[id].stage === 4) || id === 'csaA') && id !== 'kernhuelle' && !GENE[id].count;
   const owned = (id: GeneId) => (p.genes[id] ?? 0) > 0;
   type State = 'owned' | 'avail' | 'locked' | 'soon';
   function stateOf(id: GeneId): State {
@@ -75,7 +79,7 @@
   );
   /** Legende in der Reihenfolge der Äste im angezeigten Baum (Wurzel-Gene von links nach rechts) */
   const legend = $derived(
-    [...BRANCHES].sort((a, b) => {
+    view === 4 ? branchesOf(4) : [...branchesOf(view)].sort((a, b) => {
       const col = (id: BranchId) => Math.min(...GENES.filter((g) => g.branch === id && !g.parents.length).map((g) => g.col), 9);
       return col(a.id) - col(b.id);
     }),
@@ -147,7 +151,10 @@
       case 'fas': return { label: 'Glattes ER (Lipide)', now: xe(lvl), next: xe(lvl + 1) };
       case 'mitoteil': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };
       case 'p450': return { label: 'Entgiftung', now: xe(lvl), next: xe(lvl + 1) };
-      case 'zellverbund': return { label: 'Nächste Stufe', now: 'noch nicht', next: 'kommt später' };
+      case 'csaA': return { label: 'Nächste Stufe', now: lvl > 0 ? 'Zellverbund' : 'noch nicht', next: GENE.csaA.soon ? 'kommt später' : 'Zellverbund' };
+      case 'acaA': return { label: 'cAMP-Bildung', now: x(lvl), next: x(lvl + 1) };
+      case 'carA': return { label: 'Kosten der Typ-Stufen (cAMP)', now: x(lvl), next: x(lvl + 1) };
+      case 'pdsA': return { label: 'Leistung aller Zelltypen', now: x(lvl), next: x(lvl + 1) };
       case 'operon': return { label: 'Auto-Kauf für Strukturen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'rpoS': return { label: 'Spezialisierungen', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'trpL': return { label: 'Aminosäure-Synthese bei Mangel', now: lvl > 0 ? `bis ×${1 + 2 * lvl}` : '–', next: `bis ×${1 + 2 * (lvl + 1)}` };
@@ -156,7 +163,7 @@
   }
 
   let sel = $state<GeneId | null>(null);
-  const affordable = $derived(([1, 2, 3] as Stage[]).filter((k) => k <= stageOf(s)).flatMap((k) => genesOf(k)).filter((g) => geneOpen(s, g.id) && p.dna.gte(geneCost(s, g.id))).length);
+  const affordable = $derived(([1, 2, 3, 4] as Stage[]).filter((k) => k <= stageOf(s)).flatMap((k) => genesOf(k)).filter((g) => geneOpen(s, g.id) && p.dna.gte(geneCost(s, g.id))).length);
   /** Kernhülle kaufen = Evolution zum Proto-Eukaryoten (großes Ereignis) */
   function buy(id: GeneId): boolean {
     if (!buyGene(s, id)) return false;
@@ -164,10 +171,11 @@
     if (id === 'kernhuelle') { sel = null; view = 2; store.evolving = true; }
     if (id === 'mito') { sel = null; store.endosymbiosis = true; }
     if (id === 'eukaryot') { sel = null; view = 3; store.evolving = true; }
+    if (id === 'csaA') { sel = null; view = 4; store.evolving = true; }
     return true;
   }
   /** Punkt 272: Gene im Paket (Meilenstein Operons), je Ast des angezeigten Baums */
-  const bundles = $derived(hasMilestone(s, 'operons') ? legend.map((b) => ({ b, plan: branchPlan(s, b.id, view) })) : []);
+  const bundles = $derived(hasMilestone(s, 'operons') ? legend.filter((b) => GENES.some((g) => g.branch === b.id && !g.soon)).map((b) => ({ b, plan: branchPlan(s, b.id, view) })) : []);
   /** Nach dem Generationswechsel leuchten bezahlbare Knoten kurz auf */
   let flash = $state(store.showTree);
   $effect(() => {
@@ -189,7 +197,9 @@
 
 {#if stageOf(s) >= 2}
   <div class="seg small" role="group" aria-label="Stammbaum wählen">
-    {#if stageOf(s) >= 3}
+    {#if stageOf(s) >= 4}
+      {#each [[1, 'Bakterium'], [2, 'Proto-Euk.'], [3, 'Eukaryot'], [4, 'Verbund']] as const as [k, n] (k)}<button class="four" class:on={view === k} onclick={() => (view = k)}>{n}</button>{/each}
+    {:else if stageOf(s) >= 3}
       <!-- drei Bäume: kurze Namen, damit die Knöpfe auf dem Handy einzeilig bleiben -->
       <button class:on={view === 1} onclick={() => (view = 1)}>1 · Bakterium</button>
       <button class:on={view === 2} onclick={() => (view = 2)}>2 · Proto-Euk.</button>
@@ -229,15 +239,20 @@
   </svg>
 
   <div class="root" class:nuc={view >= 2} style:left="{ROOT.x}%" style:top="{ROOT.y}px">
-    <Icon id={view === 3 ? 'eukaryot' : view === 2 ? 'zellkern' : 'zytoplasma'} size={26} />
-    <span class="small">{view === 3 ? 'Aktomyosin' : view === 2 ? 'Kernhülle' : 'Erste Zelle'}</span>
+    <Icon id={view === 4 ? 'verbund' : view === 3 ? 'eukaryot' : view === 2 ? 'zellkern' : 'zytoplasma'} size={26} />
+    <span class="small">{view === 4 ? 'csaA' : view === 3 ? 'Aktomyosin' : view === 2 ? 'Kernhülle' : 'Erste Zelle'}</span>
   </div>
 
+  {#if view === 4}
+    {#each TREE4_SOON as x (`${x.tier}:${x.col}`)}
+      <div class="node soon hid" style:--c={COLOR[x.branch]} style:left="{xOf(x.col)}%" style:top="{yOf(x.tier)}px"><span class="nm">?</span><span class="lv">kommt bald</span></div>
+    {/each}
+  {/if}
   {#each GENES as g (g.id)}
     {@const st = stateOf(g.id)}
     {@const lvl = p.genes[g.id] ?? 0}
     {@const afford = st === 'avail' || (st === 'owned' && lvl < g.max) ? p.dna.gte(geneCost(s, g.id)) : false}
-    <button class="node {st}" class:top={g.id === 'kernhuelle' || g.id === 'mito' || g.id === 'eukaryot' || g.id === 'zellverbund'} class:afford class:flash={flash && afford} style:--c={COLOR[g.branch]} style:left="{xOf(g.col)}%" style:top="{yOf(g.tier)}px" onclick={() => (sel = g.id)}>
+    <button class="node {st}" class:top={g.id === 'kernhuelle' || g.id === 'mito' || g.id === 'eukaryot' || g.id === 'csaA'} class:afford class:flash={flash && afford} style:--c={COLOR[g.branch]} style:left="{xOf(g.col)}%" style:top="{yOf(g.tier)}px" onclick={() => (sel = g.id)}>
       <span class="nm">{#if !italic(g.id)}{g.name}{:else}<i>{g.name}</i>{/if}</span>
       <span class="lv num">{st === 'soon' ? 'bald' : g.max > 1 ? `${lvl}/${g.max}` : lvl > 0 ? (g.count ? fmtShare(countShare(s, g.id)) : '✓') : ''}</span>
       {#if genWait(g.id) && lvl === 0}<span class="cost num wait">ab Gen. {genWait(g.id)}</span>
@@ -259,7 +274,7 @@
       <Icon id="gen" size={40} />
       <div>
         <h2>{#if !italic(g.id)}{g.name}{:else}<i>{g.name}</i>{/if}</h2>
-        <div class="small muted">{g.title} · Ast {BRANCHES.find((b) => b.id === g.branch)?.name}{g.max > 1 ? ` · Stufe ${lvl}/${g.max}` : ''}</div>
+        <div class="small muted">{g.title} · Ast {branchesOf(view).find((b) => b.id === g.branch)?.name}{g.max > 1 ? ` · Stufe ${lvl}/${g.max}` : ''}</div>
       </div>
     </div>
     <p class="small">{g.info}</p>
@@ -279,7 +294,7 @@
         {/if}
         <button class="btn blocked" disabled><span class="need">Kommt später</span></button>
       {:else if (g.stage ?? 1) > stageOf(s)}
-        <button class="btn blocked" disabled><span class="need">{g.stage === 3 ? 'Erst nach der Evolution zum Eukaryoten (Gen Eukaryot)' : 'Erst nach der Evolution zum Proto-Eukaryoten (Kernhülle)'}</span></button>
+        <button class="btn blocked" disabled><span class="need">{g.stage === 4 ? 'Erst nach dem Schritt zum Zellverbund (Gen csaA)' : g.stage === 3 ? 'Erst nach der Evolution zum Eukaryoten (Gen Eukaryot)' : 'Erst nach der Evolution zum Proto-Eukaryoten (Kernhülle)'}</span></button>
       {:else if g.id === 'eukaryot' && lvl < g.max}
         <div class="conds small">
           <div class="cond" class:met={!miss.length}><span>{miss.length ? '✗' : '✓'} Mitochondrium</span></div>
@@ -388,6 +403,8 @@
     box-shadow: 0 0 12px color-mix(in srgb, var(--c) 55%, transparent);
   }
   .node.locked { opacity: 0.55; }
+  .seg button.four { padding: 6px 2px; font-size: 0.78rem; }
+  .node.hid { border-color: color-mix(in srgb, var(--c) 55%, transparent); opacity: 0.5; }
   .node.soon { opacity: 0.8; border-style: dotted; }
   .node.top { width: 34%; font-family: var(--serif); font-size: 0.95rem; }
   /* Schild für entfernte Eltern (Punkt 209): erfüllt = abgehakt und gedimmt */

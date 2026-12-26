@@ -26,7 +26,7 @@ export function gateMissing(s: GameState, g: Gate | undefined): string | null {
 export function stageGeneration(s: GameState): number {
   return s.prestige.generation - (s.prestige.stageStart ?? 1) + 1;
 }
-const STAGE_WORD: Record<number, string> = { 2: 'Proto-Eukaryot', 3: 'Eukaryot' };
+const STAGE_WORD: Record<number, string> = { 2: 'Proto-Eukaryot', 3: 'Eukaryot', 4: 'Zellverbund' };
 function genGateOk(s: GameState, g: { level: number; stage: Stage }): boolean {
   return stageOf(s) > g.stage || stageGeneration(s) >= g.level;
 }
@@ -76,7 +76,7 @@ export function gateInfo(s: GameState, g: Gate): GateInfo {
     case 'wave': return { need: `Braucht Sieg über Welle ${g.level}`, where: `Kampf-Tab, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'enzyme': return { need: `Braucht ${ENZ[g.id].name} Stufe ${g.level}`, where: `Stoffwechsel-Tab, ${enzymeLevel(s, g.id) > 0 ? `du hast Stufe ${enzymeLevel(s, g.id)}` : 'noch nicht gebildet'}`, tab: 'stoffwechsel', focus: `enz-${g.id}` };
     case 'trait': return { need: `Braucht Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`, where: `Kampf-Tab, du hast Stufe ${r.traits[g.id]}`, tab: 'kampf', focus: `trait-${g.id}` };
-    case 'structure': return { need: `Braucht ${g.level} ${structWord(g.id, g.level, stageOf(s))}`, where: `Zelle-Tab, du hast ${r.structures[g.id].count}`, tab: 'zelle', focus: `struct-${g.id}` };
+    case 'structure': return { need: `Braucht ${g.level} ${structWord(g.id, g.level, stageOf(s))}`, where: `${stageOf(s) === 4 ? 'Verbund' : 'Zelle'}-Tab, du hast ${r.structures[g.id].count}`, tab: 'zelle', focus: `struct-${g.id}` };
     case 'alpha': return { need: `Braucht einen Sieg über das ${ALPHA.name}`, where: `Kampf-Tab, Welle ${ALPHA.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'boss': return { need: `Braucht einen Sieg über das ${ASGARD.name}`, where: `Kampf-Tab, Welle ${ASGARD.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'mimi': return { need: `Braucht einen Sieg über das ${MIMI.name}`, where: `Kampf-Tab, Welle ${MIMI.wave}, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };

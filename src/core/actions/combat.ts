@@ -61,7 +61,7 @@ export function buyCombatEnz(s: GameState, id: CombatEnzId): boolean {
 
 /** Phagozytose verfügbar: Stufe Eukaryot, Gen Arp2/3, mindestens eine Jägerzelle */
 export function phagoOpen(s: GameState): boolean {
-  return stageOf(s) === 3 && (s.prestige.genes.arp23 ?? 0) > 0 && s.run.creatures > 0;
+  return stageOf(s) >= 3 && (s.prestige.genes.arp23 ?? 0) > 0 && s.run.creatures > 0;
 }
 export function quotePhago(s: GameState): Quote {
   const lvl = s.run.phago ?? 0;
@@ -82,7 +82,7 @@ export function buyPhago(s: GameState): boolean {
 
 /** Hydrolasen-Upgrades: ab dem ersten Lysosom (Gen V-ATPase) */
 export function hydroOpen(s: GameState): boolean {
-  return stageOf(s) === 3 && (s.run.structures.lysosom?.count ?? 0) > 0 && s.run.creatures > 0;
+  return stageOf(s) >= 3 && (s.run.structures.lysosom?.count ?? 0) > 0 && s.run.creatures > 0;
 }
 export function quoteHydro(s: GameState, id: HydroUpId): Quote {
   const d = HYDRO[id];

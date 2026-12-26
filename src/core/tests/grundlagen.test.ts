@@ -641,7 +641,7 @@ describe('v0.26.0: Stufe Eukaryot', () => {
     expect(s.run.structures.zytoplasma.count).toBe(0);
     // Stammbaum 3 ist offen, Zellverbund kommt erst
     expect(geneOpen(s, 'globine')).toBe(true);
-    expect(geneOpen(s, 'zellverbund')).toBe(false);
+    expect(geneOpen(s, 'csaA')).toBe(false);
     // Der nächste Generationswechsel bleibt in Stufe 3
     s.run.maxBiomass = D(1e12);
     s.run.biomass = D(1e12);

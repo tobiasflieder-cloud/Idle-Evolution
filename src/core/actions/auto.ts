@@ -1,10 +1,11 @@
 // Auto-Kauf (Strukturen und Ertrag)
-import { PROD, STRUCT, TRAITS, TRAIT, type StructureId, type TraitId } from '../data';
+import { CELL, PROD, STRUCT, TRAITS, TRAIT, type StructureId, type CellTypeId, type TraitId } from '../data';
 import { hasMilestone } from '../genome';
 import { D, costSeries, type Num } from '../num';
 import type { GameState } from '../state';
 import { scaleOf } from '../tick';
 import type { BulkRes } from './bulk';
+import { buyCell, cellOpen, cellTypesOf, quoteCell } from './cells';
 import { buyTrait, quoteTrait, traitGate, traitText } from './combat';
 import { setAutoCtx } from './log';
 import { trpLRiboGain } from './prestige';
@@ -29,6 +30,8 @@ export const autoKey = {
   eff: (id: StructureId) => `eff:${id}`,
   /** v0.67.0 (Punkt 272): Merkmal der Jägerzellen, freigeschaltet mit dem Meilenstein Transposons */
   trait: (id: TraitId) => `trait:${id}`,
+  /** v0.69.0: Zellteilung eines Zelltyps (Stufe 4), wie die Strukturen ab dem lac-Operon */
+  cell: (id: CellTypeId) => `zelltyp:${id}`,
 };
 /** Gehört der Schlüssel zu einer Struktur? (alles mit Doppelpunkt stammt aus den zurückgenommenen Bereichen) */
 export function isStructAutoKey(key: string): boolean { return !key.includes(':') && key in STRUCT; }
@@ -46,13 +49,16 @@ export function effAutoUnlocked(s: GameState): boolean {
 export function isTraitAutoKey(key: string): boolean { return key.startsWith('trait:') && key.slice(6) in TRAIT; }
 /** Punkt 272: Auto für die Merkmale (Meilenstein Transposons) */
 export function traitAutoUnlocked(s: GameState): boolean { return hasMilestone(s, 'transposons'); }
+/** v0.69.0: Schlüssel eines Zelltyps (`zelltyp:<Typ>`) */
+export function isCellAutoKey(key: string): boolean { return key.startsWith('zelltyp:') && key.slice(8) in CELL; }
 export function autoOn(s: GameState, key: string): boolean {
   if (isTraitAutoKey(key)) return traitAutoUnlocked(s) && !!s.settings.auto?.[key];
   if (isEffAutoKey(key)) return effAutoUnlocked(s) && !!s.settings.auto?.[key];
+  if (isCellAutoKey(key)) return cellOpen(s, key.slice(8) as CellTypeId) && !!s.settings.auto?.[key];
   return isStructAutoKey(key) && !!s.settings.auto?.[key];
 }
 export function setAuto(s: GameState, key: string, on: boolean): void {
-  if (!isStructAutoKey(key) && !isEffAutoKey(key) && !isTraitAutoKey(key)) return;
+  if (!isStructAutoKey(key) && !isEffAutoKey(key) && !isTraitAutoKey(key) && !isCellAutoKey(key)) return;
   if (!s.settings.auto) s.settings.auto = {};
   s.settings.auto[key] = on;
 }
@@ -64,6 +70,7 @@ export function dropNonStructAuto(s: GameState): void {
 /** Anzeigename eines Auto-Eintrags (Willkommen zurück, Punkt 207) */
 export function autoLabel(s: GameState, key: string): string {
   if (isEffAutoKey(key)) { const id = key.slice(4) as StructureId; return `${structDef(s, id).name}: ${STRUCT[id].eff?.label ?? 'Ertrag'}`; }
+  if (isCellAutoKey(key)) return CELL[key.slice(8) as CellTypeId].name;
   if (isTraitAutoKey(key)) return traitText(s, key.slice(6) as TraitId).name;
   return STRUCT[key as StructureId] ? structDef(s, key as StructureId).name : key;
 }
@@ -121,6 +128,14 @@ export function autoTraitEntries(s: GameState): AutoEntry[] {
     return { key, name: autoLabel(s, key), lock: null, on, paused: on && wait };
   });
 }
+/** v0.69.0: Gruppe „Zelltypen“ im Menü, nur im Zellverbund; dieselbe Grenze wie die Strukturen */
+export function autoCellEntries(s: GameState): AutoEntry[] {
+  if (!autoUnlocked(s)) return [];
+  return cellTypesOf(s).map((id) => {
+    const key = autoKey.cell(id);
+    return { key, name: autoLabel(s, key), lock: null, on: autoOn(s, key), paused: false };
+  });
+}
 /** Abzeichen „Auto“ an einer Zeile: läuft der Eintrag automatisch, und ist er gerade pausiert? */
 export function autoBadgeOf(s: GameState, key: string): { on: boolean; paused: boolean } {
   if (isEffAutoKey(key)) {
@@ -138,12 +153,12 @@ export function autoMenuOpen(s: GameState): boolean {
 }
 /** Zahl der aktiven Einträge (eingeschaltet und frei) für den Auto-Knopf */
 export function autoActiveCount(s: GameState): number {
-  return [...(autoUnlocked(s) ? autoEntries(s) : []), ...autoEffEntries(s), ...autoTraitEntries(s)].filter((e) => e.on && !e.lock).length;
+  return [...(autoUnlocked(s) ? autoEntries(s) : []), ...autoEffEntries(s), ...autoTraitEntries(s), ...autoCellEntries(s)].filter((e) => e.on && !e.lock).length;
 }
-export type AutoGroup = 'struct' | 'eff' | 'trait';
+export type AutoGroup = 'struct' | 'eff' | 'trait' | 'cell';
 /** „Alle an/aus“ einer Gruppe: nur freie Einträge; gesperrte bleiben, wie sie sind */
 export function setAutoAll(s: GameState, on: boolean, group: AutoGroup = 'struct'): void {
-  for (const e of group === 'eff' ? autoEffEntries(s) : group === 'trait' ? autoTraitEntries(s) : autoEntries(s)) if (!e.lock) setAuto(s, e.key, on);
+  for (const e of group === 'eff' ? autoEffEntries(s) : group === 'trait' ? autoTraitEntries(s) : group === 'cell' ? autoCellEntries(s) : autoEntries(s)) if (!e.lock) setAuto(s, e.key, on);
 }
 /**
  * Ausgabegrenze je Währung: Biomasse (und die Lipide, die Strukturen ab Stufe 2 mitkosten; ohne eigene Wahl das alte
@@ -158,7 +173,7 @@ export function setAutoLimit(s: GameState, v: 'none' | 'half', res: 'biomasse' |
 }
 /** Was der Auto-Kauf ausgegeben und gekauft hat (Willkommen zurück, Punkt 207) */
 export interface AutoStats { spent: Record<BulkRes, Num>; genes: Num; bought: Record<string, number> }
-export function newAutoStats(): AutoStats { return { spent: { biomasse: D(0), protein: D(0), enzym: D(0) }, genes: D(0), bought: {} }; }
+export function newAutoStats(): AutoStats { return { spent: { biomasse: D(0), protein: D(0), enzym: D(0), camp: D(0) }, genes: D(0), bought: {} }; }
 
 interface AutoCand { key: string; cost: Num; lipids: Num; buy: () => boolean }
 /** Alle eingeschalteten, kaufbaren Strukturen mit dem Preis eines Stücks (gesperrte und nutzlose übersprungen) */
@@ -176,6 +191,10 @@ function autoCands(s: GameState): AutoCand[] {
     out.push({ key: k, cost, lipids, buy: () => {
       r.biomass = r.biomass.sub(cost); r.lipids = r.lipids.sub(lipids); r.structures[d.id].count += 1; return true;
     } });
+  }
+  for (const id of cellTypesOf(s)) {
+    const k = autoKey.cell(id);
+    if (autoOn(s, k)) out.push({ key: k, cost: quoteCell(s, id, 1).cost, lipids: D(0), buy: () => buyCell(s, id, 1) });
   }
   return out;
 }

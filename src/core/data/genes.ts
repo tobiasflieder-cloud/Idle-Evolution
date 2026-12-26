@@ -9,7 +9,7 @@ export type GeneId =
   | 'sec61' | 'fatp' | 'aktin' | 'histon' | 'copii' | 'seipin' | 'tubulin' | 'topo2' | 'srp' | 'dynein' | 'spliceo' | 'mito' | 'eukaryot' | 'cofaktor' | 'recycling' | 'mapk'
   // Stufe 3 (Eukaryot), Wurzel Aktomyosin
   | 'globine' | 'cox' | 'myosin' | 'telomer' | 'vatpase' | 'spektrin' | 'nup' | 'm6p' | 'tomtim' | 'arp23' | 'kohesin'
-  | 'rnai' | 'genomdup' | 'fas' | 'mitoteil' | 'p450' | 'zellverbund' | 'vittrans'
+  | 'rnai' | 'genomdup' | 'fas' | 'mitoteil' | 'p450' | 'csaA' | 'vittrans'
   // Zählende Boni (Feedback 188)
   | 'crispr' | 'zweikomp' | 'netzwerk' | 'altspleiss' | 'bossmem' | 'endogen' | 'eve' | 'metabolon'
   // Biomasse-Gene (Feedback 191)
@@ -23,15 +23,35 @@ export type GeneId =
   // DNA-Gene der späten Stufe 2 (Punkt 268)
   | 'orc' | 'mcm' | 'kondensin' | 'porvor'
   | 'spase' | 'h3h4' | 'raptor' | 'u456'
-  | 'coxn' | 'terc' | 'separase';
+  | 'coxn' | 'terc' | 'separase'
+  // Stufe 4 (Zellverbund), Wurzel csaA
+  | 'acaA' | 'carA' | 'pdsA';
 /** Äste des Stammbaums (Feedback 56) */
-export type BranchId = 'wachstum' | 'stoffwechsel' | 'kampf' | 'erbgut';
+export type BranchId = 'wachstum' | 'stoffwechsel' | 'kampf' | 'erbgut' | 'signale' | 'wanderung' | 'frucht' | 'abwehr';
 export const BRANCHES: { id: BranchId; name: string; res: string }[] = [
   { id: 'wachstum', name: 'Wachstum', res: 'biomasse' },
   { id: 'stoffwechsel', name: 'Stoffwechsel', res: 'atp' },
   { id: 'kampf', name: 'Kampf', res: 'beutereste' },
   { id: 'erbgut', name: 'Erbgut', res: 'dna' },
 ];
+/** Äste des Stammbaums 4 (Zellverbund); gebaut ist bisher nur „Signale“ */
+export const BRANCHES4: { id: BranchId; name: string; res: string }[] = [
+  { id: 'wanderung', name: 'Wanderung', res: 'biomasse' },
+  { id: 'signale', name: 'Signale', res: 'camp' },
+  { id: 'frucht', name: 'Fruchtkörper', res: 'lipid' },
+  { id: 'erbgut', name: 'Erbgut', res: 'dna' },
+  { id: 'abwehr', name: 'Abwehr', res: 'beutereste' },
+];
+export const branchesOf = (stage: Stage) => (stage === 4 ? BRANCHES4 : BRANCHES);
+/** Verdeckte Plätze im Stammbaum 4 („kommt bald“): nur Anzeige, noch keine Gene */
+export const TREE4_SOON: { branch: BranchId; tier: number; col: number }[] = [
+  { branch: 'wanderung', tier: 1, col: 0 }, { branch: 'wanderung', tier: 2, col: 0 }, { branch: 'wanderung', tier: 3, col: 0 },
+  { branch: 'frucht', tier: 3, col: 1 }, { branch: 'frucht', tier: 4, col: 1 }, { branch: 'frucht', tier: 5, col: 1 },
+  { branch: 'erbgut', tier: 3, col: 2 }, { branch: 'erbgut', tier: 4, col: 2 },
+  { branch: 'abwehr', tier: 1, col: 3 }, { branch: 'abwehr', tier: 2, col: 3 }, { branch: 'abwehr', tier: 3, col: 3 },
+];
+/** Preiseinheit des Stammbaums 4 (DNA), geschätzt; Balancing mit Schritt 3 des Zellverbunds */
+export const G4 = 1e13;
 /** Preiseinheit des Stammbaums 3 (DNA), per Simulation eingestellt */
 export const G3 = 2e10;
 /**
@@ -39,7 +59,7 @@ export const G3 = 2e10;
  * um feste Faktoren billiger als bis v0.36 (gleiche Verhältnisse innerhalb des Stammbaums).
  * v0.63.0 (Punkt 263): Stufe 3 von 1e-4 auf 5e-3, weil der Eukaryot durch die neuen DNA-Quellen mit rund 100 Mrd. DNA beginnt.
  */
-export const GENE_SCALE: Record<number, number> = { 1: 1, 2: 1e-4, 3: 5e-3 };
+export const GENE_SCALE: Record<number, number> = { 1: 1, 2: 1e-4, 3: 5e-3, 4: 1 };
 export interface GeneDef {
   id: GeneId;
   name: string;
@@ -242,7 +262,13 @@ export const GENES: GeneDef[] = [
   { id: 'ampk', stage: 3, name: 'AMPK', title: 'Energiesensor', info: 'Die AMP-aktivierte Kinase misst, wie knapp ATP ist. Bei Mangel drosselt sie teure Synthesen, fördert die Aufnahme von Zucker und den Bau neuer Mitochondrien. ATP wächst mit den gekauften Ertrag-Stufen dieser Generation.', baseCost: 160000 * G3, ratio: 1.5, max: 5, mult: 1, branch: 'stoffwechsel', tier: 7, col: 1, parents: ['metabolon'], count: { per: 0.01, on: 'yield', to: ['atp'], every: 10 } },
   { id: 'kinetochor', stage: 3, name: 'Kineto\u00ADchor', title: 'CENP-Proteine: Griff am Chromosom', info: 'CENP-Proteine bilden am Centromer das Kinetochor. Dort greifen die Mikrotubuli der Spindel an und ziehen die Chromosomen auseinander. Jede abgeschlossene Generation bringt mehr DNA beim Wechsel.', baseCost: 150000 * G3, ratio: 1.5, max: 5, mult: 1, branch: 'erbgut', tier: 7, col: 3, parents: ['cdk'], count: { per: 0.01, on: 'gens', to: ['dna'] } },
   // Spitze
-  { id: 'zellverbund', stage: 3, name: 'Zellverbund', title: 'Nächste Stufe', info: 'Einzelne Zellen tun sich zusammen, teilen sich die Arbeit und senden Signalstoffe, wie die sozialen Amöben. Braucht einen Sieg über das Mimivirus. Kommt später.', baseCost: 3e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 10, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' }, soon: true },
+  // Wurzel von Stammbaum 4 (Zellverbund). `soon` bleibt, bis die Stufe fertig ist (Schritt 3 von 3): vorher ist sie nicht erreichbar.
+  { id: 'csaA', stage: 3, name: 'csaA', title: 'Contact site A: Haftprotein', info: 'csA ist ein Haftprotein auf der Oberfläche hungernder Dictyostelium-Amöben. Es bindet an das gleiche Protein der Nachbarzelle: Aus Einzelgängern wird ein Verbund, der sich die Arbeit teilt. Löst den Schritt zum Zellverbund aus. Braucht einen Sieg über das Mimivirus.', baseCost: 3e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 10, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' }, soon: true },
+
+  // ---------- Stammbaum Stufe 4 (Zellverbund), Wurzel csaA (v0.69.0: Zweig Signale) ----------
+  { id: 'acaA', stage: 4, name: 'acaA', title: 'Adenylatcyclase A', info: 'Das Enzym in der Membran baut ATP zu cAMP um, dem Botenstoff der Amöben. Trifft ein cAMP-Puls auf die Zelle, wird es selbst aktiv und gibt das Signal verstärkt weiter. cAMP ×1,25 pro Stufe.', baseCost: 2 * G4, ratio: 2.2, max: 10, mult: 1.25, branch: 'signale', tier: 1, col: 1, parents: [] },
+  { id: 'carA', stage: 4, name: 'carA', title: 'cAMP-Rezeptor cAR1', info: 'Der Rezeptor cAR1 in der Plasmamembran erkennt cAMP von außen. Je mehr Rezeptoren eine Zelle trägt, desto schwächere Signale reichen ihr. Stufen der Zelltypen kosten ×0,93 cAMP pro Stufe.', baseCost: 3 * G4, ratio: 2.2, max: 10, mult: 0.93, branch: 'signale', tier: 1, col: 2, parents: [] },
+  { id: 'pdsA', stage: 4, name: 'pdsA', title: 'Phosphodiesterase: cAMP-Wellen', info: 'Die Phosphodiesterase baut cAMP zwischen den Zellen ab. Erst dadurch verebbt jeder Puls, und der nächste ist wieder zu erkennen: cAMP läuft in Wellen durch den Verbund und stimmt alle Zellen aufeinander ab. Alle Zelltypen ×1,1 pro Stufe.', baseCost: 20 * G4, ratio: 2.4, max: 10, mult: 1.1, branch: 'signale', tier: 2, col: 1.5, parents: ['acaA', 'carA'] },
 ];
 /** Gene, die sich eine Wirkung teilen (Punkt 264): Original zuerst, dann seine Teil-Gene */
 export const PARTS: Partial<Record<GeneId, GeneId[]>> = {};

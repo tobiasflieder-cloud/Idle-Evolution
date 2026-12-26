@@ -49,7 +49,7 @@ export const store = $state({
   /** Element, zu dem nach einem Tab-Wechsel gesprungen wird (Tor-Hinweise, Feedback 65) */
   focus: null as string | null,
   /** Zellreiter: Strukturen oder alle Upgrades (Feedback 115) und Filter der Upgrades (Feedback 131) */
-  cellView: 'struct' as 'struct' | 'up',
+  cellView: 'struct' as 'struct' | 'typen' | 'up',
   upFilter: 'eff' as 'alle' | 'eff' | 'eco' | 'special',
   /** Stoffwechsel: geöffnetes Glied des Flussbilds (null = Engpass bzw. Energie, Feedback 179) */
   metaOpen: null as FlowNode | null,
@@ -68,7 +68,7 @@ export const store = $state({
   evolving: false,
   /** Ereignis: Endosymbiose (Gen Mitochondrium gekauft) */
   endosymbiosis: false,
-  /** Punkt 274c: Willkommens-Bildschirm „Eukaryot“ von Hand geöffnet */
+  /** Punkt 274c: Willkommens-Bildschirm der Stufe (Eukaryot, Zellverbund) von Hand geöffnet */
   eukWelcome: false,
   /** Punkt 217: vorgemerkter DNA-Kauf (wartet auf „Bestätigen“) */
   dnaPend: { key: null } as Pending,
@@ -99,6 +99,7 @@ export function jumpTo(tabId: Tab | 'synthese' | 'generation', focus: string) {
   if (evo) store.evoTab = evo;
   if (tab === 'stoffwechsel') store.metaOpen = flowNodeFor(focus) ?? store.metaOpen;
   if (focus.startsWith('struct-')) store.cellView = 'struct';
+  if (focus.startsWith('cell-')) store.cellView = 'typen';
   if (focus.startsWith('up-')) { store.cellView = 'up'; keepFilterFor(focus.slice(3) as StructureId); }
   store.tab = tab;
   store.focus = focus;

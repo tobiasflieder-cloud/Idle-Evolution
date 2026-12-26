@@ -66,7 +66,7 @@
   const tabs = $derived(
     (
       [
-        { id: 'zelle', label: 'Zelle', icon: 'zelle', show: true },
+        (s.prestige.stage ?? 1) >= 4 ? { id: 'zelle', label: 'Verbund', icon: 'verbund', show: true } : { id: 'zelle', label: 'Zelle', icon: 'zelle', show: true },
         { id: 'stoffwechsel', label: 'Stoff\u00ADwechsel', icon: 'stoffwechsel', show: true },
         { id: 'kampf', label: 'Kampf', icon: 'kampf', show: combatUnlocked(s) },
         { id: 'labor', label: 'Labor', icon: 'labor', show: synthOpen(s) },

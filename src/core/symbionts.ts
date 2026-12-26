@@ -12,13 +12,13 @@ export function symbiontLevel(s: GameState, id: SymbiontId): number {
 export function symbiontFactor(id: SymbiontId, lvl: number): number {
   return 1 + SYMBIONT[id].per * lvl;
 }
-/** Wirkung im Spiel: nur in der Stufe Eukaryot */
+/** Wirkung im Spiel: ab der Stufe Eukaryot, auch im Zellverbund */
 export function symbiontMult(s: GameState, id: SymbiontId): number {
   return (s.prestige.stage ?? 1) >= 3 ? symbiontFactor(id, symbiontLevel(s, id)) : 1;
 }
-/** Kann der Gast jetzt aufgenommen werden? Boss in dieser Generation besiegt, höchstens eine Stufe je Generation */
+/** Kann der Gast jetzt aufgenommen werden? Boss in dieser Generation besiegt, höchstens eine Stufe je Generation; im Zellverbund kommen keine neuen dazu */
 export function symbiontOpen(s: GameState, id: SymbiontId): boolean {
-  return (s.prestige.stage ?? 1) >= 3 && s.run.highestWave >= SYMBIONT[id].wave && (s.prestige.symbGen?.[id] ?? 0) !== s.prestige.generation;
+  return (s.prestige.stage ?? 1) === 3 && s.run.highestWave >= SYMBIONT[id].wave && (s.prestige.symbGen?.[id] ?? 0) !== s.prestige.generation;
 }
 /** Alle offenen Angebote */
 export function symbiontOffers(s: GameState): SymbiontId[] {

@@ -57,11 +57,13 @@
   /** ab Stufe 2 (Proto-Eukaryot und Eukaryot): Lipide statt Aminosäuren in der Leiste */
   const stage2 = $derived(stageOf(s) >= 2);
   const s3 = $derived(stageOf(s) >= 3);
+  /** Name des ersten Reiters */
+  const home = $derived(stageOf(s) >= 4 ? 'Verbund' : 'Zelle');
   const aminoShort = $derived(hasRibo && aminoIn < L.riboMax * 0.995);
   const chips = $derived<Chip[]>([
     {
       id: 'biomasse', short: fmtMass(s.run.biomass), amount: fmtMass(s.run.biomass), rate: `+${fmtMass(L.biomassRate)}/s`,
-      rows: [{ label: 'Gebildet', value: `${fmtMass(L.biomassRate)}/s` }, ...cnt('biomasse')],
+      rows: [{ label: 'Gebildet', value: `${fmtMass(L.biomassRate)}/s` }, ...(L.cells.bio > 0 ? [{ label: 'darin Fresszellen', value: `${fmtMass(L.cells.bio)}/s` }] : []), ...cnt('biomasse')],
       hint: 'Hauptwährung: Damit kaufst du Strukturen und Jägerzellen.',
       show: true,
     },
@@ -70,6 +72,8 @@
       rows: [
         { label: 'Bildung (Kapazität)', value: per(L.atpSupply) }, { label: 'Bedarf aller Prozesse', value: per(L.atpDemand) }, { label: 'Auslastung', value: `${fmt(atpLoad * 100, 0)} %` },
         ...(L.mitoCap > 0 ? [{ label: 'Veratmet / Kapazität Mitochondrien', value: `${fmt(L.respired)} / ${fmt(L.mitoCap)} Glukose/s` }] : []),
+        ...(L.cells.atp > 0 ? [{ label: 'darin Energiezellen', value: per(L.cells.atp) }] : []),
+        ...(L.cells.buffer > 0 ? [{ label: 'Aus Reserven der Speicherzellen', value: per(L.cells.buffer) }] : []),
         ...cnt('atp'),
       ],
       balance: L.atpSupply < L.atpDemand * 0.995
@@ -138,10 +142,11 @@
         { label: 'Fettsäure-Transporter', value: per(L.lipidTrans) },
         { label: 'Aus dem Zytoplasma', value: per(L.lipidZyto) },
         ...(L.lipidSer > 0 ? [{ label: 'Glattes ER', value: per(L.lipidSer) }] : []),
+        ...(L.cells.lipid > 0 ? [{ label: 'Speicherzellen', value: per(L.cells.lipid) }] : []),
         ...cnt('lipid'),
       ],
       // Punkt 238 (v0.58.0): Tipps, woher Lipide kommen, stehen hier statt in jeder Struktur-Karte
-      hint: `Baumaterial für Membranen: Membran-Organellen brauchen ab dem 10. Stück zusätzlich Lipide. Mehr Lipide: Fettsäure-Transporter (Zelle)${stageOf(s) >= 3 ? ', glattes ER (Zelle)' : ''}, Lipidtröpfchen (Stoffwechsel), das Gen Seipin und die Acetyl-CoA-Carboxylase im Labor.`,
+      hint: `Baumaterial für Membranen: Membran-Organellen brauchen ab dem 10. Stück zusätzlich Lipide. Mehr Lipide: Fettsäure-Transporter (${home})${stageOf(s) >= 3 ? `, glattes ER (${home})` : ''}${stageOf(s) >= 4 ? ', Speicherzellen' : ''}, Lipidtröpfchen (Stoffwechsel), das Gen Seipin und die Acetyl-CoA-Carboxylase im Labor.`,
       show: stage2,
     },
     {
@@ -173,6 +178,12 @@
       hint: 'Verdauungsenzyme der Lysosomen; für die Hydrolasen-Upgrades im Kampf.',
       show: s3 && (s.run.structures.lysosom?.count ?? 0) > 0,
     },
+    {
+      id: 'camp', short: fmt(s.run.camp), amount: fmt(s.run.camp), rate: `+${fmt(L.campRate, 2)}/s`,
+      rows: [{ label: 'Kernzellen', value: `${fmt(L.campRate - L.cells.camp, 2)}/s` }, { label: 'Signalzellen', value: `${fmt(L.cells.camp, 2)}/s` }],
+      hint: 'Botenstoff des Verbunds, bezahlt die Stufen der Zelltypen. Hungernde Dictyostelium-Amöben senden cAMP in Pulsen aus. Die Nachbarn antworten, leiten das Signal weiter und wandern zur Quelle. So sammeln sich bis zu 100.000 Zellen.',
+      show: stageOf(s) >= 4,
+    },
   ]);
   const visible = $derived(chips.filter((c) => c.show));
   const atp = $derived(visible.find((c) => c.id === 'atp'));
@@ -185,8 +196,8 @@
   const all = $derived([...COLS, 'atp' as ResId, ...visible.map((c) => c.id).filter((id) => !COLS.includes(id) && id !== 'atp')]
     .map((id) => visible.find((c) => c.id === id)).filter((c): c is Chip => !!c));
   const cols = $derived(COLS.map((id) => chips.find((c) => c.id === id && c.show) ?? null));
-  /** Kompakte Zahlen für die Leiste: kein Leerzeichen vor der Einheit („5,51k“, „4,22µg“) */
-  const tight = (x: string) => x.replace(/\s+(?=[^\d\s+−-])/g, '');
+  /** Kompakte Zahlen für die Leiste: kein Leerzeichen vor der Einheit („5,51k“, „4,22µg“); sehr große mit einer Nachkommastelle („2,1e23“) */
+  const tight = (x: string) => x.replace(/\s+(?=[^\d\s+−-])/g, '').replace(/(,\d)\d+(?=e\d)/, '$1');
   /** Antippen der Leiste: Übersicht auf bzw. zu; die angetippte Ressource ist darin ausgeklappt */
   function toggle(id: ResId) {
     if (panel) { panel = false; sel = null; }
@@ -214,7 +225,7 @@
               <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val neg">leer</span></span>
               <span class="rate num neg">−{tight(fmt(c.empty.missing))}/s</span>
             {:else}
-              <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num" class:serif={c.id === 'biomasse'}>{tight(c.short)}{#if RES_UNIT[c.id]}<small class="u">{RES_UNIT[c.id]}</small>{/if}</span></span>
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num" class:serif={c.id === 'biomasse'} class:exp={/\de\d/.test(c.short)}>{tight(c.short)}{#if RES_UNIT[c.id]}<small class="u">{RES_UNIT[c.id]}</small>{/if}</span></span>
               {#if c.rate}{@const rp = splitRate(tight(c.rate))}<span class="rate num" class:neg={c.bad} class:short={!!c.warn && !c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{rp[0]}{#if RES_UNIT[c.id]}<small class="u">{RES_UNIT[c.id]}</small>{/if}{rp[1]}{#if c.warn}<b class="wtag" title="Aminosäuren fehlen">{c.warn}</b>{/if}</span>{/if}
             {/if}
           </button>
@@ -324,6 +335,8 @@
   .val { font-weight: 700; font-size: 0.9rem; color: var(--ink); white-space: nowrap; letter-spacing: -0.01em; }
   .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
   .bio .val { font-size: 0.95rem; }
+  /* e-Schreibweise: eine Nummer kleiner, damit sie auch bei 360 px ganz zu sehen ist */
+  .val.exp { font-size: 0.8rem; letter-spacing: -0.03em; }
   .rate.neg, .val.neg { color: var(--bad); }
   /* Punkt 250: Rate bleibt sichtbar, Mangel nur markiert */
   .rate.short, .prate.short { color: var(--ochre); }

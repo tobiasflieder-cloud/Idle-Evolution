@@ -2,11 +2,11 @@
  * Zählende Boni (Feedback 188): Gene, deren Wirkung mit dem eigenen Fortschritt wächst.
  * Einfach „+x %“ ohne Deckel; mehrere Boni auf dieselbe Größe addieren sich (1 + Summe).
  */
-import { GENES, GENE, PARTS, wave, ASGARD, ALPHA, MIMI, COUNTERS as COUNTERS_TEXT, COUNT_TARGET as COUNT_TARGET_TEXT, type CounterId, type CountTarget, type GeneId, type Stage, metaEff } from './data';
+import { GENES, GENE, PARTS, wave, waveStage, ASGARD, ALPHA, MIMI, COUNTERS as COUNTERS_TEXT, COUNT_TARGET as COUNT_TARGET_TEXT, type CounterId, type CountTarget, type GeneId, type Stage, metaEff } from './data';
 import type { GameState } from './state';
 
 /** Schlüssel eines Gegnertyps: gleiche Namen in verschiedenen Stufen zählen getrennt */
-export const foeKey = (stage: Stage, name: string) => `${stage}:${name}`;
+export const foeKey = (stage: Stage, name: string) => `${waveStage(stage)}:${name}`;
 
 /** Gekaufte Upgrade-Stufen dieser Generation: Pfade, Enzym-Stufen, Stoffwechsel, Merkmale, Kampf und DNA (ohne Strukturen und Jägerzellen) */
 export function upgradesBought(s: GameState): number {

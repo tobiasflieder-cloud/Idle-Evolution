@@ -1,7 +1,7 @@
 # Proto-Eukaryot und Eukaryot
 
 ## Stufe 2: Eukaryot (Proto-Eukaryot gebaut in v0.19.0, Stufe Eukaryot gebaut in v0.26.0)
-Der Proto-Eukaryot (bis zum Mitochondrium) und die Stufe Eukaryot (bis zum Mimivirus) sind gebaut, siehe „Umsetzung Proto-Eukaryot (v0.19.0)“ und „Umsetzung Stufe Eukaryot (v0.26.0)“ am Ende dieses Abschnitts. Als Nächstes kommt der Zellverbund (noch nicht bauen).
+Der Proto-Eukaryot (bis zum Mitochondrium) und die Stufe Eukaryot (bis zum Mimivirus) sind gebaut, siehe „Umsetzung Proto-Eukaryot (v0.19.0)“ und „Umsetzung Stufe Eukaryot (v0.26.0)“ am Ende dieses Abschnitts. Als Nächstes kommt der Zellverbund (Schritt 1 von 3 gebaut in v0.69.0, noch gesperrt; siehe `zellverbund.md`).
 
 **Entschieden**
 - **Der Übergang ist eine echte Evolution und dauerhaft:** Ist der Eukaryot einmal erreicht, startet jede neue Generation direkt als Eukaryot. Die Prokaryoten-Stufe spielt man also nur einmal.

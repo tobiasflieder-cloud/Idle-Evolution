@@ -68,6 +68,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.67.0 | `c4bdf17` |
 | v0.68.0 | `ff8ecac` |
 
+## v0.69.0 – Zellverbund, Schritt 1 von 3: Grundgerüst
+**Im Spiel noch nicht erreichbar:** *csaA* bleibt `soon: true`, bis Schritt 3 fertig ist.
+- **Stufe 4:** `Stage` 4, `STAGE4`-Maßstab, `evolve4()`. Das Platzhalter-Gen `zellverbund` heißt jetzt *csaA*. Es bleiben DNA, Genom, Gene, Mitochondrium, Endosymbionten, Labor und Einstellungen.
+- **Verbund-Reiter:** Kern · Zelltypen · Upgrades, Kolonie statt einzelner Zelle, einklappbares Kolonie-Bild, Willkommens-Fenster.
+- **Zelltypen:** Fress-, Energie-, Speicher- und Signalzellen. Zellteilung kostet Biomasse, Typ-Stufen kosten cAMP. „Alle +1“ und Auto-Kauf. Wander- und Schutzzellen „kommt bald“.
+- **cAMP:** neue Ressource in Leiste und Übersicht (Stufe 4 zeigt Biomasse, Proteine, Lipide, cAMP).
+- **Stammbaum 4:** Zweig Signale mit *acaA*, *carA*, *pdsA*; übrige Zweige als verdeckte Plätze.
+- **Leiste (alle Stufen):** Zahlen in e-Schreibweise mit einer Nachkommastelle und etwas kleiner, damit sie bei 360 px nicht abgeschnitten sind.
+- **Spielstand:** neu `run.cells`, `run.camp`, `settings.seenVerbund`, `settings.colony`; Standardwerte genügen, keine Migration.
+- **Tests:** `src/core/tests/v069-zellverbund.test.ts`. Probe-Simulation: `SIM_VERBUND=1`, Ergebnis in `docs/design/zellverbund.md`.
+
 ## v0.68.0 – Cofaktor-Leiste, Energie-Hebel, Sparsamkeit (Punkte 275–278)
 - **Labor (275):** Cofaktor-Vorräte als Raster mit 4 Spalten, Zahl rechtsbündig.
 - **Energie-Hebel (276):** Cristae ×1,2 → ×1,5, Amylase ×1,1 → ×1,25, Bindeproteine ×1,12 → ×1,2 je Stufe. Transporter-Affinität: Preis je Stufe ×1,9 → ×2,0, mit dem Mitochondrium ×2,2 (`eff.ratioMito`).

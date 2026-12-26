@@ -2,7 +2,7 @@
 // Farben als CSS-Variablen (app.css), damit sie im hellen und im dunklen Design passen; das Icon steht immer mit dabei,
 // damit man die Ressource nicht nur an der Farbe erkennen muss.
 
-export type ResId = 'biomasse' | 'atp' | 'glukose' | 'aminosaeure' | 'protein' | 'enzym' | 'beutereste' | 'nukleotid' | 'dna' | 'lipid' | 'fremdgen' | 'sauerstoff' | 'hydrolase' | 'cofaktor';
+export type ResId = 'biomasse' | 'atp' | 'glukose' | 'aminosaeure' | 'protein' | 'enzym' | 'beutereste' | 'nukleotid' | 'dna' | 'lipid' | 'fremdgen' | 'sauerstoff' | 'hydrolase' | 'cofaktor' | 'camp';
 
 export interface ResDef {
   name: string;
@@ -31,6 +31,8 @@ export const RES: Record<ResId, ResDef> = {
   hydrolase: { name: 'Hydrolasen', icon: 'hydrolase', color: 'var(--r-hydrolase)', soft: 'var(--r-hydrolase-soft)' },
   // Biosynthese (v0.32.0)
   cofaktor: { name: 'Cofaktoren', icon: 'synthese', color: 'var(--r-cofaktor)', soft: 'var(--r-cofaktor-soft)' },
+  // Stufe 4 (Zellverbund, v0.69.0)
+  camp: { name: 'cAMP', icon: 'camp', color: 'var(--r-camp)', soft: 'var(--r-camp-soft)' },
 };
 
 /**

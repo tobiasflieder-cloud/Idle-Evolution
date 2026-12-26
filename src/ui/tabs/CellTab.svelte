@@ -16,6 +16,8 @@
   import BuyAmount from '../components/BuyAmount.svelte';
   import Amt from '../components/Amt.svelte';
   import type { ResId } from '../resources';
+  import CellTypes from '../components/CellTypes.svelte';
+  import { cellTypesOf, quoteCell, quoteCellLevel } from '../../core/actions';
   import UpgradesView from '../components/UpgradesView.svelte';
   import ImpactLine from '../components/ImpactLine.svelte';
   import { autoUnlocked, specialPathsActive, trpLRiboGain } from '../../core/actions';
@@ -67,8 +69,11 @@
   // Scrollschritt die Höhe zu ändern. Scroll-Ereignisse höchstens einmal pro Bild, Layout ändert sich nur beim Umschalten.
   let compact = $state(false);
   /** Unterreiter: Strukturen oder alle Upgrades (Feedback 115) */
-  const view = $derived(store.cellView);
-  function setView(v: 'struct' | 'up') { if (store.cellView !== v) log('tab', { id: 'zelle-' + v }); store.cellView = v; }
+  const verbund = $derived(stage >= 4);
+  /** v0.69.0: im Verbund kommt „Zelltypen“ dazu */
+  const view = $derived(store.cellView === 'typen' && !verbund ? 'struct' : store.cellView);
+  const anyCell = $derived(cellTypesOf(s).some((id) => quoteCell(s, id, 1).ok || quoteCellLevel(s, id, 1).ok));
+  function setView(v: 'struct' | 'typen' | 'up') { if (store.cellView !== v) log('tab', { id: 'zelle-' + v }); store.cellView = v; }
   /** Antippen einer Strukturkarte: in den Reiter „Upgrades“ zu dieser Struktur springen (Feedback 131) */
   function openUp(id: StructureId) {
     log('win', { name: 'up-' + id });
@@ -133,7 +138,7 @@
     const L = s.live;
     const st = s.run.structures[d.id];
     switch (d.id) {
-      case 'zytoplasma': return [{ res: 'biomasse', value: `${fmtMass(L.biomassRate)}/s` }, { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }];
+      case 'zytoplasma': return [{ res: 'biomasse', value: `${fmtMass(L.biomassRate.sub(L.cells.bio))}/s` }, { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }];
       case 'membran': return [{ res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }];
       case 'ribosom': return [{ res: 'protein', value: `${fmt(L.proteinRate)}/s` }];
       case 'geissel': return [`Beute ${fmtFactor(preyMult(s))}`];
@@ -162,10 +167,11 @@
     switch (d.id) {
       case 'zytoplasma': {
         // Bei voller Energie: die Bildung geteilt durch den Anteil, den das Wachstum an ATP bekommt
-        const full = L.biomassRate.toNumber() / Math.max(0.01, L.sinkEff.wachstum);
+        const own = L.biomassRate.sub(L.cells.bio); // ohne Fresszellen (Stufe 4)
+        const full = own.toNumber() / Math.max(0.01, L.sinkEff.wachstum);
         const short = L.sinkEff.wachstum < 0.99;
         return {
-          segs: ['Bildet ', { res: 'biomasse', value: `${fmtMass(L.biomassRate)}/s` }, ' und ', { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }],
+          segs: ['Bildet ', { res: 'biomasse', value: `${fmtMass(own)}/s` }, ' und ', { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }],
           hint: short ? { text: 'Es fehlt ATP. Details im Stoffwechsel.', label: 'Bei voller Energie', value: `${fmtMass(full)}/s` } : undefined,
         };
       }
@@ -253,6 +259,8 @@
   }
 </script>
 
+<!-- Im Unterreiter Zelltypen steht stattdessen das kleine Kolonie-Bild -->
+{#if view !== 'typen' || starting}
 <div class="cellpin" class:compact bind:clientHeight={pinH}>
   <CellCanvas />
   <!-- Lupe: Zelle im Vollbild betrachten (Feedback 159); Antippen der Zelle selbst nimmt weiter Nahrung auf -->
@@ -260,25 +268,27 @@
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M15 15l6 6M10 7v6M7 10h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
   </button>
 </div>
+{/if}
 {#if zoomOpen}<CellZoom {stage} onclose={() => (zoomOpen = false)} />{/if}
 
 {#if starting}
   <Membrane tint="ochre" pulse>
-    <h3>Tippe auf die Zelle</h3>
+    <h3>Tippe auf {verbund ? 'den Verbund' : 'die Zelle'}</h3>
     <p class="small muted">
       Jeder Tipp nimmt Nahrung auf, die sofort zu Biomasse wird. Mit dem ersten <b>Zytoplasma</b>
-      läuft der Stoffwechsel von selbst.{#if stage === 2}{' '}Die Zelle ist jetzt viel größer: Alles kostet mehr, aber alle Gene wirken weiter.{:else if stage >= 3}{' '}Als Eukaryot ist die Zelle noch einmal viel größer: Alles kostet mehr, aber alle Gene wirken weiter.{/if}
+      läuft der Stoffwechsel von selbst.{#if stage === 2}{' '}Die Zelle ist jetzt viel größer: Alles kostet mehr, aber alle Gene wirken weiter.{:else if verbund}{' '}Der Verbund aus vielen Zellen braucht mehr von allem, aber alle Gene wirken weiter.{:else if stage >= 3}{' '}Als Eukaryot ist die Zelle noch einmal viel größer: Alles kostet mehr, aber alle Gene wirken weiter.{/if}
     </p>
     <Bar value={s.run.biomass.toNumber() / firstCost} color="var(--ochre)" height={10} />
     <div class="small muted num prog"><Amt res="biomasse" value={fmtMass(s.run.biomass)} /> von {fmtMass(firstCost)} für das erste Zytoplasma</div>
   </Membrane>
 {/if}
 
-<div class="row-head sticky" style:top="{pinH - 12}px">
+<div class="row-head sticky" style:top="{(view !== 'typen' || starting ? pinH : 0) - 12}px">
   <!-- Unterreiter (Feedback 115) und Kaufmenge in einer Zeile, ohne Umbruch (Feedback 165) -->
   <div class="hl">
-  <div class="seg2 head" role="tablist" aria-label="Ansicht">
-    <button class:on={view === 'struct'} role="tab" aria-selected={view === 'struct'} onclick={() => setView('struct')}>Strukturen</button>
+  <div class="seg2 head" class:three={verbund} role="tablist" aria-label="Ansicht">
+    <button class:on={view === 'struct'} role="tab" aria-selected={view === 'struct'} onclick={() => setView('struct')}>{verbund ? 'Kern' : 'Strukturen'}</button>
+    {#if verbund}<button class:on={view === 'typen'} role="tab" aria-selected={view === 'typen'} onclick={() => setView('typen')}>Zelltypen{#if anyCell}<span class="dot2" aria-label="etwas bezahlbar"></span>{/if}</button>{/if}
     <button class:on={view === 'up'} role="tab" aria-selected={view === 'up'} onclick={() => setView('up')}>Upgrades{#if anyUpgrade}<span class="dot2" aria-label="etwas bezahlbar"></span>{/if}</button>
   </div>
   <BuyAmount compact area={view === 'up' ? 'up' : 'struct'} />
@@ -294,7 +304,10 @@
 </div>
 {#if view === 'up'}
   <UpgradesView onjump={() => setView('struct')} />
+{:else if view === 'typen'}
+  <CellTypes />
 {:else}
+{#if verbund}<p class="small muted kern">Jeder Ausbau gilt für alle Kernzellen.</p>{/if}
 <!-- Auto-Kauf (Feedback 117, Punkt 215/220): nur Abzeichen; ein- und ausschalten im Menü „Automatisierung“ -->
 
 {#each visible as d (d.id)}
@@ -373,6 +386,7 @@
   }
   .cellpin :global(.cellbox) { height: 24dvh; width: 100%; max-height: 220px; }
   .cellpin.compact :global(.cellbox) { height: 15.6dvh; max-height: 143px; }
+  .kern { margin: 0 2px 8px; }
   .prog { margin-top: 4px; text-align: right; }
   .zoombtn {
     position: absolute; right: 10px; top: 10px; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center;
@@ -387,6 +401,7 @@
   .hl { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 6px; width: 100%; min-width: 0; }
   .seg2.head { flex: none; }
   .seg2.head button { font-size: 0.9rem; padding: 4px 8px; min-height: 32px; }
+  .seg2.head.three button { font-size: 0.82rem; padding: 4px 6px; }
   .dot2 { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--r-atp); }
   .acts { display: flex; align-items: center; gap: 8px; }
   .imp { padding-left: 34px; min-height: 1.45em; overflow: hidden; }

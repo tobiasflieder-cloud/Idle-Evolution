@@ -41,9 +41,12 @@
   const minBio = $derived(minBiomassOf(s));
   const stage = $derived(stageOf(s));
   /** Nächster großer Schritt (prominent): Stufe 1 → Kernhülle, Stufe 2 → Mitochondrium, dann Eukaryot; Stufe 3 → Mimivirus, Zellverbund bald */
-  type Goal = { id: 'kernhuelle' | 'mito' | 'eukaryot' | 'zellverbund'; title: string; won: boolean; boss: string | null; gate: { type: 'boss' | 'alpha' | 'mimi' } | null; btn: string; preview: string; soon?: boolean };
+  type Goal = { id: 'kernhuelle' | 'mito' | 'eukaryot' | 'csaA'; title: string; won: boolean; boss: string | null; gate: { type: 'boss' | 'alpha' | 'mimi' } | null; btn: string; preview: string; soon?: boolean };
   const goal = $derived<Goal | null>(stage >= 3
-    ? { id: 'zellverbund', title: 'Zellverbund', soon: true, won: p.mimi, boss: `${MIMI.name} (Welle ${MIMI.wave})`, gate: { type: 'mimi' }, btn: '',
+    ? stage >= 4
+    ? { id: 'csaA', title: 'Schnecke und Fruchtkörper', soon: true, won: false, boss: null, gate: null, btn: '',
+        preview: 'Als Nächstes lernt der Verbund zu wandern und bildet einen Fruchtkörper aus Stiel und Sporen. Das kommt bald. Bis dahin kannst du weiter Zellen teilen, cAMP sammeln und den Stammbaum ausbauen.' }
+    : { id: 'csaA', title: 'Zellverbund', soon: !!GENE.csaA.soon, won: p.mimi, boss: `${MIMI.name} (Welle ${MIMI.wave})`, gate: { type: 'mimi' }, btn: 'Evolution: Zellverbund',
         preview: p.mimi
           ? 'Als Nächstes tun sich Zellen zusammen und teilen sich die Arbeit. Diese Stufe kommt bald. Das Finale des Eukaryoten hast du geschafft; bis dahin kannst du weiter DNA sammeln und den Stammbaum ausbauen.'
           : `Als Nächstes tun sich Zellen zusammen und teilen sich die Arbeit. Diese Stufe kommt bald. Bis dahin: Das ${WIMPER.name} (Welle ${WIMPER.wave}) und das ${MIMI.name} (Welle ${MIMI.wave}) besiegen${p.wimper ? ' (Wimpertierchen ✓)' : ''}.` }
@@ -64,16 +67,18 @@
     if (!id || !buyGene(s, id)) return false;
     sfx('milestone');
     saveNow();
-    if (id === 'kernhuelle' || id === 'eukaryot') store.evolving = true;
+    if (id === 'kernhuelle' || id === 'eukaryot' || id === 'csaA') store.evolving = true;
     else store.endosymbiosis = true;
     return true;
   }
   let confirm = $state(false);
 
   // ---------- Feedback 180: Zeitleiste, Hochrechnung, nächste Ziele ----------
-  const STAGES = [{ name: 'Prokaryot' }, { name: 'Proto-Euk.' }, { name: 'Eukaryot' }, { name: 'Vielzeller' }];
+  const STAGES = [{ name: 'Prokaryot' }, { name: 'Proto-Euk.' }, { name: 'Eukaryot' }, { name: 'Zellverbund' }];
   /** Fortschritt in der Stufe: halb Endboss (Welle), halb DNA für den nächsten Schritt; Stufe 3 nur das Mimivirus */
   const stageProgress = $derived.by(() => {
+    // Stufe 4: bis Fruchtkörper und Kampf da sind, zählt der Ausbau des Stammbaums 4
+    if (stage >= 4) { const g = GENES.filter((x) => x.stage === 4); return g.reduce((a, x) => a + (p.genes[x.id] ?? 0) / x.max, 0) / g.length; }
     const bossWave = stage === 1 ? ASGARD.wave : stage === 2 ? ALPHA.wave : MIMI.wave;
     const bossPart = (stage === 1 ? p.asgard : stage === 2 ? p.alpha : p.mimi) ? 1 : Math.min(1, s.run.highestWave / bossWave);
     if (stage >= 3 || !goalCost) return bossPart;
@@ -177,16 +182,18 @@
 
 {#if stage >= 3}
   <SymbiontList />
-  <button class="btn ghost small welcome" onclick={() => (store.eukWelcome = true)}>Was ist neu als Eukaryot? ›</button>
+  <button class="btn ghost small welcome" onclick={() => (store.eukWelcome = true)}>{stage >= 4 ? 'Was ist neu im Zellverbund?' : 'Was ist neu als Eukaryot?'} ›</button>
 {/if}
 {#if goal && goal.soon}
   <div class="goal">
     <Membrane tint="violet">
-      <div class="head"><Icon id="eukaryot" size={42} /><div><div class="small muted">Nächste Stufe</div><h2>{goal.title}: bald</h2></div></div>
+      <div class="head"><Icon id="verbund" size={42} /><div><div class="small muted">{stage >= 4 ? 'Als Nächstes' : 'Nächste Stufe'}</div><h2>{goal.title}: bald</h2></div></div>
       <p class="small">{goal.preview}</p>
+      {#if goal.boss}
       <div class="conds small">
         <div class="cond" class:met={goal.won}>{goal.won ? '✓' : '✗'} Sieg über das {goal.boss}</div>
       </div>
+      {/if}
       {#if !goal.won && goal.gate}<GateButton gate={goal.gate} />{/if}
     </Membrane>
   </div>

@@ -8,3 +8,4 @@ export * from './symbionts';
 export * from './genes';
 export * from './progress';
 export * from './genome';
+export * from './cells';

@@ -23,6 +23,8 @@ export interface ResStat {
 
 /** Die vier festen Ressourcen der Leiste je Stufe (Feedback 189). ATP steht immer als Balken darunter. */
 export function barCols(stage: number, enzymeEra = false): ResId[] {
+  // v0.69.0: im Zellverbund steht der Botenstoff cAMP in der Leiste, die Enzyme in der Übersicht
+  if (stage >= 4) return ['biomasse', 'protein', 'lipid', 'camp'];
   if (stage >= 2) return ['biomasse', 'protein', 'enzym', 'lipid'];
   // Feedback 198 (v0.44.0): mit freigeschalteten Enzymen (groEL) stehen sie auf Platz 4, die Nukleotide in der Übersicht
   if (enzymeEra) return ['biomasse', 'aminosaeure', 'protein', 'enzym'];
@@ -60,6 +62,7 @@ export function resStatus(s: GameState): ResStat[] {
     { id: 'fremdgen', show: r.creatures > 0 || r.fremdgene.gt(0), stock: r.fremdgene, rate: -L.fremdDecay, bad: false, empty: false },
     { id: 'beutereste', show: r.creatures > 0 || r.loot.gt(0), stock: r.loot, rate: -L.lootDigest, bad: false, empty: false },
     { id: 'hydrolase', show: st >= 3 && (r.structures.lysosom?.count ?? 0) > 0, stock: r.hydrolases, rate: L.hydroRate, bad: false, empty: false },
+    { id: 'camp', show: st >= 4, stock: r.camp, rate: L.campRate, bad: false, empty: false },
   ];
 }
 

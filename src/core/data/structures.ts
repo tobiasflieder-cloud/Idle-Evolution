@@ -9,7 +9,7 @@ import type { EnzymeId } from './metabolism';
 // ---------- Strukturen (Stufe 1: Prokaryot) ----------
 export type StructureId = 'zytoplasma' | 'membran' | 'ribosom' | 'geissel' | 'plasmid' | 'nukleoid' | 'chaperon' | 'fettsaeure' | 'golgi' | 'globin' | 'lysosom' | 'ser';
 /** Evolutionsstufe: 1 = Prokaryot, 2 = Proto-Eukaryot, 3 = Eukaryot */
-export type Stage = 1 | 2 | 3;
+export type Stage = 1 | 2 | 3 | 4;
 export type SinkId = 'wachstum' | 'protein' | 'bewegung' | 'kampf' | 'synthese' | 'faltung';
 
 /**
@@ -298,7 +298,7 @@ export const STRUCTURES: StructureDef[] = [
     milestones: MILESTONES.fettsaeure,
     sink: 'synthese',
     atp: 1.5,
-    stages: [2, 3],
+    stages: [2, 3, 4],
   },
   {
     id: 'golgi',
@@ -312,7 +312,7 @@ export const STRUCTURES: StructureDef[] = [
     milestones: MILESTONES.golgi,
     sink: 'synthese',
     atp: 2,
-    stages: [2, 3],
+    stages: [2, 3, 4],
     lipid: 120,
   },
   // ---------- nur Stufe 3 (Eukaryot), jeweils mit einem Gen aus Stammbaum 3 ----------
@@ -328,7 +328,7 @@ export const STRUCTURES: StructureDef[] = [
     milestones: MILESTONES.globin,
     sink: 'synthese',
     atp: 1,
-    stages: [3],
+    stages: [3, 4],
     gene: 'globine',
     lipid: 40,
   },
@@ -344,7 +344,7 @@ export const STRUCTURES: StructureDef[] = [
     milestones: MILESTONES.lysosom,
     sink: 'synthese',
     atp: 2,
-    stages: [3],
+    stages: [3, 4],
     gene: 'vatpase',
     lipid: 150,
   },
@@ -360,7 +360,7 @@ export const STRUCTURES: StructureDef[] = [
     milestones: MILESTONES.ser,
     sink: 'synthese',
     atp: 3,
-    stages: [3],
+    stages: [3, 4],
     gene: 'fas',
     lipid: 300,
   },
@@ -413,6 +413,25 @@ export const STAGE2_STRUCT: Partial<Record<StructureId, Partial<StructureDef>>> 
   },
   chaperon: {
     info: 'Im Zytoplasma der Eukaryoten faltet das Chaperonin TRiC (CCT) Proteine, ein Verwandter von GroEL mit acht verschiedenen Untereinheiten. Im Spiel werden so Proteine zu Enzymen.',
+  },
+};
+
+/**
+ * Stufe 4 (Zellverbund): Dieselben Strukturen, nur gelten sie für alle Kernzellen des Verbunds. Zahlen, Pfade und
+ * Meilensteine wie Stufe 3; hier stehen nur Texte, die mehrzellig anders klingen müssen.
+ */
+export const STAGE4_STRUCT: Partial<Record<StructureId, Partial<StructureDef>>> = {
+  zytoplasma: {
+    info: 'Im Zytoplasma aller Kernzellen laufen Glykolyse und die Synthese von Aminosäuren und Zellbausteinen. Jeder Ausbau gilt für den ganzen Zentralverbund. Ein kleiner Teil der Fettsäuren entsteht hier selbst.',
+  },
+  membran: {
+    info: 'Jede Kernzelle behält ihre eigene Plasmamembran und nimmt selbst Zucker auf. An der Oberfläche sitzt jetzt auch das Haftprotein csA: Es greift in die csA-Proteine der Nachbarn und hält den Verbund zusammen.',
+  },
+  geissel: {
+    info: 'Ein Bündel aus 9 + 2 Mikrotubuli, von Membran umhüllt; Dynein-Motoren verbiegen es. Die Amöben von Dictyostelium kriechen nur, aber andere Schleimpilze wie Physarum bilden weiter begeißelte Schwärmzellen, die Beute finden.',
+  },
+  nukleoid: {
+    info: 'Jede Kernzelle hat ihren eigenen Zellkern mit demselben Genom. Zellen im Verbund unterscheiden sich nur darin, welche Gene sie ablesen. Jede Ausbaustufe bringt mehr Kernporen und geordnetes Chromatin: mehr Genexpression und mehr DNA beim Generationswechsel.',
   },
 };
 

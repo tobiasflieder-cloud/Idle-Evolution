@@ -547,6 +547,9 @@
           <span class="fs tiny">{fmt(L.sugarUptake)} Glukose/s × {fmt(L.atpPerGlucose)} ATP · {FERMENTS.find((f) => f.id === (s.run.ferment ?? 'keine'))?.name}</span>
         </div>
       {/if}
+      {#if L.cells.atp > 0}
+        <div class="fl"><span class="fk">Energiezellen</span><Amt res="atp" value="+{fmt(L.cells.atp)}/s" /><span class="fs tiny">veratmen eigenen Zucker, Boni schon eingerechnet</span></div>
+      {/if}
       {#if glyAtp > 0}
         <div class="fl"><span class="fk">Glykogen</span><Amt res="atp" value="+{fmt(glyAtp)}/s" /><span class="fs tiny">baut {fmt(-L.glyFlow)} Glukose/s ab</span></div>
       {/if}

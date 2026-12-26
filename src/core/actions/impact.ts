@@ -42,7 +42,7 @@ export function impactOf(s: GameState, id: StructureId, what: 'struct' | PathId,
   const b = energyBudget(afterPurchase(s, id, what, n), dt);
   let atp = b.totalDemand - a.totalDemand;
   if (Math.abs(atp) < 1e-12 * Math.max(1, a.totalDemand)) atp = 0;
-  const supplyAfter = L.atpSupply + (b.uptake * b.apg - a.uptake * a.apg);
+  const supplyAfter = L.atpSupply + (b.uptake * b.apg - a.uptake * a.apg) + (b.colonyAtp - a.colonyAtp);
   const loadNow = L.atpSupply > 0 ? L.atpDemand / L.atpSupply : 0;
   const load = supplyAfter > 0 ? (L.atpDemand + atp) / supplyAfter : 0;
   const out: Impact = { atp, load, loadNow };

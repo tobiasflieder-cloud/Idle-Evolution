@@ -170,6 +170,14 @@ export const STAGE3 = {
   atp: 1000, // v0.68.0 (Punkt 276): 350 → 1000, weil Cristae, Bindeproteine und Amylase mehr ATP bringen; v0.66.0 (Punkt 274d): 150 → 350, weil Globine, Chromatophor und Chlorella mehr ATP bringen; v0.62.0 (Punkt 246): fester Faktor; vorher 7 × (1 + 8 × veratmeter Anteil), dazu mehr ATP je Glukose durch Cristae
 };
 
+/** Stufe 4 (Zellverbund, v0.69.0): geschätzte Startwerte nach dem Muster von STAGE3, das Balancing folgt mit Schritt 3 */
+export const STAGE4 = {
+  scale: { bio: 200, prot: 250, enz: 250, meta: 1, upProt: 0.01 },
+  dna: 450,
+  /** ATP-Bedarf der Kernzellen (viele Zellen statt einer); die Energiezellen liefern ihren Teil dazu */
+  atp: 3000,
+};
+
 /** Sichtbarkeit von Tabs/Systemen nach maximaler Biomasse im Run (Kampf: nach Amylase) */
 export const UNLOCK = {
   generation: 3e5,
