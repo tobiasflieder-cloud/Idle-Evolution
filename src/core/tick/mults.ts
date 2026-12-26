@@ -6,7 +6,8 @@ import {
 import { countBonus } from '../counts';
 import type { GameState } from '../state';
 import { symbiontMult } from '../symbionts';
-import { synthMult } from '../synth';
+import { labMult, synthMult } from '../synth';
+import { sectionOf, sectionStart } from '../genome';
 import { energyPath, toxinActive } from './eukaryote';
 import { stageOf } from './stage';
 
@@ -32,11 +33,24 @@ export function genomeMultFor(genomeKbp: number): number {
   return 1 + PRESTIGE.genomeFactor * Math.pow(Math.max(0, genomeKbp), PRESTIGE.genomeExp);
 }
 
+/**
+ * Punkt 271 (v0.67.0): Bonus in Stufen. Innerhalb eines Abschnitts fest: Wert der Kurve in seiner Mitte (Schwelle × √2),
+ * im Schnitt also wie die Kurve. Vor dem ersten Abschnitt gilt die Kurve selbst.
+ */
+export function genomeStepFor(kbp: number): number {
+  const n = sectionOf(kbp);
+  return genomeMultFor(n > 0 ? sectionStart(n) * Math.SQRT2 : kbp);
+}
+
 export function genomeMult(s: GameState): number {
   // Punkt 219 (v0.53.0): Ab Stufe 2 zählt der Genom-Bonus abgeschwächt (Potenz), damit die neue Stufe nicht im
   // Nachkauf-Tempo startet. Die Gene (IS-Elemente, Spleißosom, Kohesin) wirken unverändert.
+  return genomeMultAt(s, s.prestige.genome.toNumber());
+}
+/** Genom-Bonus dieser Zelle bei einer anderen Genomgröße (Vorschau) */
+export function genomeMultAt(s: GameState, kbp: number): number {
   const pow = stageOf(s) >= 2 ? STAGE2.genomePow : 1;
-  return Math.pow(genomeMultFor(s.prestige.genome.toNumber()), pow) * geneMult(s, 'isel') * geneMult(s, 'spliceo') * geneMult(s, 'kohesin');
+  return Math.pow(genomeStepFor(kbp), pow) * geneMult(s, 'isel') * geneMult(s, 'spliceo') * geneMult(s, 'kohesin');
 }
 
 /** Wirkung eines Gens bei Stufe n (höchstens bis zur Maximalstufe): mult^n, bei `add` 1 + add × n (Punkt 245) */
@@ -165,5 +179,5 @@ export function golgiBonus(s: GameState): { enz: number; dmg: number } {
 
 /** Lipid-Bildung (Stufe 2, Feedback 124): Faktor aus Lipidtröpfchen und Gen Seipin; kein Speicher-Limit */
 export function lipidBoost(s: GameState): number {
-  return Math.pow(META_VAL.lipidDrop, metaEff('lipidtropfen', s.run.meta.lipidtropfen ?? 0)) * geneMult(s, 'seipin') * synthMult(s, 'carboxylase') * countBonus(s, 'lipid');
+  return Math.pow(META_VAL.lipidDrop, metaEff('lipidtropfen', s.run.meta.lipidtropfen ?? 0)) * geneMult(s, 'seipin') * synthMult(s, 'carboxylase') * labMult(s, 'lipid') * countBonus(s, 'lipid');
 }

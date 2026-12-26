@@ -4,7 +4,7 @@
   // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“), Stufe 3 ebenso (Wurzel „Aktomyosin“); die alten bleiben über den Umschalter einsehbar.
   import { store } from '../game.svelte';
   import { GENE, PARTS, BRANCHES, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
-  import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText, dnaGoalBar } from '../../core/actions';
+  import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText, dnaGoalBar, branchPlan, buyBranch } from '../../core/actions';
   import { stageOf, geneFactor, groupFactor } from '../../core/tick';
   import { treeEdges, farParents } from '../../core/treeLayout';
   import { fmt, fmtFactor } from '../../core/num';
@@ -15,6 +15,7 @@
   import GateButton from './GateButton.svelte';
   import { ASGARD } from '../../core/data';
   import { sfx } from '../sound';
+  import { hasMilestone } from '../../core/genome';
   import { countShare, countTargets, counterValue, countRule, fmtShare } from '../../core/counts';
   import { COUNTERS } from '../../core/data';
 
@@ -165,6 +166,8 @@
     if (id === 'eukaryot') { sel = null; view = 3; store.evolving = true; }
     return true;
   }
+  /** Punkt 272: Gene im Paket (Meilenstein Operons), je Ast des angezeigten Baums */
+  const bundles = $derived(hasMilestone(s, 'operons') ? legend.map((b) => ({ b, plan: branchPlan(s, b.id, view) })) : []);
   /** Nach dem Generationswechsel leuchten bezahlbare Knoten kurz auf */
   let flash = $state(store.showTree);
   $effect(() => {
@@ -202,6 +205,18 @@
   {#each legend as b (b.id)}<span style:--c={COLOR[b.id]}><i></i>{b.name}</span>{/each}
   <span class="muted">· {ownedCount} von {GENES.filter((g) => !g.soon).length} Genen</span>
 </div>
+
+{#if bundles.length}
+  <div class="bundles" role="group" aria-label="Gene im Paket kaufen">
+    <span class="small muted bt">Operon: alle bezahlbaren Stufen eines Asts</span>
+    {#each bundles as { b, plan } (b.id)}
+      <DnaBuy id="ast:{view}:{b.id}" cost={plan.cost} cls="btn violet small bb" disabled={plan.ids.length === 0} onbuy={() => { const k = buyBranch(s, b.id, view); if (k) sfx('milestone'); return k > 0; }}>
+        <span class="bn" style:--c={COLOR[b.id]}><i></i>{b.name}</span>
+        <span class="num">{#if plan.ids.length}+{plan.ids.length} · <Amt res="dna" value={fmt(plan.cost)} />{:else}–{/if}</span>
+      </DnaBuy>
+    {/each}
+  </div>
+{/if}
 
 <div class="tree" style:height="{H}px" role="group" aria-label="Stammbaum der Gene">
   <svg class="lines" viewBox="0 0 100 {H}" preserveAspectRatio="none" aria-hidden="true">
@@ -327,6 +342,13 @@
   .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 2px 8px; align-items: center; }
   .legend span { display: inline-flex; align-items: center; gap: 4px; }
   .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
+  .bundles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0 2px 10px; }
+  .bt { grid-column: 1 / -1; }
+  .bundles :global(.dnabuy) { min-width: 0; }
+  .bundles :global(.dnabuy.pend) { grid-column: 1 / -1; }
+  .bundles :global(.bb) { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; min-height: 46px; padding: 4px 6px; margin: 0; }
+  .bn { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .bn i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
   .tree { position: relative; margin: 0 -4px 12px; }
   .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
   .root {

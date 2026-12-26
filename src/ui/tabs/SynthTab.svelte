@@ -5,8 +5,8 @@
   import { fmt, fmtMass, fmtTime, type Num } from '../../core/num';
   import { creatureStats } from '../../core/tick';
   import {
-    RECIPES, RECIPE, SYNTH_UPS, SLOT_MAX, slotCount, recipeOpen, recipeCost, recipeDur, recipeYield, startOrder, cancelOrder,
-    upCost, upLock, labStocks, canBuyUp, buySynthUp, synthMult, upMultAt, nextMilestone, expProgress, expPer, labGeneMult, SYNTH_UP,
+    RECIPES, RECIPE, SYNTH_UPS, slotMax, slotCount, recipeOpen, recipeCost, recipeDur, recipeYield, startOrder, cancelOrder,
+    upCost, upLock, labStocks, canBuyUp, buySynthUp, synthMult, labMult, upMultAt, nextMilestone, expProgress, expPer, labGeneMult, SYNTH_UP, upCofs, upKnown,
     recipeRank, upRank, upDone, sortByRank, recipeMissing,
     type CofactorId, type SynthRes, type SynthUp, type SynthUpId,
   } from '../../core/synth';
@@ -24,6 +24,7 @@
   const s = $derived(store.s);
   const sy = $derived(s.run.synth);
   const n = $derived(slotCount(s));
+  const max = $derived(slotMax(s));
   /** Welcher Platz zeigt gerade die Rezeptauswahl */
   let pick = $state<number | null>(null);
   /** Punkt 225: aufgeklappte Erklärtexte (i-Symbol), Schlüssel z. B. „r:nad“, „u:tempo“, „preis“ */
@@ -51,8 +52,8 @@
   const byOrder = <T extends { id: string }>(list: T[], order: string[]) =>
     [...list].sort((a, b) => (order.indexOf(a.id) + 1 || 999) - (order.indexOf(b.id) + 1 || 999));
   const sortedRecipes = $derived(byOrder(shown, recOrder));
-  const ups = (g: SynthUp['group']) => byOrder(SYNTH_UPS.filter((u) => u.group === g && (!u.stage3 || (s.prestige.stage ?? 1) >= 3) && (showDone || !upDone(s, u.id))), upOrder);
-  const doneCount = $derived(SYNTH_UPS.filter((u) => (!u.stage3 || (s.prestige.stage ?? 1) >= 3) && upDone(s, u.id)).length);
+  const ups = (g: SynthUp['group']) => byOrder(SYNTH_UPS.filter((u) => u.group === g && upKnown(s, u.id) && (showDone || !upDone(s, u.id))), upOrder);
+  const doneCount = $derived(SYNTH_UPS.filter((u) => upKnown(s, u.id) && upDone(s, u.id)).length);
   /** Punkt 229: Anteil des Aminosäure-Bedarfs, den die Aufträge gerade bekommen (1 = volles Tempo) */
   const aaFrac = $derived(Math.max(0, Math.min(1, s.live.synthAaFrac ?? 1)));
   function pickOpen(i: number) {
@@ -77,6 +78,7 @@
    * Punkt 221 (v0.53.0): Wirkung klar in der Zeile, wo möglich als Rate jetzt → danach
    * (z. B. „Aminosäure-Bildung +10 %: 1,2 k/s → 1,32 k/s“). Die Erklärung steht grau darunter.
    */
+  const COMBI: Partial<Record<SynthUpId, string>> = { pdh: 'ATP und Lipide', acp: 'Lipide und Biomasse', shmt: 'Aminosäuren und Nukleotide', sdh: 'ATP und Enzyme', myoglobin: 'Kampf und ATP' };
   interface Fx { label: string; now: string; next: string; res?: 'biomasse' | 'atp' | 'protein' | 'enzym' | 'lipid' | 'aminosaeure' | 'nukleotid' | 'dna' | 'cofaktor' }
   function upEffect(u: SynthUp, lvl: number): Fx {
     const L = s.live;
@@ -89,6 +91,8 @@
       return { label: `${label} ${pct}`, now: fmtR(cur), next: fmtR(nx), res };
     };
     const per = (x: number) => `${fmt(x)}/s`;
+    // Punkt 272: Ausbauten aus dem Genom-Strang, +1 % je Stufe auf zwei Größen
+    if (u.to) return { label: `${COMBI[u.id]} +1 %`, now: `+${lvl} %`, next: `+${lvl + 1} %`, res: u.to[0] === 'kampf' ? undefined : u.to[0] === 'nukleotid' ? 'nukleotid' : u.to[0] };
     switch (u.id) {
       case 'plaetze': return { label: 'Syntheseplätze', now: `${1 + lvl}`, next: `${2 + lvl}` };
       case 'tempo': return { label: `Tempo der Aufträge ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}` };
@@ -108,6 +112,7 @@
         : { label: `Lebenspunkte der Jägerzellen ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}` };
       case 'purin': return { label: `Nukleotid-Bildung ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'nukleotid' };
       case 'methyl': return { label: `DNA beim Generationswechsel ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'dna' };
+      default: return { label: u.name, now: `${lvl}`, next: `${lvl + 1}` };
     }
   }
   /** Punkt 221: Vorräte der Einsatz-Ressourcen oben im Labor */
@@ -129,7 +134,7 @@
 <p class="small muted intro">Aufträge stellen Cofaktoren her, auch während du weg bist. Mit ihnen kaufst du Upgrades im Synthese-Baum. Das Labor bleibt dauerhaft, auch über Generations- und Stufenwechsel.</p>
 
 <!-- Punkt 240 (v0.59.0): alle Plätze in einer Karte, je Platz eine Zeile; Auftragsauswahl als dichte Liste -->
-<h3 class="h">Syntheseplätze <span class="small muted">({n} von {SLOT_MAX})</span></h3>
+<h3 class="h">Syntheseplätze <span class="small muted">({n} von {max})</span></h3>
 <Membrane tint="paper">
   <div class="slots">
   {#each sy.slots.slice(0, n) as sl, i (i)}
@@ -214,7 +219,7 @@
   {#if sy.slots.slice(0, n).some((x) => !x.order && x.last) && !(sy.up.auto > 0)}
     <p class="hint small">↻ Mit <b>Rückkopplung</b> starten Aufträge von selbst neu. Du findest sie unten im Synthese-Baum (Ausbau).</p>
   {/if}
-  {#if n < SLOT_MAX}<p class="tiny faint more">Noch {SLOT_MAX - n} {SLOT_MAX - n === 1 ? 'Platz' : 'Plätze'}: im Synthese-Baum freischalten (Weiterer Syntheseplatz).</p>{/if}
+  {#if n < max}<p class="tiny faint more">Noch {max - n} {max - n === 1 ? 'Platz' : 'Plätze'}: im Synthese-Baum freischalten (Weiterer Syntheseplatz).</p>{/if}
 </Membrane>
 
 <!-- Punkt 227: gerichtete Evolution der Synthesewege -->
@@ -268,8 +273,8 @@
         {:else if lock}
           <span class="tiny faint lock">{lock}</span>
         {:else}
-          <button class="buy" disabled={!canBuyUp(s, u.id)} aria-label="{u.name} kaufen: {upCost(s, u.id)} {cofName(u.cof)}" onclick={() => buy(u)}>
-            <b class="num">{upCost(s, u.id)}</b><CofIcon id={u.cof} size={16} />
+          <button class="buy" disabled={!canBuyUp(s, u.id)} aria-label="{u.name} kaufen: {upCofs(u.id).map((k) => `${upCost(s, u.id)} ${cofName(k)}`).join(' und ')}" onclick={() => buy(u)}>
+            {#each upCofs(u.id) as k (k)}<span class="bc" class:short={u.cof2 && sy.cof[k] < upCost(s, u.id)}><b class="num">{upCost(s, u.id)}</b><CofIcon id={k} size={16} /></span>{/each}
           </button>
         {/if}
       </div>
@@ -281,7 +286,7 @@
 {#if doneCount > 0}
   <button class="btn ghost small donebtn" aria-pressed={showDone} onclick={() => (showDone = !showDone)}>{showDone ? 'Erledigte ausblenden' : `Erledigte anzeigen (${doneCount})`}</button>
 {/if}
-<p class="tiny faint">Aktuelle Wirkung: ATP ×{synthMult(s, 'nadpool').toFixed(2).replace('.', ',')} · DNA ×{synthMult(s, 'methyl').toFixed(2).replace('.', ',')} · Aminosäuren ×{synthMult(s, 'transaminase').toFixed(2).replace('.', ',')} · Nukleotide ×{synthMult(s, 'purin').toFixed(2).replace('.', ',')} · Biomasse ×{synthMult(s, 'glykolyse').toFixed(2).replace('.', ',')} · Enzyme ×{synthMult(s, 'ero1').toFixed(2).replace('.', ',')} · Proteine ×{synthMult(s, 'acetyl').toFixed(2).replace('.', ',')} · Lipide ×{synthMult(s, 'carboxylase').toFixed(2).replace('.', ',')}</p>
+<p class="tiny faint">Aktuelle Wirkung: ATP ×{(synthMult(s, 'nadpool') * labMult(s, 'atp')).toFixed(2).replace('.', ',')} · DNA ×{synthMult(s, 'methyl').toFixed(2).replace('.', ',')} · Aminosäuren ×{(synthMult(s, 'transaminase') * labMult(s, 'aminosaeure')).toFixed(2).replace('.', ',')} · Nukleotide ×{(synthMult(s, 'purin') * labMult(s, 'nukleotid')).toFixed(2).replace('.', ',')} · Biomasse ×{(synthMult(s, 'glykolyse') * labMult(s, 'biomasse')).toFixed(2).replace('.', ',')} · Enzyme ×{(synthMult(s, 'ero1') * labMult(s, 'enzym')).toFixed(2).replace('.', ',')} · Proteine ×{synthMult(s, 'acetyl').toFixed(2).replace('.', ',')} · Lipide ×{(synthMult(s, 'carboxylase') * labMult(s, 'lipid')).toFixed(2).replace('.', ',')}</p>
 
 <style>
   .lock { max-width: 8em; text-align: right; flex: none; }
@@ -354,5 +359,8 @@
   .ut { display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; line-height: 1.2; font-size: 0.84rem; }
   .ib.sm { width: 20px; height: 20px; margin-left: 0; font-size: 0.66rem; }
   .buy { flex: none; display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; min-width: 4em; min-height: 34px; padding: 2px 9px; font-size: 0.85rem; border-radius: 999px; border: 1.4px solid var(--line); background: var(--violet-soft); color: var(--ink); font-family: var(--sans); font-variant-numeric: tabular-nums; }
+  .bc { display: inline-flex; align-items: center; gap: 2px; }
+  .bc + .bc { margin-left: 4px; }
+  .bc.short { color: var(--bad); }
   .buy:disabled { opacity: 0.4; background: var(--paper-2); }
 </style>

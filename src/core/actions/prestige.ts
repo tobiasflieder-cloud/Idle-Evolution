@@ -1,11 +1,12 @@
 // DNA, Generationswechsel, Gene, Evolution, Chronik
 import { countBonus, countParts, fmtShare } from '../counts';
 import { cycleDnaMult, cycleDnaStep } from '../cycles';
-import { DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, PARTS, WAVE_DNA, type DnaBoostId, type GeneId } from '../data';
+import { DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, PARTS, WAVE_DNA, genesOf, type BranchId, type DnaBoostId, type GeneId, type Stage } from '../data';
 import { D, fmt as fmtNum, fmtMass, type Num } from '../num';
 import { CHRONICLE_MAX, newRun, noteEvent, type ChronEntry, type GameState } from '../state';
 import { takeAllSymbionts } from '../symbionts';
 import { synthMult } from '../synth';
+import { genomeDnaMult, genomeSection, hasMilestone } from '../genome';
 import { geneMult, scaleOf, stageOf, structMult } from '../tick';
 import { gateMissing } from './gates';
 import { emit } from './log';
@@ -56,6 +57,10 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
     { id: 'nukleoid', label: stageOf(s) >= 2 ? 'Zellkern' : 'Nukleoide', value: 1 + nukDnaPer(s) * r.structures.nukleoid.count, detail: `${r.structures.nukleoid.count} × +${fmtNum(nukDnaPer(s) * 100)} %` },
     ...dnaBoosts(s).map((id) => ({ id, label: DNA_BOOST[id].name, value: dnaBoostMult(id, r.dnaBoost[id]), detail: `Stufe ${r.dnaBoost[id]}` })),
   ];
+
+  // Punkt 271 (v0.67.0): Ein größeres Genom heißt, bei jeder Teilung wird mehr DNA kopiert
+  const sec = genomeSection(s);
+  if (sec > 0) factors.push({ id: 'genom', label: 'Genomgröße', value: genomeDnaMult(sec), detail: `${sec} ${sec === 1 ? 'Abschnitt' : 'Abschnitte'} × +1 %` });
 
   geneFactorRow('dnaE', 'Gene dnaE/Q/N');
   geneFactorRow('gyrA', 'Gene gyrA/B');
@@ -323,6 +328,34 @@ export function buyGene(s: GameState, id: GeneId): boolean {
   // groEL direkt nach dem Generationswechsel gekauft: gilt sofort, sonst ab der nächsten Generation
   if (id === 'groEL' && groelNow(s)) s.run.enzymeEra = true;
   return true;
+}
+
+// ---------- Gene im Paket (Punkt 272, Meilenstein Operons) ----------
+/** Schritte der Evolution kauft man immer einzeln */
+const NOT_IN_BUNDLE: GeneId[] = ['kernhuelle', 'mito', 'eukaryot', 'zellverbund'];
+/** Alle bezahlbaren Stufen eines Asts in einem Stammbaum, die günstigste zuerst; auch Gene, die der Kauf erst öffnet */
+export function branchPlan(s: GameState, branch: BranchId, stage: Stage): { ids: GeneId[]; cost: Num } {
+  const ids: GeneId[] = [];
+  let cost = D(0);
+  if (!hasMilestone(s, 'operons')) return { ids, cost };
+  const genes = genesOf(stage).filter((g) => g.branch === branch && !NOT_IN_BUNDLE.includes(g.id));
+  const probe: GameState = { ...s, prestige: { ...s.prestige, genes: { ...s.prestige.genes } } };
+  for (;;) {
+    let best: { id: GeneId; c: Num } | null = null;
+    for (const g of genes) {
+      if (!geneOpen(probe, g.id)) continue;
+      const c = geneCost(probe, g.id);
+      if (!best || c.lt(best.c)) best = { id: g.id, c };
+    }
+    if (!best || cost.add(best.c).gt(s.prestige.dna)) return { ids, cost };
+    ids.push(best.id);
+    cost = cost.add(best.c);
+    probe.prestige.genes[best.id] += 1;
+  }
+}
+/** Paket kaufen; Zahl der gekauften Stufen */
+export function buyBranch(s: GameState, branch: BranchId, stage: Stage): number {
+  return branchPlan(s, branch, stage).ids.filter((id) => buyGene(s, id)).length;
 }
 
 /** Obergrenze der Offline-Zeit in Stunden */

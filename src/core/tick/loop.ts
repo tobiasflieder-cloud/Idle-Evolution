@@ -4,7 +4,7 @@ import { cycleStep } from '../cycles';
 import { LYSO, META_VAL, metaEff, PROD, SER, UNLOCK } from '../data';
 import { D } from '../num';
 import type { GameState } from '../state';
-import { freeSlots, synthAminoDraw, synthMult, synthTick } from '../synth';
+import { freeSlots, labMult, synthAminoDraw, synthMult, synthTick } from '../synth';
 import { combat } from './battle';
 import { AMINO_RESERVE, allocate, energyBudget } from './budget';
 import { energyPath, globinMult, toxinState } from './eukaryote';
@@ -47,11 +47,11 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   }
   r.glycogen = gly;
   // Punkt 239 (v0.58.0): NAD⁺-Pool im Labor, ATP auf das gesamte Angebot
-  const supply = (uptake + Math.max(0, -glyFlow)) * apg * countBonus(s, 'atp') * synthMult(s, 'nadpool');
+  const supply = (uptake + Math.max(0, -glyFlow)) * apg * countBonus(s, 'atp') * synthMult(s, 'nadpool') * labMult(s, 'atp');
   const eff = allocate(supply, demand);
 
   // Produktion
-  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * countBonus(s, 'biomasse') * (1 + META_VAL.anabBio * metaEff('anabol', meta.anabol ?? 0)) * geneMult(s, 'ftsZ') * geneMult(s, 'tor') * geneMult(s, 'cdk'));
+  const bioRate = D(st.zytoplasma.count * PROD.zytoBiomass * zytoMult * structMult(s, 'zytoplasma', 'biomass') * gm * nukBio * eff.wachstum * energyPath(s).growth * tox.eff * synthMult(s, 'glykolyse') * labMult(s, 'biomasse') * countBonus(s, 'biomasse') * (1 + META_VAL.anabBio * metaEff('anabol', meta.anabol ?? 0)) * geneMult(s, 'ftsZ') * geneMult(s, 'tor') * geneMult(s, 'cdk'));
   const aminoProd = aminoPot * eff.wachstum;
   const aminoImport = aaPot * eff.synthese;
   let amino = r.amino.toNumber() + (aminoProd + aminoImport) * dt;
@@ -88,12 +88,12 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     const d = l * (1 - Math.exp(-rate * dt));
     lootDigest = d / dt;
     r.loot = D(Math.max(0, l - d));
-    const nn = PROD.nukleaseNuc * (r.enzymes.nuklease ? enzymePower(s, 'nuklease') : 1) * synthMult(s, 'purin') * countBonus(s, 'nukleotid');
+    const nn = PROD.nukleaseNuc * (r.enzymes.nuklease ? enzymePower(s, 'nuklease') : 1) * synthMult(s, 'purin') * labMult(s, 'nukleotid') * countBonus(s, 'nukleotid');
     r.nucleotides = r.nucleotides.add(d * nn);
     nucRate = lootDigest * nn;
   }
   if (nucDeNovo > 0) {
-    const nd = nucDeNovo * synthMult(s, 'purin') * countBonus(s, 'nukleotid');
+    const nd = nucDeNovo * synthMult(s, 'purin') * labMult(s, 'nukleotid') * countBonus(s, 'nukleotid');
     r.nucleotides = r.nucleotides.add(nd * dt);
     nucRate += nd;
   }
@@ -104,7 +104,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   // Höchstens die Hälfte der neuen Proteine wird gefaltet, sonst blieben keine für Ertrag und Merkmale
   // (entspricht „ausgeglichen“ aus Feedback 77; ein Schalter folgt erst bei Bedarf)
   const foldUse = Math.min(foldMax * eff.faltung, proteinRate * PROD.foldShareMax);
-  const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * metaEff('qualitaet', meta.qualitaet ?? 0)) * golgiBonus(s).enz * geneMult(s, 'srp') * synthMult(s, 'ero1') * countBonus(s, 'enzym');
+  const enzymeRate = foldUse * PROD.enzymePerProtein * (1 + META_VAL.qualPerLevel * metaEff('qualitaet', meta.qualitaet ?? 0)) * golgiBonus(s).enz * geneMult(s, 'srp') * synthMult(s, 'ero1') * labMult(s, 'enzym') * countBonus(s, 'enzym');
   // Lysosomen (Stufe 3): bilden Hydrolasen aus einem Teil der neuen Proteine
   let lysoProt = 0, hydroRate = 0;
   if (lysoN > 0) {

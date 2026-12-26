@@ -66,6 +66,15 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.65.0 | `1a3fa32` |
 | v0.66.0 | `6d88c77` |
 
+## v0.67.0 – Genom-Strang, Meilensteine, Replikation (Punkte 271, 272, 273)
+- **Genom-Strang (271):** Der Genom-Bonus steigt in Abschnitten (ab 100 kbp je Verdopplung einer), Wert in der Mitte des Abschnitts. Dazu +1 % DNA je Abschnitt, addiert (Faktor „Genomgröße“). Eigener Bereich im Evolution-Reiter: `GenomeStrand.svelte`.
+- **Meilensteine (272):** Grundstock (Abschnitt 8), Gene im Paket (15), Auto-Kauf für Merkmale (34), fünfter Laborplatz (37), neue Labor-Ausbauten (40, 42, 43, 44). Fenster „Neu freigeschaltet“. Daten in `core/data/genome.ts`, Logik in `core/genome.ts`.
+- **Labor:** Pyruvat-Dehydrogenase-Komplex, Acyl-Carrier-Protein, Myoglobin, Succinat-Dehydrogenase, Serin-Hydroxymethyltransferase: +1 % je Stufe auf zwei Größen, addiert; drei davon kosten zwei Cofaktoren.
+- **Replikation vorbereiten (273):** +15 % je Stufe, ab Stufe 11 +7,5 % (vorher 10 und 5).
+- **Preise (DNA):** Kernhülle 12 → 20 M, Mitochondrium 100 → 200 M, Eukaryot 120 → 500 G, Zellverbund (noch nicht kaufbar) 100 → 300 T.
+- **Spielstand:** `prestige.milesSeen`, `settings.seenSection`; alte Stände bekommen einen fünften, noch gesperrten Laborplatz.
+- **Tests:** `src/core/tests/v067-genom-strang.test.ts`. Balancing: `docs/design/balancing.md`.
+
 ## v0.66.0 – Eukaryot-Paket (Punkt 274)
 - **Stammbaum 3 (a):** alle acht Generations-Tore gestrichen. Einstiegspreise ab der V-ATPase gespreizt, dafür flachere Steigerung je Stufe (letzte Stufen der meisten Gene etwa 1,5-mal so teuer wie vorher, späte Gene auch mehr).
 - **Zellansicht (b):** eigene amöboide Form mit Scheinfüßchen und Aktinfasern, warme Farben, Kernporen, deutlicher Nukleolus, Golgi-Stapel, zwei Zentriolen, 3–9 Mitochondrien, Peroxisomen, Endosymbionten.

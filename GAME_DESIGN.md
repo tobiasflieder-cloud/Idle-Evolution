@@ -72,7 +72,7 @@ Zytoplasma (Grundproduktion, Aminosäuren), Ribosomen (Proteinsynthese), Zellmem
 
 ## Prestige: Generationswechsel
 - Beim Neustart einer Generation ist **alles weg außer der DNA**.
-- **Genomgröße**: steigt nur, gibt einen passiven Multiplikator auf alles.
+- **Genomgröße**: steigt nur. Jede Verdopplung ist ein Abschnitt am **Genom-Strang**: mehr Bonus auf alles und +1 % DNA beim Wechsel. Meilensteine am Strang schalten alle paar Wechsel etwas Neues frei (v0.67.0).
 - **Gene**: werden mit neu gewonnener DNA gekauft, sind dauerhafte Upgrades. *Offen: Welche Werte genau an der DNA hängen.*
 - Die DNA-Ausbeute richtet sich nach dem Run: maximale Biomasse, erreichte Stufe, abgeschlossene Replikationszyklen (seit v0.42.0 statt besiegter Wellen, Punkt 194), Nukleoide, erreichte Wellen (je +0,5 %), dazu aktive Investitionen (DNA-Polymerase, Replikation vorbereiten, Membran für die Tochterzelle, DNA-Reparatur). Jede Ressource hat so einen Weg zur DNA; lange Läufe lohnen sich etwa so sehr wie ein Wechsel (v0.63.0).
 

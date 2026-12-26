@@ -3,7 +3,7 @@ import { countBonus } from '../counts';
 import { CENZ, CREATURE, FREMD, HYDRO, PHAGO, TRAIT, TRAIT_BLOCK, wave, type Stage, type TraitId, type WaveDef } from '../data';
 import { D } from '../num';
 import type { GameState } from '../state';
-import { synthMult } from '../synth';
+import { labMult, synthMult } from '../synth';
 import { energyPath, hydroLevel } from './eukaryote';
 import { geneMult, golgiBonus, preyMult } from './mults';
 import { stageOf } from './stage';
@@ -34,7 +34,7 @@ export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>):
   dpsOut *= lys;
   const taken = kat / m('kapsel');
   // Feedback 188: zählende Boni auf die Kampfkraft (Lebenspunkte und Schaden gleich)
-  const cb = countBonus(s, 'kampf');
+  const cb = countBonus(s, 'kampf') * labMult(s, 'kampf');
   return { hp: hp * cb, dps: dpsOut * cb, taken };
 }
 

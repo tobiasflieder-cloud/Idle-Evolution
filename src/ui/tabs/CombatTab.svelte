@@ -16,6 +16,7 @@
   import BattleArena from '../components/BattleArena.svelte';
   import SymbiontOffer from '../components/SymbiontOffer.svelte';
   import BulkBar from '../components/BulkBar.svelte';
+  import AutoBadge from '../components/AutoBadge.svelte';
 
   const s = $derived(store.s);
   const r = $derived(s.run);
@@ -351,7 +352,7 @@
     <div class="cr">
       <Icon id={traitIcon[t.id]} size={36} />
       <div class="grow">
-        <h3>{traitText(s, t.id).name} <span class="small muted">· {t.role} · Stufe {lvl}</span></h3>
+        <h3>{traitText(s, t.id).name} <span class="small muted">· {t.role} · Stufe {lvl}</span> <AutoBadge k={'trait:' + t.id} /></h3>
         <div class="small muted">{traitText(s, t.id).info} {t.id === 'kapsel' ? `Jede Stufe: erlittener Schaden ${fmtFactor(1 / TRAIT[t.id].mult)}.` : `Jede Stufe: ${fmtFactor(TRAIT[t.id].mult)}.`}</div>
       </div>
     </div>

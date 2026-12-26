@@ -27,7 +27,7 @@ import { serialize, fromJSON } from '../save';
 import { takeAllSymbionts } from '../symbionts';
 import { cycleNeed, cycleStatus } from '../cycles';
 import { bestEnergyOpt, energyOptions } from '../energy';
-import { synthOpen, RECIPES, canBuyUp, buySynthUp, upLock, slotCount, startOrder, recipeOpen, SYNTH_UP, synthMult, labGeneMult, expMult, type CofactorId, type SynthUpId } from '../synth';
+import { upCost, upCofs, synthOpen, RECIPES, canBuyUp, buySynthUp, upLock, slotCount, startOrder, recipeOpen, SYNTH_UP, synthMult, labGeneMult, expMult, type CofactorId, type SynthUpId } from '../synth';
 
 /** Summe aller gekauften Einheiten (zum Zählen von Käufen) */
 function units(s: GameState): number {
@@ -152,6 +152,8 @@ interface Tracker {
 function ENV0() { return (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}; }
 /** Biosynthese (v0.32.0): Ausbau zuerst, dann Wirkung; freie Plätze mit dem Cofaktor füllen, der gerade fehlt */
 const SYNTH_PRIO: SynthUpId[] = ['auto', 'plaetze', 'glykolyse', 'nadpool', 'acetyl', 'wegB6', 'tempo', 'ertrag', 'wegBiotin', 'wegFolat', 'ero1', 'cytochrom', 'transaminase', 'carboxylase', 'purin', 'methyl'];
+/** Punkt 272: Ausbauten aus dem Genom-Strang, gekauft, solange sie höchstens halb so viel kosten wie der Haupt-Ausbau ihres Cofaktors */
+const SYNTH_COMBI: [SynthUpId, SynthUpId][] = [['pdh', 'glykolyse'], ['acp', 'acetyl'], ['myoglobin', 'cytochrom'], ['sdh', 'ero1'], ['shmt', 'transaminase']];
 function synthBot(s: GameState) {
   const sy = s.run.synth;
   // v0.54.0: wie ein Spieler auf das wichtigere Upgrade sparen (Cofaktor nicht für spätere Upgrades ausgeben)
@@ -159,12 +161,14 @@ function synthBot(s: GameState) {
     const saved = new Set<CofactorId>();
     let u: SynthUpId | undefined;
     // v0.58.0 (Punkt 239): NAD⁺-Pool (ATP) und Glykolyse-Zwischenprodukte (Biomasse) teilen sich das NAD⁺ abwechselnd
-    const prio = (sy.up.nadpool ?? 0) <= (sy.up.glykolyse ?? 0) ? SYNTH_PRIO.map((x) => (x === 'glykolyse' ? 'nadpool' : x === 'nadpool' ? 'glykolyse' : x)) : SYNTH_PRIO;
+    const prio = (sy.up.nadpool ?? 0) <= (sy.up.glykolyse ?? 0) ? SYNTH_PRIO.map((x) => (x === 'glykolyse' ? 'nadpool' : x === 'nadpool' ? 'glykolyse' : x)) : [...SYNTH_PRIO];
+    prio.unshift(...SYNTH_COMBI.filter(([id, main]) => !upLock(s, id) && upCost(s, id) <= 0.5 * upCost(s, main)).map(([id]) => id));
+    prio.push(...SYNTH_COMBI.map(([id]) => id));
     for (const id of prio) {
       if (upLock(s, id) || (sy.up[id] ?? 0) >= SYNTH_UP[id].max) continue;
-      if (saved.has(SYNTH_UP[id].cof)) continue;
+      if (upCofs(id).some((c) => saved.has(c))) continue;
       if (canBuyUp(s, id)) { u = id; break; }
-      saved.add(SYNTH_UP[id].cof);
+      for (const c of upCofs(id)) saved.add(c);
     }
     if (!u || !buySynthUp(s, u)) break;
   }

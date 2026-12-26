@@ -1,9 +1,11 @@
 // Auto-Kauf (Strukturen und Ertrag)
-import { PROD, STRUCT, type StructureId } from '../data';
+import { PROD, STRUCT, TRAITS, TRAIT, type StructureId, type TraitId } from '../data';
+import { hasMilestone } from '../genome';
 import { D, costSeries, type Num } from '../num';
 import type { GameState } from '../state';
 import { scaleOf } from '../tick';
 import type { BulkRes } from './bulk';
+import { buyTrait, quoteTrait, traitGate, traitText } from './combat';
 import { setAutoCtx } from './log';
 import { trpLRiboGain } from './prestige';
 import { steep } from './quotes';
@@ -25,6 +27,8 @@ export const autoKey = {
   struct: (id: StructureId) => id as string,
   /** v0.59.0 (Punkt 241): Ertrag-Pfad einer Struktur, freigeschaltet mit dem Gen Ras/MAPK */
   eff: (id: StructureId) => `eff:${id}`,
+  /** v0.67.0 (Punkt 272): Merkmal der Jägerzellen, freigeschaltet mit dem Meilenstein Transposons */
+  trait: (id: TraitId) => `trait:${id}`,
 };
 /** Gehört der Schlüssel zu einer Struktur? (alles mit Doppelpunkt stammt aus den zurückgenommenen Bereichen) */
 export function isStructAutoKey(key: string): boolean { return !key.includes(':') && key in STRUCT; }
@@ -38,12 +42,17 @@ export function isEffAutoKey(key: string): boolean {
 export function effAutoUnlocked(s: GameState): boolean {
   return (s.prestige.genes.mapk ?? 0) > 0;
 }
+/** Punkt 272: Schlüssel eines Merkmals (`trait:<Merkmal>`) */
+export function isTraitAutoKey(key: string): boolean { return key.startsWith('trait:') && key.slice(6) in TRAIT; }
+/** Punkt 272: Auto für die Merkmale (Meilenstein Transposons) */
+export function traitAutoUnlocked(s: GameState): boolean { return hasMilestone(s, 'transposons'); }
 export function autoOn(s: GameState, key: string): boolean {
+  if (isTraitAutoKey(key)) return traitAutoUnlocked(s) && !!s.settings.auto?.[key];
   if (isEffAutoKey(key)) return effAutoUnlocked(s) && !!s.settings.auto?.[key];
   return isStructAutoKey(key) && !!s.settings.auto?.[key];
 }
 export function setAuto(s: GameState, key: string, on: boolean): void {
-  if (!isStructAutoKey(key) && !isEffAutoKey(key)) return;
+  if (!isStructAutoKey(key) && !isEffAutoKey(key) && !isTraitAutoKey(key)) return;
   if (!s.settings.auto) s.settings.auto = {};
   s.settings.auto[key] = on;
 }
@@ -55,6 +64,7 @@ export function dropNonStructAuto(s: GameState): void {
 /** Anzeigename eines Auto-Eintrags (Willkommen zurück, Punkt 207) */
 export function autoLabel(s: GameState, key: string): string {
   if (isEffAutoKey(key)) { const id = key.slice(4) as StructureId; return `${structDef(s, id).name}: ${STRUCT[id].eff?.label ?? 'Ertrag'}`; }
+  if (isTraitAutoKey(key)) return traitText(s, key.slice(6) as TraitId).name;
   return STRUCT[key as StructureId] ? structDef(s, key as StructureId).name : key;
 }
 /**
@@ -101,6 +111,16 @@ export function autoEffEntries(s: GameState): AutoEntry[] {
     return { key, name: autoLabel(s, key), lock, on, paused: !lock && on && !!pathGate(s, d.id, 'eff') };
   });
 }
+/** Punkt 272: Gruppe „Merkmale“ im Menü, nur mit dem Meilenstein Transposons */
+export function autoTraitEntries(s: GameState): AutoEntry[] {
+  if (!traitAutoUnlocked(s)) return [];
+  const wait = !!traitGate(s);
+  return TRAITS.map((d) => {
+    const key = autoKey.trait(d.id);
+    const on = autoOn(s, key);
+    return { key, name: autoLabel(s, key), lock: null, on, paused: on && wait };
+  });
+}
 /** Abzeichen „Auto“ an einer Zeile: läuft der Eintrag automatisch, und ist er gerade pausiert? */
 export function autoBadgeOf(s: GameState, key: string): { on: boolean; paused: boolean } {
   if (isEffAutoKey(key)) {
@@ -108,20 +128,22 @@ export function autoBadgeOf(s: GameState, key: string): { on: boolean; paused: b
     const on = autoOn(s, key);
     return { on, paused: on && !!pathGate(s, id, 'eff') };
   }
+  if (isTraitAutoKey(key)) { const on = autoOn(s, key); return { on, paused: on && !!traitGate(s) }; }
   const on = autoUnlocked(s) && autoOn(s, key);
   return { on, paused: on && autoPointless(s, key) };
 }
 /** Menü und Knopf „Auto“ sichtbar: lac-Operon (Strukturen) oder Ras/MAPK (Ertrag) */
 export function autoMenuOpen(s: GameState): boolean {
-  return autoUnlocked(s) || effAutoUnlocked(s);
+  return autoUnlocked(s) || effAutoUnlocked(s) || traitAutoUnlocked(s);
 }
 /** Zahl der aktiven Einträge (eingeschaltet und frei) für den Auto-Knopf */
 export function autoActiveCount(s: GameState): number {
-  return [...(autoUnlocked(s) ? autoEntries(s) : []), ...autoEffEntries(s)].filter((e) => e.on && !e.lock).length;
+  return [...(autoUnlocked(s) ? autoEntries(s) : []), ...autoEffEntries(s), ...autoTraitEntries(s)].filter((e) => e.on && !e.lock).length;
 }
+export type AutoGroup = 'struct' | 'eff' | 'trait';
 /** „Alle an/aus“ einer Gruppe: nur freie Einträge; gesperrte bleiben, wie sie sind */
-export function setAutoAll(s: GameState, on: boolean, group: 'struct' | 'eff' = 'struct'): void {
-  for (const e of group === 'eff' ? autoEffEntries(s) : autoEntries(s)) if (!e.lock) setAuto(s, e.key, on);
+export function setAutoAll(s: GameState, on: boolean, group: AutoGroup = 'struct'): void {
+  for (const e of group === 'eff' ? autoEffEntries(s) : group === 'trait' ? autoTraitEntries(s) : autoEntries(s)) if (!e.lock) setAuto(s, e.key, on);
 }
 /**
  * Ausgabegrenze je Währung: Biomasse (und die Lipide, die Strukturen ab Stufe 2 mitkosten; ohne eigene Wahl das alte
@@ -162,7 +184,7 @@ function autoCands(s: GameState): AutoCand[] {
  * wenn das Stück höchstens die Hälfte des Vorrats an Biomasse (und Lipiden) kostet.
  */
 export function autoBuy(s: GameState, dt: number, stats?: AutoStats): number {
-  if (!autoUnlocked(s) && !effAutoUnlocked(s)) return 0;
+  if (!autoMenuOpen(s)) return 0;
   const r = s.run;
   r.autoT = (r.autoT ?? 0) + dt;
   if (r.autoT < AUTO.every) return 0;
@@ -184,6 +206,7 @@ export function autoBuy(s: GameState, dt: number, stats?: AutoStats): number {
       }
     }
     n += autoBuyEff(s, stats);
+    n += autoBuyTraits(s, stats);
   } finally { setAutoCtx(false); }
   return n;
 }
@@ -216,6 +239,29 @@ function autoBuyEff(s: GameState, stats?: AutoStats): number {
     if (stats) {
       stats.spent[res] = stats.spent[res].add(c.cost);
       const k = autoKey.eff(c.id);
+      stats.bought[k] = (stats.bought[k] ?? 0) + 1;
+    }
+  }
+  return n;
+}
+/**
+ * Punkt 272: Merkmale der Jägerzellen (Meilenstein Transposons). Je eingeschaltetem Merkmal höchstens eine Stufe, die
+ * günstigste zuerst, bezahlt mit Proteinen und Fremdgenen; die Proteingrenze (50 %) gilt für beide.
+ */
+function autoBuyTraits(s: GameState, stats?: AutoStats): number {
+  if (!traitAutoUnlocked(s) || traitGate(s)) return 0;
+  const half = autoLimitOf(s, 'protein') !== 'none' ? 0.5 : 1;
+  const cands = TRAITS.filter((d) => autoOn(s, autoKey.trait(d.id))).map((d) => ({ id: d.id, q: quoteTrait(s, d.id) }));
+  cands.sort((a, b) => a.q.cost.cmp(b.q.cost));
+  let n = 0;
+  for (const { id, q } of cands) {
+    const genes = q.genes ?? D(0);
+    if (s.run.proteins.mul(half).lt(q.cost) || s.run.fremdgene.mul(half).lt(genes) || !buyTrait(s, id)) continue;
+    n++;
+    if (stats) {
+      stats.spent.protein = stats.spent.protein.add(q.cost);
+      stats.genes = stats.genes.add(genes);
+      const k = autoKey.trait(id);
       stats.bought[k] = (stats.bought[k] ?? 0) + 1;
     }
   }

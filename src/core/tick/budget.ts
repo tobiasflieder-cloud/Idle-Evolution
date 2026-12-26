@@ -3,7 +3,7 @@ import { CREATURE, FERMENT, GENE, META_VAL, metaEff, PROD, SINKS, STAGE2, STAGE3
 import { countBonus } from '../counts';
 import type { GameState } from '../state';
 import { symbiontMult } from '../symbionts';
-import { synthMult } from '../synth';
+import { labMult, synthMult } from '../synth';
 import { energyPath, hasMito, mitoCapacity, o2PerGlucose, respirationAtp } from './eukaryote';
 import { atpPerUnit, effMult, foodMult, geneMult, genomeMult, globalMult, structMult, transportCap } from './mults';
 import { stageOf } from './stage';
@@ -81,7 +81,7 @@ export function energyBudget(s: GameState, dt: number) {
   // Schließt den Großteil der Lücke (Verhältnis hoch 0,85), höchstens ×(1 + 2·Stufe).
   const attLvl = Math.min(s.prestige.genes.trpL ?? 0, GENE.trpL.max);
   const att = attLvl > 0 && aminoBase > 0 ? Math.min(1 + 2 * attLvl, Math.max(1, Math.pow(riboMax / aminoBase, 0.85))) : 1;
-  const aminoPot = aminoBase * att * synthMult(s, 'transaminase');
+  const aminoPot = aminoBase * att * synthMult(s, 'transaminase') * labMult(s, 'aminosaeure');
   const meta = r.meta;
   const aaLvl = metaEff('aaTransport', meta.aaTransport ?? 0);
   // Transporter: +x % der Aminosäure-Bildung je Stufe (wächst mit, Feedback 67)
@@ -100,7 +100,7 @@ export function energyBudget(s: GameState, dt: number) {
   const foldMax = r.enzymeEra ? st.chaperon.count * PROD.chapProtein * chapWork * gm : 0;
   // Punkt 248 (v0.62.0): Zählende Gene auf Biomasse und Proteine kosten ATP wie jede andere Mehrarbeit (rrn, Sec61 …),
   // sonst wäre Energie in späten Generationen bedeutungslos
-  const zytoGrowthAtp = st.zytoplasma.count * atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork * countBonus(s, 'biomasse'), W) * gm;
+  const zytoGrowthAtp = st.zytoplasma.count * atpPerUnit(s, 'zytoplasma') * Math.pow(zytoWork * countBonus(s, 'biomasse') * labMult(s, 'biomasse'), W) * gm;
   // Stufe 2: Fettsäure-Transporter und Golgi arbeiten mit ATP (Verbraucher „Synthese & Transport“)
   const stage2 = stageOf(s) >= 2;
   const fatWork = effMult(s, 'fettsaeure') * structMult(s, 'fettsaeure', 'lipid') * geneMult(s, 'fatp');

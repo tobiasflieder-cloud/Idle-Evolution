@@ -2,6 +2,21 @@
 
 Nur zum Nachschlagen, der aktuelle Stand steht in `docs/design/balancing.md`.
 
+- **Balancing-Stand v0.66.0 (Punkt 274; Profile `ziel`, `dna`, `viel`, je 13 Generationen ab dem Eukaryoten):** Eukaryot-Paket. Stufe 1 und 2 sind unverändert, ihre Zahlen stehen beim Stand v0.65.0 in `docs/archiv/balancing-verlauf.md` (Proto-Eukaryot Tag 10,5–12,6, Eukaryot Tag 18–22).
+  - **Kampf, erste Generation als Eukaryot (v0.65.0 → v0.66.0):**
+
+    | | Welle 20 (Wimpertierchen) | Welle 30 | Welle 40 (Mimivirus) |
+    |---|---|---|---|
+    | Ziel-Profil | 1 min → 1 h | 1,5 min → 2,8 h | 4 min → 32 h |
+    | DNA zuerst | 1,5 min → 24 h | 2 min → 27 h | 5 min → zweite Generation |
+    | Vielspieler | 1 min → 20 min | 1,5 min → 39 min | 24 min → 24 h |
+
+    Zum Vergleich Welle 30 in der ersten Proto-Generation: Ziel-Profil 13 h. Ab der vierten Generation als Eukaryot fällt Welle 30 wieder in 2 bis 24 Minuten, keine Wand; die höchste Welle steigt von 39–44 auf 69–74 nach 13 Generationen (v0.65.0: 54–63 → 79). „DNA zuerst“ kauft Kampf-Gene erst nach den DNA-Genen und hängt darum am Wimpertierchen länger. Kleinere Werte waren zu leicht: Mit 52 fiel Welle 30 im Ziel-Profil in 12 min, mit 58 in 47 min.
+  - **Gene der Stufe 3, gekauft vor der n-ten Eukaryot-Generation (Spanne der drei Profile):** V-ATPase 1 · Arp2/3 3–4 · RNAi 4 · Mitochondriale Teilung 4–5 · Fettsäure-Synthase 5–6 · Virus-Elemente 6 · Metabolon 7 · Cycline/CDK 8–9 · Vitamin-Transporter 9–10 · Kinetochor 9–11 · AMPK 10–12 · Genomduplikation 11–13 · Cytochrom P450 12–14. Mit den alten Toren: 5 / 8 / 8 / 8 / 10 / 10 / 12 / 12 / 12 / 12 / 12 / 15 / 15. Es wird also in fast jeder Generation etwas Neues bezahlbar. Der Bot spart dafür auf den nächsten Knoten (neu in der Simulation).
+  - **DNA je Wechsel (Ziel-Profil):** 0,75 · 2,2 · 5,2 · 9,4 · 13 · 15 · 13 · 23 · 28 · 30 · 66 · 69 · 65 Billionen (v0.65.0: 0,6 · 1,7 · 4,6 · 13 · 14, dann bis zur elften Generation um 15).
+  - **Energie:** ATP-Bedarf `STAGE3.atp` 350 statt 150. Auslastung (Median aktiv) in den ersten drei Generationen: Ziel-Profil 22 / 10 / 9 %, DNA zuerst 30 / 22 / 7 %, Vielspieler 27 / 16 / 8 %. Zeit über 100 %: 1 %. Kampf und DNA bleiben gegenüber 150 praktisch gleich. Später wird Energie wie bisher locker (vorher ab der fünften Generation um 5 %). **Punkt 262** betrifft Stufe 2 und ist unverändert offen. Die Läufe über 13 Generationen liefen noch mit 150, die ersten drei Generationen wurden mit 350 nachgemessen.
+  - **Vorsicht bei Zwischenständen:** `SIM_SNAP_OUT` speichert direkt nach dem Kauf des Eukaryoten. Bis v0.65.0 blieb die übrige DNA beim Start mit `SIM_SNAP_IN` liegen; jetzt gibt der Bot sie zuerst aus. Ohne das sah die erste Generation viel zu schwer aus.
+  - **Messung neu:** Zeilen „Gene der Stufe 3“, „Endosymbionten“ und „Wellen Gen … St …“ in der Ausgabe der Simulation.
 - **Balancing-Stand v0.65.0 (Punkte 269, 270; `SIM_GENS=20`, Profile `ziel`, `dna`, `viel`):** Energie-Kette ohne Tore, Stoffwechsel-Upgrades ohne festes Maximum.
   - **Tagesziele (vorher → nachher; einzelne Läufe streuen um etwa einen Tag):**
 

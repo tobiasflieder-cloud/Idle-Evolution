@@ -4,7 +4,7 @@
   // Biomasse. Seit v0.59.0 (Punkt 241) mit dem Gen Ras/MAPK zusätzlich die Gruppe „Ertrag“ mit Proteingrenze. Gesperrte Einträge ausgegraut mit Grund; „pausiert“ (Punkt 208), wenn ein Kauf gerade nichts bringt.
   // Nur hier wird ein- und ausgeschaltet; im Reiter Zelle steht nur ein Abzeichen „Auto“.
   import { store, closeSheet } from '../game.svelte';
-  import { autoEntries, autoEffEntries, autoUnlocked, setAuto, setAutoAll, autoLimitOf, setAutoLimit, AUTO, autoActiveCount, type AutoEntry } from '../../core/actions';
+  import { autoEntries, autoEffEntries, autoTraitEntries, autoUnlocked, setAuto, setAutoAll, autoLimitOf, setAutoLimit, AUTO, autoActiveCount, type AutoEntry, type AutoGroup } from '../../core/actions';
   import { RES } from '../resources';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -15,15 +15,21 @@
   const structOpen = $derived(autoUnlocked(s));
   const entries = $derived(structOpen ? autoEntries(s) : []);
   const effEntries = $derived(autoEffEntries(s));
+  /** Punkt 272: dritte Gruppe „Merkmale“ (Meilenstein Transposons), teilt sich die Proteingrenze */
+  const traitEntries = $derived(autoTraitEntries(s));
+  const what = $derived.by(() => {
+    const l = [structOpen ? 'je eingeschalteter Struktur ein Stück' : '', effEntries.length ? 'je eingeschaltetem Ertrag-Pfad eine Stufe' : '', traitEntries.length ? 'je eingeschaltetem Merkmal eine Stufe' : ''].filter(Boolean);
+    return l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}` : l[0] ?? '';
+  });
   const freeOf = (l: AutoEntry[]) => l.filter((e) => !e.lock);
   const allOnOf = (l: AutoEntry[]) => freeOf(l).length > 0 && freeOf(l).every((e) => e.on);
   const lipids = $derived((s.prestige.stage ?? 1) >= 2);
   function toggle(key: string, on: boolean) { setAuto(store.s, key, on); log('auto', { id: key, on }); }
-  function all(on: boolean, group: 'struct' | 'eff') { setAutoAll(store.s, on, group); log('auto', { id: group === 'eff' ? 'alle-ertrag' : 'alle', on }); }
+  function all(on: boolean, group: AutoGroup) { setAutoAll(store.s, on, group); log('auto', { id: group === 'eff' ? 'alle-ertrag' : group === 'trait' ? 'alle-merkmale' : 'alle', on }); }
 </script>
 
 <div class="ohead"><h2 class="h">Automatisierung</h2><button class="btn ghost small" onclick={closeSheet}>‹ Zurück</button></div>
-<p class="small muted intro">Etwa alle {AUTO.every} s kauft der Auto-Kauf {structOpen ? 'je eingeschalteter Struktur ein Stück' : ''}{structOpen && effEntries.length ? ' und ' : ''}{effEntries.length ? 'je eingeschaltetem Ertrag-Pfad eine Stufe' : ''}, das Günstigste zuerst. Aktiv: <b class="num">{autoActiveCount(s)}</b>. Neu freigeschaltete Einträge starten aus. {effEntries.length ? 'Sparsamkeit, Spezial' : 'Upgrades'}, Stoffwechsel und Kampf kaufst du selbst.</p>
+<p class="small muted intro">Etwa alle {AUTO.every} s kauft der Auto-Kauf {what}, das Günstigste zuerst. Aktiv: <b class="num">{autoActiveCount(s)}</b>. Neu freigeschaltete Einträge starten aus. Alles andere kaufst du selbst.</p>
 
 {#if structOpen}
   {@render group('Strukturen', 'struct', entries)}
@@ -31,16 +37,19 @@
 {#if effEntries.length}
   {@render group('Ertrag', 'eff', effEntries)}
 {/if}
+{#if traitEntries.length}
+  {@render group('Merkmale', 'trait', traitEntries)}
+{/if}
 
-{#snippet group(title: string, g: 'struct' | 'eff', list: AutoEntry[])}
-  {@const res = g === 'eff' ? 'protein' : 'biomasse'}
+{#snippet group(title: string, g: AutoGroup, list: AutoEntry[])}
+  {@const res = g === 'struct' ? 'biomasse' : 'protein'}
   <Membrane>
     <div class="ghead">
       <h3>{title} <span class="small muted num">{freeOf(list).filter((e) => e.on).length}/{freeOf(list).length}</span></h3>
       <button class="all small" disabled={freeOf(list).length === 0} onclick={() => all(!allOnOf(list), g)}>Alle {allOnOf(list) ? 'aus' : 'an'}</button>
     </div>
     <div class="lims">
-      <span class="lres small" style:--c={RES[res].color}><Icon id={RES[res].icon} size={18} />Grenze {RES[res].name}{g === 'struct' && lipids ? ' und Lipide' : ''}</span>
+      <span class="lres small" style:--c={RES[res].color}><Icon id={RES[res].icon} size={18} />Grenze {RES[res].name}{g === 'struct' && lipids ? ' und Lipide' : g === 'trait' ? ' und Fremdgene' : ''}</span>
       <div class="seg2 mini" role="group" aria-label="Ausgabegrenze {RES[res].name}">
         <button class:on={autoLimitOf(s, res) === 'none'} onclick={() => setAutoLimit(store.s, 'none', res)}>Ohne Limit</button>
         <button class:on={autoLimitOf(s, res) !== 'none'} onclick={() => setAutoLimit(store.s, 'half', res)}>50 %</button>
@@ -52,7 +61,7 @@
           <label class="row">
             <span class="name">{e.name}
               {#if e.lock}<span class="why tiny">gesperrt: {e.lock}</span>
-              {:else if e.paused}<span class="why tiny">{g === 'eff' ? 'pausiert: nächste Stufe noch gesperrt' : 'pausiert: bringt gerade nichts'}</span>{/if}
+              {:else if e.paused}<span class="why tiny">{g === 'trait' ? 'pausiert: erst eine Jägerzelle' : g === 'eff' ? 'pausiert: nächste Stufe noch gesperrt' : 'pausiert: bringt gerade nichts'}</span>{/if}
             </span>
             <input type="checkbox" role="switch" checked={e.on} disabled={!!e.lock} onchange={(ev) => toggle(e.key, ev.currentTarget.checked)} />
           </label>

@@ -108,7 +108,7 @@ describe('v0.32.0: Biosynthese', () => {
     delete raw.run.synth;
     delete raw.prestige.genes.cofaktor;
     const back = fromJSON(JSON.stringify(raw));
-    expect(back.run.synth.slots.length).toBe(4);
+    expect(back.run.synth.slots.length).toBe(5);
     expect(back.run.synth.cof.nad).toBe(0);
     expect(back.prestige.genes.cofaktor).toBe(0);
     expect(synthOpen(back)).toBe(false);

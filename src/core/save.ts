@@ -5,7 +5,7 @@ import { cycleDnaMult, cycleNeed } from './cycles';
 import { steep, stageDnaOf, dropNonStructAuto } from './actions';
 import { scaleOf, stageOf } from './tick';
 import { estimateCounters } from './counts';
-import { SYNTH_UP, upMultAt, type SynthUpId } from './synth';
+import { SLOT_ALL, SYNTH_UP, newSlot, upMultAt, type SynthUpId } from './synth';
 
 const KEY = 'idle-evolution-save';
 
@@ -275,6 +275,8 @@ export function fromJSON(json: string): GameState {
     s.run.away = 0;
   }
   s.live = emptyLive();
+  // Punkt 272: fünfter Syntheseplatz (Listen füllt fillDefaults nicht auf)
+  while (s.run.synth.slots.length < SLOT_ALL) s.run.synth.slots.push(newSlot());
   for (let k = from; k < SAVE_VERSION; k++) LATE[k]?.(s);
   return s;
 }

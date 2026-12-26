@@ -2,8 +2,9 @@ import { D, type Num } from './num';
 import { newSynth, type SynthState } from './synth';
 import {
   STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, HYDRO_UP, type Stage, type HydroUpId,
-  type SymbiontId, type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId, type DnaBoostId,
+  type SymbiontId, type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId, type DnaBoostId, type MilestoneId,
 } from './data';
+import { startStock } from './genome';
 
 /** 2: Proteasen entfallen (v0.23.0) · 3: Spezial-Pfad erst als Eukaryot (v0.25.0) · 4: Stufe Eukaryot (v0.26.0) · 8: Replikationszyklen (v0.42.0) · 9: Fähigkeiten (v0.47.0) · 10: Fähigkeiten wieder entfernt (v0.48.0) */
 export const SAVE_VERSION = 13;
@@ -154,6 +155,8 @@ export interface PrestigeState {
   bossWins: number;
   virusWins: number;
   orders: number;
+  /** Punkt 272: schon gemeldete Meilensteine des Genom-Strangs (erreicht sind sie über `genome`) */
+  milesSeen: MilestoneId[];
 }
 
 export interface Settings {
@@ -178,6 +181,8 @@ export interface Settings {
   soundVol: number;
   /** Energiesparmodus: seltener aktualisieren, keine Zier-Animationen (Feedback 83) */
   energySaver: boolean;
+  /** Punkt 271: zuletzt angesehener Genom-Abschnitt (neue leuchten kurz auf) */
+  seenSection: number;
   /** Intro des Endbosses gesehen */
   seenAsgard: boolean;
   /** Intro des Alphaproteobakteriums gesehen */
@@ -317,6 +322,8 @@ function rec<K extends string, V>(keys: readonly { id: K }[], v: () => V): Recor
 export function newRun(prestige?: PrestigeState): RunState {
   const structures = rec(STRUCTURES, () => ({ count: 0, eff: 0, eff2: 0, eco: 0, spec: false, specLvl: 0 }));
   structures.membran.count = 1;
+  // Punkt 272: Grundstock aus dem Meilenstein Genduplikation
+  if (prestige) for (const [id, n] of Object.entries(startStock(prestige))) structures[id as StructureId].count = n;
   const enzymes = rec(ENZYMES, () => false);
   const stage2 = (prestige?.stage ?? 1) >= 2;
   if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
@@ -361,7 +368,7 @@ export function newRun(prestige?: PrestigeState): RunState {
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, symb: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, symbGen: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0 };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, o2Event: false, symb: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, symbGen: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0, milesSeen: [] };
   return {
     version: SAVE_VERSION,
     lastSaved: now,
@@ -387,6 +394,7 @@ export function newGame(now = Date.now()): GameState {
       seenWimper: false,
       seenMimi: false,
       seenEuk: false,
+      seenSection: 0,
       auto: {},
       autoLimit: 'half',
       restriction: true,

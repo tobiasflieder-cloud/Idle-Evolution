@@ -3,7 +3,7 @@
   import { DNA_BOOST, GENE, GENES, ASGARD, ALPHA, WIMPER, MIMI, wave as waveDef, type DnaBoostId } from '../../core/data';
   import { dnaBoostMult, dnaBoostStep, dnaBoosts, dnaBoostStock, geneGenWait, genGateText, dnaBreakdown, prestige, canPrestige, quoteDnaBoost, buyDnaBoost, minBiomassOf, geneCost, buyGene, geneOpen, dnaGainIn, geneMissingParents, gateMissing, combatUnlocked, runRealTime, dnaNextCycle, dnaGoalBar } from '../../core/actions';
   import { cycleStatus, cycleDnaMult, cycleDnaStep } from '../../core/cycles';
-  import { genomeMult, genomeMultFor, geneMult, stageOf } from '../../core/tick';
+  import { genomeMult, genomeMultAt, stageOf } from '../../core/tick';
   import Bar from '../components/Bar.svelte';
   import GateButton from '../components/GateButton.svelte';
   import { D, fmt, fmtMass, fmtTime, fmtClock, fmtFactor } from '../../core/num';
@@ -11,6 +11,8 @@
   import Icon from '../components/Icon.svelte';
   import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
+  import GenomeStrand from '../components/GenomeStrand.svelte';
+  import { genomeSection, sectionOf } from '../../core/genome';
   import SymbiontList from '../components/SymbiontList.svelte';
   import DnaBuy from '../components/DnaBuy.svelte';
   import { sfx } from '../sound';
@@ -34,7 +36,8 @@
   // Unter der Schwelle (Feedback 177): Vorschau mit der DNA, die es an der Schwelle gäbe
   const below = $derived(breakdown.below);
   const preview = $derived(breakdown.preview);
-  const nextMult = $derived(genomeMultFor(p.genome.toNumber() + (below ? preview : gain)) * geneMult(s, 'isel') * geneMult(s, 'spliceo') * geneMult(s, 'kohesin'));
+  const nextMult = $derived(genomeMultAt(s, p.genome.toNumber() + (below ? preview : gain)));
+  const newSections = $derived(sectionOf(p.genome.toNumber() + (below ? preview : gain)) - genomeSection(s));
   const minBio = $derived(minBiomassOf(s));
   const stage = $derived(stageOf(s));
   /** Nächster großer Schritt (prominent): Stufe 1 → Kernhülle, Stufe 2 → Mitochondrium, dann Eukaryot; Stufe 3 → Mimivirus, Zellverbund bald */
@@ -168,10 +171,9 @@
       <span class="need nw">Noch <Amt res="biomasse" value={fmtMass(D(minBio).sub(s.run.biomass))} /> bis {fmtMass(minBio)} Biomasse</span>{#if gain > 0 || preview > 0}<span class="pc">dann {below ? 'ca. ' : ''}<Amt res="dna" value="+{fmt(below ? preview : gain)}" /></span>{/if}
     </button>
   {/if}
-  <p class="small genome">
-    <b>Genomgröße:</b> <span class="num">{fmt(p.genome)} kbp</span> → {fmtFactor(genomeMult(s))} auf alles. Sie wächst mit jeder gewonnenen DNA und sinkt nie.
-  </p>
 </Membrane>
+
+<GenomeStrand />
 
 {#if stage >= 3}
   <SymbiontList />
@@ -264,7 +266,8 @@
     {/if}
   </div>
   <!-- immer da, damit die Karte nicht wächst, sobald der Wechsel möglich ist (Feedback 167) -->
-  <div class="small muted nw">{below ? 'Danach (ab Schwelle) etwa' : 'Danach:'} {fmtFactor(nextMult)} statt {fmtFactor(genomeMult(s))}</div>
+  <div class="small muted nw">{below ? 'Danach (ab Schwelle) etwa' : 'Danach:'} {fmtFactor(nextMult)} statt {fmtFactor(genomeMult(s))} auf alles</div>
+  <div class="small muted nw">Genom-Strang: {newSections > 0 ? `+${newSections} ${newSections === 1 ? 'Abschnitt' : 'Abschnitte'}` : 'noch kein neuer Abschnitt'}</div>
 </Membrane>
 
 <h3 class="h">DNA-Ausbeute steigern</h3>
@@ -281,7 +284,7 @@
         <h3>{d.name} <span class="small muted">· Stufe {lvl}</span></h3>
         <div class="small muted">{d.info}</div>
         <!-- feste Zeilen statt Umbruch je nach Zahlenlänge (Feedback 167) -->
-        <div class="small eff nw">Nächste Stufe <Amt res="dna" value="+{Math.round(dnaBoostStep(id, lvl) * 100)} %" icon={false} strong />, jetzt {fmtFactor(dnaBoostMult(id, lvl))}</div>
+        <div class="small eff nw">Nächste Stufe <Amt res="dna" value="+{fmt(dnaBoostStep(id, lvl) * 100, 1)} %" icon={false} strong />, jetzt {fmtFactor(dnaBoostMult(id, lvl))}</div>
         <div class="small eff">Beim Wechsel: {#if gain > 0}<Amt res="dna" value={fmt(gain, 1)} /> → <Amt res="dna" value={fmt(Math.floor(gainAfter(id)), 1)} strong />{:else}<span class="faint">noch keine DNA</span>{/if}</div>
         <!-- Vorrat direkt auf der Karte (Feedback 98) -->
         <div class="small eff">Vorrat: <Amt res={d.res} value={fmt(dnaBoostStock(s, id))} /> <span class="num muted">{BOOST_UI[id].rate() > 0 ? `(+${fmt(BOOST_UI[id].rate(), 2)}/s)` : ''}</span></div>
@@ -336,7 +339,6 @@
   .cyv { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
   .cyv.ok { color: var(--good); font-weight: 600; }
   .cynext { margin-top: 6px; color: var(--ink-2); }
-  .genome { margin: 10px 0 0; }
   .timer { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
   .clock { font-size: 1.05rem; color: var(--ink); white-space: nowrap; }
   .tiny { font-size: 0.75rem; }

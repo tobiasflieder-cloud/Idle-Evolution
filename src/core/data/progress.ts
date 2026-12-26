@@ -32,9 +32,10 @@ export const DNA_BOOST = {
     res: 'nukleotid' as const,
     baseCost: 25,
     ratio: 4,
-    add: 0.1,
+    // Punkt 273 (v0.67.0): vorher 0,1 und 0,05; dNTPs sind der Rohstoff der Kopie
+    add: 0.15,
     knee: 10,
-    addLate: 0.05,
+    addLate: 0.075,
   },
   // Punkt 265 (v0.63.0): Auch Lipide und Enzyme haben einen Weg zur DNA. Lipide gibt es ab dem Proto-Eukaryoten, Enzyme ab groEL.
   membran: {

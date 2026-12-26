@@ -7,7 +7,7 @@ import type { GameState } from './state';
 import type { Num } from './num';
 import { energyBudget, hasMito, stageOf } from './tick';
 import { countBonus } from './counts';
-import { synthMult, synthOpen, upLock, upCost, SYNTH_UP, recipeDur, recipeYield } from './synth';
+import { labMult, synthMult, synthOpen, upLock, upCost, SYNTH_UP, recipeDur, recipeYield } from './synth';
 import {
   quoteStructure, structureUnlocked, structDef, pathUnlocked, pathGate, quotePath, upRes,
   enzymeAvailable, enzymeCost, quoteEnzymeLevel, enzymeLevelGate, metaVisible, quoteMeta,
@@ -45,7 +45,7 @@ export interface EnergyOpt {
 /** ATP-Angebot ohne Glykogen (Glukose/s × ATP je Glukose × Boni), wie im Tick */
 export function atpSupplyOf(s: GameState): number {
   const b = energyBudget(s, 1);
-  return b.uptake * b.apg * countBonus(s, 'atp') * synthMult(s, 'nadpool');
+  return b.uptake * b.apg * countBonus(s, 'atp') * synthMult(s, 'nadpool') * labMult(s, 'atp');
 }
 
 /** Kopie der Teile des Zustands, die ein Energie-Kauf ändert (der Rest wird nur gelesen) */

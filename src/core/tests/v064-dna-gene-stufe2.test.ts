@@ -70,7 +70,7 @@ describe('v0.64.0: DNA-Gene der späten Stufe 2 (Punkt 268)', () => {
     expect([...first].sort((a, b) => a - b)).toEqual(first);
     for (const id of NEW) s.prestige.genes[id] = GENE[id].max - 1;
     const euk = GENE.eukaryot.baseCost * GENE_SCALE[2];
-    expect(geneCost(s, 'kondensin').toNumber()).toBeGreaterThan(euk * 0.1);
+    expect(geneCost(s, 'kondensin').toNumber()).toBeGreaterThan(euk * 0.05); // v0.67.0: 5 statt 10 %, der Eukaryot kostet jetzt 500 G; die letzte Stufe weiter 27 G
     for (const id of NEW) expect(geneCost(s, id).toNumber(), id).toBeLessThan(euk);
   });
 

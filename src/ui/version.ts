@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.67.0': [
+    'Genom-Strang: Im Evolution-Reiter siehst du jetzt, wie dein Genom wächst. Jede Verdopplung ist ein neuer Abschnitt mit mehr Bonus auf alles und +1 % DNA beim Wechsel.',
+    'Meilensteine am Strang schalten Neues frei: einen Grundstock zum Start, Gene im Paket, Auto-Kauf für Merkmale, einen weiteren Laborplatz und fünf neue Labor-Ausbauten. Was dein Genom schon erreicht hat, bekommst du sofort.',
+    '„Replikation vorbereiten“ ist stärker: +15 % DNA je Stufe, ab Stufe 11 +7,5 %.',
+    'Weil es mehr DNA gibt, kosten Kernhülle, Mitochondrium und Eukaryot mehr. Wer sie schon hat, merkt davon nichts.',
+  ],
   '0.66.0': [
     'Endosymbionten für den Eukaryoten: Nach dem Sieg über drei Bosse (Welle 15, 20 und 35) kannst du ihren Gast aufnehmen. Er bleibt für immer in deiner Zelle und wächst je Generation um eine Stufe. Mehr dazu im Evolution-Reiter.',
     'Der Eukaryot sieht jetzt anders aus: Scheinfüßchen, Zellkern mit Kernporen, mehrere Mitochondrien und warme Farben.',

@@ -8,13 +8,18 @@ import { D, type Num } from './num';
 import type { GameState } from './state';
 import { countBonus } from './counts';
 import { geneMult } from './tick';
+import type { MilestoneId } from './data';
+import { hasMilestone, milestoneOf } from './genome';
 
 export type CofactorId = 'nad' | 'fad' | 'coa' | 'haem' | 'biotin' | 'b6' | 'folat' | 'b12';
 /** Einsatz eines Auftrags: Ressourcen des Laufs */
 export type SynthRes = 'biomasse' | 'nukleotide' | 'aminosaeure' | 'lipid';
 export type SynthUpId =
   | 'plaetze' | 'tempo' | 'ertrag' | 'auto' | 'wegBiotin' | 'wegB6' | 'wegFolat'
-  | 'glykolyse' | 'nadpool' | 'ero1' | 'acetyl' | 'cytochrom' | 'carboxylase' | 'transaminase' | 'purin' | 'methyl';
+  | 'glykolyse' | 'nadpool' | 'ero1' | 'acetyl' | 'cytochrom' | 'carboxylase' | 'transaminase' | 'purin' | 'methyl'
+  | 'pdh' | 'acp' | 'shmt' | 'sdh' | 'myoglobin';
+/** Punkt 272: Ausbauten aus dem Genom-Strang wirken auf je zwei Größen */
+export type LabTarget = 'atp' | 'lipid' | 'biomasse' | 'aminosaeure' | 'nukleotid' | 'enzym' | 'kampf';
 
 export interface SynthSlot {
   /** laufender Auftrag (null = Platz frei) */
@@ -77,6 +82,12 @@ export interface SynthUp {
   info: string;
   /** bezahlt mit diesem Cofaktor */
   cof: CofactorId;
+  /** Punkt 272: zweiter Cofaktor, kostet noch einmal gleich viel */
+  cof2?: CofactorId;
+  /** Punkt 272: wirkt auf diese Größen (+per je Stufe, alle solchen Ausbauten addiert) */
+  to?: LabTarget[];
+  /** Punkt 272: erst mit diesem Meilenstein des Genom-Strangs */
+  mile?: MilestoneId;
   base: number;
   ratio: number;
   max: number;
@@ -118,16 +129,26 @@ export const SYNTH_UPS: SynthUp[] = [
   { id: 'transaminase', name: 'Transaminasen', info: 'Pyridoxalphosphat-Enzyme verteilen Aminogruppen: Aminosäure-Bildung +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'b6', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, parent: 'wegB6', group: 'wirkung' },
   { id: 'purin', name: 'Purin-Synthese', info: 'Folat liefert C1-Gruppen für den Bau neuer Nukleotide: Nukleotide +2 % pro Stufe, alle 25 Stufen ×1,2.', cof: 'folat', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.02, ms: 1.2, parent: 'wegFolat', group: 'wirkung' },
   { id: 'methyl', name: 'Methionin-Synthase', info: 'Cobalamin und Folat halten den Methyl-Kreislauf in Gang, den die Zelle für DNA und Chromatin braucht: DNA beim Generationswechsel +0,5 % pro Stufe, alle 25 Stufen ×1,05.', cof: 'b12', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.005, ms: 1.05, stage3: true, group: 'wirkung' },
+  // Punkt 272 (v0.67.0): Belohnungen des Genom-Strangs, +1 % je Stufe auf zwei Größen, ohne Meilensteine
+  { id: 'pdh', name: 'Pyruvat-Dehydrogenase-Komplex', info: 'Ein riesiger Enzymkomplex macht aus Pyruvat Acetyl-CoA, mit NAD⁺ und Coenzym A als Cofaktoren. Er verbindet die Glykolyse mit Citratzyklus und Fettsäure-Synthese. ATP und Lipide +1 % pro Stufe.', cof: 'nad', cof2: 'coa', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.01, to: ['atp', 'lipid'], mile: 'exonmischung', group: 'wirkung' },
+  { id: 'acp', name: 'Acyl-Carrier-Protein', info: 'Trägt die wachsende Fettsäure von Enzym zu Enzym. Sein langer, beweglicher Arm (Phosphopantethein) stammt aus Coenzym A. Lipide und Biomasse +1 % pro Stufe.', cof: 'coa', base: 2, ratio: SYNTH_RATIO, max: 100, per: 0.01, to: ['lipid', 'biomasse'], mile: 'exonmischung', group: 'wirkung' },
+  { id: 'myoglobin', name: 'Myoglobin', info: 'Bindet Sauerstoff mit einer Häm-Gruppe und hält ihn als Vorrat bereit, etwa für Muskelzellen bei Belastung. Kampf (Schaden und Lebenspunkte) und ATP +1 % pro Stufe.', cof: 'haem', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.01, to: ['kampf', 'atp'], mile: 'genfamilien', group: 'wirkung' },
+  { id: 'sdh', name: 'Succinat-Dehydrogenase', info: 'Komplex II gehört zum Citratzyklus und zur Atmungskette zugleich. FAD nimmt die Elektronen des Succinats auf, im Komplex sitzt außerdem ein Häm. ATP und Enzyme +1 % pro Stufe.', cof: 'fad', cof2: 'haem', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.01, to: ['atp', 'enzym'], mile: 'endotransfer', group: 'wirkung' },
+  { id: 'shmt', name: 'Serin-Hydroxymethyltransferase', info: 'Macht aus Serin Glycin. Die übrige C1-Einheit übernimmt Folat und liefert sie für den Bau von Nukleotiden; das Enzym arbeitet mit Pyridoxalphosphat. Aminosäuren und Nukleotide +1 % pro Stufe.', cof: 'b6', cof2: 'folat', base: 1, ratio: SYNTH_RATIO, max: 100, per: 0.01, to: ['aminosaeure', 'nukleotid'], mile: 'polyploidie', parent: 'wegFolat', group: 'wirkung' },
 ];
 export const SYNTH_UP = Object.fromEntries(SYNTH_UPS.map((u) => [u.id, u])) as Record<SynthUpId, SynthUp>;
 
-/** Höchstzahl der Plätze (1 + Upgrades) */
+/** Höchstzahl der Plätze (1 + Upgrades), dazu einer aus dem Meilenstein Horizontaler Gentransfer (Punkt 272) */
 export const SLOT_MAX = 4;
+export const SLOT_ALL = SLOT_MAX + 1;
+export function newSlot(): SynthSlot {
+  return { order: null, left: 0, total: 0, last: null, repeat: true };
+}
 
 export function newSynth(): SynthState {
   return {
     cof: Object.fromEntries(RECIPES.map((r) => [r.id, 0])) as Record<CofactorId, number>,
-    slots: Array.from({ length: SLOT_MAX }, () => ({ order: null, left: 0, total: 0, last: null, repeat: true })),
+    slots: Array.from({ length: SLOT_ALL }, newSlot),
     up: Object.fromEntries(SYNTH_UPS.map((u) => [u.id, 0])) as Record<SynthUpId, number>,
     done: 0,
     exp: Object.fromEntries(RECIPES.map((r) => [r.id, 0])) as Record<CofactorId, number>,
@@ -156,6 +177,14 @@ export function upMultAt(id: SynthUpId, lvl: number): number {
 export function synthMult(s: GameState, id: SynthUpId): number {
   return upMultAt(id, s.run.synth?.up?.[id] ?? 0);
 }
+/** Punkt 272: Ausbauten aus dem Genom-Strang auf eine Größe, addiert (1 + Summe) */
+export function labMult(s: GameState, to: LabTarget): number {
+  const up = s.run.synth?.up;
+  let sum = 0;
+  if (up) for (const u of LAB_COMBI) if (u.to!.includes(to)) sum += (u.per ?? 0) * (up[u.id] ?? 0);
+  return 1 + sum;
+}
+const LAB_COMBI = SYNTH_UPS.filter((u) => u.to);
 /** Nächster Meilenstein (Stufe) eines Upgrades mit vielen Stufen, sonst null */
 export function nextMilestone(id: SynthUpId, lvl: number): number | null {
   const u = SYNTH_UP[id];
@@ -186,7 +215,12 @@ export function expProgress(s: GameState, id: CofactorId): { bonus: number; frac
 }
 
 export function slotCount(s: GameState): number {
-  return Math.min(SLOT_MAX, 1 + (s.run.synth.up.plaetze ?? 0));
+  return Math.min(SLOT_MAX, 1 + (s.run.synth.up.plaetze ?? 0)) + extraSlots(s);
+}
+function extraSlots(s: GameState): number { return hasMilestone(s, 'gentransfer') ? 1 : 0; }
+/** Plätze, die mit allen Ausbauten möglich sind */
+export function slotMax(s: GameState): number {
+  return SLOT_MAX + extraSlots(s);
 }
 
 export function recipeOpen(s: GameState, id: CofactorId): boolean {
@@ -297,6 +331,16 @@ export function synthAminoDraw(s: GameState): number {
   return a;
 }
 
+/** Cofaktoren, mit denen ein Ausbau bezahlt wird (jeder kostet `upCost`) */
+export function upCofs(id: SynthUpId): CofactorId[] {
+  const u = SYNTH_UP[id];
+  return u.cof2 ? [u.cof, u.cof2] : [u.cof];
+}
+/** Ausbau in dieser Stufe und mit diesem Genom überhaupt schon bekannt? */
+export function upKnown(s: GameState, id: SynthUpId): boolean {
+  const u = SYNTH_UP[id];
+  return (!u.stage3 || (s.prestige.stage ?? 1) >= 3) && (!u.mile || hasMilestone(s, u.mile));
+}
 export function upCost(s: GameState, id: SynthUpId): number {
   const u = SYNTH_UP[id];
   return Math.ceil(u.base * Math.pow(u.ratio, s.run.synth.up[id] ?? 0));
@@ -306,6 +350,7 @@ export function upCost(s: GameState, id: SynthUpId): number {
 export function upLock(s: GameState, id: SynthUpId): string | null {
   const u = SYNTH_UP[id];
   if (u.stage3 && (s.prestige.stage ?? 1) < 3) return 'Erst als Eukaryot';
+  if (u.mile && !hasMilestone(s, u.mile)) return `Genom-Abschnitt ${milestoneOf(u.mile).at}`;
   if (u.parent && (s.run.synth.up[u.parent] ?? 0) <= 0) return `Braucht ${SYNTH_UP[u.parent].name}`;
   return null;
 }
@@ -314,13 +359,14 @@ export function canBuyUp(s: GameState, id: SynthUpId): boolean {
   if (!synthOpen(s) || upLock(s, id)) return false;
   const u = SYNTH_UP[id];
   if ((s.run.synth.up[id] ?? 0) >= u.max) return false;
-  return s.run.synth.cof[u.cof] >= upCost(s, id);
+  const c = upCost(s, id);
+  return upCofs(id).every((k) => s.run.synth.cof[k] >= c);
 }
 
 export function buySynthUp(s: GameState, id: SynthUpId): boolean {
   if (!canBuyUp(s, id)) return false;
-  const u = SYNTH_UP[id];
-  s.run.synth.cof[u.cof] -= upCost(s, id);
+  const c = upCost(s, id);
+  for (const k of upCofs(id)) s.run.synth.cof[k] -= c;
   s.run.synth.up[id] = (s.run.synth.up[id] ?? 0) + 1;
   return true;
 }
