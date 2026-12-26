@@ -1,5 +1,5 @@
 // „Alle +1“
-import { CENZ, ENZ, META, STRUCT, TRAIT } from '../data';
+import { CENZ, ECO, ENZ, META, STRUCT, TRAIT } from '../data';
 import { D, costSeries, type Num } from '../num';
 import type { GameState } from '../state';
 import { scaleOf } from '../tick';
@@ -15,7 +15,7 @@ import { buyPath, pathGate, pathUnlocked, quotePath, upRes } from './upgrades';
  * Ein Knopf je Art von Upgrade: hebt alles dieser Art um genau eine Stufe. Jede Art hat genau eine Währung,
  * am Knopf stehen die Gesamtkosten. Gekauft wird nur, wenn das ganze +1 bezahlbar ist (kein Teilkauf).
  * Nicht dabei: was gesperrt ist (Gen fehlt, Tor offen, Höchststufe erreicht). Gene haben keinen solchen Knopf.
- * Stoffwechsel-Upgrades über ihrer Knickstufe (Punkt 269) sind Zugabe: Sie steigen mit, wenn nach allem anderen noch genug
+ * Stoffwechsel-Upgrades (Punkt 269) und Sparsamkeit (Punkt 278) über ihrer Knickstufe sind Zugabe: Sie steigen mit, wenn nach allem anderen noch genug
  * übrig ist. Sonst würde ein sehr teures Upgrade über dem Knick den ganzen Knopf blockieren.
  */
 export type BulkId = 'struct' | 'eff' | 'eco' | 'special' | 'trait' | 'enzLvl' | 'meta' | 'metaE' | 'cenz';
@@ -62,7 +62,7 @@ function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: B
         if (!d[id] || r.structures[d.id].count <= 0 || !pathUnlocked(s, d.id, id) || pathGate(s, d.id, id)) continue;
         const q = quotePath(s, d.id, id, 1); // Punkt 254: immer genau +1, unabhängig von der Kaufmenge
         if (!q || q.n <= 0) continue;
-        items.push({ cost: q.cost, buy: () => buyPath(s, d.id, id, 1) });
+        items.push({ cost: q.cost, buy: () => buyPath(s, d.id, id, 1), extra: id === 'eco' && (r.structures[d.id].eco ?? 0) >= ECO.knick });
       }
       return { res: upRes(id), items };
     case 'trait':

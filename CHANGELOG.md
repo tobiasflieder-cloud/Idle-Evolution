@@ -67,6 +67,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.66.0 | `6d88c77` |
 | v0.67.0 | `c4bdf17` |
 
+## v0.68.0 – Cofaktor-Leiste, Energie-Hebel, Sparsamkeit (Punkte 275–278)
+- **Labor (275):** Cofaktor-Vorräte als Raster mit 4 Spalten, Zahl rechtsbündig.
+- **Energie-Hebel (276):** Cristae ×1,2 → ×1,5, Amylase ×1,1 → ×1,25, Bindeproteine ×1,12 → ×1,2 je Stufe. Transporter-Affinität: Preis je Stufe ×1,9 → ×2,0, mit dem Mitochondrium ×2,2 (`eff.ratioMito`).
+- **Ausgleich:** ATP-Bedarf ab dem Mitochondrium höher (`STAGE2.atpMito` 7 → 14, `STAGE3.atp` 350 → 1000), Kernhülle 20 → 25 M DNA.
+- **Sparsamkeit (278):** Knick bei Stufe 6 statt Maximum, danach ×0,95 je Stufe, Preis zusätzlich ×1,5, Untergrenze ×0,15 (Stufe 24). Zahlen in `ECO` (`core/data/structures.ts`).
+- **Endosymbionten (277):** geprüft, keine Änderung nötig. Alle drei Bosse fallen in jeder Eukaryot-Generation.
+- **Tests:** `src/core/tests/v068-energie-hebel.test.ts`. Balancing: `docs/design/balancing.md`.
+
 ## v0.67.0 – Genom-Strang, Meilensteine, Replikation (Punkte 271, 272, 273)
 - **Genom-Strang (271):** Der Genom-Bonus steigt in Abschnitten (ab 100 kbp je Verdopplung einer), Wert in der Mitte des Abschnitts. Dazu +1 % DNA je Abschnitt, addiert (Faktor „Genomgröße“). Eigener Bereich im Evolution-Reiter: `GenomeStrand.svelte`.
 - **Meilensteine (272):** Grundstock (Abschnitt 8), Gene im Paket (15), Auto-Kauf für Merkmale (34), fünfter Laborplatz (37), neue Labor-Ausbauten (40, 42, 43, 44). Fenster „Neu freigeschaltet“. Daten in `core/data/genome.ts`, Logik in `core/genome.ts`.

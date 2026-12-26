@@ -2,6 +2,20 @@
 
 Nur zum Nachschlagen, der aktuelle Stand steht in `docs/design/balancing.md`.
 
+- **Balancing-Stand v0.67.0 (Punkte 271–273; Profile `ziel`, `dna`, `viel`, je 32 Generationen ab Spielstart):** Genom-Strang, Meilensteine, stärkere Replikation. Der Kampf der ersten Eukaryot-Generation (v0.66.0) ist nicht verändert; seine Zahlen stehen in `docs/archiv/balancing-verlauf.md`.
+  - **Strang gegen Kurve:** Über alle Abschnitte im Schnitt +0,2 %, innerhalb eines Abschnitts von +11 % (Beginn) bis −10 % (Ende), ab Stufe 2 +9 bis −8 %. Nur der Strang, ohne DNA-Bonus und mit alter Replikation (Ziel-Profil): Proto-Eukaryot Tag 12,1 statt 12,6, Eukaryot unverändert Tag 22,0.
+  - **Tagesziele (v0.65.0 → v0.67.0):**
+
+    | | Asgard | Proto-Eukaryot | Mitochondrium | Eukaryot |
+    |---|---|---|---|---|
+    | Ziel-Profil | 7,1 → 6,5 | 12,6 → **12,0** ✔ | 14,1 → 13,6 | 22,0 → **22,1** ✔ |
+    | DNA zuerst | 7,1 → 6,5 | 12,6 → **12,0** ✔ | 14,0 → 12,6 | 21,5 → **22,0** ✔ |
+    | Vielspieler | 6,2 → 6,1 | 10,5 → **11,5** ✔ | 11,5 → 12,5 | 18,1 → 19,5 |
+
+    Mit den alten Preisen kam der Proto-Eukaryot schon an Tag 9,5 und der Eukaryot an Tag 15,4–17,1. Neu: Kernhülle 20 M (12), Mitochondrium 200 M (100), Eukaryot 500 G (120).
+  - **Meilensteine (Ziel-Profil, erreicht mit dem Ende von Generation):** Genduplikation 5 · Operons 7 · Transposons 18–19 · Gentransfer 21 · Exon-Mischung 24 · Genfamilien 27 · Gene aus dem Mitochondrium 28 · Polyploidie 31. Ab dem Eukaryoten also alle 1–3 Wechsel, meist 2–3. Zwischen 7 und 18 liegen nur die beiden Wegmarken.
+  - **DNA je Wechsel als Eukaryot (Ziel-Profil):** 1,9 · 5,4 · 16 · 24 · 27 · 42 · 65 · 137 · 144 · 165 · 203 · 204 · 338 Billionen (v0.66.0: 0,75 · 2,2 · 5,2 · 9,4 · 13 · 15 · 13 · 23 · 28 · 30 · 66 · 69 · 65). Etwa das 2- bis 6-Fache: mehr DNA je Lauf und ein späterer, reicherer Einstieg.
+  - **Folge:** Stammbaum 3 ist in der 8.–9. Eukaryot-Generation vollständig angefangen (Cytochrom P450), vorher in der 12.–14. Seine Preise sind bewusst nicht erhöht, damit für einen laufenden Eukaryoten nichts teurer wird. Der Zellverbund (noch gesperrt) steht dafür auf 300 T (100 T), etwa zwei Wechsel nach dem letzten Gen.
 - **Balancing-Stand v0.66.0 (Punkt 274; Profile `ziel`, `dna`, `viel`, je 13 Generationen ab dem Eukaryoten):** Eukaryot-Paket. Stufe 1 und 2 sind unverändert, ihre Zahlen stehen beim Stand v0.65.0 in `docs/archiv/balancing-verlauf.md` (Proto-Eukaryot Tag 10,5–12,6, Eukaryot Tag 18–22).
   - **Kampf, erste Generation als Eukaryot (v0.65.0 → v0.66.0):**
 

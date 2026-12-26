@@ -48,7 +48,7 @@ export interface StructureDef {
   /** Sonderpreis für das allererste Exemplar */
   firstCost?: number;
   /** Effizienz-Level möglich? (kostet Proteine) */
-  eff?: { baseCost: number; ratio: number; mult: number; label: string; gates?: GateAt[]; jumps?: CostJump[] };
+  eff?: { baseCost: number; ratio: number; /** Preisanstieg, sobald das Mitochondrium da ist (Punkt 276) */ ratioMito?: number; mult: number; label: string; gates?: GateAt[]; jumps?: CostJump[] };
   /** Pfad „Sparsamkeit“: weniger ATP-Bedarf (Freischaltung per Gen relA) */
   eco?: { baseCost: number; ratio: number; mult: number; label: string; info: string };
   /** Pfad „Spezial“: eigener Effekt (Feedback 147: erst als Eukaryot, Gen Genomduplikation) */
@@ -108,6 +108,23 @@ export interface Specialization {
 }
 
 const ECO_INFO = 'Weniger ATP-Bedarf pro Stück.';
+/**
+ * Sparsamkeit mit Knick statt Maximum (Punkt 278, v0.68.0): bis `knick` je Stufe × `mult`, darüber × `late`, und der Preis
+ * steigt je Stufe zusätzlich um `cost`. Unter `min` des Grundbedarfs geht es nicht: Ganz ohne Energie läuft kein Stoffwechsel.
+ */
+export const ECO = { knick: 6, mult: 0.85, late: 0.95, min: 0.15, cost: 1.5 };
+/** Anteil des Grundbedarfs bei einer Stufe */
+export function ecoFactor(n: number): number {
+  return Math.max(ECO.min, Math.pow(ECO.mult, Math.min(n, ECO.knick)) * Math.pow(ECO.late, Math.max(0, n - ECO.knick)));
+}
+/** Letzte Stufe, die noch etwas bringt (Untergrenze erreicht) */
+export function ecoMax(): number {
+  return ECO.knick + Math.ceil(Math.log(ECO.min / Math.pow(ECO.mult, ECO.knick)) / Math.log(ECO.late) - 1e-9);
+}
+/** Preisfaktor der nächsten Stufe (von `owned` auf `owned + 1`) durch den Knick */
+export function ecoCostMult(owned: number): number {
+  return Math.pow(ECO.cost, Math.max(0, owned + 1 - ECO.knick));
+}
 
 /**
  * Grundpreise der Spezialisierungen (Feedback 104, 137): in der Staffel-Reihenfolge Membran → Ribosomen →
@@ -160,12 +177,13 @@ export const STRUCTURES: StructureDef[] = [
     baseCost: 30,
     costRatio: 1.2,
     unlockCost: 0,
-    eff: { baseCost: 12, ratio: 1.9, mult: 1.25, label: 'Transporter-Affinität', jumps: [ // Punkt 270 (v0.65.0): vorher Tore Welle 10 und Amylase Stufe 5
+    // v0.68.0 (Punkt 276): Preis je Stufe ×1,9 → ×2,0, mit dem Mitochondrium ×2,2; vorher fehlen Cristae und Bindeproteine als Ausgleich
+    eff: { baseCost: 12, ratio: 2, ratioMito: 2.2, mult: 1.25, label: 'Transporter-Affinität', jumps: [ // Punkt 270 (v0.65.0): vorher Tore Welle 10 und Amylase Stufe 5
       { from: 10, mult: 3 },
       { from: 20, mult: 3 },
     ] },
     special: {
-      baseCost: 20, ratio: 2.2, mult: 1.12, kind: 'uptake',
+      baseCost: 20, ratio: 2.2, mult: 1.2, kind: 'uptake', // v0.68.0 (Punkt 276): ×1,12 → ×1,2
       label: 'Bindeproteine',
       info: 'Bindeproteine fangen Zucker auch bei niedriger Konzentration ein und reichen ihn an die Transporter weiter: mehr Zuckeraufnahme.',
     },

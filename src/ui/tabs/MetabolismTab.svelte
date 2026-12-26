@@ -2,12 +2,12 @@
   // Stoffwechsel als Fluss (Feedback 179): ein Bild von der Umgebung bis zum Wachstum, Engpass rot; Antippen öffnet den Ausbau.
   import { store, toast, jumpTo } from '../game.svelte';
   import type { FlowNode } from '../nav';
-  import { SINKS, ENZYMES, PROD, METAS, META_VAL, metaEff, FERMENTS, MITO, OXY, TOX, GENE, type GeneId, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
+  import { ECO, ecoMax, SINKS, ENZYMES, PROD, METAS, META_VAL, metaEff, FERMENTS, MITO, OXY, TOX, GENE, type GeneId, type SinkId, type EnzymeId, type MetaId, type FermentId } from '../../core/data';
   import {
     buyEnzyme, enzymeAvailable, enzymePreview, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGateObj,
     quoteMeta, buyMeta, gateMissing, fermentAvailable, chooseFerment, fermentPreview, metaRes, enzymeCost, structDef, pathLock,
   } from '../../core/actions';
-  import { enzymeLevel, enzymePower, stageOf, ECO_MAX, hasMito, toxinActive, toxinState, toxinStep, aminoPerProtein, cristaeMult } from '../../core/tick';
+  import { enzymeLevel, enzymePower, stageOf, hasMito, toxinActive, toxinState, toxinStep, aminoPerProtein, cristaeMult } from '../../core/tick';
   import type { StructureId } from '../../core/data';
   import { fmt, fmtFactor, fmtRatio, fmtMass } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -270,10 +270,10 @@
     const sid = SINK_STRUCT[id];
     if (!sid || !structDef(s, sid).eco) return null;
     const lvl = s.run.structures[sid].eco ?? 0;
-    if (lvl >= ECO_MAX) return { text: `Sparsamkeit voll (${ECO_MAX}/${ECO_MAX})`, open: false };
+    if (lvl >= ecoMax()) return { text: `Sparsamkeit voll (Stufe ${lvl})`, open: false };
     const lock = pathLock(s, sid, 'eco');
     if (lock) return { text: `Sparsamkeit: ${lock}`, open: false };
-    return { text: `Sparsamkeit ${lvl}/${ECO_MAX} möglich`, open: true, sid };
+    return { text: `Sparsamkeit Stufe ${lvl}, mehr möglich${lvl >= ECO.knick ? ` (ab Stufe ${ECO.knick} schwächer)` : ''}`, open: true, sid };
   }
 
   /** Wirksame Stufen jetzt, und was die nächste Stufe davon bringt (1, über dem Knick 1/3; Punkt 269) */

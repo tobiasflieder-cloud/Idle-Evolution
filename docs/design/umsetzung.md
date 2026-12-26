@@ -47,7 +47,7 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
   - Ressourcen-Details beim Antippen: Gebildet, Bedarf der Verbraucher, Verbraucht und die Bilanz („Es fehlen X/s“ bzw. „Überschuss +X/s, wird gelagert“). Bei ATP ist ein Überschuss ungenutzt, weil ATP nicht gelagert wird.
 - **Upgrade-Pfade pro Struktur (Feedback 31):** Antippen einer Struktur öffnet eine Detailansicht; auf der Karte bleiben Wirkung, nächster Meilenstein und der Kauf-Knopf.
   - **Ertrag** (bisherige Effizienz, ab Beginn): Zytoplasma, Membran, Ribosomen, Geißel.
-  - **Sparsamkeit** (ATP-Bedarf −15 % pro Stufe, höchstens 6 Stufen; Startkosten 150/200/250 Proteine, Anstieg ×1,8, Feedback 68): Zytoplasma, Ribosomen, Geißel. Freischaltung per Gen *relA* (Stringente Antwort, 40 DNA).
+  - **Sparsamkeit** (ATP-Bedarf −15 % pro Stufe, höchstens 6 Stufen, seit v0.68.0 Knick statt Maximum, siehe „Energie-Hebel“ unten; Startkosten 150/200/250 Proteine, Anstieg ×1,8, Feedback 68): Zytoplasma, Ribosomen, Geißel. Freischaltung per Gen *relA* (Stringente Antwort, 40 DNA).
   - **Spezial**, Freischaltung per Gen „Genduplikation“ (Paraloge Gene, 150 DNA): Zytoplasma: Aminosäure-Synthese (Aminosäuren ×1,3/Stufe) · Membran: Bindeproteine (Nahrungsangebot ×1,2/Stufe) · Ribosomen: Genauere Translation (Proteine pro Aminosäure ×1,15/Stufe) · Geißel: Beute-Chemotaxis (Beutereste ×1,25/Stufe).
   - Alle Pfade kosten Proteine. In der Simulation sind *relA* nach Generation 1 und die Genduplikation nach Generation 2 erreichbar.
 - **Benannte Meilensteine (Feedback 28, 35):** Kette pro Struktur bei 10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000 Stück; große Boosts bei 100, 500 und 1000. Plasmide und Nukleoid haben eine kürzere Kette (3, 5, 10, 15, 20) mit kleinen Boosts, weil sie sonst über die vielen Stück schnell sehr stark werden. Die Karte zeigt den nächsten Meilenstein mit Fortschritt; beim Erreichen erscheint ein Hinweis. Daten in `src/core/milestones.ts`. Namen zum Drüberschauen für Tobi:
@@ -171,7 +171,7 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Energie:** Zählende Gene auf Biomasse und Proteine erhöhen den ATP-Bedarf von Wachstum und Proteinsynthese im selben Maß. Ohne das fiel die ATP-Auslastung in späten Generationen auf unter 5 %.
 - **Vorsicht bei schnellen Zählern:** Labor-Aufträge erreichen in Stufe 3 Hunderte je Generation und Tausende insgesamt. Neue Gene darauf brauchen ein großes `every`.
 - **Stammbaum:** Die 17 Gene stehen über ihrem Ast und hängen teils an frühen Genen. Weite Eltern zeigt ein Schild („braucht auch“) statt einer langen Linie (höchstens 9 / 2 / 5 Schilder je Baum, vorher 5 / 0 / 1).
-- **Cristae:** ATP je veratmeter Glukose ×1,2 je Stufe, höchstens 12 (`cristaeMult`). Den veratmeten Anteil bestimmen nur noch `OXY.mitoShare` (15 %), Gene (Cytochrom-c-Oxidase, TOM/TIM, Mitochondriale Teilung) und die Sauerstoffkatastrophe. Das ATP je Glukose liegt dadurch weit über den echten rund 30; der Text im Spiel sagt das. *Gentransfer* zählt +2 % ATP je Stufe Cristae (vorher +1 % bei bis zu 40 Stufen).
+- **Cristae:** ATP je veratmeter Glukose ×1,5 je Stufe (seit v0.68.0, vorher ×1,2), Knick bei 12 (`cristaeMult`). Den veratmeten Anteil bestimmen nur noch `OXY.mitoShare` (15 %), Gene (Cytochrom-c-Oxidase, TOM/TIM, Mitochondriale Teilung) und die Sauerstoffkatastrophe. Das ATP je Glukose liegt dadurch weit über den echten rund 30; der Text im Spiel sagt das. *Gentransfer* zählt +2 % ATP je Stufe Cristae (vorher +1 % bei bis zu 40 Stufen).
 
 **Genom-Strang und Meilensteine (v0.67.0, Punkte 271–273)**
 - **Abschnitte:** `core/genome.ts`, Zahlen in `core/data/genome.ts`. Abschnitt n beginnt bei 100 kbp × 2^(n−1) (100 kbp: etwa so groß sind die kleinsten Bakterien-Genome). `genomeStepFor` nimmt den Wert der alten Kurve bei Schwelle × √2; vor Abschnitt 1 gilt die Kurve selbst. Stufen-Potenz und Gene wirken danach wie bisher (`genomeMultAt`).
@@ -180,3 +180,10 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Freischaltungen** (`hasMilestone`): Grundstock in `newRun` (`START_STOCK` je Stufe, auch nach einer Evolution) · Paketkauf `branchPlan`/`buyBranch` (günstigste Stufe zuerst, auch Gene, die der Kauf erst öffnet; Kernhülle, Mitochondrium, Eukaryot und Zellverbund nie) · Auto-Kauf der Merkmale (`trait:…` in `settings.auto`, Start aus, Grenze der Proteine gilt auch für Fremdgene) · fünfter Syntheseplatz (`slotMax`) · Labor-Ausbauten mit `mile`.
 - **Wegmarken** ohne `unlock` erscheinen nur am Strang, nicht im Fenster „Neu freigeschaltet“ (`MilestoneNews.svelte`).
 - **Bewusst nicht:** wählbare Umweltbedingungen (Tobi: kein Lauf darf schlechter werden).
+
+**Energie-Hebel und Sparsamkeit (v0.68.0, Punkte 276, 278)**
+- **Hebel:** Maßstab ist ln(Faktor) ÷ ln(Preisverhältnis), Ziel 0,25–0,3. Cristae ×1,5, Amylase ×1,25, Bindeproteine ×1,2, Affinität ×1,25.
+- **Affinität:** `eff.ratioMito` ersetzt `ratio`, sobald das Mitochondrium da ist (`quotePath`): ×2,0, dann ×2,2. Vorher fehlen Cristae und Bindeproteine, eine teurere Membran würde Stufe 1 nur bremsen.
+- **Gegengewicht:** `STAGE2.atpMito` 14 und `STAGE3.atp` 1000. Ein laufender Stand gleicht das in Stufe 3 ab etwa 4 Cristae aus.
+- **Sparsamkeit:** `ECO` in `core/data/structures.ts` mit `ecoFactor`, `ecoMax` (Stufe 24) und `ecoCostMult`. Untergrenze ×0,15: Ganz ohne Energie läuft kein Stoffwechsel. Stufen über dem Knick sind bei „Alle +1“ Zugabe wie im Stoffwechsel.
+- **Nicht angeglichen:** Die gleichnamige „Transporter-Affinität“ des Fettsäure-Transporters und die „Häm-Affinität“ der Globine sind eigene Pfade. Die Membran-Werte gelten in allen Stufen.

@@ -294,8 +294,12 @@
   /* Punkt 225: feste Kopfzeile wie im Reiter Evolution */
   .labhead { position: sticky; top: -12px; z-index: 8; margin: -12px -16px 10px; padding: 7px 12px 6px; background: var(--paper); border-bottom: 1px solid var(--line-soft); display: grid; gap: 5px; }
   .stocks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.85rem; }
-  .cofs { display: flex; flex-wrap: nowrap; gap: 6px; overflow: hidden; }
-  .cof { display: inline-flex; align-items: center; gap: 3px; flex: none; font-size: 0.82rem; }
+  /* Punkt 275: festes Raster, höchstens 4 Kacheln je Zeile, Zahl rechtsbündig, kein Scrollen */
+  .cofs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 6px; }
+  .cof { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 3px; min-width: 0; padding: 1px 6px 1px 4px; border: 1px solid var(--line-soft); border-radius: 9px; font-size: 0.82rem; }
+  .cof :global(svg) { flex: none; }
+  .cof .num { white-space: nowrap; text-align: right; }
+  @media (max-width: 380px) { .cof { font-size: 0.74rem; padding: 1px 4px 1px 3px; } }
   .cof.off { opacity: 0.4; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .yl { font-weight: 700; color: var(--ink); margin-left: 2px; }

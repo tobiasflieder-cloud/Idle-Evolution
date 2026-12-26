@@ -1,6 +1,6 @@
 // Multiplikatoren: Genom, Gene, Strukturen, Enzyme, Zucker, Golgi, Lipide
 import {
-  ENZ, GENE, GOLGI, META_VAL, metaEff, PARTS, PRESTIGE, PROD, STAGE2, STRUCT, STRUCTURES, TOX, type BoostKind, type EnzymeId, type GeneId,
+  ecoFactor, ENZ, GENE, GOLGI, META_VAL, metaEff, PARTS, PRESTIGE, PROD, STAGE2, STRUCT, STRUCTURES, TOX, type BoostKind, type EnzymeId, type GeneId,
   type StructureId,
 } from '../data';
 import { countBonus } from '../counts';
@@ -116,19 +116,10 @@ export function structMult(s: GameState, id: StructureId, kind: BoostKind, count
   return m;
 }
 
-export const ECO_MAX = 6;
 /** ATP-Bedarf pro Stück nach dem Pfad „Sparsamkeit“ */
 export function atpPerUnit(s: GameState, id: StructureId): number {
   const d = STRUCT[id];
   return (d.atp ?? 0) * ecoFactor(s.run.structures[id].eco ?? 0);
-}
-
-/**
- * Sparsamkeit: jede Stufe −15 % ATP-Bedarf, höchstens ECO_MAX Stufen (dann ×0,38).
- * Begrenzt, damit Energie nicht bedeutungslos wird (Feedback 51).
- */
-export function ecoFactor(n: number): number {
-  return Math.pow(0.85, Math.min(n, ECO_MAX));
 }
 
 export const effMult = (s: GameState, id: keyof GameState['run']['structures']) => {

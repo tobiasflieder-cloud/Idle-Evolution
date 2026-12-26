@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.68.0': [
+    'Mehr Wege zu Energie: Cristae bringen je Stufe ×1,5 ATP (vorher ×1,2), Amylase und Bindeproteine sind ebenfalls stärker. Die Transporter-Affinität der Membran wird dafür etwas teurer.',
+    'Sparsamkeit endet nicht mehr bei Stufe 6: Danach senkt jede Stufe den ATP-Bedarf um weitere 5 %, bis auf 15 % des Grundbedarfs.',
+    'Größere Zellen brauchen ab dem Mitochondrium mehr Energie. Schon mit wenigen Cristae gleichst du das aus.',
+    'Labor: Die Cofaktoren stehen jetzt in zwei Zeilen, keiner ist mehr abgeschnitten.',
+  ],
   '0.67.0': [
     'Genom-Strang: Im Evolution-Reiter siehst du jetzt, wie dein Genom wächst. Jede Verdopplung ist ein neuer Abschnitt mit mehr Bonus auf alles und +1 % DNA beim Wechsel.',
     'Meilensteine am Strang schalten Neues frei: einen Grundstock zum Start, Gene im Paket, Auto-Kauf für Merkmale, einen weiteren Laborplatz und fünf neue Labor-Ausbauten. Was dein Genom schon erreicht hat, bekommst du sofort.',

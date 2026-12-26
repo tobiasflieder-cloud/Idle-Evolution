@@ -145,7 +145,7 @@ export const STAGE2 = {
   /** v0.53.0 (Punkt 222): ATP-Bedarf aller Verbraucher außer Kampf (größere Zelle; wie STAGE3.atp) */
   atp: 0.8, // v0.62.0 (Punkte 246, 248): 1,6 → 0,8, weil zählende Gene auf Biomasse und Proteine jetzt selbst ATP kosten
   /** Punkt 246 (v0.62.0): dazu ab dem Mitochondrium (fest; ersetzt den Bedarf, der mit dem veratmeten Anteil wuchs) */
-  atpMito: 7,
+  atpMito: 14, // v0.68.0 (Punkt 276): 7 → 14, weil Cristae, Bindeproteine und Amylase mehr ATP bringen
   /** v0.53.0 (Punkt 219): Genom-Bonus ab Stufe 2 nur hoch diese Potenz (abgeschwächt) */
   genomePow: 0.8,
   /**
@@ -167,7 +167,7 @@ export const STAGE3 = {
    * in Betrieb (Energie je Gen weit über der eines Bakteriums). Darum reicht Gärung allein nicht mehr: Ohne genug
    * Kapazität der Mitochondrien fehlt ATP.
    */
-  atp: 350, // v0.66.0 (Punkt 274d): 150 → 350, weil Globine, Chromatophor und Chlorella mehr ATP bringen; v0.62.0 (Punkt 246): fester Faktor; vorher 7 × (1 + 8 × veratmeter Anteil), dazu mehr ATP je Glukose durch Cristae
+  atp: 1000, // v0.68.0 (Punkt 276): 350 → 1000, weil Cristae, Bindeproteine und Amylase mehr ATP bringen; v0.66.0 (Punkt 274d): 150 → 350, weil Globine, Chromatophor und Chlorella mehr ATP bringen; v0.62.0 (Punkt 246): fester Faktor; vorher 7 × (1 + 8 × veratmeter Anteil), dazu mehr ATP je Glukose durch Cristae
 };
 
 /** Sichtbarkeit von Tabs/Systemen nach maximaler Biomasse im Run (Kampf: nach Amylase) */

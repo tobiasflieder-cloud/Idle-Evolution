@@ -55,7 +55,7 @@ export const METAS: MetaDef[] = [
   // ---------- Mitochondrium (ab dem Gen Mitochondrium, Stufe 2 und 3): Ausbau nur über Upgrades und Gene ----------
   {
     id: 'cristae', name: 'Cristae', short: 'Mehr Atmungskette: mehr ATP je Glukose', group: 'mito',
-    info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen, weniger Protonen gehen ungenutzt verloren: mehr ATP aus jeder veratmeten Glukose. Jede Stufe: ATP der Atmung ×1,2. Der Bedarf steigt dadurch nicht. (Vereinfacht: In echten Zellen ist bei rund 30 ATP je Glukose Schluss.)',
+    info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen, weniger Protonen gehen ungenutzt verloren: mehr ATP aus jeder veratmeten Glukose. Jede Stufe: ATP der Atmung ×1,5. Der Bedarf steigt dadurch nicht. (Vereinfacht: In echten Zellen ist bei rund 30 ATP je Glukose Schluss.)',
     baseCost: 400, ratio: 5, knick: 12, stages: [2, 3], // v0.62.0 (Punkt 246): wenige, dafür spürbare Stufen (vorher ratio 3, max 40, je ×1,12)
   },
 ];
@@ -86,7 +86,7 @@ export const META_VAL = {
   qualPerLevel: 0.02, // Enzyme pro gefaltetem Protein ×1,02 je Stufe
   nucAtpShare: 0.01, // ATP-Kosten je Stufe: +1 % des ATP-Bedarfs fürs Wachstum (de novo ist teuer)
   lipidDrop: 1.1, // Lipide/s ×1,1 je Stufe Lipidtröpfchen (Feedback 124: kein Speicher-Limit mehr)
-  cristae: 1.2, // ATP je veratmeter Glukose je Stufe Cristae (Punkt 246, v0.62.0; vorher Kapazität)
+  cristae: 1.5, // ATP je veratmeter Glukose je Stufe Cristae (Punkt 246, v0.62.0; v0.68.0: ×1,2 → ×1,5, Punkt 276)
   anabBio: 0.1, // Biomasse +10 % je Stufe Anabolismus (addiert; v0.42.0: weniger, dafür größere Stufen, Punkt 193)
   anabAtp: 0.2, // ATP-Bedarf des Wachstums +20 % je Stufe
 };
@@ -122,7 +122,7 @@ export const ENZYMES: EnzymeDef[] = [
     info: 'Wird nach außen abgegeben und spaltet Stärke zu Maltose und Glukose. Erschließt eine große, neue Zuckerquelle. Mehr Nahrung lockt allerdings Konkurrenten an.',
     cost: 1500,
     requiresWave: 0,
-    lvl: { baseCost: 2500, ratio: 2.6, mult: 1.1, label: 'Stärke-Angebot', jumps: [{ from: 5, mult: 3 }] }, // Punkt 270 (v0.65.0): vorher Tor Welle 20,
+    lvl: { baseCost: 2500, ratio: 2.6, mult: 1.25, label: 'Stärke-Angebot', jumps: [{ from: 5, mult: 3 }] }, // Punkt 270 (v0.65.0): vorher Tor Welle 20; v0.68.0 (Punkt 276): ×1,1 → ×1,25
   },
   {
     id: 'nuklease',

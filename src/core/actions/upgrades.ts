@@ -1,9 +1,9 @@
 // Upgrade-Pfade (Ertrag, Sparsamkeit, Spezial), ihre Währung, Meilensteine, Spezialisierung
-import { META, PATH_STAGGER, PROD, SPEC_LVL, STRUCT, type Gate, type MetaId, type Milestone, type Stage, type StructureId } from '../data';
+import { ecoCostMult, ecoMax, META, PATH_STAGGER, PROD, SPEC_LVL, STRUCT, type Gate, type MetaId, type Milestone, type Stage, type StructureId } from '../data';
 import { MILESTONES2 } from '../milestones';
 import { D, type Num } from '../num';
 import type { GameState } from '../state';
-import { ECO_MAX, genomeMult, scaleOf, stageOf } from '../tick';
+import { genomeMult, hasMito, scaleOf, stageOf } from '../tick';
 import { gateFor, gateMissing, openGate } from './gates';
 import { emit } from './log';
 import { buyAmountOf, jumpMult, quote, steep, type BuyAmount, type Quote } from './quotes';
@@ -100,8 +100,11 @@ export function quotePath(s: GameState, id: StructureId, p: PathId, want: BuyAmo
   const e = STRUCT[id][p];
   if (!e) return null;
   const jumps = p === 'eff' ? STRUCT[id].eff?.jumps : undefined;
+  const ratio = p === 'eff' && hasMito(s) ? STRUCT[id].eff?.ratioMito ?? e.ratio : e.ratio;
+  // Kostensprünge (Punkt 270) oder Knick der Sparsamkeit (Punkt 278)
+  const extra = p === 'eco' ? ecoCostMult : jumps && ((n: number) => jumpMult(jumps, n + 1));
   // Eigene Kaufmenge der Upgrades (Feedback 115, 190)
-  return quote(upBudget(s, upRes(p)), upBase(s, p, e.baseCost), steep(s, e.ratio), pathLevel(s, id, p), want, p === 'eco' ? ECO_MAX : Infinity, jumps && ((n) => jumpMult(jumps, n + 1)));
+  return quote(upBudget(s, upRes(p)), upBase(s, p, e.baseCost), steep(s, ratio), pathLevel(s, id, p), want, p === 'eco' ? ecoMax() : Infinity, extra);
 }
 
 /** Tor eines Pfads für die nächste Stufe (nur Ertrag hat Tore) */

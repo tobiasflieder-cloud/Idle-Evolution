@@ -2,10 +2,10 @@
   // Ein Upgrade-Pfad (Ertrag, Sparsamkeit, Spezial) einer Struktur: Stufe, Wirkung, Kosten, Kaufknopf.
   // Wird im Upgrade-Fenster und im Reiter „Upgrades“ der Zellübersicht benutzt (Feedback 115).
   import { store } from '../game.svelte';
-  import { BOOST_LABEL, type StructureId } from '../../core/data';
+  import { BOOST_LABEL, ECO, ecoFactor, type StructureId } from '../../core/data';
   import { quotePath, buyPath, pathLevel, pathLock, pathGateObj, pathRes, structDef, GROEL_LOCK, type PathId } from '../../core/actions';
   import Icon from './Icon.svelte';
-  import { atpPerUnit, ecoFactor } from '../../core/tick';
+  import { atpPerUnit } from '../../core/tick';
   import { fmt, fmtFactor } from '../../core/num';
   import GateButton from './GateButton.svelte';
   import Amt from './Amt.svelte';
@@ -37,7 +37,7 @@
   <div class="ptop">
     <div class="pinfo">
       <b>{NAME[p]}</b> <span class="small muted">· {e.label} · Stufe {lvl}</span>
-      {#if p === 'eco'}<div class="small faint">jetzt {fmt(atpPerUnit(s, id))} ATP/s pro Stück</div>{/if}
+      {#if p === 'eco'}<div class="small faint">jetzt {fmt(atpPerUnit(s, id))} ATP/s pro Stück{lvl >= ECO.knick && q && q.n > 0 ? ` · ab Stufe ${ECO.knick} schwächer` : ''}</div>{/if}
     </div>
     <!-- Punkt 241: Ertrag-Pfade laufen mit Ras/MAPK automatisch; hier nur das Abzeichen -->
     {#if p === 'eff'}<AutoBadge k={'eff:' + id} />{/if}
