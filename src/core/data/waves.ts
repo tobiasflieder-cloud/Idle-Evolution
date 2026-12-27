@@ -107,14 +107,14 @@ const BOSS_PROFILE: Record<EnemyKind, { hp: number; dps: number }> = {
 export const WIMPER = {
   wave: 20,
   name: 'Wimpertierchen',
-  strength: 3.2, // v0.37.0: an den größeren Boss-Sprung angepasst
+  strength: 1.5, // v0.72.0: 3,2 → 1,5, die steile Kurve davor macht es schon viel stärker
   info: 'Ein großer Einzeller (Ciliat) wie Paramecium oder Tetrahymena: Tausende Wimpern treiben Beute in seinen Zellmund, wo es sie per Phagozytose verschlingt. Manche Arten tragen Grünalgen (Chlorella) in sich, die sich nach dem Sieg aufnehmen lassen. Ein Duell auf Augenhöhe.',
 };
 /** Finale der Stufe Eukaryot: das Mimivirus, ein Riesenvirus, das Amöben befällt */
 export const MIMI = {
   wave: 40,
   name: 'Mimivirus',
-  strength: 32, // v0.37.0: an den größeren Boss-Sprung angepasst
+  strength: 60, // v0.72.0: 32 → 60, fällt etwa, wenn csaA bezahlbar wird
   info: 'Ein Riesenvirus, größer als manche Bakterien und mit über 1.000 Genen. Es täuscht seine Wirte: Amöben halten es für Beute, verschlingen es per Phagozytose und holen es sich so selbst in die Zelle.',
 };
 /**
@@ -122,7 +122,17 @@ export const MIMI = {
  * v0.66.0 (Punkt 274f): 26 → 60, introWaves 6 → 3. Ein frischer Eukaryot bringt alle Kampf-Gene mit und schaffte in
  * Stufe 2 Welle 55–60 (= Stufe-1-Welle 73–78); mit 26 fielen die ersten 34 Wellen in zwei Minuten.
  */
-export const STAGE3_WAVE = { offset: 60, introWaves: 3 };
+export const STAGE3_WAVE = { offset: 60, introWaves: 3, steepFrom: 5, steepTo: 20, steep: 3, gateMax: 10 };
+/** Zusätzliche Wellenstufen im steilen Abschnitt der Stufe 3 */
+function stage3Steep(n: number): number {
+  const w = STAGE3_WAVE;
+  return w.steep * Math.max(0, Math.min(n, w.steepTo) - w.steepFrom);
+}
+/** Welle der Stufe 1, die Welle n der Stufe 3 entspricht */
+export function stage3Base(n: number): number {
+  const w = STAGE3_WAVE;
+  return n + w.offset * Math.min(1, (n - 1) / w.introWaves) + stage3Steep(n);
+}
 
 // ---------- Stufe 4 (Zellverbund, v0.71.0) ----------
 /** Zwischenboss des Zellverbunds */
@@ -266,7 +276,7 @@ export function wave(n: number, stage: Stage = 1, hab = 0): WaveDef {
     const boss = n % 5 === 0;
     const mimi = n === MIMI.wave;
     const wim = n === WIMPER.wave;
-    const m = n + STAGE3_WAVE.offset * Math.min(1, (n - 1) / STAGE3_WAVE.introWaves);
+    const m = stage3Base(n);
     const am = (mimi ? MIMI.strength : wim ? WIMPER.strength : 1) * introOf(n);
     const e = ENEMY3[(n - 1) % ENEMY3.length];
     const b: { name: string; kind: EnemyKind; info?: string } | null = mimi ? { name: MIMI.name, kind: 'virus' as const } : wim ? { name: WIMPER.name, kind: 'protist' as const } : BOSSES3[n] ?? (boss ? { name: `Rivalen-Amöben ${n}`, kind: 'protist' as const } : null);
@@ -280,7 +290,7 @@ export function wave(n: number, stage: Stage = 1, hab = 0): WaveDef {
       hp: core.hp * prof.hp,
       dps: core.dps * prof.dps,
       loot: 3 * Math.pow(m, 1.5) * (boss ? 3 : 1) * (mimi ? 20 : 1),
-      genes: waveGenes(n, boss, mimi),
+      genes: waveGenes(n + stage3Steep(n), boss, mimi), // v0.72.0: stärkere Gegner tragen entsprechend mehr Fremdgene
       kind,
       size: boss ? 3 : e.size,
       info: b?.info,

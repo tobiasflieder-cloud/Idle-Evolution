@@ -22,6 +22,27 @@ export function sectionProgress(kbp: number): { frac: number; left: number } {
   const to = sectionStart(n + 1);
   return { frac: Math.max(0, Math.min(1, (kbp - from) / (to - from))), left: Math.max(0, to - kbp) };
 }
+/** Stelle auf dem Strang in Abschnitten: Abschnitt n reicht von n − 1 bis n (vor dem ersten Abschnitt: 0) */
+export function strandPos(kbp: number): number {
+  const n = sectionOf(kbp);
+  return n > 0 ? n - 1 + sectionProgress(kbp).frac : 0;
+}
+export interface GenomePreview {
+  /** Bereich auf dem Strang (siehe strandPos): jetzt und nach dem nächsten Wechsel */
+  from: number;
+  to: number;
+  /** Abschnitt nach dem Wechsel und wie viele davon neu sind */
+  section: number;
+  added: number;
+  /** Meilensteine, die der Wechsel erreichen würde (auch Wegmarken ohne Freischaltung) */
+  miles: GenomeMilestone[];
+}
+/** Punkt 281 (v0.72.0): Was der nächste Wechsel mit `gain` DNA am Strang bringt; ohne DNA nichts */
+export function genomePreview(kbp: number, gain: number): GenomePreview | null {
+  if (!(gain > 0)) return null;
+  const n = sectionOf(kbp), section = sectionOf(kbp + gain);
+  return { from: strandPos(kbp), to: strandPos(kbp + gain), section, added: section - n, miles: GENOME_MILES.filter((m) => m.at > n && m.at <= section) };
+}
 /** DNA beim Wechsel: +1 % je Abschnitt, addiert */
 export function genomeDnaMult(n: number): number {
   return 1 + GENOME.dna * n;

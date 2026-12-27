@@ -1,16 +1,24 @@
 // Tore: Bedingungen aus anderen Bereichen und ihre Texte
-import { ALPHA, ASGARD, CAVEATUM, ENZ, GENE, MIMI, TRAIT, type Gate, type GateAt, type Stage, type StructureId } from '../data';
+import { ALPHA, ASGARD, CAVEATUM, ENZ, GENE, MIMI, STAGE3_WAVE, TRAIT, type Gate, type GateAt, type Stage, type StructureId } from '../data';
 import type { GameState } from '../state';
 import { enzymeLevel, stageOf } from '../tick';
 
 // ---------- Tore (Feedback 54) ----------
+
+/**
+ * v0.72.0 (Punkt 282): Im Eukaryoten verlangen Wellen-Tore höchstens Welle STAGE3_WAVE.gateMax. Ab dort steigt die Kurve
+ * steil: Welle 25 („Stoffwechsel-Enzyme“ ab Stufe 20) käme sonst erst nach über einer Woche statt am ersten Tag.
+ */
+export function gateWave(s: GameState, level: number): number {
+  return stageOf(s) === 3 ? Math.min(level, STAGE3_WAVE.gateMax) : level;
+}
 
 /** Fehlende Bedingung eines Tors als Text („Nukleasen Stufe 2“), oder null, wenn erfüllt. */
 export function gateMissing(s: GameState, g: Gate | undefined): string | null {
   if (!g) return null;
   const r = s.run;
   switch (g.type) {
-    case 'wave': return r.highestWave >= g.level ? null : `Welle ${g.level} besiegen`;
+    case 'wave': return r.highestWave >= gateWave(s, g.level) ? null : `Welle ${gateWave(s, g.level)} besiegen`;
     case 'enzyme': return enzymeLevel(s, g.id) >= g.level ? null : `${ENZ[g.id].name} Stufe ${g.level}`;
     case 'trait': return r.traits[g.id] >= g.level ? null : `Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`;
     case 'structure': return r.structures[g.id].count >= g.level ? null : `${g.level} ${structWord(g.id, g.level, stageOf(s))}`;
@@ -74,7 +82,7 @@ export interface GateInfo {
 export function gateInfo(s: GameState, g: Gate): GateInfo {
   const r = s.run;
   switch (g.type) {
-    case 'wave': return { need: `Braucht Sieg über Welle ${g.level}`, where: `Kampf-Tab, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
+    case 'wave': return { need: `Braucht Sieg über Welle ${gateWave(s, g.level)}`, where: `Kampf-Tab, bisher Welle ${r.highestWave}`, tab: 'kampf', focus: 'wave' };
     case 'enzyme': return { need: `Braucht ${ENZ[g.id].name} Stufe ${g.level}`, where: `Stoffwechsel-Tab, ${enzymeLevel(s, g.id) > 0 ? `du hast Stufe ${enzymeLevel(s, g.id)}` : 'noch nicht gebildet'}`, tab: 'stoffwechsel', focus: `enz-${g.id}` };
     case 'trait': return { need: `Braucht Merkmal ${TRAIT[g.id].name} Stufe ${g.level}`, where: `Kampf-Tab, du hast Stufe ${r.traits[g.id]}`, tab: 'kampf', focus: `trait-${g.id}` };
     case 'structure': return { need: `Braucht ${g.level} ${structWord(g.id, g.level, stageOf(s))}`, where: `${stageOf(s) === 4 ? 'Verbund' : 'Zelle'}-Tab, du hast ${r.structures[g.id].count}`, tab: 'zelle', focus: `struct-${g.id}` };

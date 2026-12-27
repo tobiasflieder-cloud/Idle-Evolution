@@ -173,7 +173,7 @@ export const STAGE3 = {
 /** Stufe 4 (Zellverbund, v0.69.0): geschätzte Startwerte nach dem Muster von STAGE3, das Balancing folgt mit Schritt 3 */
 export const STAGE4 = {
   scale: { bio: 1000, prot: 1e4, enz: 1e4, meta: 1, upProt: 0.01 },
-  dna: 25000,
+  dna: 13000, // v0.72.0: 25.000 → 13.000, gleicht den Gentransfer der Endosymbionten aus (beim Eintritt etwa ×2)
   /** ATP-Bedarf der Kernzellen (viele Zellen statt einer); die Energiezellen liefern ihren Teil dazu */
   atp: 3000,
 };

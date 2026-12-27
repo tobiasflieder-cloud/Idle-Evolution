@@ -3,20 +3,23 @@
   // Windung. Erreichte Abschnitte farbig, der nächste grau mit Balken; Meilensteine tragen eine Fahne.
   import { wechselWort } from '../wechsel';
   import { GENOME_MILES, type GenomeMilestone } from '../../core/data';
-  import { genomeDnaMult, nextGenomeMilestone, sectionOf, sectionProgress, sectionStart } from '../../core/genome';
+  import { genomeDnaMult, genomePreview, nextGenomeMilestone, sectionOf, sectionProgress, sectionStart } from '../../core/genome';
   import { genomeMult, genomeMultAt } from '../../core/tick';
   import { fmt, fmtFactor } from '../../core/num';
   import { store } from '../game.svelte';
   import Bar from './Bar.svelte';
   import Membrane from './Membrane.svelte';
 
+  /** Punkt 281 (v0.72.0): DNA, die der nächste Wechsel bringen würde */
+  let { gain = 0 }: { gain?: number } = $props();
   const s = $derived(store.s);
   const kbp = $derived(s.prestige.genome.toNumber());
   const n = $derived(sectionOf(kbp));
   const prog = $derived(sectionProgress(kbp));
   const goal = $derived(nextGenomeMilestone(n));
   const last = GENOME_MILES[GENOME_MILES.length - 1].at;
-  const total = $derived(Math.max(last, n + 6) + 1);
+  const pre = $derived(genomePreview(kbp, gain));
+  const total = $derived(Math.max(last, n + 6, (pre?.section ?? 0) + 2) + 1);
   const mileAt = (k: number): GenomeMilestone | undefined => GENOME_MILES.find((m) => m.at === k);
 
   // Zeichnung: ein Abschnitt = eine halbe Drehung, die Stränge kreuzen sich an den Grenzen
@@ -28,6 +31,12 @@
     return `M${x},${CY} C${x + W * 0.36},${y} ${x + W * 0.64},${y} ${x + W},${CY}`;
   };
   const RUNGS = [0.16, 0.33, 0.5, 0.67, 0.84];
+  // Vorschau: eigene Ebene über dem Strang. Nur ihre Deckkraft ist animiert, der Strang wird dabei nicht neu gezeichnet.
+  // Auf ganze Pixel gerundet, damit sie nicht bei jedem Tick neu gezeichnet wird.
+  const x0 = $derived(pre ? Math.floor(pre.from * W) : 0);
+  const x1 = $derived(pre ? Math.max(x0 + 3, Math.ceil(pre.to * W)) : 0);
+  const k0 = $derived(Math.floor(x0 / W));
+  const k1 = $derived(Math.ceil(x1 / W));
 
   /** Neue Abschnitte seit dem letzten Ansehen leuchten kurz auf */
   let from = $state(store.s.settings.seenSection ?? 0);
@@ -47,6 +56,8 @@
   /** Beim Öffnen und bei neuen Abschnitten zum aktuellen springen */
   let box = $state<HTMLElement | null>(null);
   $effect(() => { if (box) box.scrollLeft = (n - 0.5) * W - box.clientWidth / 2 + W / 2; });
+
+  const nextWord = $derived(wechselWort(s.prestige.stage).replace('beim ', 'Beim nächsten '));
 
   /** angetippter Abschnitt; ohne: keiner */
   let sel = $state<number | null>(null);
@@ -68,6 +79,7 @@
   {/if}
 
   <div class="strand" bind:this={box} role="group" aria-label="Abschnitte des Genoms, waagerecht wischbar">
+   <div class="inner" style:width="{total * W}px">
     <svg width={total * W} height="92" viewBox="0 0 {total * W} 92">
       {#each { length: total } as _, i (i)}
         {@const k = i + 1}
@@ -92,7 +104,34 @@
         </g>
       {/each}
     </svg>
+    {#if pre}
+      <svg class="pre" style:left="{x0}px" width={x1 - x0} height="92" viewBox="{x0} 0 {x1 - x0} 92" aria-hidden="true">
+        <rect class="band" x={x0} y="22" width={x1 - x0} height="54" rx="6" />
+        {#each { length: k1 - k0 } as _, j (k0 + j)}
+          {@const i = k0 + j}
+          {#each RUNGS as r, q (q)}
+            {@const h = Math.sin(r * Math.PI) * (A - 1)}
+            <line x1={(i + r) * W} x2={(i + r) * W} y1={CY - h} y2={CY} stroke={BASES[(i + q) % 4]} />
+            <line x1={(i + r) * W} x2={(i + r) * W} y1={CY} y2={CY + h} stroke={BASES[(i + q + 2) % 4]} />
+          {/each}
+          <path d={arc(i + 1, i % 2 === 0)} class="a" />
+          <path d={arc(i + 1, i % 2 === 1)} class="b" />
+        {/each}
+      </svg>
+      {#each pre.miles as m (m.id)}
+        <span class="premile" style:left="{(m.at - 0.5) * W}px"></span>
+      {/each}
+    {/if}
+   </div>
   </div>
+  {#if pre && pre.added > 0}
+    <div class="small prenote">
+      <div class="nw">{nextWord}: <b class="dna">Abschnitt {pre.section}</b>{pre.added > 1 ? ` (+${pre.added})` : ''}</div>
+      {#each pre.miles as m (m.id)}
+        <div><b class="un">{m.name}</b>{m.unlock ? `: ${m.unlock}` : ' (Wegmarke)'}</div>
+      {/each}
+    </div>
+  {/if}
 
   {#if sel !== null}
     <div class="card small">
@@ -104,7 +143,9 @@
 
   <Bar value={prog.frac} color="var(--r-dna)" height={7} />
   <div class="small todo">Noch <b class="num">{fmt(prog.left)} kbp</b> bis Abschnitt {n + 1}: <b class="gain num">{fmtFactor(genomeMultAt(s, sectionStart(n + 1)))}</b> auf alles, <b class="dna">+1 %</b> DNA</div>
-  {#if goal}
+  {#if goal && pre?.miles.includes(goal)}
+    <!-- steht schon in der Vorschau -->
+  {:else if goal}
     <div class="goalbox small">
       <div class="muted">Nächste Freischaltung bei Abschnitt {goal.at}{goal.at - n === 1 ? '' : ` (noch ${goal.at - n})`}</div>
       <div><b>{goal.name}:</b> {goal.unlock}</div>
@@ -112,7 +153,7 @@
   {:else}
     <div class="small muted goalbox">Alle Freischaltungen erreicht. Der Strang wächst weiter.</div>
   {/if}
-  <button class="btn ghost small" aria-expanded={list} onclick={() => (list = !list)}>{list ? 'Meilensteine schließen' : 'Alle Meilensteine'}</button>
+  <button class="btn ghost small all" aria-expanded={list} onclick={() => (list = !list)}>{list ? 'Meilensteine schließen' : 'Alle Meilensteine'}</button>
   {#if list}
     <ul>
       {#each GENOME_MILES as m (m.id)}
@@ -139,6 +180,16 @@
   .strand { overflow-x: auto; overscroll-behavior-x: contain; margin: 8px -6px; scrollbar-width: none; touch-action: pan-x pan-y; }
   .strand::-webkit-scrollbar { display: none; }
   svg { display: block; }
+  .inner { position: relative; }
+  .pre { position: absolute; top: 0; pointer-events: none; will-change: opacity; animation: pulse 2.6s ease-in-out infinite; }
+  .pre .band { fill: color-mix(in srgb, var(--r-dna) 26%, transparent); }
+  .pre path { fill: none; stroke-width: 3.4; stroke-linecap: round; }
+  .pre path.a { stroke: var(--r-dna); }
+  .pre path.b { stroke: color-mix(in srgb, var(--r-dna) 55%, var(--ink)); }
+  .pre line { stroke-width: 2.4; }
+  .premile { position: absolute; top: 0; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 2px solid var(--ochre); background: color-mix(in srgb, var(--ochre) 35%, transparent); pointer-events: none; will-change: opacity; animation: pulse 2.6s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+  .prenote { margin: 0 0 8px; line-height: 1.4; }
   .sec { cursor: pointer; opacity: 0.42; outline: none; }
   .sec.on { opacity: 1; }
   .sec.next { opacity: 0.75; }
@@ -154,10 +205,11 @@
   .on .flag { fill: var(--ochre); }
   .new { animation: glow 1s ease-in-out 4; }
   @keyframes glow { 50% { filter: drop-shadow(0 0 7px var(--r-dna)) brightness(1.5); } }
-  @media (prefers-reduced-motion: reduce) { .new { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .new { animation: none; } .pre, .premile { animation: none; opacity: 0.8; } }
   .card { border: 1px solid var(--line-soft); border-radius: 10px; padding: 7px 10px; margin-bottom: 8px; display: grid; gap: 3px; line-height: 1.4; }
   .todo { margin-top: 6px; line-height: 1.4; }
   .goalbox { margin: 8px 0; padding-top: 7px; border-top: 1px solid var(--line-soft); line-height: 1.4; }
+  .all { margin-top: 8px; }
   .un { color: var(--ochre); }
   ul { list-style: none; padding: 0; margin: 8px 0 0; }
   li { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 6px; padding: 7px 0; border-top: 1px solid var(--line-soft); line-height: 1.4; }

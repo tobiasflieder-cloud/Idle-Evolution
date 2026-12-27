@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.72.0': [
+    'Der Kampf begleitet dich jetzt durch die ganze Zeit als Eukaryot: Ab Welle 6 werden die Gegner deutlich schneller stärker, das Mimivirus wartet erst gegen Ende. Dafür bringen sie viel mehr Fremdgene. In einem laufenden Spiel kann der Kampf einige Wellen zurückfallen.',
+    'Endosymbionten bringen DNA: Mit jeder Stufe wandern Gene der Gäste in deinen Zellkern, +6 % DNA beim Wechsel. Jeder Sieg über ihre Bosse zählt sofort.',
+    'Genom-Strang: Der Abschnitt, den du mit dem nächsten Wechsel erreichst, leuchtet und wächst live mit. Liegt ein Meilenstein darin, steht gleich darunter, was er bringt.',
+    'Stammbaum 3: Virus-Elemente, Metabolon, Cycline/CDK und Kinetochor kosten weniger.',
+  ],
   '0.71.0': [
     'Der Zellverbund ist fertig. Nach dem Sieg über das Mimivirus kaufst du im Evolution-Reiter das Gen csaA (150 T DNA), und aus deiner Zelle werden viele.',
     'Sechs Zelltypen arbeiten von selbst: Fress-, Energie-, Speicher-, Signal-, Wander- und Schutzzellen. Zellteilung kostet Biomasse, bessere Zellen kosten den neuen Botenstoff cAMP.',

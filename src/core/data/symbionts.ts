@@ -19,6 +19,11 @@ export interface SymbiontDef {
   color: string;
 }
 /**
+ * v0.72.0 (Punkte 280, 282): Gentransfer. Gene der Endosymbionten wandern in den Zellkern: DNA beim Wechsel +per je
+ * Aufwertung (alle Symbionten zusammen, addiert). So bringt jeder Sieg über einen Symbiont-Boss in jeder Generation DNA.
+ */
+export const SYMB_DNA = { per: 0.06 };
+/**
  * Alle drei Vorbilder gibt es wirklich. Viren, Mykobakterien, Legionellen (Parasiten von Amöben) und Räuber-Amöben eignen
  * sich nicht als Symbionten. Dauerhaft wie das Mitochondrium; je Generation höchstens eine Stufe, ohne Höchststufe.
  */

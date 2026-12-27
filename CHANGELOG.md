@@ -71,6 +71,16 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.70.0 | `0836fd3` |
 | v0.71.0 | `938bc64` |
 
+## v0.72.0 – Kampf und DNA im Eukaryoten, Genom-Vorschau (Punkte 280, 281, 282)
+- **Wellen Stufe 3 (`STAGE3_WAVE`):** zwischen Welle 5 und 20 je Welle 3 Stufen zusätzlich (`steep`), danach wie vorher. Welle 1–5 unverändert. Wimpertierchen Stärke 3,2 → 1,5, Mimivirus 32 → 60. Fremdgene wachsen mit der Stärke mit.
+- **Tore (`gateWave`):** Wellen-Tore verlangen im Eukaryoten höchstens Welle 10 (Stoffwechsel-Enzyme ab Stufe 20 standen auf Welle 25).
+- **DNA:** Gentransfer der Endosymbionten, +6 % DNA beim Wechsel je Stufe (`SYMB_DNA`), eigene Zeile in der Aufschlüsselung und im Bereich „Endosymbionten“.
+- **Stammbaum 3 billiger (T DNA):** Virus-Elemente 8 → 4, Metabolon 12 → 6, Cycline/CDK 12 → 8, Kinetochor 15 → 8.
+- **Zellverbund:** Faktor „Genom der Kernzellen“ (`STAGE4.dna`) 25.000 → 13.000. Der Gentransfer bringt beim Eintritt etwa ×2 mit, die Stufe wäre sonst zu kurz.
+- **Genom-Strang:** Vorschau des nächsten Wechsels (`genomePreview`), pulsiert als eigene Ebene, damit der Strang nicht ständig neu gezeichnet wird.
+- **Spielstand:** keine neuen Felder, keine Migration.
+- **Tests:** `src/core/tests/v072-kampf-dna-genom.test.ts`.
+
 ## v0.71.0 – Zellverbund, Schritt 3 von 3: Kampf, Abwehr, Erbgut, Balancing, Freigabe
 **Der Zellverbund ist spielbar:** *csaA* ist nach dem Mimivirus für 150 T DNA kaufbar (geplant waren 300 T).
 - **Kampf:** Schutzzellen sind die neuen Jägerzellen (Anzahl mit Biomasse, Stufe mit cAMP). Vier Gegnertypen, die mit den Lebensräumen dazukommen. Bosse alle 5 Wellen, Zwischenboss *Myxococcus*-Fruchtkörper (20), Finale *Dictyostelium caveatum* (40), beide mit Porträt. Neue Figuren in der Arena.

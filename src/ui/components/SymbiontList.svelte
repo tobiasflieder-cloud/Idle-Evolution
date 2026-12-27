@@ -1,8 +1,9 @@
 <script lang="ts">
   // Punkt 274e: Bereich „Endosymbionten“ im Reiter Evolution: Stufe, Wirkung und das echte Vorbild
-  import { SYMBIONTS, wave } from '../../core/data';
-  import { symbiontFactor, symbiontLevel, symbiontOpen } from '../../core/symbionts';
+  import { SYMB_DNA, SYMBIONTS, wave } from '../../core/data';
+  import { symbiontDnaMult, symbiontFactor, symbiontLevel, symbiontOpen } from '../../core/symbionts';
   import { fmtFactor } from '../../core/num';
+  import { wechselWort } from '../wechsel';
   import { store, jumpTo } from '../game.svelte';
   import Membrane from './Membrane.svelte';
   import SymbiontIcon from './SymbiontIcon.svelte';
@@ -14,6 +15,7 @@
 <Membrane tint="sage">
   <h2>Endosymbionten</h2>
   <p class="small muted">Besiegte Gäste, die in deiner Zelle weiterleben, wie einst das Mitochondrium. Je Generation kann jeder um eine Stufe wachsen.</p>
+  <p class="small">Mit jeder Stufe wandern Gene der Gäste in deinen Zellkern: <b class="dna">+{Math.round(SYMB_DNA.per * 100)} % DNA</b> {wechselWort(s.prestige.stage)}. Jetzt <b class="dna num">{fmtFactor(symbiontDnaMult(s))}</b></p>
   {#each SYMBIONTS as d (d.id)}
     {@const lvl = symbiontLevel(s, d.id)}
     <div class="row" class:off={lvl === 0}>
@@ -39,6 +41,7 @@
   .row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line-soft); }
   .row.off > :global(svg) { opacity: 0.45; }
   .grow { flex: 1; min-width: 0; }
+  .dna { color: var(--r-dna); }
   .gain { color: var(--sage); }
   .qm { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.3px solid var(--line-soft); background: none; color: var(--ink-2); font-weight: 700; }
 </style>

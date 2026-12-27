@@ -2,6 +2,23 @@
 
 Nur zum Nachschlagen, der aktuelle Stand steht in `docs/design/balancing.md`.
 
+- **Balancing-Stand v0.71.0 (Zellverbund; Profile `ziel`, `dna`, `viel`, je 43–46 Generationen ab Spielstart):** In Stufe 1 bis 3 ist außer dem Preis von *csaA* nichts verändert; Einzelheiten dazu beim Stand v0.68.0 in `docs/archiv/balancing-verlauf.md`.
+  - **Tagesziele (Kalendertag ab Spielstart):**
+
+    | | Proto-Eukaryot | Eukaryot | Mimivirus besiegt | Zellverbund | *D. caveatum* besiegt | Eintritt → Sieg |
+    |---|---|---|---|---|---|---|
+    | Ziel-Profil | 12,1 | 22,0 | 23,3 | 43,6 | 64,0 | **20,4 Tage** ✔ |
+    | DNA zuerst | 12,1 | 23,0 | 23,6 | 43,0 | 64,0 | **21,0 Tage** ✔ |
+    | Vielspieler | 10,5 | 19,5 | 20,0 | 37,5 | 58,0 | **20,5 Tage** ✔ |
+
+    Das ist die untere Kante des Ziels (3–4 Wochen). Wer später mit mehr DNA und mehr Genen eintritt, ist etwas schneller (Start aus Generation 33: gut 17 Tage).
+  - **Wege im Verbund (Ziel-Profil, Tage nach dem Eintritt):** Laubstreu 0,4 · Welle 15 nach 6 · Myxococcus 13 · Waldboden 13 · Tierkot 17 · Baumstumpf 19 · *D. caveatum* 20 · Waldlichtung 21.
+  - **Preis von *csaA*: 150 T (vorher 300 T).** Der Eintritt kommt einen Wechsel früher, *D. caveatum* fällt trotzdem fast am selben Tag. **Zu beobachten:** Zwischen Mimivirus und Eintritt liegen 18–20 Tage. Das liegt an der DNA der Stufe 3 (×1,0–2,5 je Wechsel), nicht am Preis: Auch 100 T brächten keinen früheren Wechsel.
+  - **DNA je Wechsel im Verbund (Ziel-Profil, Billionen):** 325 · 406 · 759 · 850 · 1.780 · 4.170 · 7.590 · 62.800 · 228.000 · 920.000 · 3,0 Mio. · 7,4 Mio. (Sieg); im Schnitt ×2,5 je Wechsel. Erste sieben Generationen ×1,1–2,3, dann ein Durchbruch (×8, sobald Welle 25 fällt), danach ×2,4–4,8. Mit den doppelten Genpreisen (`G4` 1e13) stand die DNA fünf Generationen lang fast still.
+  - **Dauer der Generationen (Ziel-Profil):** in den ersten acht 48–59 h, danach 14–32 h. **Nicht getroffen:** Gewünscht war es andersherum (erst etwa ein Tag, später länger). Der Bot wartet, solange die DNA in 12 h noch um 25 % steigt; am Anfang der Stufe tut sie das lange.
+  - **Kampf (Ziel-Profil):** erste Generation Welle 5 nach 9 s, Welle 10 nach 1,5 min, Ende bei 14. Myxococcus fällt in der sechsten Generation, *D. caveatum* in der zwölften.
+  - **Zellen je Typ (Fresszellen, Ende der Generation 1–16):** 117 · 136 · 142 · 144 · 147 · 149 · 159 · 183 · 202 · 273 · 316 · 374 · 427 · 450 · 460 · 481 (vorher gleichbleibend um 200). Startzellen 58 → 804, Startfläche 0,4 cm² → 70 dm².
+  - **ATP-Auslastung (Median, Anteil über 100 %):** Ziel 43 %, 13 % · DNA 43 %, 10 % · Vielspieler 46 %, 10 % (vorher rund 0 %). Knapp am Anfang (offline 90 %-Quantil 545 % in der ersten, 179 % in der fünften Generation), locker nach dem Finale.
 - **Balancing-Stand v0.68.0 (Punkte 275–278; Profile `ziel`, `dna`, `viel`, je 32 Generationen ab Spielstart):** Energie-Hebel angeglichen, Sparsamkeit mit Knick. Genom-Strang und Meilensteine wie in v0.67.0 (siehe unten).
   - **Zuwachs je Verdopplung der Kosten** (ln Faktor ÷ ln Preisverhältnis): Affinität 0,32, mit dem Mitochondrium 0,28 (vorher 0,35) · Bindeproteine 0,23 (0,14) · Cristae 0,25 (0,11) · Amylase 0,23 (0,10, gilt für das Stärke-Angebot; die Aufnahme wächst nur mit dem Logarithmus davon).
   - **Tagesziele (v0.67.0 → v0.68.0):**

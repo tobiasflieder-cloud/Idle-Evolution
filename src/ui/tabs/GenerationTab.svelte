@@ -183,7 +183,7 @@
   {/if}
 </Membrane>
 
-<GenomeStrand />
+<GenomeStrand gain={below ? preview : gain} />
 
 {#if stage >= 3}
   <SymbiontList />

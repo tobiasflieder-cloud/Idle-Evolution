@@ -104,7 +104,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 
 **Eukaryot-Paket (v0.66.0, Punkt 274; ersetzt oben die Angaben zu Toren, Wellenstärke und den Bossen 15 und 35)**
 - **Grundsatz (Tobi):** Kosten statt Sperren, keine Regler, keine vielen Entscheidungen. Neues soll sich kurz und belohnend anfühlen.
-- **Stammbaum 3 ohne Generations-Tore:** Die Reihenfolge tragen allein die Preise (1 Einheit = `G3` × `GENE_SCALE[3]` = 100 Mio. DNA). Einstieg der gespreizten Gene in Mrd. DNA: V-ATPase 150 · M6P und Peroxine 400 · TOM/TIM 500 · Arp2/3 800 · RNAi 2.000 · Mitochondriale Teilung 3.000 · Fettsäure-Synthase 5.000 · Virus-Elemente 8.000 · Cycline/CDK und Metabolon 12.000 · Vitamin-Transporter und Kinetochor 15.000 · AMPK 16.000 · Genomduplikation 25.000 · Cytochrom P450 35.000. Je Stufe steigen sie nur noch ×1,5–1,7. Die Tore der Stufe 2 bleiben.
+- **Stammbaum 3 ohne Generations-Tore:** Die Reihenfolge tragen allein die Preise (1 Einheit = `G3` × `GENE_SCALE[3]` = 100 Mio. DNA). Einstieg der gespreizten Gene in Mrd. DNA: V-ATPase 150 · M6P und Peroxine 400 · TOM/TIM 500 · Arp2/3 800 · RNAi 2.000 · Mitochondriale Teilung 3.000 · Fettsäure-Synthase 5.000 · Virus-Elemente 4.000 · Metabolon 6.000 · Cycline/CDK und Kinetochor 8.000 (bis v0.71.0: 8.000, 12.000, 12.000, 15.000) · Vitamin-Transporter 15.000 · AMPK 16.000 · Genomduplikation 25.000 · Cytochrom P450 35.000. Je Stufe steigen sie nur noch ×1,5–1,7. Die Tore der Stufe 2 bleiben.
 - **Endosymbionten (Test, `core/data/symbionts.ts`, `core/symbionts.ts`):** Nach dem Boss-Sieg erscheint im Kampf-Reiter die Karte „Aufnehmen“ (kostenlos, die Beute gibt es trotzdem). Dauerhaft, je Generation höchstens eine Stufe je Art, additiv, ohne Höchststufe.
 
   | Boss | Symbiont | Vorbild | Wirkung je Stufe |
@@ -118,3 +118,12 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 - **Kampf:** Wellen so stark wie Stufe-1-Welle n + 60 (Einstieg über 3 Wellen). Neuer Gegnertyp Cyanobakterium: zäh (LP ×1,7), wenig Schaden (×0,6).
 - **Globine:** ATP der Atmung ×(1 + 0,25 × ln(1 + Globine × Ertrag × Gen) × Meilensteine). Der ATP-Bedarf der Stufe 3 steigt dafür (`STAGE3.atp` 150 → 350).
 - **Willkommens-Fenster:** einmal beim Eintritt in die Stufe, danach im Evolution-Reiter unter „Was ist neu als Eukaryot?“. Was erst ein Gen freischaltet, trägt die Marke „im Stammbaum“.
+
+**Kampf und DNA begleiten die ganze Stufe (v0.72.0, Punkte 280, 282)**
+- **Warum:** Das Mimivirus fiel nach einem Tag, danach fehlten dem Kampf drei Wochen lang die Ziele. Ein frischer Eukaryot bringt alle Kampf-Gene mit und wird im ersten Lauf sehr schnell stark, danach wächst die Kampfkraft viel langsamer.
+- **Wellenkurve (`stage3Base`):** Welle 1–5 wie bisher. Zwischen Welle 5 und 20 zählt jede Welle 3 Stufen zusätzlich, ab Welle 20 ist sie also so stark wie Stufe-1-Welle n + 105. Danach wächst die Stärke wieder normal. Wimpertierchen Stärke 1,5, Mimivirus 60.
+- **Fremdgene** folgen der Stärke: Ein Gegner bringt so viel wie ein gleich starker vorher. Sonst fehlten die Fremdgene für die Merkmale.
+- **Tore:** Wellen-Tore verlangen in Stufe 3 höchstens Welle 10 (`STAGE3_WAVE.gateMax`). Das Tor „Welle 25“ der Stoffwechsel-Enzyme bremste sonst die ganze Stufe: DNA des ersten Laufs 0,23 statt 1,7 T.
+- **Sauerstoffkatastrophe** bleibt bei Welle 15, der Cyanobakterien-Matte, und kommt damit weiter am ersten Tag.
+- **Gentransfer der Endosymbionten:** +6 % DNA beim Wechsel je Stufe, alle Gäste zusammen (`symbiontDnaMult`). Offene Angebote zählen mit, weil der Wechsel sie von selbst aufnimmt. Vorbild: Von den Genen im Kern der Pflanzen stammt ein beträchtlicher Teil vom früheren Cyanobakterium, auch *Paulinella* hat schon Gene des Chromatophors im Kern. Der Bonus bleibt im Zellverbund erhalten, wächst dort aber nicht weiter.
+- **Billigere Gene:** Um 25–30 T DNA standen sechs teure Gene hintereinander, die wenig zum Wachstum beitragen. Dort stand die DNA fast still.

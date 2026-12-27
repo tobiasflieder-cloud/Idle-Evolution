@@ -1,10 +1,10 @@
 // DNA, Generationswechsel, Gene, Evolution, Chronik
 import { countBonus, countParts, fmtShare } from '../counts';
 import { cycleDnaMult, cycleDnaStep } from '../cycles';
-import { DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, STAGE4, PARTS, WAVE_DNA, genesOf, type BranchId, type DnaBoostId, type GeneId, type Stage } from '../data';
+import { DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, STAGE4, PARTS, SYMB_DNA, WAVE_DNA, genesOf, type BranchId, type DnaBoostId, type GeneId, type Stage } from '../data';
 import { D, fmt as fmtNum, fmtArea, fmtMass, type Num } from '../num';
 import { CHRONICLE_MAX, newRun, noteEvent, type ChronEntry, type GameState } from '../state';
-import { takeAllSymbionts } from '../symbionts';
+import { symbiontDnaMult, symbiontLevels, takeAllSymbionts } from '../symbionts';
 import { synthMult } from '../synth';
 import { genomeDnaMult, genomeSection, hasMilestone } from '../genome';
 import { geneMult, scaleOf, sporeSeed, stageOf, structMult } from '../tick';
@@ -67,6 +67,9 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
   if (stageOf(s) === 2) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE2.dna, detail: 'größeres Genom als ein Bakterium' });
   if (stageOf(s) === 3) factors.push({ id: 'euk', label: 'Eukaryotisches Genom', value: STAGE3.dna, detail: 'lineare Chromosomen, noch mehr DNA' });
   if (stageOf(s) === 4) factors.push({ id: 'euk', label: 'Genom der Kernzellen', value: STAGE4.dna, detail: 'viele Zellen kopieren dasselbe Genom' });
+  // Punkt 282 (v0.72.0): Gene der Endosymbionten im Zellkern (offene Angebote zählen mit, der Wechsel nimmt sie auf)
+  const sym = stageOf(s) >= 3 ? symbiontLevels(s, true) : 0;
+  if (sym > 0) factors.push({ id: 'symb', label: 'Gene der Endosymbionten', value: symbiontDnaMult(s), detail: `${sym} × +${fmtNum(SYMB_DNA.per * 100)} %` });
   geneFactorRow('telomer', 'Telomerase, TERC');
   geneFactorRow('histon', 'Histone');
   geneFactorRow('makrozyste', 'Makrozyste');

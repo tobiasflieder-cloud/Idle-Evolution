@@ -1,7 +1,7 @@
 // Endosymbionten (Punkt 274e, v0.66.0): Nach dem Sieg über bestimmte Bosse der Stufe 3 lässt sich der Gast aufnehmen.
 // Das Angebot wird aus dem Spielstand abgeleitet (Boss in dieser Generation besiegt, noch nicht aufgenommen) und bleibt
 // darum stehen, bis getippt wird. Beim Generationswechsel werden offene Angebote von selbst aufgenommen: nichts geht verloren.
-import { SYMBIONT, SYMBIONTS, type SymbiontId } from './data';
+import { SYMB_DNA, SYMBIONT, SYMBIONTS, type SymbiontId } from './data';
 import { noteEvent, type GameState } from './state';
 
 /** Stufe eines Endosymbionten (0 = nicht aufgenommen) */
@@ -36,4 +36,13 @@ export function takeSymbiont(s: GameState, id: SymbiontId): boolean {
 /** Vor dem Generationswechsel: offene Angebote aufnehmen */
 export function takeAllSymbionts(s: GameState): void {
   for (const id of symbiontOffers(s)) takeSymbiont(s, id);
+}
+
+/** Punkt 282 (v0.72.0): Stufen aller Endosymbionten zusammen, mit `offers` samt der offenen Angebote (der Wechsel nimmt sie von selbst auf) */
+export function symbiontLevels(s: GameState, offers = false): number {
+  return SYMBIONTS.reduce((a, x) => a + symbiontLevel(s, x.id), 0) + (offers ? symbiontOffers(s).length : 0);
+}
+/** DNA beim Wechsel aus den Genen, die von den Endosymbionten in den Zellkern gewandert sind */
+export function symbiontDnaMult(s: GameState): number {
+  return (s.prestige.stage ?? 1) >= 3 ? 1 + SYMB_DNA.per * symbiontLevels(s, true) : 1;
 }

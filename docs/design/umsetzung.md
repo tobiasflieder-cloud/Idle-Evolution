@@ -179,6 +179,7 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Alles abgeleitet:** Abschnitt und Meilensteine folgen aus `prestige.genome` (sinkt nie), darum keine Migration. Gespeichert sind nur gemeldete Meilensteine (`prestige.milesSeen`) und der zuletzt angesehene Abschnitt (`settings.seenSection`, Aufleuchten).
 - **Freischaltungen** (`hasMilestone`): Grundstock in `newRun` (`START_STOCK` je Stufe, auch nach einer Evolution) · Paketkauf `branchPlan`/`buyBranch` (günstigste Stufe zuerst, auch Gene, die der Kauf erst öffnet; Kernhülle, Mitochondrium, Eukaryot und Zellverbund nie) · Auto-Kauf der Merkmale (`trait:…` in `settings.auto`, Start aus, Grenze der Proteine gilt auch für Fremdgene) · fünfter Syntheseplatz (`slotMax`) · Labor-Ausbauten mit `mile`.
 - **Wegmarken** ohne `unlock` erscheinen nur am Strang, nicht im Fenster „Neu freigeschaltet“ (`MilestoneNews.svelte`).
+- **Vorschau des nächsten Wechsels (v0.72.0, Punkt 281):** `genomePreview(kbp, gain)` liefert Anfang und Ende auf dem Strang (`strandPos`, in Abschnitten) und die Meilensteine dazwischen. Unter der Schwelle gilt die DNA, die es an der Schwelle gäbe. In `GenomeStrand.svelte` liegt sie als eigene Ebene über dem Strang; nur deren Deckkraft ist animiert, und ihre Breite springt in ganzen Pixeln. So zeichnet das Handy den Strang nicht ständig neu. Bei „Bewegung reduzieren“ leuchtet sie ruhig.
 - **Bewusst nicht:** wählbare Umweltbedingungen (Tobi: kein Lauf darf schlechter werden).
 
 **Energie-Hebel und Sparsamkeit (v0.68.0, Punkte 276, 278)**
