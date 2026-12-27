@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 286.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 287.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -31,6 +31,12 @@
      2. **DNA-Vorschau sichtbar machen:** in der Leiste oder im Evolution-Reiter „DNA beim Wechsel: X (+Y/h)“, damit der Fortschritt auch an der Wand sichtbar ist.
    - **Tobi (24.12.): Zwischenziele (1) nein, DNA-Vorschau mit /h (2) nein** (DNA pro Stunde hängt an zu vielen Variablen). Schnellere Zyklen (3) ebenfalls nicht (Tobi, 24.12.). Lösung über mehr DNA-Hebel, siehe 268.
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
+286. **Fast dauerhaft Aminosäure-Mangel (Tobi, 27.12., Eukaryot, v0.72.0):** Die Proteinkachel zeigt fast immer „AS“ (Punkt 250). Ursache (`core/tick/loop.ts`): Die Ribosomen verbrauchen alle verfügbaren Aminosäuren; sobald ihre Kapazität größer ist als Bildung + Aufnahme − De-novo-Nukleotide − Labor, gilt Mangel. Weil Ribosomen billig mitwachsen und die AS-Quellen (Zytoplasma-Spezial „Aminosäure-Synthese“, Aminosäure-Transporter, Transaminasen im Labor, Nitroplast, Ausbeute-Faktoren für AS je Protein) verstreut sind, ist das der Normalzustand. Ribosomen-Käufe sind dann wirkungslos, und man sieht nicht, was hilft.
+   - **Vorschläge Claude (offen):**
+     1. **Engpass-Empfehlung für Aminosäuren** wie bei der Energie (Punkt 236): Tippen auf „AS“ zeigt die Hebel mit Zuwachs je Kosten (Aminosäure-Synthese, Transporter, Ausbeute, Transaminasen, ab v0.73.0 Verdauung durch Phagozytose) und springt dorthin.
+     2. **Balancing:** AS-Bildung in Stufe 3 so anheben bzw. an die Ribosomen koppeln, dass Mangel zeitweise auftritt, aber nicht dauerhaft (Sim: Anteil der Zeit mit Mangel < 50 %, heute vermutlich fast 100 %).
+     3. **Anzeige:** Leichter Mangel (Proteinbildung um weniger als ~10 % gebremst) nicht als Warnung markieren, erst deutlicher Mangel; in der Kachel stattdessen dezent „AS-begrenzt“.
+     4. Hinweis bei Ribosomen, wenn sie gerade nichts bringen („Ribosomen warten auf Aminosäuren“).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
