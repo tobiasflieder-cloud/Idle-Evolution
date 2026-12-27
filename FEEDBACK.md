@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 281.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 282.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 280. **Beobachten (Simulation v0.71.0, noch nicht bauen): lange Zeit zwischen Mimivirus und Zellverbund.** Der Bot besiegt das Mimivirus an Tag 23, kann *csaA* aber erst an Tag 43 kaufen, auch wenn es nur 100 T kostet. Ursache: Die DNA der Stufe 3 wächst in den letzten Generationen nur ×1,0–2,5 je Wechsel. Mögliche Hebel: DNA-Gene im Stammbaum 3 oder ein DNA-Bonus für den Sieg über das Mimivirus. Mit Tobis Protokollen vergleichen.
@@ -33,6 +33,7 @@
    - **Tobi (24.12.): Zwischenziele (1) nein, DNA-Vorschau mit /h (2) nein** (DNA pro Stunde hängt an zu vielen Variablen). Schnellere Zyklen (3) ebenfalls nicht (Tobi, 24.12.). Lösung über mehr DNA-Hebel, siehe 268.
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
 279. **Eukaryot: ATP-Auslastung nach v0.68.0 wieder sehr gering (Tobi, 26.12., Beobachtung):** Nach dem Angleichen der Energie-Hebel (276) und der längeren Sparsamkeit (278) ist die Auslastung im Eukaryoten wieder niedrig (Energie kein Thema mehr). Tobi testet nach der nächsten Generation erneut und schickt ggf. ein Protokoll. Dann prüfen: welcher Hebel überschießt (Cristae ×1,5, Sparsamkeit über Stufe 6, Globine aus 274d, Chromatophor/Chlorella) und ob die Stufe-3-Werte gedämpft werden müssen.
+281. **Genom-Strang: Vorschau des nächsten Wechsels (Tobi, 27.12.):** Auf dem Strang soll der Bereich leuchten (z. B. pulsierend hervorgehoben), den man mit dem nächsten Wechsel erreichen würde: aktuelle Genomgröße + DNA-Vorschau des laufenden Laufs → Abschnitte bis dorthin markiert, wächst live mit der Vorschau. Liegt darin ein Meilenstein, ist er ebenfalls hervorgehoben („beim nächsten Wechsel: …“). Code: `core/genome.ts`, Strang-Ansicht im Evolution-Reiter.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
