@@ -1,6 +1,6 @@
-# Bauauftrag v0.73.0: Energie, Kampf und Verdauung im Eukaryoten, Genom-Strang füllt sich
+# Bauauftrag v0.73.0: Energie, Kampf und Verdauung im Eukaryoten, Genom-Strang füllt sich, weniger Scrollen
 
-Ausgangsstand ist `main` (v0.72.0). Lies zuerst `CLAUDE.md` und `GAME_DESIGN.md`. Danach in `FEEDBACK.md` die **Punkte 279, 283 und 284** und in `docs/design/balancing.md` den Befund zu Punkt 279 (Stand v0.72.0).
+Ausgangsstand ist `main` (v0.72.0). Lies zuerst `CLAUDE.md` und `GAME_DESIGN.md`. Danach in `FEEDBACK.md` die **Punkte 279, 283, 284 und 285** und in `docs/design/balancing.md` den Befund zu Punkt 279 (Stand v0.72.0).
 
 ## Hintergrund
 Im Eukaryoten fühlen sich mehrere Systeme bedeutungslos an.
@@ -42,6 +42,26 @@ Tobis Grundsätze gelten weiter: Kosten statt Sperren, keine Regler, keine viele
 - **Vorschau des nächsten Wechsels:** Der Teil, den der nächste Wechsel zusätzlich füllen würde, pulsiert heller im grauen Bereich. Reicht der Wechsel weiter, geht er über mehrere Abschnitte. Liegt ein Meilenstein darin, pulsiert seine Raute.
 - Den Balken darunter und die Texte („Noch … bis Abschnitt …“, „Nächste Freischaltung …“) passend dazu lassen. Der Balken darf die Vorschau zusätzlich zeigen.
 
+## 5. Weniger Scrollen (Punkt 285)
+Tobi findet das Scrollen bei den Organellen, den Erträgen und im Kampf nervig. Er hat sich für die Entwürfe **A, C und D** entschieden: `docs/entwuerfe/scrollen-a-kacheln.png`, `scrollen-c-tabelle.png`, `scrollen-d-kampf.png`, Quelle `scrollen-entwuerfe.html`. Die Symbole in den Entwürfen sind nur Platzhalter, nimm die vorhandenen Piktogramme und halte dich an `docs/design/optik.md`.
+- **A, Strukturen als Kachel-Raster** (Reiter Zelle bzw. Verbund, Ansicht Strukturen):
+  - Zwei Spalten. Jede Kachel zeigt Piktogramm, Name, Anzahl, Punkt „Upgrade bezahlbar“, die Pfad-Stufen als kleine Marken (grün = bezahlbar) und den Kauf-Knopf mit Menge und Preis.
+  - Noch gesperrte Strukturen als Kachel mit „Freischalten“.
+  - Ein Tipp auf die Kachel öffnet wie bisher die Upgrades der Struktur.
+  - Die Zelle oben klappt beim Scrollen zu einem schmalen Streifen ein und lässt sich durch Antippen wieder öffnen. Bisher ist sie angeheftet und nimmt viel Platz.
+  - Prüfe die Darstellung auf 360 und 412 px Breite. Werden Preise zu lang, die Schrift in der Kachel verkleinern, nicht umbrechen.
+- **C, Upgrades als Tabelle** (Ansicht Upgrades):
+  - Eine Zeile je Struktur, Spalten **Ertrag · Sparsamkeit · Spezial**. Gibt es in einer Stufe weitere Pfade wie Tempo oder Kapazität, bekommen sie eine eigene Spalte. Bei mehr als vier Spalten darf die Tabelle waagerecht wischen, die Namensspalte bleibt dabei stehen.
+  - Jede Zelle zeigt die Stufe. Ein Tipp kauft +1, ein langer Druck öffnet die Info mit Wirkung und Preis.
+  - Farben: grün = bezahlbar, grau = zu teuer, lila = Knick erreicht oder voll, „–“ = gibt es nicht. Gesperrte Pfade zeigen ein Schloss.
+  - Darunter die Knöpfe **„Alle bezahlbaren +1“** und **„Nur Ertrag +1“**, angelehnt an das bestehende „Alle +1“.
+  - Die bisherigen Filter (Upgrade-Art) entfallen oder werden zu einer Spaltenauswahl.
+- **D, Kampf kompakt** (Reiter Kampf):
+  - Oben steht fest eine kompakte **Kampfanzeige**: Welle und Gegner, LP-Balken beider Seiten, Schaden und LP des Schwarms, Auto-Schalter, „Boss in n Wellen“. Sie bleibt beim Scrollen stehen.
+  - Darunter **Unterreiter**: **Merkmale · Enzyme · Fressen · Symbionten**. „Fressen“ umfasst Phagozytose und Hydrolasen, Symbionten gibt es erst in Stufe 3. Unterreiter, die in der aktuellen Stufe nichts enthalten, ausblenden.
+  - Bezahlbares im Unterreiter mit Punkt markieren, wie bei den anderen Reitern.
+  - Endosymbionten: Die Karte „Aufnehmen“ erscheint weiter gut sichtbar unter der Kampfanzeige.
+
 ## Abschluss
 - **Tests:**
   - Der ATP-Bedarf wächst mit der Zellgröße.
@@ -50,6 +70,7 @@ Tobis Grundsätze gelten weiter: Kosten statt Sperren, keine Regler, keine viele
   - Knickstufen bei Phagozytose und Hydrolasen.
   - Globine senken Giftschaden und geben feste ATP-Schritte.
   - Füllstand und Vorschau des Strangs, auch wenn mehrere Abschnitte überschritten werden.
+  - Kauf über die Upgrade-Tabelle (Tipp kauft +1, „Alle bezahlbaren +1“).
 - `npm run check` und `npm test` sind grün.
 - **Simulation** mit den Profilen `ziel`, `dna` und `viel`:
   - ATP-Auslastung in Stufe 3 und 4 vorher und nachher
@@ -58,6 +79,6 @@ Tobis Grundsätze gelten weiter: Kosten statt Sperren, keine Regler, keine viele
   - Tagesziele aller Stufen
   - Ersetze den Stand in `docs/design/balancing.md` und verschiebe den alten nach `docs/archiv/balancing-verlauf.md`.
 - Version **0.73.0** in `package.json`, `CHANGELOG.md` und `src/ui/version.ts`. Den Text für „Was ist neu“ kurz und auf Deutsch.
-- Punkte 279, 283 und 284 mit ✅ nach `docs/archiv/erledigt.md` verschieben. `docs/design/eukaryot.md` und `docs/design/umsetzung.md` nachziehen.
+- Punkte 279, 283, 284 und 285 mit ✅ nach `docs/archiv/erledigt.md` verschieben. `docs/design/eukaryot.md`, `docs/design/umsetzung.md` und `docs/design/optik.md` nachziehen.
 - Diese Datei `AUFTRAG.md` löschen.
 - **Den Stand auf `main` bringen**, nach Rückfrage bei Tobi.

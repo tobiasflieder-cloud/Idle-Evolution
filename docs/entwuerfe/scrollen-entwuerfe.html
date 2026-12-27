@@ -1,0 +1,111 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;background:#0b161c;font-family:Roboto,'Segoe UI',sans-serif;color:#e8f1f2}
+.phone{width:390px;height:844px;overflow:hidden;background:linear-gradient(#0f2128,#0d1b22);position:relative;display:inline-block;vertical-align:top;margin:0 8px 0 0}
+.top{margin:10px;border:2px solid #2f5f63;border-radius:22px;padding:8px;background:#12272e}
+.res{display:flex;gap:5px}.res div{flex:1;border:2px solid;border-radius:10px;padding:3px 5px;font-weight:700;font-size:14px}
+.res small{display:block;font-size:11px;font-weight:600}
+.g{border-color:#3fa66b;color:#e8f1f2}.g small{color:#6be39a}.p{border-color:#7a5fb0}.p small{color:#c5a5ff}.b{border-color:#3d74b8}.b small{color:#8cb8ff}.y{border-color:#9ab33c}.y small{color:#d7f06a}
+.atp{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:#ffd24a;font-weight:700}.bar{flex:1;height:7px;border-radius:4px;background:#324a3a}.bar i{display:block;height:100%;width:60%;background:#f5c542;border-radius:4px}
+.title{margin:6px 14px 2px;font:700 13px/1.3 sans-serif;letter-spacing:.08em;color:#9fb8bb;text-transform:uppercase}
+.tag{position:absolute;top:0;left:0;right:0;background:#ffcf3f;color:#14232a;font-weight:800;font-size:14px;text-align:center;padding:4px;z-index:5}
+.seg{display:flex;margin:6px 10px;border:2px solid #2f5f63;border-radius:14px;overflow:hidden}.seg span{flex:1;text-align:center;padding:7px 0;font-weight:700;font-size:14px;color:#b9cfd1}.seg .on{background:#5b4513;color:#ffcf3f}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 10px}
+.tile{border:2px solid #2f5f63;border-radius:14px;background:#13262d;padding:8px;position:relative}
+.tile .h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}
+.ic{width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+.cnt{margin-left:auto;font-weight:800;color:#e8f1f2}
+.sm{font-size:11px;color:#9fb8bb;margin:4px 0}
+.buy{display:block;text-align:center;border:2px solid #3fa66b;color:#6be39a;border-radius:10px;padding:5px;font-weight:800;font-size:13px}
+.buy.off{border-color:#2f4a4c;color:#5d7576}
+.dots{display:flex;gap:4px;margin:4px 0}.dots b{font-size:10px;padding:1px 5px;border-radius:6px;background:#1e3a40;color:#9fdfe3;font-weight:700}.dots b.hot{background:#20563a;color:#7cf0a8}
+.dot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#ff5fa2}
+.cellmini{margin:6px 10px;height:54px;border:2px solid #2f5f63;border-radius:14px;background:radial-gradient(ellipse at 30% 50%,#2a6a5f 0,#173a3f 40%,#12272e 70%);display:flex;align-items:center;padding:0 12px;font-size:12px;color:#9fb8bb}
+.list .row{display:flex;align-items:center;gap:8px;margin:0 10px;padding:7px 4px;border-bottom:1px solid #22414a;font-size:14px}
+.list .row b{font-size:14px}.list .row .buy{padding:4px 8px;margin-left:auto;font-size:12px}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:430px;background:#152c34;border-top:3px solid #5fb7a8;border-radius:22px 22px 0 0;padding:10px 14px;box-shadow:0 -10px 40px #000a}
+.grab{width:44px;height:5px;border-radius:3px;background:#4d6e72;margin:0 auto 8px}
+.path{display:flex;align-items:center;gap:8px;border:2px solid #2f5f63;border-radius:12px;padding:7px 8px;margin:7px 0;font-size:13px}
+.path .lv{color:#9fb8bb}.path .buy{margin-left:auto;font-size:12px;padding:4px 8px}
+.shade{position:absolute;inset:0;background:#0008}
+table{border-collapse:separate;border-spacing:0 5px;margin:4px 10px;width:370px;font-size:12px}
+th{color:#9fb8bb;font-weight:700;text-align:center;font-size:11px}td{background:#13262d;padding:6px 4px;text-align:center;border-top:2px solid #2f5f63;border-bottom:2px solid #2f5f63}
+td:first-child{text-align:left;border-left:2px solid #2f5f63;border-radius:10px 0 0 10px;font-weight:700}td:last-child{border-right:2px solid #2f5f63;border-radius:0 10px 10px 0}
+.chip{display:inline-block;min-width:44px;border-radius:8px;padding:3px 4px;font-weight:800;border:2px solid #3fa66b;color:#6be39a}.chip.off{border-color:#2f4a4c;color:#5d7576}.chip.full{border-color:#7a5fb0;color:#c5a5ff}
+.fight{margin:6px 10px;border:2px solid #b85a4a;border-radius:16px;background:#2a1a1c;padding:8px}
+.fight .h{display:flex;justify-content:space-between;font-weight:800}.hp{height:8px;border-radius:4px;background:#3a2426;margin:5px 0}.hp i{display:block;height:100%;border-radius:4px}
+.acc{margin:6px 10px;border:2px solid #2f5f63;border-radius:14px;background:#13262d}
+.acc .ah{display:flex;align-items:center;gap:8px;padding:9px 10px;font-weight:700;font-size:14px}.acc .ah .r{margin-left:auto;color:#9fb8bb;font-size:12px}
+.acc .ab{padding:0 10px 8px}
+.note{position:absolute;bottom:0;left:0;right:0;background:#0d1b22ee;border-top:2px solid #ffcf3f;padding:8px 12px;font-size:12.5px;line-height:1.35;color:#e8f1f2}
+.note b{color:#ffcf3f}
+</style></head><body>
+
+<!-- A: Kachel-Raster -->
+<div class="phone" id="a"><div class="tag">Idee A · Kachel-Raster</div><div style="height:28px"></div>
+<div class="top"><div class="res"><div class="g">15,3kg<small>+89g/s</small></div><div class="p">780T<small>+27T/s</small></div><div class="b">4e19U<small>+2,6e16</small></div><div class="y">3,9T<small>+20G/s</small></div></div><div class="atp">ATP<div class="bar"><i></i></div>52 %</div></div>
+<div class="cellmini">🔬 Zelle eingeklappt · tippen zum Vergrößern</div>
+<div class="seg"><span class="on">Strukturen</span><span>Upgrades</span></div>
+<div class="grid">
+ <div class="tile"><span class="dot"></span><div class="h"><span class="ic" style="background:#1f5a3a">🧫</span>Zytoplasma<span class="cnt">412</span></div><div class="dots"><b class="hot">Ertrag 31</b><b>Spar 6</b></div><span class="buy">+10 · 2,1 kg</span></div>
+ <div class="tile"><div class="h"><span class="ic" style="background:#5a4a1f">🟡</span>Membran<span class="cnt">380</span></div><div class="dots"><b>Ertrag 24</b><b>★</b></div><span class="buy">+10 · 1,8 kg</span></div>
+ <div class="tile"><span class="dot"></span><div class="h"><span class="ic" style="background:#3a2f5a">🔷</span>Ribosomen<span class="cnt">297</span></div><div class="dots"><b class="hot">Ertrag 19</b><b>Spar 6</b></div><span class="buy">+10 · 3,4 kg</span></div>
+ <div class="tile"><div class="h"><span class="ic" style="background:#1f3f5a">💠</span>Chaperone<span class="cnt">210</span></div><div class="dots"><b>Ertrag 15</b></div><span class="buy off">+1 · 22 kg</span></div>
+ <div class="tile"><div class="h"><span class="ic" style="background:#5a1f2f">🌀</span>Geißeln<span class="cnt">88</span></div><div class="dots"><b>Ertrag 12</b><b>Spar 6</b></div><span class="buy">+5 · 900 g</span></div>
+ <div class="tile"><div class="h"><span class="ic" style="background:#2f5a1f">🟢</span>Globine<span class="cnt">64</span></div><div class="dots"><b>Ertrag 8</b></div><span class="buy">+5 · 4 kg</span></div>
+ <div class="tile"><div class="h"><span class="ic" style="background:#5a2f1f">🔴</span>Lysosomen<span class="cnt">41</span></div><div class="dots"><b class="hot">pH 9</b></div><span class="buy off">+1 · 31 kg</span></div>
+ <div class="tile"><div class="h"><span class="ic" style="background:#1f5a55">🧬</span>Kernporen<span class="cnt">33</span></div><div class="dots"><b>Ertrag 5</b></div><span class="buy">+1 · 6 kg</span></div>
+</div>
+<div class="note"><b>Zwei Spalten statt einer:</b> doppelt so viele Organellen auf einen Blick. Die Zelle klappt beim Scrollen zu einem Streifen ein. Pfad-Stufen als kleine Marken, grün = bezahlbar.</div></div>
+
+<!-- B: Liste + Blatt -->
+<div class="phone" id="b"><div class="tag">Idee B · Kurze Liste + Ausklapp-Blatt</div><div style="height:28px"></div>
+<div class="top"><div class="res"><div class="g">15,3kg<small>+89g/s</small></div><div class="p">780T<small>+27T/s</small></div><div class="b">4e19U<small>+2,6e16</small></div><div class="y">3,9T<small>+20G/s</small></div></div><div class="atp">ATP<div class="bar"><i></i></div>52 %</div></div>
+<div class="list">
+ <div class="row"><span class="ic" style="background:#1f5a3a">🧫</span><b>Zytoplasma</b> 412 <span style="color:#ff5fa2">●</span><span class="buy">+10</span></div>
+ <div class="row" style="background:#1b3a40;border-radius:10px"><span class="ic" style="background:#5a4a1f">🟡</span><b>Membran</b> 380 <span style="color:#ff5fa2">●</span><span class="buy">+10</span></div>
+ <div class="row"><span class="ic" style="background:#3a2f5a">🔷</span><b>Ribosomen</b> 297<span class="buy">+10</span></div>
+ <div class="row"><span class="ic" style="background:#1f3f5a">💠</span><b>Chaperone</b> 210<span class="buy off">+1</span></div>
+ <div class="row"><span class="ic" style="background:#5a1f2f">🌀</span><b>Geißeln</b> 88<span class="buy">+5</span></div>
+</div>
+<div class="shade"></div>
+<div class="sheet"><div class="grab"></div>
+ <div style="display:flex;align-items:center;gap:8px"><span class="ic" style="background:#5a4a1f">🟡</span><div><b style="font-size:17px">Zellmembran · 380</b><div class="sm">Transportkapazität für Zucker</div></div><span class="buy" style="margin-left:auto">+10 · 1,8 kg</span></div>
+ <div class="path"><b>Transporter-Affinität</b><span class="lv">Stufe 24 · ×1,25</span><span class="buy">+1 · 3 kg</span></div>
+ <div class="path"><b>Bindeproteine ★</b><span class="lv">Stufe 9 · ×1,2</span><span class="buy">+1 · 820 g</span></div>
+ <div class="path"><b>Sparsamkeit</b><span class="lv">Stufe 7 · −5 %</span><span class="buy off">+1 · 40 kg</span></div>
+ <div class="path" style="border-style:dashed"><b>Meilenstein 400</b><span class="lv">Aufnahme ×2</span><span style="margin-left:auto;color:#9fb8bb">noch 20</span></div>
+ <div class="sm" style="margin-top:8px">Nach unten wischen schließt. Alles zu einer Organelle an einer Stelle: Anzahl, Pfade, Meilenstein.</div>
+</div>
+<div class="note" style="display:none"></div></div>
+
+<!-- C: Ertrags-Tabelle -->
+<div class="phone" id="c"><div class="tag">Idee C · Erträge als Tabelle</div><div style="height:28px"></div>
+<div class="top"><div class="res"><div class="g">15,3kg<small>+89g/s</small></div><div class="p">780T<small>+27T/s</small></div><div class="b">4e19U<small>+2,6e16</small></div><div class="y">3,9T<small>+20G/s</small></div></div><div class="atp">ATP<div class="bar"><i></i></div>52 %</div></div>
+<div class="seg"><span>Strukturen</span><span class="on">Upgrades</span></div>
+<table><tr><th></th><th>Ertrag</th><th>Spar</th><th>Spezial</th></tr>
+<tr><td>Zytoplasma</td><td><span class="chip">31</span></td><td><span class="chip full">6 ✓</span></td><td><span class="chip off">4</span></td></tr>
+<tr><td>Membran</td><td><span class="chip">24</span></td><td><span class="chip off">7</span></td><td><span class="chip">9 ★</span></td></tr>
+<tr><td>Ribosomen</td><td><span class="chip">19</span></td><td><span class="chip">6</span></td><td><span class="chip off">3</span></td></tr>
+<tr><td>Chaperone</td><td><span class="chip off">15</span></td><td>–</td><td><span class="chip">5</span></td></tr>
+<tr><td>Geißeln</td><td><span class="chip">12</span></td><td><span class="chip full">6 ✓</span></td><td>–</td></tr>
+<tr><td>Globine</td><td><span class="chip off">8</span></td><td>–</td><td>–</td></tr>
+<tr><td>Lysosomen</td><td><span class="chip">9</span></td><td>–</td><td><span class="chip off">2</span></td></tr>
+<tr><td>Kernporen</td><td><span class="chip off">5</span></td><td>–</td><td>–</td></tr>
+</table>
+<div style="margin:4px 10px;display:flex;gap:8px"><span class="buy" style="flex:1">Alle bezahlbaren +1</span><span class="buy" style="flex:1;border-color:#7a5fb0;color:#c5a5ff">Nur Ertrag +1</span></div>
+<div class="note"><b>Alle Pfade in einer Tabelle:</b> eine Zeile je Organelle, Tippen auf eine Zahl kauft +1. Grün = bezahlbar, grau = zu teuer, lila = Knick erreicht. Ganze Upgrade-Liste ohne Scrollen.</div></div>
+
+<!-- D: Kampf mit Unterreitern -->
+<div class="phone" id="d"><div class="tag">Idee D · Kampf kompakt</div><div style="height:28px"></div>
+<div class="top"><div class="res"><div class="g">15,3kg<small>+89g/s</small></div><div class="p">780T<small>+27T/s</small></div><div class="b">4e19U<small>+2,6e16</small></div><div class="y">3,9T<small>+20G/s</small></div></div><div class="atp">ATP<div class="bar"><i></i></div>52 %</div></div>
+<div class="fight"><div class="h"><span>Welle 23 · Pseudomonaden</span><span style="color:#ffb3a3">Auto ✓</span></div>
+<div style="font-size:12px;color:#d9b3ad">Gegner</div><div class="hp"><i style="width:45%;background:#e0604a"></i></div>
+<div style="font-size:12px;color:#a9d9b9">Jägerzellen 1.240</div><div class="hp"><i style="width:78%;background:#4ade80"></i></div>
+<div style="display:flex;gap:6px;font-size:12px;margin-top:4px"><span>⚔ 2,1e15</span><span>❤ 8,4e16</span><span style="margin-left:auto;color:#ffcf3f">Boss 25 in 2 Wellen</span></div></div>
+<div class="seg"><span class="on">Merkmale</span><span>Enzyme</span><span>Fressen</span><span>Symb.</span></div>
+<div class="acc"><div class="ah">🧬 Zellwand<span class="r">Stufe 41 · LP ×1,1</span></div></div>
+<div class="acc"><div class="ah">🌀 Geißel<span class="r">Stufe 38 · Tempo</span></div></div>
+<div class="acc" style="border-color:#3fa66b"><div class="ah">🦠 Pili<span class="r">Stufe 30 · Schaden</span></div><div class="ab"><span class="buy">+1 · 4,2 G Fremdgene</span></div></div>
+<div class="acc"><div class="ah">🛡 Kapsel<span class="r">Stufe 22</span></div></div>
+<div class="note"><b>Kampf oben fest, Rest in Unterreitern:</b> Merkmale, Kampf-Enzyme, Fressen (Phagozytose, Hydrolasen) und Symbionten liegen nicht mehr untereinander. Nur der gewählte Bereich ist offen.</div></div>
+</body></html>
