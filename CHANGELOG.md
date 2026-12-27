@@ -70,6 +70,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.69.0 | `b90877d` |
 | v0.70.0 | `0836fd3` |
 | v0.71.0 | `938bc64` |
+| v0.72.0 | `c30082d` |
 
 ## v0.72.0 – Kampf und DNA im Eukaryoten, Genom-Vorschau (Punkte 280, 281, 282)
 - **Wellen Stufe 3 (`STAGE3_WAVE`):** zwischen Welle 5 und 20 je Welle 3 Stufen zusätzlich (`steep`), danach wie vorher. Welle 1–5 unverändert. Wimpertierchen Stärke 3,2 → 1,5, Mimivirus 32 → 60. Fremdgene wachsen mit der Stärke mit.
