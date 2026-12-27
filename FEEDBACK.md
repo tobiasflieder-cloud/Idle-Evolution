@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 286.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 287.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -44,6 +44,12 @@
    - **Tobi (27.12.): Phagozytose und Lysosomen sind super schnell ausgebaut.** Ursache: Phagozytose (`PHAGO`) max 25, bezahlt mit Fremdgenen zu Preis 90 × 1,3^Stufe (sehr flach); Hydrolase-Upgrades (`HYDRO_UP`) mit kleinen Maxima (Große Nahrungsvakuole 1, Lipasen 15 bei ×1,8, Nukleasen ähnlich). **Vorschlag Claude:** Kosten statt Sperren wie bei 269/278: Maxima werden Knickstufen, danach schwächere Wirkung je Stufe und steilere Preise (Phagozytose-Preis z. B. ×1,6 statt ×1,3, ab Stufe 25 ×2); mit der neuen Verdauungs-Beute (Biomasse, Aminosäuren, Nukleotide) wächst der Ertrag pro Stufe weiter, sodass sich Ausbau dauerhaft lohnt. Lysosomen-Struktur selbst (Preis ×1,25, Pfad Saurer pH ×1,2 bei ×2,1) mit der Sim prüfen.
 284. **Genom-Strang: Vorschau leuchtet im schon farbigen Bereich (Tobi, 27.12., v0.72.0, Screenshot):** Der pulsierende Vorschau-Bereich (281) liegt auf Abschnitt 35, der schon erreicht und farbig ist; die +464 G des nächsten Wechsels reichen nicht bis Abschnitt 36 (noch 1,51 T kbp). Verwirrend. **Tobi (27.12.), entschieden – andersherum:** Ein Abschnitt bleibt **grau, bis er gefüllt ist**: Der Abschnitt, auf den man gerade hinarbeitet (im Beispiel 36), füllt sich von links nach rechts mit Farbe, entsprechend dem Fortschritt (heute nur im Balken darunter sichtbar). Ist er voll, ist er freigeschaltet und ganz farbig (kurzes Aufleuchten). Erreichte Abschnitte sind voll farbig, alles danach grau. **Vorschau des nächsten Wechsels:** der Teil, den der Wechsel zusätzlich füllen würde, pulsiert heller im grauen Abschnitt (über mehrere Abschnitte, wenn er weiter reicht); erreicht er einen Meilenstein, pulsiert dessen Raute.
 285. **Weniger Scrollen bei Organellen, Erträgen und Kampf (Tobi, 27.12.):** Entwürfe in `docs/entwuerfe/scrollen-*.png` (Quelle `scrollen-entwuerfe.html`). **Entschieden: A + C + D.** A: Strukturen als Kachel-Raster in zwei Spalten, Zelle klappt beim Scrollen zu einem Streifen ein, Pfad-Stufen als kleine Marken. C: Upgrades als Tabelle (Zeile je Organelle, Spalten Ertrag/Sparsamkeit/Spezial, Tippen auf die Zahl kauft +1; grün bezahlbar, grau zu teuer, lila Knick erreicht) plus „Alle bezahlbaren +1“. D: Kampf mit fester Kampfanzeige oben, darunter Unterreiter Merkmale · Enzyme · Fressen (Phagozytose, Hydrolasen) · Symbionten. Idee B (Liste + Ausklapp-Blatt) nicht.
+286. **Fast dauerhaft Aminosäure-Mangel (Tobi, 27.12., Eukaryot, v0.72.0):** Die Proteinkachel zeigt fast immer „AS“ (Punkt 250). Ursache (`core/tick/loop.ts`): Die Ribosomen verbrauchen alle verfügbaren Aminosäuren; sobald ihre Kapazität größer ist als Bildung + Aufnahme − De-novo-Nukleotide − Labor, gilt Mangel. Weil Ribosomen billig mitwachsen und die AS-Quellen (Zytoplasma-Spezial „Aminosäure-Synthese“, Aminosäure-Transporter, Transaminasen im Labor, Nitroplast, Ausbeute-Faktoren für AS je Protein) verstreut sind, ist das der Normalzustand. Ribosomen-Käufe sind dann wirkungslos, und man sieht nicht, was hilft.
+   - **Vorschläge Claude (offen):**
+     1. **Engpass-Empfehlung für Aminosäuren** wie bei der Energie (Punkt 236): Tippen auf „AS“ zeigt die Hebel mit Zuwachs je Kosten (Aminosäure-Synthese, Transporter, Ausbeute, Transaminasen, ab v0.73.0 Verdauung durch Phagozytose) und springt dorthin.
+     2. **Balancing:** AS-Bildung in Stufe 3 so anheben bzw. an die Ribosomen koppeln, dass Mangel zeitweise auftritt, aber nicht dauerhaft (Sim: Anteil der Zeit mit Mangel < 50 %, heute vermutlich fast 100 %).
+     3. **Anzeige:** Leichter Mangel (Proteinbildung um weniger als ~10 % gebremst) nicht als Warnung markieren, erst deutlicher Mangel; in der Kachel stattdessen dezent „AS-begrenzt“.
+     4. Hinweis bei Ribosomen, wenn sie gerade nichts bringen („Ribosomen warten auf Aminosäuren“).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
