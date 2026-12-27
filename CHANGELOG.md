@@ -71,6 +71,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.70.0 | `0836fd3` |
 | v0.71.0 | `938bc64` |
 | v0.72.0 | `c30082d` |
+| v0.73.0 | `7741322` |
 
 ## v0.73.0 – Energie, Kampf und Verdauung im Eukaryoten, Genom-Strang füllt sich, weniger Scrollen (Punkte 279, 283, 284, 285)
 - **Erhaltungsbedarf (`UPKEEP`, Posten „Erhaltung“):** nur Stufe 3, wächst mit der Zahl der Organellen. Mehr Membranen entlasten voll, Ertrag, Cristae und Globine zum Teil.
