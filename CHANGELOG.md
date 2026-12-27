@@ -72,6 +72,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.71.0 | `938bc64` |
 | v0.72.0 | `c30082d` |
 | v0.73.0 | `7741322` |
+| v0.74.0 | `4328997` |
 
 ## v0.74.0 – Aminosäuren nachjustiert, Kosten in der Tabelle, Kampfkraft größer (Punkte 286, 287)
 
