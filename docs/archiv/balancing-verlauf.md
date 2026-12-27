@@ -2,6 +2,29 @@
 
 Nur zum Nachschlagen, der aktuelle Stand steht in `docs/design/balancing.md`.
 
+- **Balancing-Stand v0.72.0 (Eukaryot: Kampf und DNA; Profile `ziel`, `dna`, `viel`):** Stufe 1 und 2 sind unverändert. Gerechnet ab dem Beginn der Stufe Eukaryot aus dem durchgehenden Lauf, bis hinter das Ende des Zellverbunds.
+  - **Tagesziele (Kalendertag ab Spielstart):**
+
+    | | Eukaryot | Mimivirus besiegt | Zellverbund | *D. caveatum* besiegt | Dauer Eukaryot | Dauer Verbund |
+    |---|---|---|---|---|---|---|
+    | Ziel-Profil v0.71.0 | 22,0 | 23,3 | 43,6 | 64,0 | 21,6 | 20,4 |
+    | **Ziel-Profil** | 22,0 | **40,0** | 42,0 | 64,3 | **20,0** | **22,3** ✔ |
+    | **DNA zuerst** | 23,0 | 39,0 | 40,0 | 64,1 | **17,0** | **24,1** ✔ |
+    | **Vielspieler** | 19,5 | 34,5 | 36,0 | 57,7 | **16,5** | **21,7** ✔ |
+
+  - **Kampf im Eukaryoten (Tage nach dem Eintritt):**
+
+    | | Welle 15 | Welle 20 | Welle 35 | Welle 40 | *csaA* bezahlbar | Zellverbund |
+    |---|---|---|---|---|---|---|
+    | Ziel laut Auftrag | 1. oder 2. Generation | ~7 | ~14 | wie *csaA* | | ~21 |
+    | Ziel-Profil | 0,5 (1. Gen.) | 7,0 | 15,2 | 18,0 | 17,1 | 20,0 |
+    | DNA zuerst | 0,5 (1. Gen.) | 5,1 | 13,2 | 16,0 | 15,2 | 17,0 |
+    | Vielspieler | 0,1 (1. Gen.) | 4,5 | 12,6 | 15,0 | 14,3 | 16,5 |
+
+  - **DNA je Wechsel im Eukaryoten (T):** Ziel 1,65 · 4,17 · 10,6 · 27,1 · 30,9 · 69 · 172 · 328, im Schnitt **×2,1** (v0.71.0: ×1,8). DNA zuerst 3,18 · 8,64 · 20,1 · 26,9 · 66,4 · 167 · 181 (×2,0). Vielspieler 1,86 · 5,65 · 14,5 · 20,6 · 30 · 55,7 · 152 · 211 (×2,0). **Bleibt:** In jedem Profil gibt es ein bis zwei schwache Wechsel (×1,1–1,5), um 25–30 T und direkt vor dem Verbund.
+  - **Punkt 277, wieder geprüft:** Welle 15 fällt in jeder Generation, Welle 20 ab der zweiten bis dritten in jeder. Welle 35 fällt in den letzten beiden, der Nitroplast kommt also nur auf Stufe 2. Beim Eintritt in den Verbund: Chromatophor 8, Chlorella 6, Nitroplast 2, zusammen +96 % DNA.
+  - **Punkt 279, ATP-Auslastung im Eukaryoten:** erste Generation 2–6 % (Median aktiv), danach 0–2 %, in keinem Profil länger als 1 % der Zeit über 100 %. Energie ist dauerhaft kein Thema. **Versuch mit 20-fachem Bedarf (`STAGE3.atp` 20.000, nicht gebaut):** erste Generation 407 %, die folgenden 28 · 28 · 20 · 16 · 7 · 0 · 0 %, Zellverbund 2 Tage später. Ein fester Faktor würgt also den Anfang ab und fehlt am Ende. **Vorschlag:** ein Bedarf, der mit der Größe der Zelle wächst (wie bei den Zelltypen im Verbund), so dass der Anfang bleibt und die Auslastung ab der zweiten Generation bei etwa 30–60 % liegt.
+  - **Zellverbund:** Die DNA des ersten Laufs liegt mit 273–414 T wie vorher (325 T). *Myxococcus* fällt 13–16 Tage nach dem Eintritt, die Waldlichtung öffnet kurz nach *D. caveatum*. ATP-Auslastung im Median 44–52 %.
 - **Balancing-Stand v0.71.0 (Zellverbund; Profile `ziel`, `dna`, `viel`, je 43–46 Generationen ab Spielstart):** In Stufe 1 bis 3 ist außer dem Preis von *csaA* nichts verändert; Einzelheiten dazu beim Stand v0.68.0 in `docs/archiv/balancing-verlauf.md`.
   - **Tagesziele (Kalendertag ab Spielstart):**
 

@@ -72,6 +72,17 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.71.0 | `938bc64` |
 | v0.72.0 | `c30082d` |
 
+## v0.73.0 – Energie, Kampf und Verdauung im Eukaryoten, Genom-Strang füllt sich, weniger Scrollen (Punkte 279, 283, 284, 285)
+- **Erhaltungsbedarf (`UPKEEP`, Posten „Erhaltung“):** nur Stufe 3, wächst mit der Zahl der Organellen. Mehr Membranen entlasten voll, Ertrag, Cristae und Globine zum Teil.
+- **Kampfdauer (`FIGHT_TIME`, `fightPace`):** ab Stufe 3 läuft der Kampf für beide Seiten langsamer. Sieg und Niederlage bleiben gleich, Stufe 1 und 2 unverändert.
+- **Verdauung (`DIGEST`, `digest`):** Verschlungene Gegner geben Biomasse, Aminosäuren und Nukleotide, mehr mit Lysosomen, Hydrolasen und Phagozytose.
+- **Kosten statt Sperren:** Phagozytose und Hydrolasen mit Knickstufe (25 bzw. 15) statt Maximum. Fremdgen-Preis der Phagozytose ×1,6 statt ×1,3 je Stufe, dazu höhere Grundpreise für Phagozytose (Stufe 3) und Hydrolasen.
+- **Globine:** +0,25 ATP-Faktor je Meilenstein statt Logarithmus, drei neue Meilensteine (150, 200, 250). Schaden giftiger Gegner ×0,85 je Meilenstein (`toxic` an Pseudomonaden und Legionellen).
+- **Genom-Strang:** `strandPos` ist der Füllstand; Farbe und Vorschau als eigene Ebenen.
+- **Oberfläche:** Strukturen als Kacheln, Upgrades als Tabelle (`UpgradesView.svelte`), feste Kampfanzeige mit Unterreitern. „Alle bezahlbaren +1“ in `core/actions/bulk.ts` (`buyAffordable`). Texte zur Wirkung der Strukturen liegen jetzt in `ui/structInfo.ts`. Der Filter der Upgrades entfällt.
+- **Spielstand:** neu `run.battle.meal`, `eaten`, `ate` und `settings.fightMore`; Standardwerte genügen, keine Migration.
+- **Tests:** `src/core/tests/v073-energie-kampf-tabelle.test.ts`.
+
 ## v0.72.0 – Kampf und DNA im Eukaryoten, Genom-Vorschau (Punkte 280, 281, 282)
 - **Wellen Stufe 3 (`STAGE3_WAVE`):** zwischen Welle 5 und 20 je Welle 3 Stufen zusätzlich (`steep`), danach wie vorher. Welle 1–5 unverändert. Wimpertierchen Stärke 3,2 → 1,5, Mimivirus 32 → 60. Fremdgene wachsen mit der Stärke mit.
 - **Tore (`gateWave`):** Wellen-Tore verlangen im Eukaryoten höchstens Welle 10 (Stoffwechsel-Enzyme ab Stufe 20 standen auf Welle 25).

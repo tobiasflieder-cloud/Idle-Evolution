@@ -7,7 +7,7 @@ import { load, save, serialize, fromJSON, clearSave, brokenSaves, type BrokenSav
 import { sfx, unlockAudio, pauseAudio } from './sound';
 import { ASGARD, ALPHA, WIMPER, MIMI, MYXO, CAVEATUM, HABITATS, SYMBIONTS } from '../core/data';
 import { symbiontOpen } from '../core/symbionts';
-import { setActionHook, autoBuy, structDef, specialPathsActive } from '../core/actions';
+import { setActionHook, autoBuy } from '../core/actions';
 import type { StructureId } from '../core/data';
 import { log, flush as flushLog, snapshot, startLog, dropOldestDay, SNAP_EVERY_MS } from './log';
 import { VERSION } from './version';
@@ -49,9 +49,12 @@ export const store = $state({
   cellFx: null as { id: string; kind: 'spec' | 'milestone'; n: number } | null,
   /** Element, zu dem nach einem Tab-Wechsel gesprungen wird (Tor-Hinweise, Feedback 65) */
   focus: null as string | null,
-  /** Zellreiter: Strukturen oder alle Upgrades (Feedback 115) und Filter der Upgrades (Feedback 131) */
+  /** Unterreiter im Kampf (Punkt 285) */
+  fightTab: 'merkmale' as 'merkmale' | 'enzyme' | 'fressen' | 'symb',
+  /** Zellreiter: Strukturen oder alle Upgrades (Feedback 115)  */
   cellView: 'struct' as 'struct' | 'typen' | 'up',
-  upFilter: 'eff' as 'alle' | 'eff' | 'eco' | 'special',
+  /** Upgrade-Tabelle: aufgeklappte Zeile und Spalte (Punkt 285) */
+  upOpen: null as { id: StructureId; col: 'info' | 'eff' | 'eco' | 'special' | 'spec' } | null,
   /** Stoffwechsel: geöffnetes Glied des Flussbilds (null = Engpass bzw. Energie, Feedback 179) */
   metaOpen: null as FlowNode | null,
   /** Nach dem Generationswechsel zum Stammbaum springen (Feedback 63) */
@@ -101,23 +104,16 @@ export function jumpTo(tabId: Tab | 'synthese' | 'generation', focus: string) {
   const { tab, evo } = normTab(tabId, focus);
   if (evo) store.evoTab = evo;
   if (tab === 'stoffwechsel') store.metaOpen = flowNodeFor(focus) ?? store.metaOpen;
+  if (tab === 'kampf') {
+    if (focus === 'phago') store.fightTab = 'fressen';
+    else if (focus === 'creature' || focus.startsWith('trait-')) store.fightTab = 'merkmale';
+    else if (focus === 'fremdgene') store.s.settings.fightMore = true;
+  }
   if (focus.startsWith('struct-')) store.cellView = 'struct';
   if (focus.startsWith('cell-')) store.cellView = 'typen';
-  if (focus.startsWith('up-')) { store.cellView = 'up'; keepFilterFor(focus.slice(3) as StructureId); }
+  if (focus.startsWith('up-')) { store.cellView = 'up'; }
   store.tab = tab;
   store.focus = focus;
-}
-
-/**
- * Sprung zu einer Struktur im Upgrades-Reiter: der gewählte Filter bleibt (Feedback 139). Nur wenn die Struktur
- * darin gar nicht vorkommt (z. B. keine Sparsamkeit), wird auf „Alle“ gestellt, damit sie sichtbar ist.
- */
-export function keepFilterFor(id: StructureId) {
-  const f = store.upFilter;
-  if (f === 'alle') return;
-  const d = structDef(store.s, id);
-  const has = f === 'special' ? !!d.spec || (!!d.special && specialPathsActive(store.s)) : !!d[f];
-  if (!has) store.upFilter = 'alle';
 }
 
 let fxN = 0;
@@ -268,7 +264,7 @@ function resetUi() {
   Object.assign(store, {
     offline: null, asgardReached: false, alphaReached: false, wimperReached: false, mimiReached: false, myxoReached: false, caveatumReached: false, cycleNew: false,
     evolving: false, endosymbiosis: false, showTree: false, focus: null, metaOpen: null, cellFx: null,
-    evoTab: 'generation', cellView: 'struct', upFilter: 'eff',
+    evoTab: 'generation', cellView: 'struct', upOpen: null,
   });
   store.dnaPend.key = null;
   last = Date.now();

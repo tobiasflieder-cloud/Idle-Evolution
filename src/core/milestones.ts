@@ -6,10 +6,13 @@ const m = (at: number, name: string, info: string, boosts: Milestone['boosts']):
 
 export const MILESTONES: Record<StructureId, Milestone[]> = {
   globin: [
-    m(10, 'Häm-Taschen', 'Das Eisen im Häm bindet Sauerstoff reversibel; die Proteinhülle schützt es vor Oxidation.', { o2: 1.15 }),
-    m(25, 'Kooperative Bindung', 'Mehrere Untereinheiten beeinflussen sich: Bei viel Sauerstoff binden sie leichter, bei wenig geben sie ihn leichter ab.', { o2: 1.15 }),
-    m(50, 'Sauerstoff-Fähre', 'Globine pendeln zwischen Membran und Mitochondrien.', { o2: 1.2 }),
-    m(100, 'Sauerstoffspeicher', 'Ein großer Vorrat an gebundenem Sauerstoff überbrückt knappe Phasen.', { o2: 1.25 }),
+    m(10, 'Häm-Taschen', 'Das Eisen im Häm bindet Sauerstoff reversibel; die Proteinhülle schützt es vor Oxidation.', { o2: 1 }),
+    m(25, 'Kooperative Bindung', 'Mehrere Untereinheiten beeinflussen sich: Bei viel Sauerstoff binden sie leichter, bei wenig geben sie ihn leichter ab.', { o2: 1 }),
+    m(50, 'Sauerstoff-Fähre', 'Globine pendeln zwischen Membran und Mitochondrien.', { o2: 1 }),
+    m(100, 'Sauerstoffspeicher', 'Ein großer Vorrat an gebundenem Sauerstoff überbrückt knappe Phasen.', { o2: 1 }),
+    m(150, 'Flavohämoglobin', 'Eine Domäne mit FAD hängt am Globin: Es wandelt giftiges Stickstoffmonoxid in harmloses Nitrat um.', { o2: 1 }),
+    m(200, 'Häm-Recycling', 'Hämoxygenase baut verbrauchtes Häm ab und gibt das Eisen für neue Globine frei.', { o2: 1 }),
+    m(250, 'Globin-Vielfalt', 'Kopien des Globin-Gens haben sich spezialisiert: speichern, transportieren, entgiften.', { o2: 1 }),
   ],
   lysosom: [
     m(10, 'Protonenpumpen', 'Mehr V-ATPasen halten den sauren pH-Wert stabil.', { hydro: 1.5 }),

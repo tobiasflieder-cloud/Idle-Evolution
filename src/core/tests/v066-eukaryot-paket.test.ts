@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, newRun, type GameState } from '../state';
 import { D } from '../num';
-import { GENES, OXY, STRUCT, SYMBIONT, SYMBIONTS, wave } from '../data';
+import { GENES, STRUCT, SYMBIONT, SYMBIONTS, wave } from '../data';
 import { energyBudget, globinMult, tick } from '../tick';
 import { buyGene, geneOpen, prestige } from '../actions';
 import { fromJSON, serialize } from '../save';
@@ -98,7 +98,7 @@ describe('274e: Endosymbionten', () => {
 });
 
 describe('274d: Globine spürbar', () => {
-  it('jeder Meilenstein hebt die ganze Wirkung, 25 Globine verdoppeln das ATP der Atmung ungefähr', () => {
+  it('jeder Meilenstein hebt die ganze Wirkung, 25 Globine bringen zwei feste Schritte (Punkt 283)', () => {
     const s = euk();
     s.prestige.genes.globine = 1;
     const at = (n: number) => { s.run.structures.globin.count = n; return globinMult(s); };
@@ -107,10 +107,7 @@ describe('274d: Globine spürbar', () => {
       const before = at(m.at - 1), after = at(m.at);
       expect(after / before, `Meilenstein ${m.at}`).toBeGreaterThan(1.05);
     }
-    expect(at(25)).toBeGreaterThan(1.9);
-    // deutlich mehr als bis v0.65.0 (×(1 + 0,15 × ln(1 + 25 × 1,5 × 1,5)))
-    expect(at(25) - 1).toBeGreaterThan(1.3 * 0.15 * Math.log(1 + 25 * 2.25));
-    expect(OXY.globinAtp).toBeGreaterThanOrEqual(0.25);
+    expect(at(25)).toBeCloseTo(1.5, 9); // Punkt 283: zwei feste Schritte
   });
 });
 

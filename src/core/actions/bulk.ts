@@ -9,7 +9,7 @@ import { emit, setBulkCtx } from './log';
 import { buyEnzymeLevel, buyMeta, enzymeLevelGate, metaVisible, quoteEnzymeLevel, quoteMeta } from './metabolism';
 import { steep } from './quotes';
 import { lipidCostFor, structureUnlocked, structureVisible } from './structures';
-import { buyPath, pathGate, pathUnlocked, quotePath, upRes } from './upgrades';
+import { buyPath, pathGate, pathUnlocked, quotePath, upRes, type PathId } from './upgrades';
 
 // ---------- „Alle +1“ (Feedback 88) ----------
 /**
@@ -138,5 +138,29 @@ export function buyBulk(s: GameState, id: BulkId, only?: readonly string[]): num
   emit({ a: 'bulk', id, n: plan.n, cost: plan.cost.toString(), res: plan.res });
   setBulkCtx(id);
   try { for (const it of bulkSelect(s, id, only).items) if (it.buy()) n++; } finally { setBulkCtx(null); }
+  return n;
+}
+
+// ---------- Upgrade-Tabelle (Punkt 285, v0.73.0) ----------
+/** Bezahlbare Pfad-Stufen je +1, billigste zuerst, solange die Vorräte reichen (jeder Pfad höchstens einmal) */
+function affordItems(s: GameState, kinds: readonly PathId[]): BulkItem[] {
+  const left = { protein: bulkBudget(s, 'protein'), enzym: bulkBudget(s, 'enzym') };
+  return kinds.flatMap((k) => bulkItems(s, k).items.map((it) => ({ it, res: upRes(k) })))
+    .sort((a, b) => a.it.cost.cmp(b.it.cost))
+    .filter(({ it, res }) => { if (left[res].lt(it.cost)) return false; left[res] = left[res].sub(it.cost); return true; })
+    .map((x) => x.it);
+}
+/** Wie viele Upgrades „Alle bezahlbaren +1“ jetzt hebt */
+export function affordCount(s: GameState, kinds: readonly PathId[]): number {
+  return affordItems(s, kinds).length;
+}
+/** Hebt jedes bezahlbare Upgrade dieser Pfade um eine Stufe; gibt die Zahl der Käufe zurück */
+export function buyAffordable(s: GameState, kinds: readonly PathId[]): number {
+  const items = affordItems(s, kinds);
+  if (items.length === 0) return 0;
+  emit({ a: 'bulk', id: kinds.length === 1 ? kinds[0] : 'alle', n: items.length });
+  setBulkCtx(kinds[0]);
+  let n = 0;
+  try { for (const it of items) if (it.buy()) n++; } finally { setBulkCtx(null); }
   return n;
 }

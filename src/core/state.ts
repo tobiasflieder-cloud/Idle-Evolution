@@ -39,6 +39,11 @@ export interface BattleState {
   lastBoss: { wave: number; hp: number };
   /** Dauer des laufenden Kampfes in s */
   t?: number;
+  /** Punkt 283: letzte verschlungene Beute und was sie brachte; Zahl der verschlungenen Gegner in dieser Generation */
+  meal?: { wave: number; biomass: number; amino: number; nuc: number };
+  eaten?: number;
+  /** Der letzte Sieg war Phagozytose */
+  ate?: boolean;
 }
 
 /** Alles, was ein Generationswechsel zurücksetzt */
@@ -223,6 +228,8 @@ export interface Settings {
   autoLimits?: Partial<Record<'biomasse' | 'protein' | 'enzym' | 'fremdgen', 'none' | 'half'>>;
   /** Restriktionsenzyme bauen überzählige Fremdgene ab (Feedback 153, abschaltbar seit Feedback 154) */
   restriction: boolean;
+  /** Kampf: Kampfbild und Einzelheiten aufgeklappt (Punkt 285) */
+  fightMore: boolean;
   /** Bewegung in der Zellansicht (Feedback 166): an, reduziert (wenige, langsame Partikel) oder aus (ruhiges Bild) */
   anim: 'an' | 'reduziert' | 'aus';
   /** v0.59.0 (Punkt 242): vom Spieler gewählt. Solange nicht, folgt der Standard dem Gerät („Bewegung reduzieren“ → reduziert) */
@@ -329,10 +336,10 @@ export interface LiveStats {
 }
 
 export function emptyLive(): LiveStats {
-  const z = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0, synthese: 0, faltung: 0, zellen: 0 };
+  const z = { wachstum: 0, protein: 0, bewegung: 0, kampf: 0, synthese: 0, faltung: 0, erhalt: 0, zellen: 0 };
   return {
     sugarUptake: 0, transportCap: 0, foodMult: 1, atpSupply: 0, atpDemand: 0,
-    sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1, zellen: 1 },
+    sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1, erhalt: 1, zellen: 1 },
     biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoUse: 0, synthAaFrac: 1, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
     envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, synthAa: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
@@ -437,6 +444,7 @@ export function newGame(now = Date.now()): GameState {
       auto: {},
       autoLimit: 'half',
       restriction: true,
+      fightMore: false,
       anim: 'an',
     },
     live: emptyLive(),

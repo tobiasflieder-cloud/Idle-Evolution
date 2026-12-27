@@ -1,10 +1,10 @@
 // Kampfwerte: Jägerzelle, Wellen, Prognose, Phagozytose, Fremdgene
 import { countBonus } from '../counts';
-import { CENZ, CREATURE, FREMD, HYDRO, PHAGO, TRAIT, TRAIT_BLOCK, wave, type Stage, type TraitId, type WaveDef } from '../data';
-import { D } from '../num';
+import { CENZ, CREATURE, DIGEST, FIGHT_TIME, FREMD, knickCost, knickEff, PHAGO, TRAIT, TRAIT_BLOCK, wave, type Stage, type TraitId, type WaveDef } from '../data';
+import { D, type Num } from '../num';
 import type { GameState } from '../state';
 import { labMult, synthMult } from '../synth';
-import { energyPath, hydroLevel } from './eukaryote';
+import { energyPath, globinDetox, hydroLevel, hydroMult } from './eukaryote';
 import { cellFactor } from './colony';
 import { geneMult, golgiBonus, preyMult } from './mults';
 import { habitatNow } from './reach';
@@ -80,12 +80,14 @@ export function effectiveWave(s: GameState, n: number): WaveDef {
   const w = waveOf(s, n);
   if (!w.kind) return w;
   let hp = w.hp, dps = w.dps;
-  if (w.kind === 'myko') hp *= Math.pow(HYDRO.wachs.mult, hydroLevel(s, 'wachs'));
-  if (w.kind === 'virus') dps *= geneMult(s, 'rnai') * Math.pow(HYDRO.virus.mult, hydroLevel(s, 'virus'));
+  if (w.kind === 'myko') hp *= hydroMult(s, 'wachs');
+  if (w.kind === 'virus') dps *= geneMult(s, 'rnai') * hydroMult(s, 'virus');
   // Stufe 4: dieselben Hydrolasen-Upgrades gegen Pilze und Würmer; Katalase wirkt gegen Biofilm-Gifte zusätzlich
-  if (w.kind === 'pilz') hp *= Math.pow(HYDRO.wachs.mult, hydroLevel(s, 'wachs'));
-  if (w.kind === 'wurm') dps *= Math.pow(HYDRO.virus.mult, hydroLevel(s, 'virus'));
+  if (w.kind === 'pilz') hp *= hydroMult(s, 'wachs');
+  if (w.kind === 'wurm') dps *= hydroMult(s, 'virus');
   if (w.kind === 'gift') dps *= Math.pow(CENZ.katalase.detox ?? 1, s.run.cEnz?.katalase ?? 0);
+  // Punkt 283: Globine (Flavohämoglobin) bauen Stickstoffmonoxid und reaktive Gifte ab
+  if (w.kind === 'gift' || w.toxic) dps *= globinDetox(s);
   return { ...w, hp, dps };
 }
 /** Größte Gegnergröße, die verschlungen werden kann (0 = keine Phagozytose) */
@@ -100,9 +102,38 @@ export function engulfs(s: GameState, n: number, strength = squadStrength(s)): b
   if (size <= 0 || w.boss || (w.size ?? 3) > size) return false;
   return strength >= phagoNeed(s) * Math.sqrt(w.hp * w.dps);
 }
+/**
+ * Verdauung im Phagolysosom (Punkt 283): Sekunden der laufenden Bildung, die eine verschlungene Beute bringt. Wächst mit
+ * Lysosomen (Zahl und Saurer pH), Hydrolasen-Upgrades und Phagozytose; feste Schritte, addiert.
+ */
+export function digestSecs(s: GameState): number {
+  const l = s.run.structures.lysosom;
+  const hy = hydroLevel(s, 'gross') + hydroLevel(s, 'wachs') + hydroLevel(s, 'virus');
+  return DIGEST.base * (1 + DIGEST.perLyso * (l?.count ?? 0) + DIGEST.perPh * (l?.eff ?? 0) + DIGEST.perHydro * hy + DIGEST.perPhago * (s.run.phago ?? 0));
+}
+/** Was eine verschlungene Beute bringt: Biomasse, Aminosäuren, Nukleotide */
+export function digest(s: GameState): { biomass: Num; amino: number; nuc: number } {
+  const t = digestSecs(s);
+  return { biomass: s.live.biomassRate.mul(t), amino: s.live.aminoProd * t, nuc: s.live.nucleotideRate * t };
+}
 /** Nötige Stärke für die Phagozytose (Anteil der Gegnerstärke) */
 export function phagoNeed(s: GameState, lvl = s.run.phago ?? 0): number {
-  return PHAGO.need * Math.pow(PHAGO.step, Math.max(0, lvl - 1));
+  return PHAGO.need * Math.pow(PHAGO.step, Math.max(0, knickEff(PHAGO.knick, lvl) - 1));
+}
+
+/**
+ * Kampftempo (Punkt 283, v0.73.0): Faktor auf den Schaden beider Seiten, entscheidet also nie über Sieg oder Niederlage.
+ * `kill`/`hold`: Zeit bis zum Sieg bzw. zur Niederlage bei Tempo 1. Bis Stufe 2 fest. Ab Stufe 3 ist der Raum groß und die
+ * Beute wehrt sich: Aus der bisherigen Dauer T wird `base` × T^`pow` (Bosse `boss`), nie kürzer als bisher.
+ */
+export function fightPace(s: GameState, boss: boolean, kill: number, hold: number): number {
+  const p = boss ? CREATURE.bossPace : CREATURE.pace;
+  if (stageOf(s) < 3 || !Number.isFinite(kill) || kill <= 0) return p;
+  // Dauer eines Kampfes, in dem beide Seiten mit ihren Lebenspunkten schwächer werden (Lanchester)
+  const lo = Math.min(kill, hold), hi = Math.max(kill, hold);
+  const t0 = (Number.isFinite(hi) && hi > 0 ? Math.sqrt(lo * hi) * Math.atanh(Math.min(0.9999, Math.sqrt(lo / hi))) : lo) / p;
+  const t1 = Math.max(t0, (boss ? FIGHT_TIME.boss : FIGHT_TIME.base) * Math.pow(t0, FIGHT_TIME.pow));
+  return t0 > 0 ? (p * t0) / t1 : p;
 }
 
 /**
@@ -116,11 +147,12 @@ export function battleForecast(s: GameState, n: number, energy?: number, cs: Cre
   const w = effectiveWave(s, n);
   const e = energy ?? (s.live.sinkEff?.kampf ?? 1);
   const bossBonus = w.boss ? Math.pow(CENZ.lysozym.boss ?? 1, s.run.cEnz?.lysozym ?? 0) : 1;
-  const pace = w.boss ? CREATURE.bossPace : CREATURE.pace;
-  const ourDps = creatures * cs.dps * bossBonus * e * pace;
-  const theirDps = w.dps * cs.taken * pace;
-  const kill = ourDps > 0 ? w.hp / ourDps : Infinity;
-  const hold = theirDps > 0 ? (creatures * cs.hp) / theirDps : Infinity;
+  const ourDps = creatures * cs.dps * bossBonus * e;
+  const theirDps = w.dps * cs.taken;
+  const kill0 = ourDps > 0 ? w.hp / ourDps : Infinity;
+  const hold0 = theirDps > 0 ? (creatures * cs.hp) / theirDps : Infinity;
+  const pace = fightPace(s, w.boss, kill0, hold0);
+  const kill = kill0 / pace, hold = hold0 / pace;
   return { kill, hold, win: creatures > 0 && hold > kill };
 }
 
@@ -130,13 +162,18 @@ export function fremdPrice(s: GameState, c: { base: number; ratio: number }, lev
   return Math.ceil(c.base * g * Math.pow(c.ratio, level));
 }
 
+/** Fremdgen-Preis der nächsten Phagozytose-Stufe, über dem Knick steiler (Punkt 283) */
+export function phagoGenes(s: GameState, lvl = s.run.phago ?? 0): number {
+  return Math.ceil(fremdPrice(s, { ...PHAGO.fremd, base: stageOf(s) === 4 ? PHAGO.base4 : PHAGO.base3 }, lvl) * knickCost(PHAGO.knick, PHAGO.late, lvl));
+}
+
 /** Fremdgen-Preise aller nächsten Kampf-Upgrades (Merkmale, Phagozytose; Kampf-Enzyme ohne Fremdgene seit v0.46.0) */
 export function fremdNextPrices(s: GameState): number[] {
   const r = s.run;
   if (fighters(s) <= 0) return [];
   const out = Object.values(r.traits).map((lvl) => fremdPrice(s, FREMD.trait, lvl));
   const ph = r.phago ?? 0;
-  if (stageOf(s) >= 3 && (s.prestige.genes.arp23 ?? 0) > 0 && ph < PHAGO.max) out.push(fremdPrice(s, PHAGO.fremd, ph));
+  if (stageOf(s) >= 3 && (s.prestige.genes.arp23 ?? 0) > 0) out.push(phagoGenes(s, ph));
   return out;
 }
 

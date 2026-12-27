@@ -50,26 +50,26 @@ Das Spiel soll deutlich länger tragen. Zeiten sind **Kalendertage** (echte Zeit
 
 ## Aktueller Balancing-Stand
 
-- **Balancing-Stand v0.72.0 (Eukaryot: Kampf und DNA; Profile `ziel`, `dna`, `viel`):** Stufe 1 und 2 sind unverändert. Gerechnet ab dem Beginn der Stufe Eukaryot aus dem durchgehenden Lauf, bis hinter das Ende des Zellverbunds.
-  - **Tagesziele (Kalendertag ab Spielstart):**
+- **Balancing-Stand v0.73.0 (Eukaryot: Energie, Kampfdauer, Verdauung; Profile `ziel`, `dna`, `viel`):** Stufe 1 und 2 sind unverändert. Gerechnet ab dem Beginn der Stufe Eukaryot aus dem durchgehenden Lauf von v0.72.0, bis hinter das Ende des Zellverbunds.
+  - **Tagesziele (Kalendertag ab Spielstart, in Klammern v0.72.0):**
 
     | | Eukaryot | Mimivirus besiegt | Zellverbund | *D. caveatum* besiegt | Dauer Eukaryot | Dauer Verbund |
     |---|---|---|---|---|---|---|
-    | Ziel-Profil v0.71.0 | 22,0 | 23,3 | 43,6 | 64,0 | 21,6 | 20,4 |
-    | **Ziel-Profil** | 22,0 | **40,0** | 42,0 | 64,3 | **20,0** | **22,3** ✔ |
-    | **DNA zuerst** | 23,0 | 39,0 | 40,0 | 64,1 | **17,0** | **24,1** ✔ |
-    | **Vielspieler** | 19,5 | 34,5 | 36,0 | 57,7 | **16,5** | **21,7** ✔ |
+    | **Ziel-Profil** | 22,0 | 39,5 (40,0) | 40,3 (42,0) | 65,1 (64,3) | 18,3 (20,0) | **24,8** ✔ (22,3) |
+    | **DNA zuerst** | 23,0 | 39,1 (39,0) | 41,1 (40,0) | 64,1 (64,1) | 18,1 (17,0) | **23,0** ✔ (24,1) |
+    | **Vielspieler** | 19,5 | 34,5 (34,5) | 35,6 (36,0) | 56,6 (57,7) | 16,1 (16,5) | **21,0** ✔ (21,7) |
 
-  - **Kampf im Eukaryoten (Tage nach dem Eintritt):**
+  - **Kampf im Eukaryoten (Tage nach dem Eintritt, in Klammern v0.72.0):**
 
-    | | Welle 15 | Welle 20 | Welle 35 | Welle 40 | *csaA* bezahlbar | Zellverbund |
-    |---|---|---|---|---|---|---|
-    | Ziel laut Auftrag | 1. oder 2. Generation | ~7 | ~14 | wie *csaA* | | ~21 |
-    | Ziel-Profil | 0,5 (1. Gen.) | 7,0 | 15,2 | 18,0 | 17,1 | 20,0 |
-    | DNA zuerst | 0,5 (1. Gen.) | 5,1 | 13,2 | 16,0 | 15,2 | 17,0 |
-    | Vielspieler | 0,1 (1. Gen.) | 4,5 | 12,6 | 15,0 | 14,3 | 16,5 |
+    | | Welle 15 | Welle 20 | Welle 35 | Welle 40 | Zellverbund |
+    |---|---|---|---|---|---|
+    | Ziel-Profil | 0,6 (0,5) | 7,0 (7,0) | 15,1 (15,2) | 17,5 (18,0) | 18,3 (20,0) |
+    | DNA zuerst | 0,5 (0,5) | **7,0 (5,1)** | 14,0 (13,2) | 16,1 (16,0) | 18,1 (17,0) |
+    | Vielspieler | 0,1 (0,1) | 4,5 (4,5) | 13,1 (12,6) | 15,0 (15,0) | 16,1 (16,5) |
 
-  - **DNA je Wechsel im Eukaryoten (T):** Ziel 1,65 · 4,17 · 10,6 · 27,1 · 30,9 · 69 · 172 · 328, im Schnitt **×2,1** (v0.71.0: ×1,8). DNA zuerst 3,18 · 8,64 · 20,1 · 26,9 · 66,4 · 167 · 181 (×2,0). Vielspieler 1,86 · 5,65 · 14,5 · 20,6 · 30 · 55,7 · 152 · 211 (×2,0). **Bleibt:** In jedem Profil gibt es ein bis zwei schwache Wechsel (×1,1–1,5), um 25–30 T und direkt vor dem Verbund.
-  - **Punkt 277, wieder geprüft:** Welle 15 fällt in jeder Generation, Welle 20 ab der zweiten bis dritten in jeder. Welle 35 fällt in den letzten beiden, der Nitroplast kommt also nur auf Stufe 2. Beim Eintritt in den Verbund: Chromatophor 8, Chlorella 6, Nitroplast 2, zusammen +96 % DNA.
-  - **Punkt 279, ATP-Auslastung im Eukaryoten:** erste Generation 2–6 % (Median aktiv), danach 0–2 %, in keinem Profil länger als 1 % der Zeit über 100 %. Energie ist dauerhaft kein Thema. **Versuch mit 20-fachem Bedarf (`STAGE3.atp` 20.000, nicht gebaut):** erste Generation 407 %, die folgenden 28 · 28 · 20 · 16 · 7 · 0 · 0 %, Zellverbund 2 Tage später. Ein fester Faktor würgt also den Anfang ab und fehlt am Ende. **Vorschlag:** ein Bedarf, der mit der Größe der Zelle wächst (wie bei den Zelltypen im Verbund), so dass der Anfang bleibt und die Auslastung ab der zweiten Generation bei etwa 30–60 % liegt.
-  - **Zellverbund:** Die DNA des ersten Laufs liegt mit 273–414 T wie vorher (325 T). *Myxococcus* fällt 13–16 Tage nach dem Eintritt, die Waldlichtung öffnet kurz nach *D. caveatum*. ATP-Auslastung im Median 44–52 %.
+    Die Bosse stehen fast überall am selben Tag. **Ausnahme:** Im Profil „DNA zuerst“ fällt das Wimpertierchen eine Generation später.
+  - **Punkt 279, ATP-Auslastung im Eukaryoten (Median aktiv je Generation, `UPKEEP`):** Ziel 56 · 44 · 41 · 34 · 39 · 38 · 29 %, DNA zuerst 47 · 43 · 35 · 40 · 39 · 31 · 29 %, Vielspieler 50 · 44 · 38 · 43 · 40 · 40 · 31 · 30 %. Median der Stufe **39 / 39 / 41 %** (v0.72.0: 1 %), Ziel 30–60 % ✔. Über 100 % nur kurz, höchstens 1 % der Zeit. Der Fortschritt wird dadurch nicht langsamer.
+  - **ATP im Zellverbund:** Median 45 / 44 / 54 %, über 100 % 15 / 11 / 9 % der Zeit (v0.72.0: 44 / 47 / 52 %, 11 / 11 / 7 %). **Zu beobachten:** Die erste Generation ist knapper, im Ziel-Profil 101 % im Median. Dort tritt der Bot zwei Tage früher und mit weniger DNA ein, und die Globine bringen weniger ATP als bis v0.72.0.
+  - **Dauer der Kämpfe (Median je Generation):** Bosse 9–22 s (v0.72.0: 1–6 s). Kämpfe gegen normale Gegner, die nicht verschlungen werden, meist 2–8 s; Verschlungenes 0,3 s. In den meisten Generationen verschlingt der Schwarm mehr als die Hälfte der Gegner. In der ersten Generation ohne Arp2/3 braucht er für die Wellen 1–5 gut 5 min statt 3,6.
+  - **DNA je Wechsel im Eukaryoten (T):** Ziel 1,67 · 4,08 · 10,6 · 23,8 · 54,1 · 87,4 · 231 (Ø ×2,3). DNA zuerst 3,48 · 9,84 · 24,6 · 34,8 · 61,6 · 159 · 291 (×2,1). Vielspieler 1,8 · 5,53 · 15,1 · 22,4 · 42,9 · 53,5 · 138 · 199 (×2,0).
+  - **Punkt 283, Ausbau (Ziel-Profil):** Phagozytose im Eukaryoten 25 in der ersten Generation mit *Arp2/3*, dann 30 · 33 · 34 · 57; im Verbund 32 → 38. Lipasen und Nukleasen 14–22, im Verbund 9–14. Der Knick kommt also weiter früh, danach geht es langsam weiter. Lysosomen 109 → 146 Stück und Saurer pH 36 → 53 wachsen über die ganze Stufe mit, dort war nichts anzugleichen.

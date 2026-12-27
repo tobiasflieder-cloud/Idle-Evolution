@@ -5,6 +5,14 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.73.0': [
+    'Weniger Scrollen: Strukturen stehen als Kacheln in zwei Spalten, die Zelle klappt beim Scrollen zu einem Streifen ein. Upgrades sind eine Tabelle: tippen kauft +1, gedrückt halten zeigt Wirkung und Preis. Dazu „Alle bezahlbaren +1“.',
+    'Kampf-Reiter: Welle, Lebenspunkte und Auto bleiben immer oben stehen. Darunter Merkmale, Enzyme, Fressen und Symbionten.',
+    'Als Eukaryot und im Zellverbund dauern Kämpfe länger, gewonnen und verloren wird wie bisher. Phagozytose verschlingt kleine Gegner sofort, und deine Lysosomen verdauen sie zu Biomasse, Aminosäuren und Nukleotiden.',
+    'Phagozytose und Hydrolasen haben kein Maximum mehr, die Stufen kosten aber mehr. Globine bringen je Meilenstein einen festen Schritt ATP und entgiften giftige Gegner.',
+    'Eine große eukaryotische Zelle braucht jetzt Energie für ihre Erhaltung. Energie-Ausbauten lohnen sich wieder.',
+    'Genom-Strang: Der nächste Abschnitt füllt sich sichtbar mit Farbe, die Vorschau des nächsten Wechsels pulsiert im grauen Teil davor.',
+  ],
   '0.72.0': [
     'Der Kampf begleitet dich jetzt durch die ganze Zeit als Eukaryot: Ab Welle 6 werden die Gegner deutlich schneller stärker, das Mimivirus wartet erst gegen Ende. Dafür bringen sie viel mehr Fremdgene. In einem laufenden Spiel kann der Kampf einige Wellen zurückfallen.',
     'Endosymbionten bringen DNA: Mit jeder Stufe wandern Gene der Gäste in deinen Zellkern, +6 % DNA beim Wechsel. Jeder Sieg über ihre Bosse zählt sofort.',

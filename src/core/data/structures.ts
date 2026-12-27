@@ -10,7 +10,7 @@ import type { EnzymeId } from './metabolism';
 export type StructureId = 'zytoplasma' | 'membran' | 'ribosom' | 'geissel' | 'plasmid' | 'nukleoid' | 'chaperon' | 'fettsaeure' | 'golgi' | 'globin' | 'lysosom' | 'ser';
 /** Evolutionsstufe: 1 = Prokaryot, 2 = Proto-Eukaryot, 3 = Eukaryot */
 export type Stage = 1 | 2 | 3 | 4;
-export type SinkId = 'wachstum' | 'protein' | 'bewegung' | 'kampf' | 'synthese' | 'faltung' | 'zellen';
+export type SinkId = 'wachstum' | 'protein' | 'bewegung' | 'kampf' | 'synthese' | 'faltung' | 'erhalt' | 'zellen';
 
 /**
  * „Tor“: Bedingung aus einem anderen Bereich (Feedback 54). Ab einer bestimmten Stufe braucht ein Upgrade
@@ -84,7 +84,7 @@ export const BOOST_LABEL: Record<BoostKind, string> = {
   fold: 'Faltung zu Enzymen',
   lipid: 'Lipid-Aufnahme',
   golgi: 'Golgi-Wirkung',
-  o2: 'Wirkung der Globine (ATP der Atmung)',
+  o2: 'Schritt mehr ATP der Atmung, weniger Giftschaden',
   hydro: 'Hydrolasen',
   detox: 'Entgiftung',
 };
@@ -321,7 +321,7 @@ export const STRUCTURES: StructureDef[] = [
     id: 'globin',
     name: 'Globine',
     short: 'Halten Sauerstoff bereit: mehr ATP je veratmeter Glukose',
-    info: 'Sauerstoffbindende Proteine mit einer Hämgruppe. Auch Einzeller haben sie: Wimpertierchen wie Tetrahymena besitzen echte Hämoglobine. Globine halten Sauerstoff an den Mitochondrien bereit, damit die Atmungskette auch in sauerstoffarmen Ecken der Zelle voll läuft: Jedes Globin bringt etwas mehr ATP je veratmeter Glukose.',
+    info: 'Sauerstoffbindende Proteine mit einer Hämgruppe. Auch Einzeller haben sie: Wimpertierchen wie Tetrahymena besitzen echte Hämoglobine. Globine halten Sauerstoff an den Mitochondrien bereit, damit die Atmungskette auch in sauerstoffarmen Ecken der Zelle voll läuft. Flavohämoglobine machen außerdem Stickstoffmonoxid und andere Atemgifte unschädlich, mit denen Bakterien angreifen. Jeder Meilenstein bringt einen festen Schritt mehr ATP je veratmeter Glukose und senkt den Schaden giftiger Gegner.',
     baseCost: 300,
     costRatio: 1.15,
     unlockCost: 30000,
@@ -445,5 +445,6 @@ export const SINKS: { id: SinkId; name: string; info: string }[] = [
   { id: 'kampf', name: 'Kampf', info: 'Jäger- oder Schutzzellen im Gefecht' },
   { id: 'synthese', name: 'Synthese & Transport', info: 'Aminosäure-Transporter, De-novo-Nukleotide, Fettsäure-Transporter, Golgi, Globine, Lysosomen und glattes ER' },
   { id: 'faltung', name: 'Faltung', info: 'Chaperone falten Proteine zu Enzymen' },
+  { id: 'erhalt', name: 'Erhaltung', info: 'Organellen, Membranen und Transport in Betrieb halten: wächst mit der Größe der Zelle, Sparsamkeit senkt ihn' },
   { id: 'zellen', name: 'Zellen des Verbunds', info: 'Kriechen, Phagozytose und cAMP-Signale der Zelltypen; Energiezellen versorgen sich selbst' },
 ];

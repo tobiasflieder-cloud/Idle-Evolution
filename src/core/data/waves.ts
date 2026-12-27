@@ -34,6 +34,8 @@ export interface WaveDef {
   size?: number;
   /** Kurzer Infotext zum Gegner (Punkt 274e: Bosse, die sich aufnehmen lassen) */
   info?: string;
+  /** Wehrt sich mit Giften (Punkt 283): Globine senken den Schaden, wie bei Art `gift` */
+  toxic?: boolean;
 }
 export type EnemyKind = 'virus' | 'bakterium' | 'myko' | 'protist' | 'cyano'
   // Stufe 4 (Zellverbund)
@@ -75,11 +77,11 @@ export const ALPHA = {
  * gleich, die Verteilung ändert sich: Viren haben wenig LP und viel Schaden (Verteidigung lohnt), Mykobakterien
  * eine Wachshülle mit sehr vielen LP und wenig Schaden (Angriff lohnt).
  */
-export const ENEMY3: { name: string; kind: EnemyKind; hp: number; dps: number; size: number }[] = [
+export const ENEMY3: { name: string; kind: EnemyKind; hp: number; dps: number; size: number; toxic?: boolean }[] = [
   { name: 'Viren-Schwarm', kind: 'virus', hp: 0.35, dps: 2.8, size: 1 },
-  { name: 'Pseudomonaden', kind: 'bakterium', hp: 0.8, dps: 1.3, size: 1 },
+  { name: 'Pseudomonaden', kind: 'bakterium', hp: 0.8, dps: 1.3, size: 1, toxic: true },
   { name: 'Mykobakterien', kind: 'myko', hp: 3.2, dps: 0.3, size: 2 },
-  { name: 'Legionellen', kind: 'bakterium', hp: 1, dps: 1, size: 2 },
+  { name: 'Legionellen', kind: 'bakterium', hp: 1, dps: 1, size: 2, toxic: true },
 ];
 // Punkt 274e: Welle 15 und 35 sind mögliche Endosymbionten (früher Legionellen-Biofilm und Mycobacterium-Kapsel)
 const BOSSES3: Record<number, { name: string; kind: EnemyKind; info?: string }> = {
@@ -294,6 +296,7 @@ export function wave(n: number, stage: Stage = 1, hab = 0): WaveDef {
       kind,
       size: boss ? 3 : e.size,
       info: b?.info,
+      toxic: !boss && !!e.toxic,
     };
   }
   if (stage === 2) {

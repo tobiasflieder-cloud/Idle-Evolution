@@ -1,5 +1,5 @@
 // Atmung und Stufe 3: Sauerstoff, Mitochondrium, Globine, Entgiftung, Lysosomen
-import { FERMENT, HYDRO, META_VAL, metaEff, MITO, OXY, TOX } from '../data';
+import { FERMENT, HYDRO, knickEff, META_VAL, metaEff, MITO, OXY, STRUCT, TOX } from '../data';
 import type { GameState } from '../state';
 import { symbiontMult } from '../symbionts';
 import { effMult, geneExtra, geneMult, globalMult, structMult, sugarUptakeOf } from './mults';
@@ -46,10 +46,21 @@ export function mitoCapacity(s: GameState): number {
  * je veratmeter Glukose (wirkt immer, Faktor wie bei den Plasmiden additiv je Stück).
  */
 export function globinMult(s: GameState): number {
-  if (stageOf(s) < 3) return 1;
+  return 1 + globinSteps(s) * globinStep(s);
+}
+/** Erreichte Globin-Meilensteine (Punkt 283) */
+export function globinSteps(s: GameState): number {
+  if (stageOf(s) < 3) return 0;
   const n = s.run.structures.globin?.count ?? 0;
-  // Anzahl, Ertrag und Gen flachen ab (ln, Punkt 222); Meilensteine heben die ganze Wirkung sichtbar an (Punkt 274d)
-  return 1 + OXY.globinAtp * Math.log(1 + n * effMult(s, 'globin') * geneExtra(s, 'globine')) * structMult(s, 'globin', 'o2');
+  return STRUCT.globin.milestones!.filter((m) => m.at <= n).length;
+}
+/** ATP der Atmung je Globin-Meilenstein: fester Schritt, größer mit Häm-Affinität und Gen */
+export function globinStep(s: GameState): number {
+  return OXY.globinStep * (1 + OXY.globinAff * (s.run.structures.globin?.eff ?? 0)) * (1 + OXY.globinGene * Math.max(0, (s.prestige.genes.globine ?? 0) - 1));
+}
+/** Flavohämoglobin: Schaden giftiger Gegner */
+export function globinDetox(s: GameState): number {
+  return Math.pow(OXY.globinDetox, globinSteps(s));
 }
 /**
  * Punkt 246 (v0.62.0): Cristae vergrößern die innere Membran: Platz für mehr Atmungsketten und ATP-Synthasen, mehr ATP
@@ -86,4 +97,8 @@ export function toxinState(s: GameState): { load: number; detox: number; cover: 
 /** Hydrolasen-Upgrade (Stufe) */
 export function hydroLevel(s: GameState, id: keyof typeof HYDRO): number {
   return s.run.hydro?.[id] ?? 0;
+}
+/** Wirkung eines Hydrolasen-Upgrades: Faktor hoch wirksame Stufen (über dem Knick ein Drittel, Punkt 283) */
+export function hydroMult(s: GameState, id: keyof typeof HYDRO, lvl = hydroLevel(s, id)): number {
+  return Math.pow(HYDRO[id].mult, knickEff(HYDRO[id].knick, lvl));
 }

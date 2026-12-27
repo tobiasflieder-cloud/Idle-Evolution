@@ -3,7 +3,7 @@ import { noteWin } from '../counts';
 import { ALPHA, ASGARD, CAVEATUM, CENZ, CREATURE, FREMD, MIMI, MYXO, OXY, WIMPER } from '../data';
 import { D } from '../num';
 import { noteEvent, type GameState } from '../state';
-import { creatureStats, effectiveWave, engulfs, squadStrength, waveGenes, waveLoot, waveOf, waveStrengthFor } from './fight';
+import { creatureStats, digest, effectiveWave, engulfs, fightPace, squadStrength, waveGenes, waveLoot, waveOf, waveStrengthFor } from './fight';
 import type { GameEvent } from './loop';
 import { habitatNow } from './reach';
 import { fighters, stageOf } from './stage';
@@ -67,9 +67,10 @@ export function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]
 
     // Lysozym wirkt gegen gepanzerte Bosse zusätzlich
     const bossBonus = w.boss ? Math.pow(CENZ.lysozym.boss ?? 1, r.cEnz?.lysozym ?? 0) : 1;
-    const pace = w.boss ? CREATURE.bossPace : CREATURE.pace;
-    const ourDps = fighters(s) * cs.dps * bossBonus * energy * (b.squadHp / b.squadMaxHp) * pace;
-    const theirDps = w.dps * (b.enemyHp / b.enemyMaxHp) * cs.taken * pace;
+    const our0 = fighters(s) * cs.dps * bossBonus * energy, their0 = w.dps * cs.taken;
+    const pace = fightPace(s, w.boss, our0 > 0 ? w.hp / our0 : Infinity, their0 > 0 ? max / their0 : Infinity);
+    const ourDps = our0 * (b.squadHp / b.squadMaxHp) * pace;
+    const theirDps = their0 * (b.enemyHp / b.enemyMaxHp) * pace;
     b.t = (b.t ?? 0) + h;
     if (engulfed) b.enemyHp = 0;
     else {
@@ -122,6 +123,16 @@ export function combat(s: GameState, dt: number, energy: number, ev: GameEvent[]
           noteEvent(s, `Sieg: ${CAVEATUM.name}`);
           ev.push({ type: 'unlock', text: 'Dictyostelium caveatum ist besiegt! Die nächste Stufe, der Schwarm, kommt bald.' });
         }
+      }
+      // Punkt 283: Verschlungene Beute wird im Phagolysosom verdaut und ernährt die Zelle
+      b.ate = engulfed;
+      const dig = engulfed ? digest(s) : undefined;
+      if (dig) {
+        r.biomass = r.biomass.add(dig.biomass);
+        r.amino = r.amino.add(dig.amino);
+        r.nucleotides = r.nucleotides.add(dig.nuc);
+        b.meal = { wave: b.wave, biomass: dig.biomass.toNumber(), amino: dig.amino, nuc: dig.nuc };
+        b.eaten = (b.eaten ?? 0) + 1;
       }
       ev.push({ type: 'win', wave: b.wave, name: w.name, firstTime: first, dur: b.t ?? 0, engulfed });
       if (b.lastBoss && b.lastBoss.wave === b.wave) b.lastBoss = { wave: 0, hp: 0 };

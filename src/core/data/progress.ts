@@ -170,6 +170,16 @@ export const STAGE3 = {
   atp: 1000, // v0.68.0 (Punkt 276): 350 → 1000, weil Cristae, Bindeproteine und Amylase mehr ATP bringen; v0.66.0 (Punkt 274d): 150 → 350, weil Globine, Chromatophor und Chlorella mehr ATP bringen; v0.62.0 (Punkt 246): fester Faktor; vorher 7 × (1 + 8 × veratmeter Anteil), dazu mehr ATP je Glukose durch Cristae
 };
 
+/**
+ * Erhaltungsbedarf der Zelle (Punkt 279, v0.73.0, nur Stufe 3): Organellen, Membranen und Transport wollen in Betrieb
+ * gehalten werden. Größe = alle Organellen zusammen, sparsame zählen weniger (Pfad Sparsamkeit). Gemessen wird wie bei den
+ * Zelltypen (`CELL_ATP`) in Membranen: Je Organelle `need` × so viel ATP, wie gerade ein Stück Membran liefert. Mehr
+ * Membranen entlasten also voll, mehr Ertrag, Cristae und Globine zum Teil (Exponenten `eff`, `cristae`, `globin`; bei
+ * `ref` gilt `need`, darunter höchstens ref/min-fach). `half`: Größe, bei der die halbe Last erreicht ist; eine kleine
+ * Zelle zahlt fast nichts. Im Verbund übernehmen die Zelltypen diese Rolle.
+ */
+export const UPKEEP = { need: 0.13, half: 600, eff: 0.12, cristae: 0.18, globin: 0.18, ref: 11, min: 6 };
+
 /** Stufe 4 (Zellverbund, v0.69.0): geschätzte Startwerte nach dem Muster von STAGE3, das Balancing folgt mit Schritt 3 */
 export const STAGE4 = {
   scale: { bio: 1000, prot: 1e4, enz: 1e4, meta: 1, upProt: 0.01 },

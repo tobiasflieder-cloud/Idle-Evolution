@@ -1,9 +1,10 @@
 <script lang="ts">
   // Punkte 271, 272 (v0.67.0): Genom-Strang im Reiter Evolution. Waagerecht wischbarer DNA-Doppelstrang, je Abschnitt eine
-  // Windung. Erreichte Abschnitte farbig, der nächste grau mit Balken; Meilensteine tragen eine Fahne.
+  // Windung. Erreichte Abschnitte sind farbig, der nächste füllt sich von links (Punkt 284, v0.73.0), alles danach ist grau.
+  // Meilensteine tragen eine Fahne.
   import { wechselWort } from '../wechsel';
   import { GENOME_MILES, type GenomeMilestone } from '../../core/data';
-  import { genomeDnaMult, genomePreview, nextGenomeMilestone, sectionOf, sectionProgress, sectionStart } from '../../core/genome';
+  import { genomeDnaMult, genomePreview, strandPos, nextGenomeMilestone, sectionOf, sectionProgress, sectionStart } from '../../core/genome';
   import { genomeMult, genomeMultAt } from '../../core/tick';
   import { fmt, fmtFactor } from '../../core/num';
   import { store } from '../game.svelte';
@@ -33,10 +34,8 @@
   const RUNGS = [0.16, 0.33, 0.5, 0.67, 0.84];
   // Vorschau: eigene Ebene über dem Strang. Nur ihre Deckkraft ist animiert, der Strang wird dabei nicht neu gezeichnet.
   // Auf ganze Pixel gerundet, damit sie nicht bei jedem Tick neu gezeichnet wird.
-  const x0 = $derived(pre ? Math.floor(pre.from * W) : 0);
+  const x0 = $derived(Math.round(strandPos(kbp) * W));
   const x1 = $derived(pre ? Math.max(x0 + 3, Math.ceil(pre.to * W)) : 0);
-  const k0 = $derived(Math.floor(x0 / W));
-  const k1 = $derived(Math.ceil(x1 / W));
 
   /** Neue Abschnitte seit dem letzten Ansehen leuchten kurz auf */
   let from = $state(store.s.settings.seenSection ?? 0);
@@ -55,7 +54,7 @@
 
   /** Beim Öffnen und bei neuen Abschnitten zum aktuellen springen */
   let box = $state<HTMLElement | null>(null);
-  $effect(() => { if (box) box.scrollLeft = (n - 0.5) * W - box.clientWidth / 2 + W / 2; });
+  $effect(() => { if (box) box.scrollLeft = (n + 0.5) * W - box.clientWidth / 2; });
 
   const nextWord = $derived(wechselWort(s.prestige.stage).replace('beim ', 'Beim nächsten '));
 
@@ -104,20 +103,10 @@
         </g>
       {/each}
     </svg>
+    <!-- Der Abschnitt, auf den man hinarbeitet, füllt sich mit Farbe -->
+    {#if x0 > n * W}{@render colored(n * W, x0, 'fill')}{/if}
     {#if pre}
-      <svg class="pre" style:left="{x0}px" width={x1 - x0} height="92" viewBox="{x0} 0 {x1 - x0} 92" aria-hidden="true">
-        <rect class="band" x={x0} y="22" width={x1 - x0} height="54" rx="6" />
-        {#each { length: k1 - k0 } as _, j (k0 + j)}
-          {@const i = k0 + j}
-          {#each RUNGS as r, q (q)}
-            {@const h = Math.sin(r * Math.PI) * (A - 1)}
-            <line x1={(i + r) * W} x2={(i + r) * W} y1={CY - h} y2={CY} stroke={BASES[(i + q) % 4]} />
-            <line x1={(i + r) * W} x2={(i + r) * W} y1={CY} y2={CY + h} stroke={BASES[(i + q + 2) % 4]} />
-          {/each}
-          <path d={arc(i + 1, i % 2 === 0)} class="a" />
-          <path d={arc(i + 1, i % 2 === 1)} class="b" />
-        {/each}
-      </svg>
+      {@render colored(x0, x1, 'pre')}
       {#each pre.miles as m (m.id)}
         <span class="premile" style:left="{(m.at - 0.5) * W}px"></span>
       {/each}
@@ -141,7 +130,8 @@
     </div>
   {/if}
 
-  <Bar value={prog.frac} color="var(--r-dna)" height={7} />
+  <!-- Balken: Fortschritt, gestreift dahinter der Zuwachs des nächsten Wechsels -->
+  <Bar value={prog.frac} extra={pre ? pre.to - pre.from : 0} color="var(--r-dna)" height={7} />
   <div class="small todo">Noch <b class="num">{fmt(prog.left)} kbp</b> bis Abschnitt {n + 1}: <b class="gain num">{fmtFactor(genomeMultAt(s, sectionStart(n + 1)))}</b> auf alles, <b class="dna">+1 %</b> DNA</div>
   {#if goal && pre?.miles.includes(goal)}
     <!-- steht schon in der Vorschau -->
@@ -163,6 +153,22 @@
   {/if}
 </Membrane>
 
+{#snippet colored(a: number, b: number, cls: string)}
+  <svg class="lay {cls}" style:left="{a}px" width={b - a} height="92" viewBox="{a} 0 {b - a} 92" aria-hidden="true">
+    {#if cls === 'pre'}<rect class="band" x={a} y="22" width={b - a} height="54" rx="6" />{/if}
+    {#each { length: Math.ceil(b / W) - Math.floor(a / W) } as _, j (Math.floor(a / W) + j)}
+      {@const i = Math.floor(a / W) + j}
+      {#each RUNGS as r, q (q)}
+        {@const h = Math.sin(r * Math.PI) * (A - 1)}
+        <line x1={(i + r) * W} x2={(i + r) * W} y1={CY - h} y2={CY} stroke={BASES[(i + q) % 4]} />
+        <line x1={(i + r) * W} x2={(i + r) * W} y1={CY} y2={CY + h} stroke={BASES[(i + q + 2) % 4]} />
+      {/each}
+      <path d={arc(i + 1, i % 2 === 0)} class="a" />
+      <path d={arc(i + 1, i % 2 === 1)} class="b" />
+    {/each}
+  </svg>
+{/snippet}
+
 {#snippet mile(m: GenomeMilestone)}
   <div><b>{m.name}</b></div>
   {#if m.unlock}<div class="un">{m.unlock}</div>{/if}
@@ -181,18 +187,19 @@
   .strand::-webkit-scrollbar { display: none; }
   svg { display: block; }
   .inner { position: relative; }
-  .pre { position: absolute; top: 0; pointer-events: none; will-change: opacity; animation: pulse 2.6s ease-in-out infinite; }
+  .lay { position: absolute; top: 0; pointer-events: none; }
+  .pre { will-change: opacity; animation: pulse 2.6s ease-in-out infinite; }
   .pre .band { fill: color-mix(in srgb, var(--r-dna) 26%, transparent); }
-  .pre path { fill: none; stroke-width: 3.4; stroke-linecap: round; }
-  .pre path.a { stroke: var(--r-dna); }
-  .pre path.b { stroke: color-mix(in srgb, var(--r-dna) 55%, var(--ink)); }
-  .pre line { stroke-width: 2.4; }
+  .lay path { fill: none; stroke-width: 3.4; stroke-linecap: round; }
+  .lay path.a { stroke: var(--r-dna); }
+  .lay path.b { stroke: color-mix(in srgb, var(--r-dna) 55%, var(--ink)); }
+  .lay line { stroke-width: 2.4; }
   .premile { position: absolute; top: 0; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 2px solid var(--ochre); background: color-mix(in srgb, var(--ochre) 35%, transparent); pointer-events: none; will-change: opacity; animation: pulse 2.6s ease-in-out infinite; }
   @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
   .prenote { margin: 0 0 8px; line-height: 1.4; }
-  .sec { cursor: pointer; opacity: 0.42; outline: none; }
+  .sec { cursor: pointer; opacity: 0.5; outline: none; }
   .sec.on { opacity: 1; }
-  .sec.next { opacity: 0.75; }
+  .sec.next { opacity: 0.8; }
   .hit { fill: transparent; }
   .sec.sel .hit, .sec:focus-visible .hit { fill: color-mix(in srgb, var(--r-dna) 14%, transparent); }
   .sec path.a, .sec path.b { fill: none; stroke: var(--ink-3); stroke-width: 3; stroke-linecap: round; }

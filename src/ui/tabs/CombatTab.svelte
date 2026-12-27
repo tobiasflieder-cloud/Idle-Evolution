@@ -4,9 +4,9 @@
   import { GENE } from '../../core/data';
   import { store, jumpTo } from '../game.svelte';
   import { sfx } from '../sound';
-  import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, FREMD, PHAGO, HYDRO_UP, WAVE_DNA, type TraitId, type EnemyKind } from '../../core/data';
+  import { TRAITS, TRAIT, TRAIT_BLOCK, CREATURE, COMBAT_ENZ, FREMD, PHAGO, HYDRO_UP, knickEff, WAVE_DNA, type TraitId, type EnemyKind } from '../../core/data';
   import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat, phagoOpen, quotePhago, buyPhago, hydroOpen, quoteHydro, hydroGate, buyHydro, hydroText, waveDnaMult, quoteCellLevel, buyCellLevel } from '../../core/actions';
-  import { creatureStats, creatureStatsFor, squadStrength, waveStrengthFor, waveLoot, waveGenes, waveOf, stageOf, battleForecast, engulfs, phagoNeed, phagoSize, hydroLevel, type CreatureStats, fighters, fighterName, cellFactor } from '../../core/tick';
+  import { creatureStats, creatureStatsFor, squadStrength, waveStrengthFor, waveLoot, waveGenes, waveOf, stageOf, battleForecast, engulfs, phagoNeed, phagoSize, digest, globinDetox, hydroLevel, type CreatureStats, fighters, fighterName, cellFactor } from '../../core/tick';
   import { RES } from '../resources';
   import { D, fmt, fmtMass, fmtFactor, type Num } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
@@ -15,7 +15,10 @@
   import BuyAmount from '../components/BuyAmount.svelte';
   import Amt from '../components/Amt.svelte';
   import BattleArena from '../components/BattleArena.svelte';
+  import { symbiontOffers, symbiontLevel } from '../../core/symbionts';
+  import { SYMBIONTS } from '../../core/data';
   import SymbiontOffer from '../components/SymbiontOffer.svelte';
+  import SymbiontList from '../components/SymbiontList.svelte';
   import BulkBar from '../components/BulkBar.svelte';
   import AutoBadge from '../components/AutoBadge.svelte';
 
@@ -200,162 +203,178 @@
   /** große Zahlen an der Plakette mit einer Nachkommastelle, damit sie in die feste Breite passen */
   const short = (x: number) => fmt(x).replace(/(,\d)\d(?=e\d)/, '$1');
   const secs = (x: number) => (Number.isFinite(x) ? `${fmt(x, x < 10 ? 1 : 0)} s` : '–');
+
+  // ---------- Kampf kompakt (Punkt 285, v0.73.0): Anzeige oben fest, darunter Unterreiter ----------
+  type FightTab = 'merkmale' | 'enzyme' | 'fressen' | 'symb';
+  const offers = $derived(s3 && !s4 ? symbiontOffers(s) : []);
+  const canHydro = $derived(hydroOpen(s) && HYDRO_UP.some((h) => !hydroGate(s, h.id) && quoteHydro(s, h.id).ok));
+  const FTABS = $derived([
+    { id: 'merkmale' as FightTab, label: 'Merkmale', show: true, dot: !traitGate(s) && TRAITS.some((x) => quoteTrait(s, x.id).ok) },
+    { id: 'enzyme' as FightTab, label: 'Enzyme', show: r.enzymeEra, dot: fighters(s) > 0 && COMBAT_ENZ.some((x) => quoteCombatEnz(s, x.id).ok) },
+    { id: 'fressen' as FightTab, label: 'Fressen', show: s3, dot: (phagoOpen(s) && qp.ok) || canHydro },
+    { id: 'symb' as FightTab, label: 'Symbionten', show: s3 && (!s4 || SYMBIONTS.some((x) => symbiontLevel(s, x.id) > 0)), dot: offers.length > 0 },
+  ].filter((x) => x.show));
+  const ftab = $derived(FTABS.some((x) => x.id === store.fightTab) ? store.fightTab : 'merkmale');
+  /** Kampfbild und Einzelheiten unter der Anzeige, bleibt gemerkt */
+  const showMore = $derived(!!s.settings.fightMore);
+  const nextBoss = $derived(Math.ceil(b.wave / 5) * 5);
+  const bossText = $derived(b.bossWait ? 'Boss wartet' : w.boss ? 'Boss-Kampf' : `Boss in ${nextBoss - b.wave} ${nextBoss - b.wave === 1 ? 'Welle' : 'Wellen'}`);
+  /** Aufgeklappte Erklärungen der Karten */
+  let info = $state<Record<string, boolean>>({});
+  const flip = (id: string) => (info[id] = !info[id]);
+  const mealNow = $derived(!!b.meal && !!b.ate && b.cooldown > 0 && b.squadHp > 0);
+  /** Wirkung der nächsten Stufe, über dem Knick schwächer */
+  const hStep = (h: (typeof HYDRO_UP)[number], lvl: number) => Math.pow(h.mult, knickEff(h.knick, lvl + 1) - knickEff(h.knick, lvl));
+  const nextMeal = $derived(digest(s));
 </script>
 
-<!-- Beutereste und Fremdgene groß oben (Feedback 142) -->
-<div class="tiles">
-  <div class="tile" style:--c={RES.beutereste.color} style:--cs={RES.beutereste.soft}>
-    <Icon id="beutereste" size={30} />
-    <div><b class="tv num">{fmt(r.loot)}</b><div class="tiny tl">Beutereste</div>
-      <div class="tiny faint sub">{#if s.live.lootDigest > 0}−{fmt(s.live.lootDigest)}/s → Nukleotide{:else}für Nukleotide (DNA){/if}</div></div>
+<!-- Punkt 285 D: Kampfanzeige, bleibt beim Scrollen oben -->
+<div class="fightpin" data-focus="wave">
+  <div class="fp1">
+    <button class="btn ghost arrow" aria-label="Welle zurück" disabled={b.wave <= 1} onclick={() => setWave(-1)}>‹</button>
+    <button class="fpname" aria-expanded={showMore} onclick={() => (store.s.settings.fightMore = !showMore)}>
+      <span class="tiny muted">Welle {b.wave}{w.boss ? ' · Boss' : ''}{#if w.kind}{' · '}{KIND[w.kind].label}{/if} <span class="chev">{showMore ? '▴' : '▾'}</span></span>
+      <b>{w.name}</b>
+    </button>
+    <button class="btn ghost arrow" aria-label="Welle vor" disabled={b.wave > r.highestWave} onclick={() => setWave(1)}>›</button>
+    <button class="auto small" class:on={s.settings.autoAdvance} role="switch" aria-checked={s.settings.autoAdvance} aria-label="Automatisch weiter" onclick={() => { store.s.settings.autoAdvance = !s.settings.autoAdvance; logCombat('auto', s.settings.autoAdvance ? 1 : 0); }}>Auto {s.settings.autoAdvance ? '✓' : '–'}</button>
   </div>
-  <div class="tile" style:--c={RES.fremdgen.color} style:--cs={RES.fremdgen.soft} data-focus="fremdgene">
-    <Icon id="fremdgen" size={30} />
-    <div><b class="tv num">{fmt(fg)}</b><div class="tiny tl">Fremdgene <button class="qm" aria-label="Was sind Fremdgene?" aria-expanded={fgInfo} onclick={() => (fgInfo = !fgInfo)}>?</button></div>
-      <div class="tiny faint sub">für Merkmale{#if s3}, Phagozytose{/if}</div>
-      <!-- Restriktionsenzyme (Feedback 153/157): Schalter immer sichtbar, daneben der Abbau -->
-      <div class="abbau">
-        <button class="sw" class:on={s.settings.restriction} role="switch" aria-checked={s.settings.restriction} aria-label="Restriktionsenzyme: Abbau überzähliger Fremdgene" onclick={() => (store.s.settings.restriction = !store.s.settings.restriction)}>
-          <span class="track" aria-hidden="true"><span class="knob"></span></span><span class="tiny">Abbau {s.settings.restriction ? 'an' : 'aus'}</span>
-        </button>
-      </div>
-      <!-- Feedback 160: Abbau und was daraus wird (darf umbrechen) -->
-      <!-- Zeile immer reserviert (Feedback 167): die Kachel wird nicht höher, sobald der Abbau einsetzt -->
-      <div class="tiny num flow" title="Restriktionsenzyme bauen ab, was über {fmt(s.live.fremdCap)} liegt (je eine weitere Stufe aller Kampf-Upgrades); Exonukleasen machen daraus Nukleotide">{#if s.settings.restriction && s.live.fremdDecay > 0}<span class="decay">−{fmt(s.live.fremdDecay)}/s</span> → <span class="nucgain"><Icon id="nukleotid" size={12} />+{fmt(s.live.fremdNuc)}/s</span>{:else}<span class="faint">kein Abbau</span>{/if}</div></div>
+  <div class="lp tiny"><span>Gegner</span><Bar value={b.enemyMaxHp > 0 ? b.enemyHp / b.enemyMaxHp : 1} color="var(--rose)" height={8} /><span class="num">{short(Math.max(0, b.enemyHp))} LP</span></div>
+  <div class="lp tiny"><span>{troop}</span><Bar value={b.squadMaxHp > 0 ? b.squadHp / b.squadMaxHp : 0} color="var(--sage)" height={8} /><span class="num">{short(Math.max(0, b.squadHp))} LP</span></div>
+  <div class="fp3 tiny num">
+    <span class="kraft">Schaden {short(fighters(s) * cs.dps)}/s · Kraft {short(power)}{#if cmp}{' '}<span class="pl-cmp {cmp.tone}">zu {short(cmp.str)}</span>{/if}{#if gain}{#key gain.id}<span class="kgain">{gain.text}</span>{/key}{/if}</span>
+    <button class="bossin" class:wait={!!b.bossWait} disabled={!b.bossWait} onclick={() => (later = 0)}>{bossText}</button>
   </div>
-  {#if fgInfo}
-    <div class="fgtext">
-      <p class="small muted">{wechselText(stageOf(s), FREMD.info)}</p>
-      <p class="tiny faint">Schalter „Abbau“ auf der Kachel (auch in den Optionen): An bauen Restriktionsenzyme überzählige Fremdgene ab (Halbwertszeit 1 Minute, auch während du weg bist); daraus werden Nukleotide. Aus wächst der Vorrat unbegrenzt.</p>
+  <!-- eine Zeile, immer gleich hoch: Warnung, Verdauung oder Stand des Kampfes -->
+  <div class="fp4 tiny" class:warn={kampfEff < 1 && !mealNow}>
+    {#if mealNow && b.meal}<span class="ok">verschlungen:</span> <Amt res="biomasse" value="+{fmtMass(b.meal.biomass)}" /> <Amt res="aminosaeure" value="+{fmt(b.meal.amino)}" /> <Amt res="nukleotid" value="+{fmt(b.meal.nuc)}" />
+    {:else if kampfEff < 1}Zu wenig ATP für den Kampf: {fmt(kampfEff * 100, 0)} % Schlagkraft
+    {:else if farmText}{farmText}
+    {:else}{status}{#if eat} · wird sofort verschlungen{:else if verdict && b.farm <= 0} · {verdict}{/if}{/if}
+  </div>
+  <div class="stocks tiny num">
+    {#each stocks as st (st.res)}<span class="sk" class:short={st.short} style:--c={RES[st.res].color} style:--cs={RES[st.res].soft} title={RES[st.res].name + (st.short ? ': reicht für kein nächstes Upgrade' : '')}><Icon id={RES[st.res].icon} size={13} />{short(st.v.toNumber())}</span>{/each}
+  </div>
+  {#if FTABS.length > 1}
+    <div class="ftabs" role="tablist" aria-label="Kampf-Ausbau">
+      {#each FTABS as ft (ft.id)}
+        <button class:on={ftab === ft.id} role="tab" aria-selected={ftab === ft.id} data-ftab={ft.id} onclick={() => (store.fightTab = ft.id)}>{ft.label}{#if ft.dot}<span class="dot2" aria-label="etwas bezahlbar"></span>{/if}</button>
+      {/each}
     </div>
   {/if}
 </div>
 
 {#if s3 && !s4}<SymbiontOffer />{/if}
-<div data-focus="wave"></div>
 {#if bw && later !== b.bossWait}
   <!-- Boss-Pause: erst ansehen, dann selbst starten -->
   <Membrane tint="violet" pulse>
-    <div class="small muted">Welle {b.bossWait} · Boss wartet</div>
-    <h2>{bw.name}</h2>
-    {#if bw.info}<p class="small muted">{bw.info}</p>{/if}
-    <div class="vs">
-      <div><div class="small muted">Dein {troop}</div><b class="big num">{fmt(ours)}</b></div>
-      <div class="right"><div class="small muted">Boss</div><b class="big num">{fmt(bossStr)}</b></div>
-    </div>
-    <Bar value={ours / (ours + bossStr)} color={ours >= bossStr ? 'var(--sage)' : 'var(--rose)'} height={10} />
-    <p class="small"><b>{compare(ours, bossStr)}</b></p>
+    <!-- kompakt (Punkt 285): Beschreibung hinter „?“ -->
+    <div class="cr"><div class="grow"><div class="tiny muted">Welle {b.bossWait} · Boss wartet</div><h3>{bw.name}</h3></div>
+      <button class="qm" aria-expanded={!!info.boss} aria-label="Über diesen Boss" onclick={() => flip('boss')}>?</button></div>
+    <div class="vsl tiny num"><span>Dein {troop} <b>{fmt(ours)}</b></span><span>Boss <b>{fmt(bossStr)}</b></span></div>
+    <Bar value={ours / (ours + bossStr)} color={ours >= bossStr ? 'var(--sage)' : 'var(--rose)'} height={8} />
+    <p class="small cmp"><b>{compare(ours, bossStr)}</b></p>
     {#if b.lastBoss?.wave === b.bossWait}<p class="small muted">Letzter Versuch: Boss noch bei <b class="num">{fmt(b.lastBoss.hp * 100, 0)} %</b> Lebenspunkten.</p>{/if}
-    <p class="small faint">Bis du startest, kämpft dein {troop} weiter auf Welle {b.wave} und sammelt Beute.</p>
+    {#if info.boss}<div class="small ex muted">{#if bw.info}<span>{bw.info}</span>{/if}<span class="faint">Bis du startest, kämpft dein {troop} weiter auf Welle {b.wave} und sammelt Beute.</span></div>{/if}
     <div class="actions">
       <button class="btn rose" onclick={begin}>Kampf beginnen</button>
       <button class="btn ghost" onclick={() => { later = b.bossWait; logCombat('bossLater', b.bossWait); }}>Später</button>
     </div>
   </Membrane>
-{:else if bw}
-  <button class="btn ghost bosslater small" onclick={() => (later = 0)}>Boss {bw.name} wartet (Welle {b.bossWait}) ›</button>
 {/if}
-<Membrane tint="rose" pulse>
-  <div class="wavehead">
-    <button class="btn ghost arrow" aria-label="Welle zurück" disabled={b.wave <= 1} onclick={() => setWave(-1)}>‹</button>
-    <div class="wt">
-      <div class="small muted">Welle {b.wave}{w.boss ? ' · Boss' : ''}</div>
-      <h2>{w.name}</h2>
-      {#if w.kind}<div class="tiny muted">{KIND[w.kind].label} · {SIZE[w.size ?? 3]}</div>{/if}
+{#if showMore}
+  <Membrane tint="rose">
+    <BattleArena />
+    <!-- Punkt 266: jede erreichte Welle bringt DNA -->
+    <div class="tiny muted rec">Jede Welle: +{fmt(WAVE_DNA.per * 100, 1)} % DNA {wechselWort(stageOf(s))}{#if r.highestWave > 0}{' · '}<b class="ok">jetzt +{fmt((waveDnaMult(s) - 1) * 100, 1)} %</b>{/if}</div>
+    {#if b.lastBoss?.wave === b.wave && !b.bossWait}<div class="small muted">Letzter Versuch: Boss noch bei <b class="num">{fmt(b.lastBoss.hp * 100, 0)} %</b> Lebenspunkten.</div>{/if}
+    <div class="status small"><div class="st1"><b>{status}</b></div>{#if farmText}<div class="faint">{farmText}</div>{/if}<div class="pc">Beute: <Amt res="beutereste" value={fmt(waveLoot(s, b.wave))} /> <Amt res="fremdgen" value={fmt(waveGenes(s, b.wave))} /></div>
+      {#if s3 && (r.phago ?? 0) > 0}<div class="pc">Verschlungen zusätzlich: <Amt res="biomasse" value={fmtMass(nextMeal.biomass)} /> <Amt res="aminosaeure" value={fmt(nextMeal.amino)} /> <Amt res="nukleotid" value={fmt(nextMeal.nuc)} /></div>{/if}
     </div>
-    <button class="btn ghost arrow" aria-label="Welle vor" disabled={b.wave > r.highestWave} onclick={() => setWave(1)}>›</button>
-  </div>
-
-  <!-- Punkt 266: jede erreichte Welle bringt DNA -->
-  <div class="tiny muted rec">Jede Welle: +{fmt(WAVE_DNA.per * 100, 1)} % DNA {wechselWort(stageOf(s))}{#if r.highestWave > 0}{' · '}<b class="ok">jetzt +{fmt((waveDnaMult(s) - 1) * 100, 1)} %</b>{/if}</div>
-
-  <BattleArena />
-
-  <div class="bars">
-    <div class="small">Deine Zellen <span class="num faint">{fmt(Math.max(0, b.squadHp))}/{fmt(b.squadMaxHp)}</span></div>
-    <Bar value={b.squadMaxHp > 0 ? b.squadHp / b.squadMaxHp : 0} color="var(--sage)" />
-    <div class="small">Gegner <span class="num faint">{fmt(Math.max(0, b.enemyHp))}/{fmt(w.hp)}</span></div>
-    <Bar value={b.enemyMaxHp > 0 ? b.enemyHp / b.enemyMaxHp : 1} color="var(--rose)" />
-  </div>
-  {#if b.lastBoss?.wave === b.wave && !b.bossWait}<div class="small muted">Letzter Versuch: Boss noch bei <b class="num">{fmt(b.lastBoss.hp * 100, 0)} %</b> Lebenspunkten.</div>{/if}
-  <!-- Status und Beute in getrennten Zeilen (Feedback 167) -->
-  <div class="status small"><div class="st1"><b>{status}</b></div>{#if farmText}<div class="faint">{farmText}</div>{/if}<div class="pc">Beute: <Amt res="beutereste" value={fmt(waveLoot(s, b.wave))} /> <Amt res="fremdgen" value={fmt(waveGenes(s, b.wave))} /></div></div>
-  {#if s4 && w.info}<div class="small faint">{w.info}</div>{/if}
-  {#if w.kind}<div class="small faint">{KIND[w.kind].tip}</div>{/if}
-  {#if eat}<div class="small ok">Phagozytose: Dein {troop} verschlingt diesen Gegner sofort.</div>{/if}
-  {#if kampfEff < 1}
-    <div class="small warn">Zu wenig ATP für den Kampf: {fmt(kampfEff * 100, 0)} % Schlagkraft</div>
-  {/if}
-
-  <div class="toggles">
-    <label><input type="checkbox" bind:checked={s.settings.fighting} onchange={() => logCombat('fighting', s.settings.fighting ? 1 : 0)} /> Kämpfen</label>
-    <label><input type="checkbox" bind:checked={s.settings.autoAdvance} onchange={() => logCombat('auto', s.settings.autoAdvance ? 1 : 0)} /> Automatisch weiter</label>
-  </div>
-</Membrane>
-
-{#if fighters(s) > 0}
-  <Membrane tint={ours >= theirs ? 'sage' : 'rose'}>
-    <div class="vs">
-      <div><div class="small muted">Dein {troop}</div><b class="big num">{fmt(ours)}</b></div>
-      <div class="mid small"><b>{verdict}</b></div>
-      <div class="right"><div class="small muted">Welle {b.wave}</div><b class="big num">{fmt(theirs)}</b></div>
+    {#if s4 && w.info}<div class="small faint">{w.info}</div>{/if}
+    {#if w.kind}<div class="small faint">{KIND[w.kind].tip} Größe: {SIZE[w.size ?? 3]}.</div>{/if}
+    {#if s3 && (w.toxic || w.kind === 'gift') && globinDetox(s) < 1}<div class="small ok">Globine entgiften: Schaden dieses Gegners {fmtFactor(globinDetox(s))}.</div>{/if}
+    {#if eat}<div class="small ok">Phagozytose: Dein {troop} verschlingt diesen Gegner sofort.</div>{/if}
+    <div class="toggles">
+      <label><input type="checkbox" bind:checked={s.settings.fighting} onchange={() => logCombat('fighting', s.settings.fighting ? 1 : 0)} /> Kämpfen</label>
     </div>
-    <Bar value={ours / (ours + theirs)} color={ours >= theirs ? 'var(--sage)' : 'var(--rose)'} height={10} />
-    {#if fc}
-      <div class="fc small num">
-        <!-- feste zwei Zeilen, Wert rechts (Feedback 167) -->
-        <div class="vrow"><span>Gegner aufgelöst nach</span><b>{secs(fc.kill)}</b></div>
-        <div class="vrow"><span>Deine Zellen halten</span><b>{secs(fc.hold)}</b></div>
-      </div>
-      {#if advice}<p class="small adv"><b>{advice.text}</b>{#if target !== b.wave}{' '}<span class="muted">(für den wartenden Boss, Welle {target})</span>{/if}</p>{/if}
-    {/if}
-    <p class="small faint">Stärke = Wurzel aus (Lebenspunkte × Schaden) aller Zellen. Gewonnen ist, wenn deine Zellen länger halten, als sie zum Auflösen brauchen.</p>
   </Membrane>
+{#if fighters(s) > 0}
+    <Membrane tint={ours >= theirs ? 'sage' : 'rose'}>
+      <div class="vs">
+        <div><div class="small muted">Dein {troop}</div><b class="big num">{fmt(ours)}</b></div>
+        <div class="mid small"><b>{verdict}</b></div>
+        <div class="right"><div class="small muted">Welle {b.wave}</div><b class="big num">{fmt(theirs)}</b></div>
+      </div>
+      <Bar value={ours / (ours + theirs)} color={ours >= theirs ? 'var(--sage)' : 'var(--rose)'} height={10} />
+      {#if fc}
+        <div class="fc small num">
+          <!-- feste zwei Zeilen, Wert rechts (Feedback 167) -->
+          <div class="vrow"><span>Gegner aufgelöst nach</span><b>{secs(fc.kill)}</b></div>
+          <div class="vrow"><span>Deine Zellen halten</span><b>{secs(fc.hold)}</b></div>
+        </div>
+        {#if advice}<p class="small adv"><b>{advice.text}</b>{#if target !== b.wave}{' '}<span class="muted">(für den wartenden Boss, Welle {target})</span>{/if}</p>{/if}
+      {/if}
+      <p class="small faint">Stärke = Wurzel aus (Lebenspunkte × Schaden) aller Zellen. Gewonnen ist, wenn deine Zellen länger halten, als sie zum Auflösen brauchen.</p>
+    </Membrane>
+  {/if}
+  <!-- Beutereste und Fremdgene groß oben (Feedback 142) -->
+  <div class="tiles">
+    <div class="tile" style:--c={RES.beutereste.color} style:--cs={RES.beutereste.soft}>
+      <Icon id="beutereste" size={30} />
+      <div><b class="tv num">{fmt(r.loot)}</b><div class="tiny tl">Beutereste</div>
+        <div class="tiny faint sub">{#if s.live.lootDigest > 0}−{fmt(s.live.lootDigest)}/s → Nukleotide{:else}für Nukleotide (DNA){/if}</div></div>
+    </div>
+    <div class="tile" style:--c={RES.fremdgen.color} style:--cs={RES.fremdgen.soft} data-focus="fremdgene">
+      <Icon id="fremdgen" size={30} />
+      <div><b class="tv num">{fmt(fg)}</b><div class="tiny tl">Fremdgene <button class="qm" aria-label="Was sind Fremdgene?" aria-expanded={fgInfo} onclick={() => (fgInfo = !fgInfo)}>?</button></div>
+        <div class="tiny faint sub">für Merkmale{#if s3}, Phagozytose{/if}</div>
+        <!-- Restriktionsenzyme (Feedback 153/157): Schalter immer sichtbar, daneben der Abbau -->
+        <div class="abbau">
+          <button class="sw" class:on={s.settings.restriction} role="switch" aria-checked={s.settings.restriction} aria-label="Restriktionsenzyme: Abbau überzähliger Fremdgene" onclick={() => (store.s.settings.restriction = !store.s.settings.restriction)}>
+            <span class="track" aria-hidden="true"><span class="knob"></span></span><span class="tiny">Abbau {s.settings.restriction ? 'an' : 'aus'}</span>
+          </button>
+        </div>
+        <!-- Feedback 160: Abbau und was daraus wird (darf umbrechen) -->
+        <!-- Zeile immer reserviert (Feedback 167): die Kachel wird nicht höher, sobald der Abbau einsetzt -->
+        <div class="tiny num flow" title="Restriktionsenzyme bauen ab, was über {fmt(s.live.fremdCap)} liegt (je eine weitere Stufe aller Kampf-Upgrades); Exonukleasen machen daraus Nukleotide">{#if s.settings.restriction && s.live.fremdDecay > 0}<span class="decay">−{fmt(s.live.fremdDecay)}/s</span> → <span class="nucgain"><Icon id="nukleotid" size={12} />+{fmt(s.live.fremdNuc)}/s</span>{:else}<span class="faint">kein Abbau</span>{/if}</div></div>
+    </div>
+    {#if fgInfo}
+      <div class="fgtext">
+        <p class="small muted">{wechselText(stageOf(s), FREMD.info)}</p>
+        <p class="tiny faint">Schalter „Abbau“ auf der Kachel (auch in den Optionen): An bauen Restriktionsenzyme überzählige Fremdgene ab (Halbwertszeit 1 Minute, auch während du weg bist); daraus werden Nukleotide. Aus wächst der Vorrat unbegrenzt.</p>
+      </div>
+    {/if}
+  </div>
 {/if}
 
-<div class="row-head sticky">
-  {#if power > 0}
-    <!-- Kampfkraft als Plakette (Feedback 151), darunter der Vergleich mit der aktuellen bzw. wartenden Welle -->
-    <div class="plaque num">
-      <span class="pl-label tiny">Kampfkraft</span>
-      <!-- Zuwachs als Überlagerung über der Beschriftung: ändert weder Breite noch Höhe (Feedback 168) -->
-      {#if gain}{#key gain.id}<span class="kgain">{gain.text}</span>{/key}{/if}
-      <span class="pl-val">{fmt(power)}</span>
-      {#if cmp}<span class="pl-cmp tiny {cmp.tone}">{short(cmp.str).includes('e') ? 'W' : 'Welle'} {target}: ~{short(cmp.str)}</span>{/if}
-    </div>
-  {/if}
-  <div class="kk">
-    <div class="ktop"><h2 class:long={s4}>{FN}n</h2><BuyAmount compact area="fight" /></div>
-    <!-- Vorräte als Kapseln in den Ressourcenfarben (Feedback 146, 151): roter Rand, wenn für kein nächstes Upgrade genug da ist -->
-    <div class="stocks tiny num">
-      {#each stocks as st (st.res)}<span class="sk" class:short={st.short} style:--c={RES[st.res].color} style:--cs={RES[st.res].soft} title={RES[st.res].name + (st.short ? ': reicht für kein nächstes Upgrade' : '') + (st.res === 'fremdgen' && s.live.fremdDecay > 0 ? `: Restriktionsenzyme bauen ab, was über ${fmt(s.live.fremdCap)} liegt` : '')}><Icon id={RES[st.res].icon} size={13} />{fmt(st.v)}</span>{/each}
-    </div>
-  </div>
-</div>
+{#if ftab === 'merkmale'}
 <div data-focus="creature">
 <Membrane tint="sage">
   <div class="cr">
-    <Icon id={s4 ? 'schutz' : 'jaeger'} size={44} />
+    <Icon id={s4 ? 'schutz' : 'jaeger'} size={34} />
     <div class="grow">
-      <h3>{fighters(s)} × {FN}</h3>
-      <div class="small muted num">je {fmt(cs.hp)} LP · {fmt(cs.dps)} Schaden/s{cs.taken < 1 ? ` · erlittener Schaden ${fmtFactor(cs.taken)}` : ''} </div>
-      <div class="small muted">im Kampf je <Amt res="atp" value="{fmt(CREATURE.atp)}/s" /></div>
-      <!-- Feedback 188: zählende Boni auf die Kampfkraft als eigene Zeile (in LP und Schaden enthalten) -->
-      {#each countParts(s, 'kampf') as c (c.id)}<div class="small muted num">darin {GENE[c.id].name}: Kampfkraft {fmtShare(c.share)}</div>{/each}
+      <h3 class="num one">{fighters(s)} × {FN}</h3>
     </div>
+    <button class="qm" aria-label="Erklärung" aria-expanded={!!info['creature']} onclick={() => flip('creature')}>?</button>
   </div>
+  <div class="cr"><div class="grow tiny muted num">je {short(cs.hp)} LP<br />{short(cs.dps)} Schaden/s{cs.taken < 1 ? ` · erlitten ${fmtFactor(cs.taken)}` : ''}</div><BuyAmount compact area="fight" /></div>
   <div class="brow">
     <button class="btn green" disabled={!q.ok} onclick={() => buyCreature(s) && sfx('buy')}>+{q.n || 1} · <Amt res="biomasse" value={fmtMass(q.cost)} /></button>
     {#if s4}<button class="btn pbtn camp" disabled={!ql.ok || fighters(s) <= 0} onclick={() => buyCellLevel(s, 'schutz') && sfx('buy')}><span class="pl">Stufe {r.cells.schutz.lvl} → {r.cells.schutz.lvl + (ql.n || 1)}</span><span class="pc"><Amt res="camp" value={fmt(ql.cost)} /></span></button>{/if}
   </div>
-  {#if s4}<p class="small muted">Dieselben Zellen wie im Reiter Verbund. Ihre Stufe wirkt auf Lebenspunkte und Schaden (jetzt {fmtFactor(cellFactor(s, 'schutz'))}), Merkmale und Enzyme kommen obendrauf.</p>{/if}
-  {#if q.n > 0}
-    <div class="small muted delta">Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(cs, fighters(s) + q.n))}</b></span></div>
+  {#if info.creature}
+    <div class="ex">
+      {#if q.n > 0}<div class="small muted">Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(cs, fighters(s) + q.n))}</b></span></div>{/if}
+      <div class="small muted">im Kampf je <Amt res="atp" value="{fmt(CREATURE.atp)}/s" /></div>
+      <!-- Feedback 188: zählende Boni auf die Kampfkraft als eigene Zeile (in LP und Schaden enthalten) -->
+      {#each countParts(s, 'kampf') as c (c.id)}<div class="small muted num">darin {GENE[c.id].name}: Kampfkraft {fmtShare(c.share)}</div>{/each}
+      {#if s4}<p class="small muted">Dieselben Zellen wie im Reiter Verbund. Ihre Stufe wirkt auf Lebenspunkte und Schaden (jetzt {fmtFactor(cellFactor(s, 'schutz'))}), Merkmale und Enzyme kommen obendrauf.</p>{/if}
+    </div>
   {/if}
 </Membrane>
 </div>
 
-<h3 class="h">Merkmale <span class="small muted">(alle entwickelten Merkmale wirken immer)</span></h3>
 <BulkBar kinds={['trait']} />
 {#each TRAITS as t (t.id)}
   {@const lvl = r.traits[t.id]}
@@ -367,24 +386,17 @@
   <Membrane tint={lvl > 0 ? 'violet' : 'paper'}>
     {#if rec(t.id)}<span class="recchip tiny">{SIDE[t.id] === 'atk' ? 'Angriff' : 'Verteidigung'} · empfohlen</span>{/if}
     <div class="cr">
-      <Icon id={traitIcon[t.id]} size={36} />
+      <Icon id={traitIcon[t.id]} size={30} />
       <div class="grow">
-        <h3>{traitText(s, t.id).name} <span class="small muted">· {t.role} · Stufe {lvl}</span> <AutoBadge k={'trait:' + t.id} /></h3>
-        <div class="small muted">{traitText(s, t.id).info} {t.id === 'kapsel' ? `Jede Stufe: erlittener Schaden ${fmtFactor(1 / TRAIT[t.id].mult)}.` : `Jede Stufe: ${fmtFactor(TRAIT[t.id].mult)}.`}</div>
+        <h3 class="one">{traitText(s, t.id).name} <AutoBadge k={'trait:' + t.id} /></h3>
+        <div class="tiny muted one">Stufe {lvl} · {t.role} · Meilenstein {inBlock}/{TRAIT_BLOCK.size}</div>
       </div>
+      <button class="qm" aria-label="Erklärung" aria-expanded={!!info[t.id]} onclick={() => flip(t.id)}>?</button>
     </div>
-    <div class="small block">
-      <div>Meilenstein <span class="num">{inBlock}/{TRAIT_BLOCK.size}</span> · bei Stufe {Math.floor(lvl / TRAIT_BLOCK.size) * TRAIT_BLOCK.size + TRAIT_BLOCK.size}: <b>{fmtFactor(TRAIT_BLOCK.mult)} {t.role}</b></div>
-      <Bar value={inBlock / TRAIT_BLOCK.size} color="var(--violet)" height={5} />
-    </div>
-    <div class="small delta">
-      <div>{lvl === 0 ? 'Entwickeln' : 'Nächste Stufe'}: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, up)}</b></span>
-        {#if fighters(s) > 0} · Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span>{/if}
-        {#if gainText(t.id)}<span class="faint"> · {gainText(t.id)}</span>{/if}</div>
-    </div>
+    <div class="block"><Bar value={inBlock / TRAIT_BLOCK.size} color="var(--violet)" height={4} /></div>
     <div class="actions">
       {#if traitGate(s)}
-        <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste {FN}</span> <span class="small muted">(oben in diesem Tab) ›</span><span class="pc">danach <Amt res="protein" value={fmt(qt.cost)} /> <Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></span></button>
+        <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste {FN}</span> ›<span class="pc">danach <Amt res="protein" value={fmt(qt.cost)} /> <Amt res="fremdgen" value={fmt(qt.genes ?? 0)} /></span></button>
       {:else}
       <button class="btn violet pbtn" class:milestone={nextIsMilestone} disabled={!qt.ok} onclick={() => {
         // Meilenstein vor dem Kauf merken: danach bezieht sich nextIsMilestone schon auf die übernächste Stufe (Feedback 71)
@@ -396,38 +408,37 @@
       </button>
       {/if}
     </div>
+    {#if info[t.id]}
+      <div class="ex small">
+        <div class="muted">{traitText(s, t.id).info} {t.id === 'kapsel' ? `Jede Stufe: erlittener Schaden ${fmtFactor(1 / TRAIT[t.id].mult)}.` : `Jede Stufe: ${fmtFactor(TRAIT[t.id].mult)}.`} Alle {TRAIT_BLOCK.size} Stufen {fmtFactor(TRAIT_BLOCK.mult)} {t.role}. Alle Merkmale wirken immer.</div>
+        <div>{lvl === 0 ? 'Entwickeln' : 'Nächste Stufe'}: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, up)}</b></span></div>
+        {#if fighters(s) > 0}<div>Stärke <span class="num">{fmt(ours)} → <b class="gain">{fmt(strength(up))}</b></span></div>{/if}
+        {#if gainText(t.id)}<div class="faint">{gainText(t.id)}</div>{/if}
+      </div>
+    {/if}
   </Membrane>
   </div>
 {/each}
 
-
-<h3 class="h">Enzyme im Kampf <span class="small muted">(bezahlt mit Enzymen)</span></h3>
-{#if !r.enzymeEra}
-  <Membrane dim>
-    <p class="small"><span class="needtxt">Braucht die Enzym-Ebene</span> (Gen <i>groEL</i> im Stammbaum) · danach Lysozym und Katalase.</p>
-  </Membrane>
-{:else}
+{:else if ftab === 'enzyme'}
   <BulkBar kinds={['cenz']} />
   {#each COMBAT_ENZ as ce (ce.id)}
     {@const lvl = r.cEnz?.[ce.id] ?? 0}
     {@const q = quoteCombatEnz(s, ce.id)}
     {@const ms = (lvl + 1) % TRAIT_BLOCK.size === 0}
+    {@const inBlock = lvl % TRAIT_BLOCK.size}
     <div class="recwrap" class:rec={rec(ce.id)}>
     <Membrane tint={lvl > 0 ? 'blue' : 'paper'}>
       {#if rec(ce.id)}<span class="recchip tiny">{SIDE[ce.id] === 'atk' ? 'Angriff' : 'Verteidigung'} · empfohlen</span>{/if}
       <div class="cr">
-        <Icon id="enzym" size={34} />
+        <Icon id="enzym" size={30} />
         <div class="grow">
-          <h3>{ce.name} <span class="small muted">· {ce.role} · Stufe {lvl}</span></h3>
-          <div class="small muted">{ce.info} Alle 10 Stufen {fmtFactor(TRAIT_BLOCK.mult)}.</div>
+          <h3 class="one">{ce.name}</h3>
+          <div class="tiny muted one">Stufe {lvl} · {ce.role} · Meilenstein {inBlock}/{TRAIT_BLOCK.size}</div>
         </div>
+        <button class="qm" aria-label="Erklärung" aria-expanded={!!info[ce.id]} onclick={() => flip(ce.id)}>?</button>
       </div>
-      {@const inBlock = lvl % TRAIT_BLOCK.size}
-      <!-- Meilenstein-Fortschritt wie bei den Merkmalen (Feedback 103) -->
-      <div class="small block">
-        <div>Meilenstein <span class="num">{inBlock}/{TRAIT_BLOCK.size}</span> · bei Stufe {Math.floor(lvl / TRAIT_BLOCK.size) * TRAIT_BLOCK.size + TRAIT_BLOCK.size}: <b>{ce.id === 'katalase' ? `erlittener Schaden ${fmtFactor(1 / TRAIT_BLOCK.mult)}` : `${fmtFactor(TRAIT_BLOCK.mult)} Schaden`}</b></div>
-        <Bar value={inBlock / TRAIT_BLOCK.size} color="var(--r-enzym)" height={5} />
-      </div>
+      <div class="block"><Bar value={inBlock / TRAIT_BLOCK.size} color="var(--r-enzym)" height={4} /></div>
       <div class="actions">
         {#if fighters(s) <= 0}
           <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste {FN}</span> ›<span class="pc">danach <Amt res="enzym" value={fmt(q.cost)} /></span></button>
@@ -438,37 +449,52 @@
           </button>
         {/if}
       </div>
+      {#if info[ce.id]}<div class="ex small muted">{ce.info} Alle 10 Stufen {fmtFactor(TRAIT_BLOCK.mult)}.{#if gainText(ce.id)}<div class="faint">{gainText(ce.id)}</div>{/if}</div>{/if}
     </Membrane>
     </div>
   {/each}
-{/if}
 
-{#if s3}
-  <h3 class="h">Phagozytose und Lysosomen</h3>
+{:else if ftab === 'fressen'}
+  <Membrane tint="paper">
+    <div class="cr">
+      <Icon id="hydrolase" size={30} />
+      <div class="grow">
+        <h3>Verdauung</h3>
+        <div class="tiny muted one">{(r.phago ?? 0) > 0 ? `${fmt(b.eaten ?? 0)} Gegner verschlungen` : 'ab der ersten Stufe Phagozytose'}</div>
+      </div>
+      <button class="qm" aria-label="Erklärung" aria-expanded={!!info['digest']} onclick={() => flip('digest')}>?</button>
+    </div>
+    <div class="vrow small"><span>Je verschlungenem Gegner</span></div>
+    <div class="meal"><Amt res="biomasse" value="+{fmtMass(nextMeal.biomass)}" /> <Amt res="aminosaeure" value="+{fmt(nextMeal.amino)}" /> <Amt res="nukleotid" value="+{fmt(nextMeal.nuc)}" /></div>
+    {#if info.digest}
+      <div class="ex small muted">Amöben ernähren sich so: Sie umfließen Bakterien, schließen sie in ein Bläschen ein (Phagosom) und lassen es mit Lysosomen verschmelzen. Die Hydrolasen darin zerlegen die Beute in Zucker, Aminosäuren und Nukleotide. Mehr Lysosomen, ein saurerer pH-Wert, jede Hydrolase-Stufe und jede Stufe Phagozytose bringen mehr je Gegner. Fremdgene und Beutereste gibt es wie bisher obendrauf.</div>
+    {/if}
+  </Membrane>
   <div data-focus="phago">
   <Membrane tint={(r.phago ?? 0) > 0 ? 'sage' : 'paper'} dim={!phagoOpen(s)}>
     <div class="cr">
-      <Icon id="eukaryot" size={36} />
+      <Icon id="eukaryot" size={30} />
       <div class="grow">
-        <h3>Phagozytose <span class="small muted">· Stufe {r.phago ?? 0}</span></h3>
-        <div class="small muted">Die {FN}n umfließen kleine Gegner mit Scheinfüßchen und schließen sie in eine Nahrungsvakuole ein: Der Kampf ist sofort vorbei. Wirkt, wenn dein {troop} mindestens {fmt(phagoNeed(s, Math.max(1, r.phago ?? 0)) * 100, 0)} % so stark ist wie der Gegner; jede Stufe senkt das um 10 %. Nie gegen Bosse.</div>
-        {#if (r.phago ?? 0) > 0}<div class="small">Verschlingt Gegner bis Größe <b>{SIZE[phagoSize(s)]}</b>{phagoSize(s) < 2 ? ' (mittelgroße mit „Große Nahrungsvakuole“)' : ''}.</div>{/if}
+        <h3>Phagozytose</h3>
+        <div class="tiny muted one">Stufe {r.phago ?? 0}{(r.phago ?? 0) >= PHAGO.knick ? ' · über dem Knick' : ''}{(r.phago ?? 0) > 0 ? ` · bis Größe ${SIZE[phagoSize(s)]} · ab ${fmt(phagoNeed(s) * 100, phagoNeed(s) < 0.1 ? 1 : 0)} % Stärke` : ''}</div>
       </div>
+      <button class="qm" aria-label="Erklärung" aria-expanded={!!info['phago']} onclick={() => flip('phago')}>?</button>
     </div>
     <div class="actions">
       {#if (s.prestige.genes.arp23 ?? 0) <= 0}
         <button class="btn blocked gate" onclick={() => jumpTo('generation', 'tree')}><span class="need">Braucht das Gen Arp2/3</span> ›</button>
       {:else if fighters(s) <= 0}
         <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste {FN}</span> ›</button>
-      {:else if qp.n === 0 && (r.phago ?? 0) >= PHAGO.max}
-        <span class="small ok">✓ voll ausgebaut</span>
       {:else}
         <button class="btn blue pbtn" disabled={!qp.ok} onclick={() => buyPhago(s) && sfx('buy')}>
-          <span class="pl"><b class="fx">{(r.phago ?? 0) === 0 ? 'freischalten' : `Schwelle ${fmtFactor(PHAGO.step)}`}</b></span>
+          <span class="pl"><b class="fx">{(r.phago ?? 0) === 0 ? 'freischalten' : `Schwelle ${fmtFactor(phagoNeed(s, (r.phago ?? 0) + 1) / phagoNeed(s))} · mehr Beute`}</b></span>
           <span class="pc"><Amt res="enzym" value={fmt(qp.cost)} /><span class:short={qp.genes && fg.lt(qp.genes)}><Amt res="fremdgen" value={fmt(qp.genes ?? 0)} /></span><span class="lvl">Stufe {r.phago ?? 0} → {(r.phago ?? 0) + 1}</span></span>
         </button>
       {/if}
     </div>
+    {#if info.phago}
+      <div class="ex small muted">Die {FN}n umfließen kleine Gegner mit Scheinfüßchen und schließen sie in eine Nahrungsvakuole ein: Der Kampf ist sofort vorbei, und die Zelle verdaut die Beute. Wirkt, wenn dein {troop} mindestens {fmt(phagoNeed(s, Math.max(1, r.phago ?? 0)) * 100, 1)} % so stark ist wie der Gegner; jede Stufe senkt das um 10 %, ab Stufe {PHAGO.knick} schwächer und zu steileren Preisen. Nie gegen Bosse.{phagoSize(s) < 2 ? ' Mittelgroße Gegner erst mit „Große Nahrungsvakuole“.' : ''}</div>
+    {/if}
   </Membrane>
   </div>
   {#each HYDRO_UP as h (h.id)}
@@ -477,11 +503,12 @@
     {@const gate = hydroGate(s, h.id)}
     <Membrane tint={lvl > 0 ? 'violet' : 'paper'} dim={!hydroOpen(s) || !!gate}>
       <div class="cr">
-        <Icon id="hydrolase" size={34} />
+        <Icon id="hydrolase" size={30} />
         <div class="grow">
-          <h3>{hydroText(s, h.id).name} <span class="small muted">· Stufe {lvl}{h.max > 1 ? `/${h.max}` : ''}</span></h3>
-          <div class="small muted">{hydroText(s, h.id).info}</div>
+          <h3 class="one">{hydroText(s, h.id).name}</h3>
+          <div class="tiny muted one">{h.max === 1 ? (lvl > 0 ? 'entwickelt' : 'einmalig') : `Stufe ${lvl}${lvl >= (h.knick ?? Infinity) ? ' · über dem Knick' : ''}`}</div>
         </div>
+        <button class="qm" aria-label="Erklärung" aria-expanded={!!info[h.id]} onclick={() => flip(h.id)}>?</button>
       </div>
       <div class="actions">
         {#if (r.structures.lysosom?.count ?? 0) <= 0}
@@ -490,34 +517,51 @@
           <button class="btn blocked gate" onclick={() => jumpTo('kampf', 'creature')}><span class="need">Braucht die erste {FN}</span> ›</button>
         {:else if gate}
           <button class="btn blocked" disabled><span class="need">Braucht {gate}</span><span class="pc">danach <Amt res="hydrolase" value={fmt(qh.cost)} /></span></button>
-        {:else if lvl >= h.max}
+        {:else if h.max && lvl >= h.max}
           <span class="small ok">✓ voll ausgebaut</span>
         {:else}
           <button class="btn violet pbtn" disabled={!qh.ok} onclick={() => buyHydro(s, h.id) && sfx('buy')}>
-            <span class="pl"><b class="fx">{h.max === 1 ? 'entwickeln' : h.id === 'wachs' ? `Lebenspunkte der ${s4 ? 'Pilze' : 'Mykobakterien'} ${fmtFactor(h.mult)}` : `Schaden durch ${s4 ? 'Fadenwürmer' : 'Viren'} ${fmtFactor(h.mult)}`}</b></span>
-            <span class="pc"><Amt res="hydrolase" value={fmt(qh.cost)} />{#if h.max > 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}</span>
+            <span class="pl"><b class="fx">{h.max === 1 ? 'entwickeln' : h.id === 'wachs' ? `Lebenspunkte der ${s4 ? 'Pilze' : 'Mykobakterien'} ${fmtFactor(hStep(h, lvl))}` : `Schaden durch ${s4 ? 'Fadenwürmer' : 'Viren'} ${fmtFactor(hStep(h, lvl))}`}</b></span>
+            <span class="pc"><Amt res="hydrolase" value={fmt(qh.cost)} />{#if h.max !== 1}<span class="lvl">Stufe {lvl} → {lvl + 1}</span>{/if}</span>
           </button>
         {/if}
       </div>
+      {#if info[h.id]}<div class="ex small muted">{hydroText(s, h.id).info}{h.knick ? ` Ab Stufe ${h.knick} wirkt jede Stufe schwächer und kostet steiler.` : ''} Jede Stufe lässt die Zelle verschlungene Beute besser verdauen.</div>{/if}
     </Membrane>
   {/each}
+
+{:else}
+  <SymbiontList />
 {/if}
 
 <style>
+  /* Kampfanzeige oben fest (Punkt 285): alle Zeilen mit fester Höhe */
+  .fightpin { position: sticky; top: -12px; z-index: 4; margin: -12px -16px 10px; padding: 8px 12px 6px; display: grid; gap: 4px; background: color-mix(in srgb, var(--rose) 13%, var(--paper)); border-bottom: 1.5px solid var(--rose); }
+  .fp1 { display: flex; align-items: center; gap: 6px; }
+  .fpname { flex: 1; min-width: 0; display: grid; justify-items: center; background: none; border: 0; padding: 0 2px; min-height: 40px; line-height: 1.2; color: var(--ink); }
+  .fpname > * { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fpname b { font-family: var(--serif); font-size: 1.05rem; }
+  .chev { color: var(--ink-2); }
+  .auto { flex: none; min-height: 40px; min-width: 62px; padding: 0 8px; border-radius: 12px; border: 1.3px solid var(--line); background: none; color: var(--ink-2); font-weight: 700; white-space: nowrap; }
+  .auto.on { border-color: var(--sage); color: var(--good); background: var(--sage-soft); }
+  .lp { display: grid; grid-template-columns: 3.9em minmax(0, 1fr) 6em; align-items: center; gap: 6px; line-height: 1.2; }
+  .lp .num { text-align: right; white-space: nowrap; }
+  .fp3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; white-space: nowrap; line-height: 1.3; }
+  .kraft { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .bossin { flex: none; background: none; border: 0; padding: 0; color: var(--warn); font: inherit; font-weight: 700; }
+  .bossin.wait { text-decoration: underline; padding: 4px 0; margin: -4px 0; }
+  .fp4 { height: 1.7em; line-height: 1.7em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); margin: 0; }
+  .ftabs { display: flex; border: 1.3px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 2px; }
+  .ftabs button { flex: 1 1 auto; position: relative; min-height: 40px; padding: 2px 6px; border: 0; background: transparent; color: var(--ink-2); font-weight: 700; font-size: 0.86rem; }
+  .ftabs button + button { border-left: 1px solid var(--line-soft); }
+  .ftabs .on { background: var(--ochre-soft); color: var(--ink); }
+  .dot2 { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--r-atp); }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cr .qm { flex: none; width: 34px; height: 34px; min-height: 34px; border-color: var(--line-soft); color: var(--ink-2); font-size: 0.9rem; }
+  .ex { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line-soft); display: grid; gap: 3px; line-height: 1.4; }
+  .meal { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .ok { color: var(--good); font-weight: 600; }
   .btn.camp:not(:disabled) { border-color: var(--r-camp); background: var(--r-camp-soft); }
-  .needtxt { color: var(--r-atp-low); font-weight: 700; }
-  .bosslater { width: 100%; margin: 0 0 8px; }
-  .kk { display: grid; gap: 3px; min-width: 0; flex: 1; }
-  .kk h2 { margin: 0; line-height: 1.1; font-size: 1.15rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .kk h2.long { font-size: 1rem; }
-  @media (max-width: 380px) { .kk h2.long { font-size: 0.86rem; } }
-  .ktop { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
-  .ktop :global(.compact) { flex: none; }
-  /* feste Breite (Feedback 168): die Kapseln daneben behalten ihr Raster */
-  .plaque { position: relative; width: 5.9em; min-width: 5.9em; box-sizing: border-box; overflow: hidden; display: grid; justify-items: start; align-content: center; padding: 3px 7px 4px; border: 1.5px solid var(--sage); background: var(--sage-soft); border-radius: 12px 15px 11px 14px / 14px 11px 15px 12px; line-height: 1.1; flex: none; }
-  .pl-label { color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.62rem; font-weight: 600; }
-  .pl-val { font-family: var(--serif); font-size: 1.3rem; color: var(--ink); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .abbau { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
   .sw { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; min-width: 44px; margin: -4px 0 -6px -4px; padding: 4px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; }
   .sw .track { position: relative; width: 34px; height: 20px; border-radius: 10px; background: var(--paper-3); box-shadow: inset 0 0 0 1px var(--ink-3); transition: background 0.15s; flex: none; }
@@ -535,11 +579,11 @@
   .pl-cmp.up { color: var(--good); }
   .pl-cmp.close { color: var(--warn); }
   .pl-cmp.down { color: var(--bad); }
-  /* immer dasselbe 2er-Raster (Feedback 167, 168): unabhängig von Plakette, Breite und Zahlenlänge */
-  .stocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 4px; }
+  /* festes Raster, eine Zeile (Feedback 167, Punkt 285): unabhängig von der Zahlenlänge */
+  .stocks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
   .sk { display: flex; min-width: 0; overflow: hidden; align-items: center; gap: 2px; white-space: nowrap; color: var(--ink); background: var(--cs); border: 1.3px solid var(--c); border-radius: 8px 10px 8px 11px / 10px 8px 11px 8px; padding: 0 5px 0 3px; line-height: 1.4; }
   .sk.short { border-color: var(--bad); border-style: dashed; color: var(--bad); font-weight: 700; }
-  .kgain { position: absolute; top: 3px; left: 7px; right: 4px; font-size: 0.7rem; background: var(--sage-soft); line-height: 1.1; white-space: nowrap; color: var(--good); font-weight: 700; animation: kgain 2.2s ease-out forwards; }
+  .kgain { position: absolute; top: 0; right: 0; padding: 0 4px; font-size: 0.7rem; background: var(--sage-soft); line-height: 1.1; white-space: nowrap; color: var(--good); font-weight: 700; animation: kgain 2.2s ease-out forwards; }
   @keyframes kgain { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
   .tile { display: flex; align-items: center; gap: 8px; padding: 6px 10px; min-width: 0; border: 1.5px solid var(--c); background: var(--cs); border-radius: 16px 19px 15px 18px / 18px 15px 19px 16px; }
@@ -552,39 +596,35 @@
   .fc { display: grid; gap: 1px; margin: 8px 0 2px; }
   .adv { margin: 4px 0 6px; }
   .recwrap { position: relative; }
+  .recwrap.rec { text-align: left; margin: 0; }
   .recwrap.rec :global(.membrane) { outline: 2px solid color-mix(in srgb, var(--good) 55%, transparent); outline-offset: 2px; border-radius: 20px; }
   .recchip { position: absolute; top: -9px; right: 16px; z-index: 1; color: var(--good); border: 1px solid var(--good); border-radius: 999px; padding: 0 7px; background: var(--paper); font-weight: 600; }
   /* fehlende Fremdgene am Knopf hervorheben */
   .short :global(.amt) { border-style: dashed; }
   .actions .btn { flex: 1 1 auto; min-width: 0; }
   .fx { color: var(--good); }
-  .wavehead { display: flex; align-items: center; gap: 8px; }
-  .block { margin: 0 0 8px; display: grid; gap: 3px; }
+  .block { margin: 0 0 7px; }
   .btn.milestone:not(:disabled) { background: var(--ochre-soft); border-width: 2px; box-shadow: 0 0 0 3px rgba(201, 154, 75, 0.35), 0 2px 0 rgb(var(--shadow-rgb) / 0.25); }
-  .wt { flex: 1; text-align: center; }
-  .arrow { width: 44px; height: 44px; min-height: 44px; font-size: 1.5rem; padding: 0; display: grid; place-items: center; line-height: 1; }
-  .bars { display: grid; gap: 4px; }
+  .arrow { flex: none; width: 40px; height: 40px; min-height: 40px; font-size: 1.5rem; padding: 0; justify-content: center; line-height: 1; }
   .status { margin-top: 8px; line-height: 1.6; display: grid; gap: 2px; }
-  .st1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st1 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .status > div { min-width: 0; }
+  .status .pc { display: flex; flex-wrap: wrap; gap: 3px 4px; align-items: center; }
   .flow { white-space: nowrap; overflow: hidden; height: 1.3em; }
   .warn { color: var(--bad); margin-top: 4px; }
   .toggles { display: flex; gap: 16px; margin: 10px 0 8px; flex-wrap: wrap; }
   .toggles label { display: flex; align-items: center; gap: 6px; min-height: 36px; }
   .toggles input { width: 20px; height: 20px; accent-color: var(--sage); }
+  .vsl { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .cmp { margin: 5px 0 7px; }
   .vs { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .vs > div { flex: 1; }
   .vs .mid { text-align: center; }
   .vs .right { text-align: right; }
   .big { font-family: var(--serif); font-size: 1.4rem; }
-  .delta { margin: 0 0 10px; display: grid; gap: 2px; }
-  /* Feste Höhe beim schnellen Kaufen (Feedback 158): Vorschau einzeilig, Knopf mit fester Mindestbreite */
-  .delta > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gain { color: var(--good); }
-  .row-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 10px; }
-  /* ×1/×10/Max bleibt beim Scrollen sichtbar (Feedback 112) */
-  .row-head.sticky { position: sticky; top: -12px; z-index: 3; margin: 16px -16px 10px; padding: 6px 14px; gap: 10px; align-items: stretch; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
-  .h { margin: 16px 2px 10px; }
-  .cr { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .cr { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .cr h3 { margin: 0; }
   .grow { flex: 1; min-width: 0; }
   .actions { display: flex; gap: 8px; align-items: center; }
   .brow { display: flex; align-items: center; gap: 8px; }

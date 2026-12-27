@@ -64,10 +64,15 @@ export const OXY = {
   /** Stufe 3: Anteil × (größere Zelle, mehr Mitochondrien) */
   mitoShare3: 1,
   /**
-   * Punkt 223: ATP der Atmung ×(1 + globinAtp × ln(1 + Globine × Ertrag × Gen) × Meilensteine).
-   * v0.66.0 (Punkt 274d): 0,25 statt 0,15, und die Meilensteine wirken auf den ganzen Bonus statt nur im Logarithmus.
+   * Globine (Punkt 283, v0.73.0): feste Schritte statt Logarithmus. Jeder Globin-Meilenstein bringt `globinStep` ATP der
+   * Atmung dazu; Häm-Affinität vergrößert den Schritt um `globinAff` je Stufe, das Gen Globine um `globinGene` je weitere
+   * Stufe (beides addiert).
    */
-  globinAtp: 0.25,
+  globinStep: 0.25,
+  globinAff: 0.05,
+  globinGene: 0.15,
+  /** Flavohämoglobin entgiftet Stickstoffmonoxid und reaktive Gifte: Schaden giftiger Gegner × je Globin-Meilenstein */
+  globinDetox: 0.85,
   eventWave: 15,
   /** Sauerstoffkatastrophe: Kapazität der Zellatmung × */
   eventMult: 1.5,

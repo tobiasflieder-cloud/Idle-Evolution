@@ -22,10 +22,12 @@ export function sectionProgress(kbp: number): { frac: number; left: number } {
   const to = sectionStart(n + 1);
   return { frac: Math.max(0, Math.min(1, (kbp - from) / (to - from))), left: Math.max(0, to - kbp) };
 }
-/** Stelle auf dem Strang in Abschnitten: Abschnitt n reicht von n − 1 bis n (vor dem ersten Abschnitt: 0) */
+/**
+ * Füllstand des Strangs in Abschnitten (Punkt 284, v0.73.0): Alle erreichten Abschnitte sind voll (0 bis n), der nächste
+ * füllt sich mit dem Fortschritt. 35,4 heißt: 35 Abschnitte farbig, der 36. zu 40 % gefüllt.
+ */
 export function strandPos(kbp: number): number {
-  const n = sectionOf(kbp);
-  return n > 0 ? n - 1 + sectionProgress(kbp).frac : 0;
+  return sectionOf(kbp) + sectionProgress(kbp).frac;
 }
 export interface GenomePreview {
   /** Bereich auf dem Strang (siehe strandPos): jetzt und nach dem nächsten Wechsel */

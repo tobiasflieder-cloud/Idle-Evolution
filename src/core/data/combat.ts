@@ -1,5 +1,6 @@
 // Kampf: Jägerzelle, Merkmale, Kampf-Enzyme, Fremdgene, Phagozytose, Hydrolasen
 import type { Gate } from './structures';
+import { META_KNICK } from './metabolism';
 
 // ---------- Kampf ----------
 export type TraitId = 'geissel' | 'zellwand' | 'toxin' | 'kapsel';
@@ -69,6 +70,9 @@ export const CREATURE = {
   farmAfterLoss: 10, // Siege auf der Welle davor, dann neuer Versuch
 };
 
+/** Kampfdauer ab Stufe 3 (Punkt 283, v0.73.0): `base` × (bisherige Dauer)^`pow` Sekunden, Bosse `boss`; siehe `fightPace` */
+export const FIGHT_TIME = { base: 10, boss: 18, pow: 0.35 };
+
 /**
  * Fremdgene (Feedback 136): Besiegte Gegner setzen DNA frei, die Zelle nimmt Bruchstücke auf (natürliche
  * Transformation, horizontaler Gentransfer). Nur für Kampf-Upgrades, zusätzlich zu Proteinen bzw. Enzymen.
@@ -105,26 +109,39 @@ export const FREMD = {
 /**
  * Phagozytose (Gen Arp2/3, Kampf-Upgrade): Kleine Gegner (Größe ≤ erlaubte Größe) werden sofort verschlungen, wenn
  * der Schwarm mindestens `need` × 0,9^(Stufe − 1) so stark ist wie sie. Gegen große Gegner (Bosse) wirkt sie nicht.
- * Kosten: Enzyme bzw. Proteine plus Fremdgene (`fremd`).
+ * Kosten: Enzyme bzw. Proteine plus Fremdgene (`fremd`). Punkt 283: Stufe `knick` ist kein Ende, danach wirkt jede Stufe
+ * schwächer (`knickEff`) und die Preise steigen je Stufe zusätzlich um ×`late` (Fremdgene also ×2 statt ×1,6).
+ * `base3`/`base4`: Grundpreis in Fremdgenen für Stufe 3 und 4; dort liefern die Wellen viel mehr Fremdgene. Der
+ * Knick kommt trotzdem früh, danach geht es langsam weiter (Stand siehe docs/design/balancing.md).
  */
-export const PHAGO = { baseCost: 600, ratio: 2, max: 25, need: 0.6, step: 0.9, fremd: { base: 90, ratio: 1.3 } };
+export const PHAGO = { baseCost: 600, ratio: 2, knick: 25, late: 1.25, need: 0.6, step: 0.9, fremd: { ratio: 1.6 }, base3: 1e12, base4: 3e7 };
+/** Verdauung verschlungener Beute (Punkt 283): Sekunden der laufenden Bildung und Zuwachs je Ausbau, siehe `digestSecs` */
+export const DIGEST = { base: 0.04, perLyso: 0.02, perPh: 0.1, perHydro: 0.1, perPhago: 0.05 };
+/** Wirksame Stufen mit Knick (Punkt 283): bis dahin voll, darüber ein Drittel */
+export function knickEff(knick: number | undefined, lvl: number): number {
+  return knick === undefined || lvl <= knick ? lvl : knick + (lvl - knick) * META_KNICK.eff;
+}
+/** Zusätzlicher Preisfaktor der Stufe `owned` + 1 über dem Knick */
+export function knickCost(knick: number | undefined, late: number, owned: number): number {
+  return Math.pow(late, Math.max(0, owned + 1 - (knick ?? Infinity)));
+}
 /** Hydrolasen-Upgrades (Kampf, Stufe 3), bezahlt mit Hydrolasen */
 export type HydroUpId = 'gross' | 'wachs' | 'virus';
-export const HYDRO_UP: { id: HydroUpId; name: string; info: string; baseCost: number; ratio: number; max: number; mult: number; gate?: Gate }[] = [
+export const HYDRO_UP: { id: HydroUpId; name: string; info: string; baseCost: number; ratio: number; /** nur für Schalter */ max?: number; /** Knickstufe */ knick?: number; mult: number; gate?: Gate }[] = [
   {
     id: 'gross', name: 'Große Nahrungsvakuole',
     info: 'Mehr Hydrolasen in den Lysosomen: Auch mittelgroße Gegner (Legionellen, Mykobakterien) lassen sich verschlingen und verdauen. Braucht Phagozytose.',
-    baseCost: 2000, ratio: 1, max: 1, mult: 1, gate: { type: 'gene', id: 'arp23' },
+    baseCost: 2e6, ratio: 1, max: 1, mult: 1, gate: { type: 'gene', id: 'arp23' },
   },
   {
     id: 'wachs', name: 'Lipasen gegen Wachs',
     info: 'Lipasen und Esterasen spalten die Mykolsäure-Wachshülle der Mykobakterien. Deren Lebenspunkte ×0,8 pro Stufe.',
-    baseCost: 400, ratio: 1.8, max: 15, mult: 0.8,
+    baseCost: 1e7, ratio: 1.8, knick: 15, mult: 0.8,
   },
   {
     id: 'virus', name: 'Nukleasen im Endosom',
     info: 'Lysosomale Nukleasen zerlegen das Erbgut eingedrungener Viren, bevor es sich vermehrt. Schaden durch Viren ×0,85 pro Stufe.',
-    baseCost: 600, ratio: 1.9, max: 15, mult: 0.85,
+    baseCost: 1.5e7, ratio: 1.9, knick: 15, mult: 0.85,
   },
 ];
 export const HYDRO = Object.fromEntries(HYDRO_UP.map((h) => [h.id, h])) as Record<HydroUpId, (typeof HYDRO_UP)[number]>;

@@ -1,12 +1,12 @@
 // Energie verteilen: ATP-Angebot, Bedarf und Raten eines Ticks
-import { CREATURE, FERMENT, GENE, META_VAL, metaEff, PROD, SINKS, STAGE2, STAGE3, STAGE4, type SinkId } from '../data';
+import { CREATURE, FERMENT, GENE, META_VAL, metaEff, PROD, SINKS, STAGE2, STAGE3, STAGE4, STRUCTURES, UPKEEP, ecoFactor, type SinkId } from '../data';
 import { cellAtp, cellDemand } from './colony';
 import { countBonus } from '../counts';
 import type { GameState } from '../state';
 import { symbiontMult } from '../symbionts';
 import { labMult, synthMult } from '../synth';
-import { energyPath, hasMito, mitoCapacity, o2PerGlucose, respirationAtp } from './eukaryote';
-import { atpPerUnit, effMult, foodMult, geneMult, genomeMult, globalMult, structMult, transportCap } from './mults';
+import { energyPath, hasMito, mitoCapacity, o2PerGlucose, respirationAtp, cristaeMult, globinMult } from './eukaryote';
+import { atpPerUnit, effMult, foodMult, geneMult, genomeMult, globalMult, structMult, transportCap, transportPer } from './mults';
 import { fighters, stageOf } from './stage';
 
 // ---------- Energie verteilen ----------
@@ -28,7 +28,7 @@ export function allocate(supply: number, demand: Record<SinkId, number>): Record
   const total = SINKS.reduce((a, k) => a + demand[k.id], 0);
   if (!PROD.atpProteinLast) {
     const f = total > 0 ? Math.min(1, supply / total) : 1;
-    return { wachstum: f, protein: f, bewegung: f, kampf: f, synthese: f, faltung: f, zellen: f };
+    return { wachstum: f, protein: f, bewegung: f, kampf: f, synthese: f, faltung: f, erhalt: f, zellen: f };
   }
   // Proteinsynthese und Faltung (Chaperone falten nur, was die Ribosomen liefern) bekommen den Rest.
   const last = demand.protein + demand.faltung;
@@ -38,7 +38,20 @@ export function allocate(supply: number, demand: Record<SinkId, number>): Record
   const fair = total > 0 ? Math.min(1, supply / total) : 1;
   const p = last > 0 ? Math.min(1, Math.max(fair * PROD.atpProteinFloor, (supply - rest) / last)) : 1;
   const f = rest > 0 ? Math.min(1, Math.max(0, supply - last * p) / rest) : 1;
-  return { wachstum: f, protein: p, bewegung: f, kampf: f, synthese: f, faltung: p, zellen: f };
+  return { wachstum: f, protein: p, bewegung: f, kampf: f, synthese: f, faltung: p, erhalt: f, zellen: f };
+}
+
+/** Größe der Zelle für den Erhaltungsbedarf: alle Organellen, sparsame zählen weniger (Punkt 279) */
+export function cellSize(s: GameState): number {
+  return STRUCTURES.reduce((a, d) => a + (s.run.structures[d.id]?.count ?? 0) * ecoFactor(s.run.structures[d.id]?.eco ?? 0), 0);
+}
+/** Erhaltungsbedarf (ATP/s), siehe `UPKEEP`; `perGlc`: ATP je Glukose mit allen Boni */
+export function upkeepAtp(s: GameState, food: number, perGlc: number): number {
+  if (stageOf(s) !== 3) return 0;
+  const size = cellSize(s);
+  const U = UPKEEP;
+  const relief = Math.pow(effMult(s, 'membran'), U.eff) * Math.pow(cristaeMult(s), U.cristae) * Math.pow(globinMult(s), U.globin);
+  return U.need * size * (size / (size + U.half)) * transportPer(s) * food * perGlc * (U.ref / Math.max(U.min, relief));
 }
 
 /** Punkt 229: Anteil des Aminosäure-Zustroms, den De novo und Labor trotz Vorrang der Ribosomen bekommen dürfen */
@@ -130,6 +143,7 @@ export function energyBudget(s: GameState, dt: number) {
     // Kosten als Anteil am ATP des Wachstums, damit sie mit der Zelle mitwachsen, aber nicht explodieren
     synthese: zytoGrowthAtp * (META_VAL.aaAtpShare * aaLvl + META_VAL.nucAtpShare * nucLvl) + s2Atp,
     faltung: r.enzymeEra ? st.chaperon.count * atpPerUnit(s, 'chaperon') * Math.pow(chapWork, W) * gm : 0,
+    erhalt: 0, // unten
     zellen: cellDemand(s, food), // ohne den Stufen-Faktor unten: hängt schon am Angebot
   };
   // Mit der Atmung leistet sich die Zelle mehr Gene, Proteine und Membranen (Energie je Gen, Lane & Martin 2010).
@@ -137,6 +151,7 @@ export function energyBudget(s: GameState, dt: number) {
   // jedes Ausbaus der Atmung fast ganz auf.
   const stageAtp = stageOf(s) === 4 ? STAGE4.atp : s3 ? STAGE3.atp : stage2 ? STAGE2.atp * (hasMito(s) ? STAGE2.atpMito : 1) : 1;
   if (stageAtp !== 1) for (const k of Object.keys(demand) as SinkId[]) if (k !== 'kampf' && k !== 'zellen') demand[k] *= stageAtp;
-  const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung + demand.zellen;
+  demand.erhalt = upkeepAtp(s, food, apg * countBonus(s, 'atp') * synthMult(s, 'nadpool') * labMult(s, 'atp'));
+  const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung + demand.erhalt + demand.zellen;
   return { cap, food, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, respired, mitoCap, o2Glc, o2Used, respAtp, stageAtp, colonyAtp };
 }

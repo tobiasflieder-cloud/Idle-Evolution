@@ -1,8 +1,8 @@
 <script lang="ts">
   // Ein Upgrade-Pfad (Ertrag, Sparsamkeit, Spezial) einer Struktur: Stufe, Wirkung, Kosten, Kaufknopf.
-  // Wird im Upgrade-Fenster und im Reiter „Upgrades“ der Zellübersicht benutzt (Feedback 115).
+  // Aufgeklappt unter einer Zeile der Upgrade-Tabelle (Punkt 285).
   import { store } from '../game.svelte';
-  import { BOOST_LABEL, ECO, ecoFactor, type StructureId } from '../../core/data';
+  import { BOOST_LABEL, ECO, ecoFactor, OXY, type StructureId } from '../../core/data';
   import { quotePath, buyPath, pathLevel, pathLock, pathGateObj, pathRes, structDef, GROEL_LOCK, type PathId } from '../../core/actions';
   import Icon from './Icon.svelte';
   import { atpPerUnit } from '../../core/tick';
@@ -23,12 +23,13 @@
   const e = $derived(d[p]!);
   const lvl = $derived(pathLevel(s, id, p));
   const lock = $derived(pathLock(s, id, p));
-  const q = $derived(quotePath(s, id, p));
+  const q = $derived(quotePath(s, id, p, 1));
   const gate = $derived(pathGateObj(s, id, p));
-  /** Wirkung des Kaufs (bei ×10/Max die Wirkung aller gekauften Stufen) */
+  /** Wirkung des Kaufs */
   function fx(n: number): string {
     if (p === 'eco') return `ATP-Bedarf ${fmtFactor(ecoFactor(lvl + n) / ecoFactor(lvl))}`;
     if (p === 'special') return `${fmtFactor(Math.pow(e.mult, n))} ${BOOST_LABEL[d.special!.kind]}`;
+    if (id === 'globin') return `ATP-Schritt je Meilenstein ${fmtFactor((1 + OXY.globinAff * (lvl + n)) / (1 + OXY.globinAff * lvl))}`; // Punkt 283
     return `${fmtFactor(Math.pow(e.mult, n))} ${MAIN_LABEL[id]}`;
   }
 </script>
@@ -52,7 +53,7 @@
   {:else if gate}
     <GateButton {gate} {onjump}><Amt res={pathRes(s, p)} value={fmt(q.cost)} /></GateButton>
   {:else}
-    <button class="btn rose pbtn" class:afford={q.ok} disabled={!q.ok} onclick={() => buyPath(s, id, p) && sfx('buy')}>
+    <button class="btn rose pbtn" class:afford={q.ok} disabled={!q.ok} onclick={() => buyPath(s, id, p, 1) && sfx('buy')}>
       <span class="pl"><b class="fx">{fx(q.n)}</b></span>
       <span class="pc"><Amt res={pathRes(s, p)} value={fmt(q.cost)} /><span class="lvl">Stufe {lvl} → {lvl + q.n}</span></span>
     </button>

@@ -98,18 +98,18 @@ describe('280/282: Gene der Endosymbionten im Zellkern', () => {
 });
 
 describe('281: Vorschau am Genom-Strang', () => {
-  it('Stelle auf dem Strang: Abschnitt n reicht von n − 1 bis n', () => {
+  it('Stelle auf dem Strang: erreichte Abschnitte sind voll, der nächste füllt sich (Punkt 284)', () => {
     expect(strandPos(0)).toBe(0);
-    expect(strandPos(sectionStart(1))).toBe(0);
-    expect(strandPos(sectionStart(5))).toBeCloseTo(4, 9);
-    expect(strandPos(1.5 * sectionStart(5))).toBeCloseTo(4.5, 9);
+    expect(strandPos(sectionStart(1))).toBe(1);
+    expect(strandPos(sectionStart(5))).toBeCloseTo(5, 9);
+    expect(strandPos(1.5 * sectionStart(5))).toBeCloseTo(5.5, 9);
   });
   it('Bereich von jetzt bis nach dem Wechsel, wächst mit der DNA', () => {
     const k = sectionStart(10);
     const a = genomePreview(k, 0.2 * k)!, b = genomePreview(k, 3 * k)!;
     expect(a).toMatchObject({ section: 10, added: 0, miles: [] });
-    expect(a.from).toBeCloseTo(9, 9);
-    expect(a.to).toBeCloseTo(9.2, 9);
+    expect(a.from).toBeCloseTo(10, 9);
+    expect(a.to).toBeCloseTo(10.2, 9);
     expect(b).toMatchObject({ section: 12, added: 2 });
     expect(b.to).toBeGreaterThan(a.to);
     expect(genomePreview(k, 0)).toBeNull();

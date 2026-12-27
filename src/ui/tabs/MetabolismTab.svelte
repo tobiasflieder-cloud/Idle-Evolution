@@ -45,6 +45,7 @@
     (id === 'kampf' && s.run.creatures > 0) ||
     (id === 'synthese' && (s.run.meta.aaTransport > 0 || s.run.meta.denovo > 0 || (['fettsaeure', 'golgi', 'globin', 'lysosom', 'ser'] as const).some((k) => s.run.structures[k].count > 0))) ||
     (id === 'zellen' && s.live.sinkDemand.zellen > 0) ||
+    (id === 'erhalt' && s.live.sinkDemand.erhalt > 0) ||
     (id === 'faltung' && s.run.structures.chaperon.count > 0);
 
   // ---------- Energiekette (Feedback 138): Umgebung → Aufnahme → Umwandlung → ATP ----------
@@ -215,7 +216,7 @@
         const eco = ecoOf(k.id);
         const sid = SINK_STRUCT[k.id];
         if (!eco || !sid || eco.text.startsWith('Sparsamkeit voll')) continue;
-        out.push({ key: 'eco-' + k.id, label: `Sparsamkeit ${structDef(s, sid).name}`, note: `${k.name} braucht weniger ATP · ${eco.text}`, go: () => { store.upFilter = eco.open ? 'eco' : store.upFilter; jumpTo('zelle', 'up-' + sid); } });
+        out.push({ key: 'eco-' + k.id, label: `Sparsamkeit ${structDef(s, sid).name}`, note: `${k.name} braucht weniger ATP · ${eco.text}`, go: () => { store.upOpen = { id: sid, col: 'eco' }; jumpTo('zelle', 'up-' + sid); } });
       }
     }
     return out.filter((x): x is Lever => !!x);
@@ -640,7 +641,7 @@
           <span class="small faint">{k.info}</span>
           <Bar value={share} color={topSink === k.id ? 'var(--r-atp)' : 'var(--ochre)'} height={7} />
           {#if eco}
-            {#if eco.open && eco.sid}<button class="ecob small" onclick={() => { store.upFilter = 'eco'; jumpTo('zelle', 'up-' + eco.sid); }}>{eco.text} ›</button>
+            {#if eco.open && eco.sid}<button class="ecob small" onclick={() => { store.upOpen = { id: eco.sid!, col: 'eco' }; jumpTo('zelle', 'up-' + eco.sid); }}>{eco.text} ›</button>
             {:else}<span class="tiny faint">{eco.text}</span>{/if}
           {/if}
         </div>

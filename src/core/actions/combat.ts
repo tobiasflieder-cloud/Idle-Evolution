@@ -1,8 +1,8 @@
 // Kampf-Käufe: Jägerzellen, Merkmale, Kampf-Enzyme, Phagozytose, Hydrolasen, Boss-Start
-import { CENZ, CREATURE, FREMD, HYDRO, HYDRO4, PHAGO, TRAIT, TRAIT2, TRAIT4, type CombatEnzId, type HydroUpId, type TraitId } from '../data';
+import { CENZ, CREATURE, FREMD, HYDRO, HYDRO4, knickCost, META_KNICK, PHAGO, TRAIT, TRAIT2, TRAIT4, type CombatEnzId, type HydroUpId, type TraitId } from '../data';
 import { D, type Num } from '../num';
 import type { GameState } from '../state';
-import { fighterName, fighters, fremdPrice, geneMult, scaleOf, stageOf } from '../tick';
+import { fighterName, fighters, fremdPrice, geneMult, phagoGenes, scaleOf, stageOf } from '../tick';
 import { buyCell, quoteCell } from './cells';
 import { gateMissing } from './gates';
 import { emit } from './log';
@@ -70,8 +70,8 @@ export function phagoOpen(s: GameState): boolean {
 }
 export function quotePhago(s: GameState): Quote {
   const lvl = s.run.phago ?? 0;
-  const q = quote(s.run.enzStock ?? D(0), PHAGO.baseCost * scaleOf(s, 'enz'), steep(s, PHAGO.ratio), lvl, 1, PHAGO.max);
-  const genes = D(fremdPrice(s, PHAGO.fremd, lvl));
+  const q = quote(s.run.enzStock ?? D(0), PHAGO.baseCost * scaleOf(s, 'enz'), steep(s, PHAGO.ratio), lvl, 1, Infinity, (n) => knickCost(PHAGO.knick, PHAGO.late, n));
+  const genes = D(phagoGenes(s, lvl));
   return { ...q, genes, ok: q.ok && (s.run.fremdgene ?? D(0)).gte(genes) };
 }
 export function buyPhago(s: GameState): boolean {
@@ -91,7 +91,7 @@ export function hydroOpen(s: GameState): boolean {
 }
 export function quoteHydro(s: GameState, id: HydroUpId): Quote {
   const d = HYDRO[id];
-  return quote(s.run.hydrolases ?? D(0), d.baseCost * scaleOf(s, 'prot'), steep(s, d.ratio), s.run.hydro?.[id] ?? 0, 1, d.max);
+  return quote(s.run.hydrolases ?? D(0), d.baseCost * scaleOf(s, 'prot'), steep(s, d.ratio), s.run.hydro?.[id] ?? 0, 1, d.max ?? Infinity, (n) => knickCost(d.knick, META_KNICK.cost, n));
 }
 /** Name und Text eines Hydrolasen-Upgrades in der aktuellen Stufe */
 export function hydroText(s: GameState, id: HydroUpId): { name: string; info: string } {

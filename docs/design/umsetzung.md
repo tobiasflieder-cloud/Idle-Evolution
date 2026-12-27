@@ -180,6 +180,7 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Freischaltungen** (`hasMilestone`): Grundstock in `newRun` (`START_STOCK` je Stufe, auch nach einer Evolution) · Paketkauf `branchPlan`/`buyBranch` (günstigste Stufe zuerst, auch Gene, die der Kauf erst öffnet; Kernhülle, Mitochondrium, Eukaryot und Zellverbund nie) · Auto-Kauf der Merkmale (`trait:…` in `settings.auto`, Start aus, Grenze der Proteine gilt auch für Fremdgene) · fünfter Syntheseplatz (`slotMax`) · Labor-Ausbauten mit `mile`.
 - **Wegmarken** ohne `unlock` erscheinen nur am Strang, nicht im Fenster „Neu freigeschaltet“ (`MilestoneNews.svelte`).
 - **Vorschau des nächsten Wechsels (v0.72.0, Punkt 281):** `genomePreview(kbp, gain)` liefert Anfang und Ende auf dem Strang (`strandPos`, in Abschnitten) und die Meilensteine dazwischen. Unter der Schwelle gilt die DNA, die es an der Schwelle gäbe. In `GenomeStrand.svelte` liegt sie als eigene Ebene über dem Strang; nur deren Deckkraft ist animiert, und ihre Breite springt in ganzen Pixeln. So zeichnet das Handy den Strang nicht ständig neu. Bei „Bewegung reduzieren“ leuchtet sie ruhig.
+- **Füllstand (v0.73.0, Punkt 284):** `strandPos` = erreichte Abschnitte + Anteil am nächsten. Der Strang liegt grau darunter, darüber eine farbige Ebene bis zum Füllstand und eine pulsierende bis zum Stand nach dem Wechsel.
 - **Bewusst nicht:** wählbare Umweltbedingungen (Tobi: kein Lauf darf schlechter werden).
 
 **Energie-Hebel und Sparsamkeit (v0.68.0, Punkte 276, 278)**
@@ -188,3 +189,8 @@ Diese Entscheidungen hat Claude beim Bauen getroffen. Alles ist vorläufig und k
 - **Gegengewicht:** `STAGE2.atpMito` 14 und `STAGE3.atp` 1000. Ein laufender Stand gleicht das in Stufe 3 ab etwa 4 Cristae aus.
 - **Sparsamkeit:** `ECO` in `core/data/structures.ts` mit `ecoFactor`, `ecoMax` (Stufe 24) und `ecoCostMult`. Untergrenze ×0,15: Ganz ohne Energie läuft kein Stoffwechsel. Stufen über dem Knick sind bei „Alle +1“ Zugabe wie im Stoffwechsel.
 - **Nicht angeglichen:** Die gleichnamige „Transporter-Affinität“ des Fettsäure-Transporters und die „Häm-Affinität“ der Globine sind eigene Pfade. Die Membran-Werte gelten in allen Stufen.
+
+**Kacheln und Upgrade-Tabelle (v0.73.0, Punkt 285)**
+- **Texte:** `ui/structInfo.ts` liefert Hauptwirkung (Kachel) und ganze Wirkung mit Hinweis (aufgeklappte Tabellenzeile).
+- **„Alle bezahlbaren +1“ (`buyAffordable`):** hebt jeden bezahlbaren Pfad um eine Stufe, billigste zuerst, bis Proteine oder Enzyme nicht mehr reichen. Anders als „Alle +1“ in den übrigen Bereichen kauft es auch einen Teil. Die Zahl im Knopf sagt, wie viele es sind.
+- **Sprünge** zur Tabelle (`up-…`) klappen über `store.upOpen` gleich die passende Spalte auf.

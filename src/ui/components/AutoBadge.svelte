@@ -5,7 +5,7 @@
   import { store } from '../game.svelte';
   import { autoBadgeOf } from '../../core/actions';
 
-  let { k }: { k: string } = $props();
+  let { k, mini = false }: { k: string; /** nur „A“ (Kacheln) */ mini?: boolean } = $props();
   const s = $derived(store.s);
   const st = $derived(autoBadgeOf(s, k));
   const on = $derived(st.on);
@@ -14,8 +14,8 @@
 
 {#if on}
   <span class="aw">
-    <span class="badge tiny" class:paused title={paused ? 'Auto pausiert: bringt gerade nichts' : 'Läuft automatisch'}>Auto</span>
-    {#if paused}<span class="tiny faint pause">pausiert</span>{/if}
+    <span class="badge tiny" class:paused title={paused ? 'Auto pausiert: bringt gerade nichts' : 'Läuft automatisch'}>{mini ? 'A' : 'Auto'}</span>
+    {#if paused && !mini}<span class="tiny faint pause">pausiert</span>{/if}
   </span>
 {/if}
 

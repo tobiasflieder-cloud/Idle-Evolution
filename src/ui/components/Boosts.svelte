@@ -6,6 +6,8 @@
   import Amt from './Amt.svelte';
 
   let { boosts }: { boosts: Partial<Record<BoostKind, number>> } = $props();
+  /** Globine (Punkt 283): feste Schritte statt Faktor */
+  const val = (k: string, v: number) => (k === 'o2' ? `+${v}` : fmtFactor(v));
   const RES_OF: Partial<Record<BoostKind, ResId>> = {
     biomass: 'biomasse', amino: 'aminosaeure', uptake: 'glukose',
     ribo: 'protein', protOut: 'protein', nukDna: 'dna', loot: 'beutereste', fold: 'enzym',
@@ -14,5 +16,5 @@
 
 {#each Object.entries(boosts) as [k, v], i}
   {@const r = RES_OF[k as BoostKind]}
-  {#if i > 0}<span>, </span>{/if}<span>{BOOST_LABEL[k as BoostKind]}&nbsp;</span>{#if r}<Amt {...{ res: r }} value={fmtFactor(v!)} icon={false} strong />{:else}<b>{fmtFactor(v!)}</b>{/if}
+  {#if i > 0}<span>, </span>{/if}<span>{BOOST_LABEL[k as BoostKind]}&nbsp;</span>{#if r}<Amt {...{ res: r }} value={val(k, v!)} icon={false} strong />{:else}<b>{val(k, v!)}</b>{/if}
 {/each}

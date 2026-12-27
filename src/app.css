@@ -199,6 +199,7 @@ button.btn.pbtn, .btn.pbtn.pbtn { display: inline-flex; flex-direction: column; 
 .muted { color: var(--ink-2); }
 .faint { color: var(--ink-3); }
 .small { font-size: 0.85rem; }
+.tiny { font-size: 0.72rem; }
 
 /* Organischer Knopf */
 .btn {
