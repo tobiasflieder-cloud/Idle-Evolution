@@ -37,6 +37,7 @@
      2. **Balancing:** AS-Bildung in Stufe 3 so anheben bzw. an die Ribosomen koppeln, dass Mangel zeitweise auftritt, aber nicht dauerhaft (Sim: Anteil der Zeit mit Mangel < 50 %, heute vermutlich fast 100 %).
      3. **Anzeige:** Leichter Mangel (Proteinbildung um weniger als ~10 % gebremst) nicht als Warnung markieren, erst deutlicher Mangel; in der Kachel stattdessen dezent „AS-begrenzt“.
      4. Hinweis bei Ribosomen, wenn sie gerade nichts bringen („Ribosomen warten auf Aminosäuren“).
+   - **Tobi (27.12.): Er baut schon alle AS-Hebel aus und kommt trotzdem nicht dagegen an → Vorschlag 2, moderat nachjustieren.**
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
