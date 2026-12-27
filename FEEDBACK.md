@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 287.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 288.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -38,6 +38,7 @@
      3. **Anzeige:** Leichter Mangel (Proteinbildung um weniger als ~10 % gebremst) nicht als Warnung markieren, erst deutlicher Mangel; in der Kachel stattdessen dezent „AS-begrenzt“.
      4. Hinweis bei Ribosomen, wenn sie gerade nichts bringen („Ribosomen warten auf Aminosäuren“).
    - **Tobi (27.12.): Er baut schon alle AS-Hebel aus und kommt trotzdem nicht dagegen an → Vorschlag 2, moderat nachjustieren.**
+287. **Neues Design v0.73.0: Kosten in der Upgrade-Tabelle fehlen, Kampfkraft zu klein (Tobi, 27.12., Screenshots):** (1) In der Upgrade-Tabelle (285 C) stehen nur die Stufen (54, 24✓, ★3); die Kosten sieht man erst nach dem Antippen. Vorschlag: unter jeder Zahl klein den Preis der nächsten Stufe mit Währungs-Piktogramm (z. B. „54“ groß, darunter „3 kg“), bei Platzmangel nur Zahl + Kürzel; grün/grau wie bisher. (2) In der festen Kampfanzeige (285 D) steht die Zeile „Schaden 1,0e24/s · Kraft 8,6e21 zu 2,6e25“ in kleiner Schrift; die Kampfkraft beider Seiten ist der wichtigste Vergleich. Vorschlag: eigene Zeile mit zwei großen Werten „Du 8,6e21 ⚔ Gegner 2,6e25“ (Gegner rot, wenn stärker), dazu klein das Verhältnis (×3.000); Schaden/LP in kleinerer Zeile darunter.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)

@@ -1,6 +1,6 @@
-# Bauauftrag v0.74.0: Aminosäuren nachjustieren
+# Bauauftrag v0.74.0: Aminosäuren nachjustieren, Kosten in der Tabelle, Kampfkraft größer
 
-Ausgangsstand: `main` (v0.73.0). Lies `CLAUDE.md`, `GAME_DESIGN.md` und **Punkt 286** in `FEEDBACK.md`.
+Ausgangsstand: `main` (v0.73.0). Lies `CLAUDE.md`, `GAME_DESIGN.md` und **Punkte 286 und 287** in `FEEDBACK.md`.
 
 ## Aminosäuren (Punkt 286)
 - **Das Problem:** Im Eukaryoten ist Tobi fast die ganze Zeit im Aminosäure-Mangel, obwohl er alle Hebel für Aminosäuren ausbaut: Aminosäure-Synthese, Aminosäure-Transporter, Ausbeute und Transaminasen im Labor. Die Ribosomen verbrauchen alles (`core/tick/loop.ts`).
@@ -17,11 +17,15 @@ Ausgangsstand: `main` (v0.73.0). Lies `CLAUDE.md`, `GAME_DESIGN.md` und **Punkt 
 - Die Proteine dürfen dadurch nicht überlaufen. Die Proteinrate soll weiterhin von Ribosomen **und** Aminosäuren abhängen.
 - Prüfe, dass die Tagesziele der Stufen gleich bleiben.
 
+## Design-Nachbesserung zu v0.73.0 (Punkt 287)
+- **Kosten in der Upgrade-Tabelle:** In jeder Zelle steht unter der Stufe klein der **Preis der nächsten Stufe** mit dem Piktogramm der Währung, z. B. groß „54“, darunter klein „3 kg“. Grün und grau wie bisher (bezahlbar oder zu teuer). Ist der Knick erreicht, bleibt der Preis sichtbar. Die Tabelle muss auf 360 px Breite lesbar bleiben: Wird es zu eng, die Kosten kürzer formatieren, nicht umbrechen.
+- **Kampfkraft größer:** In der festen Kampfanzeige bekommt der Vergleich der Kampfkraft eine eigene Zeile mit zwei **großen** Werten: „Du 8,6e21“ gegen „Gegner 2,6e25“. Der Gegner ist rot, wenn er stärker ist, und grün, wenn er schwächer ist. Daneben steht klein das Verhältnis, z. B. „×3.000“. Schaden und LP rücken in eine kleinere Zeile darunter. Der Boss-Hinweis („Boss wartet“) bleibt.
+
 ## Abschluss
-- Test für die neue Wirkung.
+- Test für die neue Wirkung. Die Anzeige auf 360 und 412 px Breite prüfen.
 - `npm run check` und `npm test` müssen grün sein.
 - Simulation: Neuen Stand in `docs/design/balancing.md` eintragen, den alten nach `docs/archiv/balancing-verlauf.md` verschieben.
 - Version **0.74.0** in `package.json`, `CHANGELOG.md` und `src/ui/version.ts`.
-- Punkt 286 mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+- Punkte 286 und 287 mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 - `AUFTRAG.md` löschen.
 - **Stand auf `main` bringen**, nach Rückfrage bei Tobi.
