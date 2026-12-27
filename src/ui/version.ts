@@ -5,6 +5,12 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.74.0': [
+    'Weniger Aminosäure-Mangel: Auto und „Alle bezahlbaren +1“ kaufen den Ertrag der Ribosomen erst, wenn genug Aminosäuren da sind. Deine Proteine fließen so in Upgrades, die wirklich etwas bringen.',
+    'Als Eukaryot und im Zellverbund bildet die Zelle ein Viertel mehr Aminosäuren: Sie zerlegt ausgediente Proteine und verwertet sie wieder (Autophagie).',
+    'Upgrade-Tabelle: Unter jeder Stufe steht jetzt klein, was die nächste kostet.',
+    'Kampf: Deine Kampfkraft und die des Gegners stehen groß nebeneinander, dazwischen das Verhältnis.',
+  ],
   '0.73.0': [
     'Weniger Scrollen: Strukturen stehen als Kacheln in zwei Spalten, die Zelle klappt beim Scrollen zu einem Streifen ein. Upgrades sind eine Tabelle: tippen kauft +1, gedrückt halten zeigt Wirkung und Preis. Dazu „Alle bezahlbaren +1“.',
     'Kampf-Reiter: Welle, Lebenspunkte und Auto bleiben immer oben stehen. Darunter Merkmale, Enzyme, Fressen und Symbionten.',

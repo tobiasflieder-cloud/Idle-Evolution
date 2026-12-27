@@ -77,6 +77,27 @@ export function fmtMass(pgIn: NumLike): string {
   return `${fmtSmall(pg.toNumber(), 3)} pg`;
 }
 
+/**
+ * Punkt 287 (v0.74.0): kürzeste Schreibweise für enge Stellen (Preise in der Upgrade-Tabelle): höchstens zwei Ziffern
+ * oder die ganze Zahl vor dem Komma. „1,23 k“ → „1,2 k“, „45,6 M“ → „46 M“, „4,56e21“ → „4,6e21“.
+ */
+export function compact(text: string): string {
+  const m = /^(\d+(?:,\d+)?)(.*)$/.exec(text);
+  if (!m) return text;
+  const v = Number(m[1].replace(',', '.'));
+  const n = v >= 9.95 ? Math.round(v) : Math.round(v * 10) / 10;
+  return (v > 0 && n === 0 ? m[1] : String(n).replace('.', ',')) + m[2];
+}
+
+/** Punkt 287: Wievielmal so stark? „×1,3“, „×45“, „×3.000“, ab einer Million mit Kürzel */
+export function fmtTimes(x: number): string {
+  if (!Number.isFinite(x)) return '×∞';
+  if (x >= 999500) return '×' + compact(fmt(x));
+  if (x < 9.95) return '×' + fmtSmall(x, 1);
+  const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(x)) - 1));
+  return '×' + (Math.round(x / p) * p).toLocaleString('de-DE', { useGrouping: true, maximumFractionDigits: 0 });
+}
+
 const AREA_UNITS: [number, string][] = [[1e18, 'km²'], [1e12, 'm²'], [1e10, 'dm²'], [1e8, 'cm²'], [1e6, 'mm²']];
 /** Fläche in µm² → passende Einheit (µm² … km²), drei gültige Stellen; unter 0,01 mm² in µm² */
 export function fmtArea(um2: number): string {

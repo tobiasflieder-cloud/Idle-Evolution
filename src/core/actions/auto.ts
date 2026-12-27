@@ -1,5 +1,5 @@
 // Auto-Kauf (Strukturen und Ertrag)
-import { CELL, PROD, STRUCT, TRAITS, TRAIT, type StructureId, type CellTypeId, type TraitId } from '../data';
+import { CELL, GENE, PROD, STRUCT, TRAITS, TRAIT, type StructureId, type CellTypeId, type TraitId } from '../data';
 import { hasMilestone } from '../genome';
 import { D, costSeries, type Num } from '../num';
 import type { GameState } from '../state';
@@ -14,7 +14,7 @@ import { lipidCostFor, structDef, structureUnlocked, structureVisible, structure
 import { pathGate, pathLock, pathUnlocked, quotePath, upBudget, upPay, upRes } from './upgrades';
 
 // ---------- Auto-Kauf (Feedback 117, 208; Punkt 220: nur Strukturen) ----------
-export const AUTO = { every: 5 };
+export const AUTO = { every: 5, /** Punkt 286: Aminosäuren je Ribosomen-Leistung, ab der Auto den Ribosomen-Ertrag kauft */ riboReserve: 1.2 };
 /** Auto-Kauf freigeschaltet (Gen lac-Operon)? */
 export function autoUnlocked(s: GameState): boolean {
   return (s.prestige.genes.operon ?? 0) > 0;
@@ -75,14 +75,29 @@ export function autoLabel(s: GameState, key: string): string {
   return STRUCT[key as StructureId] ? structDef(s, key as StructureId).name : key;
 }
 /**
+ * Punkt 286 (v0.74.0): Lohnt eine weitere Ertrag-Stufe der Ribosomen (×1,45) gerade nicht? Erst wenn die Zelle mindestens
+ * `AUTO.riboReserve`-mal so viele Aminosäuren bekommt, wie die Ribosomen schaffen, oder solange trpL die Bildung noch mit
+ * hochzieht. Vorher kaufte der Auto-Kauf den Ertrag trotz Mangel weiter; die Ribosomen konnten dann bis zu 200-mal mehr
+ * verarbeiten, als die Zelle bildet, und kein Ausbau kam mehr dagegen an.
+ */
+export function riboEffIdle(s: GameState): boolean {
+  const L = s.live;
+  if (L.riboMax <= 0) return false;
+  const lvl = Math.min(s.prestige.genes.trpL ?? 0, GENE.trpL.max);
+  if (lvl > 0 && L.aminoAtt < 1 + 2 * lvl - 1e-9) return false;
+  return L.aminoProd + L.aminoImport < AUTO.riboReserve * L.riboMax;
+}
+/**
  * Punkt 208: Ein Kauf bringt gerade nichts (gleiche Bedingung wie der Hinweis an der Struktur). Ribosomen: es fehlen
  * Aminosäuren und trpL zieht nicht mehr nach; Chaperone: falten schon die Hälfte aller neuen Proteine (Höchstwert).
+ * Punkt 286 (v0.74.0): auch der Ertrag der Ribosomen pausiert (`riboEffIdle`).
  * Membran und Geißel entfallen seit v0.53.0 (Punkt 223): Die Membran bringt immer mehr Energie, die Geißel mehr Beute.
  */
 export function autoPointless(s: GameState, key: string): boolean {
   const L = s.live;
   switch (key) {
     // v0.53.0: auch bei ATP-Mangel der Proteinsynthese pausieren (sonst kauft der Auto-Kauf Ribosomen, die noch mehr ATP brauchen)
+    case 'eff:ribosom': return L.riboLimit === 'atp' || riboEffIdle(s);
     case 'ribosom': return (L.riboLimit === 'amino' && !trpLRiboGain(s)) || L.riboLimit === 'atp';
     case 'chaperon': {
       const half = L.proteinRate * PROD.foldShareMax;
@@ -115,7 +130,7 @@ export function autoEffEntries(s: GameState): AutoEntry[] {
     const key = autoKey.eff(d.id);
     const lock = !structureUnlocked(s, d.id) ? 'erst freischalten' : !pathUnlocked(s, d.id, 'eff') ? (pathLock(s, d.id, 'eff') ?? 'gesperrt') : null;
     const on = autoOn(s, key);
-    return { key, name: autoLabel(s, key), lock, on, paused: !lock && on && !!pathGate(s, d.id, 'eff') };
+    return { key, name: autoLabel(s, key), lock, on, paused: !lock && on && (!!pathGate(s, d.id, 'eff') || autoPointless(s, key)) };
   });
 }
 /** Punkt 272: Gruppe „Merkmale“ im Menü, nur mit dem Meilenstein Transposons */
@@ -141,7 +156,7 @@ export function autoBadgeOf(s: GameState, key: string): { on: boolean; paused: b
   if (isEffAutoKey(key)) {
     const id = key.slice(4) as StructureId;
     const on = autoOn(s, key);
-    return { on, paused: on && !!pathGate(s, id, 'eff') };
+    return { on, paused: on && (!!pathGate(s, id, 'eff') || autoPointless(s, key)) };
   }
   if (isTraitAutoKey(key)) { const on = autoOn(s, key); return { on, paused: on && !!traitGate(s) }; }
   const on = autoUnlocked(s) && autoOn(s, key);
@@ -242,7 +257,7 @@ function autoBuyEff(s: GameState, stats?: AutoStats): number {
   const cands: { id: StructureId; cost: Num }[] = [];
   for (const d of Object.values(STRUCT)) {
     if (!d.eff || !structureVisible(s, d.id) || !structureUnlocked(s, d.id)) continue;
-    if (!autoOn(s, autoKey.eff(d.id)) || !pathUnlocked(s, d.id, 'eff') || pathGate(s, d.id, 'eff')) continue;
+    if (!autoOn(s, autoKey.eff(d.id)) || !pathUnlocked(s, d.id, 'eff') || pathGate(s, d.id, 'eff') || autoPointless(s, autoKey.eff(d.id))) continue;
     const q = quotePath(s, d.id, 'eff', 1);
     if (!q || q.n === 0) continue;
     cands.push({ id: d.id, cost: q.cost });

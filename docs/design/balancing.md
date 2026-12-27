@@ -50,26 +50,28 @@ Das Spiel soll deutlich länger tragen. Zeiten sind **Kalendertage** (echte Zeit
 
 ## Aktueller Balancing-Stand
 
-- **Balancing-Stand v0.73.0 (Eukaryot: Energie, Kampfdauer, Verdauung; Profile `ziel`, `dna`, `viel`):** Stufe 1 und 2 sind unverändert. Gerechnet ab dem Beginn der Stufe Eukaryot aus dem durchgehenden Lauf von v0.72.0, bis hinter das Ende des Zellverbunds.
-  - **Tagesziele (Kalendertag ab Spielstart, in Klammern v0.72.0):**
+- **Balancing-Stand v0.74.0 (Aminosäuren im Eukaryoten, Punkt 286; Profile `ziel`, `dna`, `viel`):** Drei durchgehende Läufe über 45 Generationen, verglichen mit denselben Läufen auf v0.73.0. Stufe 1 ist unverändert.
+  - **Zeit mit Aminosäure-Mangel (Anteil der aktiven Zeit, `riboLimit` = `amino`; in Klammern v0.73.0):**
 
-    | | Eukaryot | Mimivirus besiegt | Zellverbund | *D. caveatum* besiegt | Dauer Eukaryot | Dauer Verbund |
-    |---|---|---|---|---|---|---|
-    | **Ziel-Profil** | 22,0 | 39,5 (40,0) | 40,3 (42,0) | 65,1 (64,3) | 18,3 (20,0) | **24,8** ✔ (22,3) |
-    | **DNA zuerst** | 23,0 | 39,1 (39,0) | 41,1 (40,0) | 64,1 (64,1) | 18,1 (17,0) | **23,0** ✔ (24,1) |
-    | **Vielspieler** | 19,5 | 34,5 (34,5) | 35,6 (36,0) | 56,6 (57,7) | 16,1 (16,5) | **21,0** ✔ (21,7) |
+    | | Eukaryot, ganzer Lauf | Eukaryot, zweite Hälfte | Zellverbund, ganzer Lauf | Zellverbund, zweite Hälfte |
+    |---|---|---|---|---|
+    | **Ziel-Profil** | **19 %** (99 %) | **16 %** (100 %) | 43 % (56 %) | 43 % (52 %) |
+    | **DNA zuerst** | **15 %** (100 %) | **14 %** (100 %) | 49 % (58 %) | 49 % (55 %) |
+    | **Vielspieler** | **14 %** (100 %) | **10 %** (100 %) | 72 % (90 %) | 76 % (88 %) |
 
-  - **Kampf im Eukaryoten (Tage nach dem Eintritt, in Klammern v0.72.0):**
+    Ziel unter 50 % ✔ im Eukaryoten. Die Verdauungs-Beute aus v0.73.0 allein half nicht. Deckung (Bildung ÷ Leistung der Ribosomen) im Median meist 0,9–1,1 statt 0,01–0,02 (ab *Genomduplikation* vorher 0,6–0,75).
+  - **Ausnahme erste Generation als Eukaryot:** 56–74 % der Zeit, zweite Hälfte 75–100 %. Der Mangel ist dort aber mild (Deckung im Median 0,85–0,88), ab der zweiten Generation 0–38 %.
+  - **Zellverbund, zu beobachten:** In den ersten 7–8 Generationen fehlen weiter meist Aminosäuren (Deckung 0,6–1,0 statt 0,02). Dort endet der Zytoplasma-Ertrag bis Welle 25 bei Stufe 19 (Tor), die Bildung kann also kaum wachsen. Danach ist der Mangel fast weg.
+  - **Proteine:** Rate je Generation im Eukaryoten am Ende im Ziel- und DNA-Profil meist ×0,7–1,6 gegenüber v0.73.0 (einmal ×2,9), kein Überlauf. Autophagie ×1,25; mit ×1,5 stieg die Rate auf etwa das 1,7-Fache, mit ×2 auf das 2,7- bis 4,4-Fache.
+  - **Tagesziele (Kalendertag ab Spielstart, in Klammern v0.73.0):**
 
-    | | Welle 15 | Welle 20 | Welle 35 | Welle 40 | Zellverbund |
-    |---|---|---|---|---|---|
-    | Ziel-Profil | 0,6 (0,5) | 7,0 (7,0) | 15,1 (15,2) | 17,5 (18,0) | 18,3 (20,0) |
-    | DNA zuerst | 0,5 (0,5) | **7,0 (5,1)** | 14,0 (13,2) | 16,1 (16,0) | 18,1 (17,0) |
-    | Vielspieler | 0,1 (0,1) | 4,5 (4,5) | 13,1 (12,6) | 15,0 (15,0) | 16,1 (16,5) |
+    | | Eukaryot | Wimpertierchen | Mimivirus besiegt | Zellverbund | *D. caveatum* besiegt | Dauer Eukaryot | Dauer Verbund |
+    |---|---|---|---|---|---|---|---|
+    | **Ziel-Profil** | 22,0 (22,0) | 29,0 (28,0) | 39,0 (38,0) | 41,0 (40,0) | 62,1 (61,1) | 19,0 (18,0) | **21,1** ✔ (21,1) |
+    | **DNA zuerst** | 23,0 (23,0) | 27,0 (26,3) | 37,5 (37,6) | 39,6 (38,3) | 59,2 (63,5) | 16,6 (15,3) | 19,6 (25,2) |
+    | **Vielspieler** | 19,1 (19,5) | 22,5 (22,4) | 33,3 (32,3) | 34,0 (32,3) | 56,5 (58,2) | 14,9 (12,8) | 22,5 (25,9) |
 
-    Die Bosse stehen fast überall am selben Tag. **Ausnahme:** Im Profil „DNA zuerst“ fällt das Wimpertierchen eine Generation später.
-  - **Punkt 279, ATP-Auslastung im Eukaryoten (Median aktiv je Generation, `UPKEEP`):** Ziel 56 · 44 · 41 · 34 · 39 · 38 · 29 %, DNA zuerst 47 · 43 · 35 · 40 · 39 · 31 · 29 %, Vielspieler 50 · 44 · 38 · 43 · 40 · 40 · 31 · 30 %. Median der Stufe **39 / 39 / 41 %** (v0.72.0: 1 %), Ziel 30–60 % ✔. Über 100 % nur kurz, höchstens 1 % der Zeit. Der Fortschritt wird dadurch nicht langsamer.
-  - **ATP im Zellverbund:** Median 45 / 44 / 54 %, über 100 % 15 / 11 / 9 % der Zeit (v0.72.0: 44 / 47 / 52 %, 11 / 11 / 7 %). **Zu beobachten:** Die erste Generation ist knapper, im Ziel-Profil 101 % im Median. Dort tritt der Bot zwei Tage früher und mit weniger DNA ein, und die Globine bringen weniger ATP als bis v0.72.0.
-  - **Dauer der Kämpfe (Median je Generation):** Bosse 9–22 s (v0.72.0: 1–6 s). Kämpfe gegen normale Gegner, die nicht verschlungen werden, meist 2–8 s; Verschlungenes 0,3 s. In den meisten Generationen verschlingt der Schwarm mehr als die Hälfte der Gegner. In der ersten Generation ohne Arp2/3 braucht er für die Wellen 1–5 gut 5 min statt 3,6.
-  - **DNA je Wechsel im Eukaryoten (T):** Ziel 1,67 · 4,08 · 10,6 · 23,8 · 54,1 · 87,4 · 231 (Ø ×2,3). DNA zuerst 3,48 · 9,84 · 24,6 · 34,8 · 61,6 · 159 · 291 (×2,1). Vielspieler 1,8 · 5,53 · 15,1 · 22,4 · 42,9 · 53,5 · 138 · 199 (×2,0).
-  - **Punkt 283, Ausbau (Ziel-Profil):** Phagozytose im Eukaryoten 25 in der ersten Generation mit *Arp2/3*, dann 30 · 33 · 34 · 57; im Verbund 32 → 38. Lipasen und Nukleasen 14–22, im Verbund 9–14. Der Knick kommt also weiter früh, danach geht es langsam weiter. Lysosomen 109 → 146 Stück und Saurer pH 36 → 53 wachsen über die ganze Stufe mit, dort war nichts anzugleichen.
+    Verschiebungen von etwa einem Tag sind eine Generation Unterschied. Die Werte weichen vom Stand v0.73.0 im Archiv ab, weil dort ab dem Eukaryoten aus einem Lauf von v0.72.0 gerechnet wurde.
+  - **ATP-Auslastung:** Eukaryot im Median 41 / 38 / 40 % (40 / 38 / 41 %), Ziel 30–60 % ✔. Zellverbund 35 / 34 / 46 % (35 / 38 / 58 %), über 100 % 9 / 9 / 16 % der Zeit (9 / 11 / 23 %).
+  - **Stufe 2, nicht Teil des Auftrags:** Dort fehlen weiter fast immer Aminosäuren (83–96 % der Zeit). Der Bot kauft in Stufe 1 und 2 wie bisher, damit die Läufe vergleichbar bleiben.
+  - **Aufgefallen:** Der Spezial-Pfad der Ribosomen (Proteine je Aminosäure) bringt im Eukaryoten nichts mehr, weil die Ausbeute schon vorher an der Grenze 5 : 1 liegt.

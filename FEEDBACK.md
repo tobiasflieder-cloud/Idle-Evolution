@@ -31,14 +31,6 @@
      2. **DNA-Vorschau sichtbar machen:** in der Leiste oder im Evolution-Reiter „DNA beim Wechsel: X (+Y/h)“, damit der Fortschritt auch an der Wand sichtbar ist.
    - **Tobi (24.12.): Zwischenziele (1) nein, DNA-Vorschau mit /h (2) nein** (DNA pro Stunde hängt an zu vielen Variablen). Schnellere Zyklen (3) ebenfalls nicht (Tobi, 24.12.). Lösung über mehr DNA-Hebel, siehe 268.
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
-286. **Fast dauerhaft Aminosäure-Mangel (Tobi, 27.12., Eukaryot, v0.72.0):** Die Proteinkachel zeigt fast immer „AS“ (Punkt 250). Ursache (`core/tick/loop.ts`): Die Ribosomen verbrauchen alle verfügbaren Aminosäuren; sobald ihre Kapazität größer ist als Bildung + Aufnahme − De-novo-Nukleotide − Labor, gilt Mangel. Weil Ribosomen billig mitwachsen und die AS-Quellen (Zytoplasma-Spezial „Aminosäure-Synthese“, Aminosäure-Transporter, Transaminasen im Labor, Nitroplast, Ausbeute-Faktoren für AS je Protein) verstreut sind, ist das der Normalzustand. Ribosomen-Käufe sind dann wirkungslos, und man sieht nicht, was hilft.
-   - **Vorschläge Claude (offen):**
-     1. **Engpass-Empfehlung für Aminosäuren** wie bei der Energie (Punkt 236): Tippen auf „AS“ zeigt die Hebel mit Zuwachs je Kosten (Aminosäure-Synthese, Transporter, Ausbeute, Transaminasen, ab v0.73.0 Verdauung durch Phagozytose) und springt dorthin.
-     2. **Balancing:** AS-Bildung in Stufe 3 so anheben bzw. an die Ribosomen koppeln, dass Mangel zeitweise auftritt, aber nicht dauerhaft (Sim: Anteil der Zeit mit Mangel < 50 %, heute vermutlich fast 100 %).
-     3. **Anzeige:** Leichter Mangel (Proteinbildung um weniger als ~10 % gebremst) nicht als Warnung markieren, erst deutlicher Mangel; in der Kachel stattdessen dezent „AS-begrenzt“.
-     4. Hinweis bei Ribosomen, wenn sie gerade nichts bringen („Ribosomen warten auf Aminosäuren“).
-   - **Tobi (27.12.): Er baut schon alle AS-Hebel aus und kommt trotzdem nicht dagegen an → Vorschlag 2, moderat nachjustieren.**
-287. **Neues Design v0.73.0: Kosten in der Upgrade-Tabelle fehlen, Kampfkraft zu klein (Tobi, 27.12., Screenshots):** (1) In der Upgrade-Tabelle (285 C) stehen nur die Stufen (54, 24✓, ★3); die Kosten sieht man erst nach dem Antippen. Vorschlag: unter jeder Zahl klein den Preis der nächsten Stufe mit Währungs-Piktogramm (z. B. „54“ groß, darunter „3 kg“), bei Platzmangel nur Zahl + Kürzel; grün/grau wie bisher. (2) In der festen Kampfanzeige (285 D) steht die Zeile „Schaden 1,0e24/s · Kraft 8,6e21 zu 2,6e25“ in kleiner Schrift; die Kampfkraft beider Seiten ist der wichtigste Vergleich. Vorschlag: eigene Zeile mit zwei großen Werten „Du 8,6e21 ⚔ Gegner 2,6e25“ (Gegner rot, wenn stärker), dazu klein das Verhältnis (×3.000); Schaden/LP in kleinerer Zeile darunter.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)

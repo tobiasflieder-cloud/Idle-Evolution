@@ -104,7 +104,7 @@ export function energyBudget(s: GameState, dt: number) {
   // Schließt den Großteil der Lücke (Verhältnis hoch 0,85), höchstens ×(1 + 2·Stufe).
   const attLvl = Math.min(s.prestige.genes.trpL ?? 0, GENE.trpL.max);
   const att = attLvl > 0 && aminoBase > 0 ? Math.min(1 + 2 * attLvl, Math.max(1, Math.pow(riboMax / aminoBase, 0.85))) : 1;
-  const aminoPot = aminoBase * att * synthMult(s, 'transaminase') * labMult(s, 'aminosaeure');
+  const aminoPot = aminoBase * att * synthMult(s, 'transaminase') * labMult(s, 'aminosaeure') * (s3 ? STAGE3.amino : 1);
   const meta = r.meta;
   const aaLvl = metaEff('aaTransport', meta.aaTransport ?? 0);
   // Transporter: +x % der Aminosäure-Bildung je Stufe (wächst mit, Feedback 67)

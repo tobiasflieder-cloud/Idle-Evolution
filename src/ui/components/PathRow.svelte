@@ -3,7 +3,7 @@
   // Aufgeklappt unter einer Zeile der Upgrade-Tabelle (Punkt 285).
   import { store } from '../game.svelte';
   import { BOOST_LABEL, ECO, ecoFactor, OXY, type StructureId } from '../../core/data';
-  import { quotePath, buyPath, pathLevel, pathLock, pathGateObj, pathRes, structDef, GROEL_LOCK, type PathId } from '../../core/actions';
+  import { quotePath, buyPath, pathLevel, pathLock, pathGateObj, pathRes, structDef, GROEL_LOCK, riboEffIdle, type PathId } from '../../core/actions';
   import Icon from './Icon.svelte';
   import { atpPerUnit } from '../../core/tick';
   import { fmt, fmtFactor } from '../../core/num';
@@ -43,6 +43,10 @@
     <!-- Punkt 241: Ertrag-Pfade laufen mit Ras/MAPK automatisch; hier nur das Abzeichen -->
     {#if p === 'eff'}<AutoBadge k={'eff:' + id} />{/if}
   </div>
+  {#if p === 'eff' && id === 'ribosom' && !lock && riboEffIdle(s)}
+    <!-- Punkt 286: ehrlich sagen, dass die Stufe gerade kaum etwas bringt -->
+    <div class="small wait">Bringt gerade kaum etwas: Den Ribosomen fehlen Aminosäuren. Auto und „Alle bezahlbaren +1“ warten damit.</div>
+  {/if}
   {#if lock === GROEL_LOCK}
     <!-- Punkt 200: vor groEL Enzym-Symbol und Hinweis statt eines Preises -->
     <button class="btn blocked" disabled><Icon id="enzym" size={16} /> <span class="need">{lock}</span></button>
@@ -70,6 +74,7 @@
   .imp1 { min-height: 1.45em; overflow: hidden; }
   .imp1 :global(.imp) { flex-wrap: nowrap; overflow: hidden; }
   .btn.afford { box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 45%, transparent); }
+  .wait { color: var(--warn); }
   .fx { color: var(--good); }
   .ok { color: var(--good); font-weight: 600; }
 </style>

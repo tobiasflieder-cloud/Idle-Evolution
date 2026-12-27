@@ -6,7 +6,7 @@
   import { store, closeSheet } from '../game.svelte';
   import { wechselText } from '../wechsel';
   import { stageOf } from '../../core/tick';
-  import { autoEntries, autoEffEntries, autoTraitEntries, autoCellEntries, autoUnlocked, setAuto, setAutoAll, autoLimitOf, setAutoLimit, AUTO, autoActiveCount, type AutoEntry, type AutoGroup } from '../../core/actions';
+  import { autoEntries, autoEffEntries, autoTraitEntries, autoCellEntries, autoUnlocked, setAuto, setAutoAll, autoLimitOf, setAutoLimit, AUTO, autoActiveCount, riboEffIdle, type AutoEntry, type AutoGroup } from '../../core/actions';
   import { RES } from '../resources';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
@@ -70,7 +70,7 @@
           <label class="row">
             <span class="name">{e.name}
               {#if e.lock}<span class="why tiny">gesperrt: {e.lock}</span>
-              {:else if e.paused}<span class="why tiny">{g === 'trait' ? wechselText(stageOf(s), 'pausiert: erst eine Jägerzelle') : g === 'eff' ? 'pausiert: nächste Stufe noch gesperrt' : 'pausiert: bringt gerade nichts'}</span>{/if}
+              {:else if e.paused}<span class="why tiny">{g === 'trait' ? wechselText(stageOf(s), 'pausiert: erst eine Jägerzelle') : e.key === 'eff:ribosom' && riboEffIdle(s) ? 'pausiert: wartet auf Aminosäuren' : g === 'eff' && e.key !== 'eff:ribosom' ? 'pausiert: nächste Stufe noch gesperrt' : 'pausiert: bringt gerade nichts'}</span>{/if}
             </span>
             <input type="checkbox" role="switch" checked={e.on} disabled={!!e.lock} onchange={(ev) => toggle(e.key, ev.currentTarget.checked)} />
           </label>

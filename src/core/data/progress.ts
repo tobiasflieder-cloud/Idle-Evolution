@@ -168,6 +168,11 @@ export const STAGE3 = {
    * Kapazität der Mitochondrien fehlt ATP.
    */
   atp: 1000, // v0.68.0 (Punkt 276): 350 → 1000, weil Cristae, Bindeproteine und Amylase mehr ATP bringen; v0.66.0 (Punkt 274d): 150 → 350, weil Globine, Chromatophor und Chlorella mehr ATP bringen; v0.62.0 (Punkt 246): fester Faktor; vorher 7 × (1 + 8 × veratmeter Anteil), dazu mehr ATP je Glukose durch Cristae
+  /**
+   * Punkt 286 (v0.74.0): Aminosäure-Bildung ab Stufe 3. Autophagie: Lysosomen und Proteasom zerlegen ausgediente
+   * Proteine, ihre Aminosäuren gehen zurück in den Vorrat. Wirkt auf die ganze Bildung, wächst also mit Zytoplasma, Transportern und Labor.
+   */
+  amino: 1.25,
 };
 
 /**

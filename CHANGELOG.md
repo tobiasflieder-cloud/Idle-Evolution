@@ -73,6 +73,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.72.0 | `c30082d` |
 | v0.73.0 | `7741322` |
 
+## v0.74.0 – Aminosäuren nachjustiert, Kosten in der Tabelle, Kampfkraft größer (Punkte 286, 287)
+
+- **Aminosäure-Mangel (286):** Hauptursache war der Auto-Kauf. Er pausierte neue Ribosomen bei Mangel, kaufte ihren Ertrag (×1,45 je Stufe) aber weiter. Jetzt wartet auch der Ertrag, bis die Zelle mindestens 1,2-mal so viele Aminosäuren bekommt, wie die Ribosomen schaffen, oder solange *trpL* die Bildung noch nachzieht (`riboEffIdle`). Das gilt auch für „Alle bezahlbaren +1“ und „Nur Ertrag +1“. Einzeln bleibt die Stufe kaufbar, mit Hinweis.
+- **Autophagie:** ab dem Eukaryoten Aminosäure-Bildung ×1,25 (`STAGE3.amino`), auch im Zellverbund.
+- **Upgrade-Tabelle (287):** unter jeder Stufe klein der Preis der nächsten Stufe mit Piktogramm, kurz formatiert (`compact`).
+- **Kampfanzeige (287):** eigene Zeile mit großer Kampfkraft „Du“ gegen „Gegner“ bzw. „Boss“, rot, wenn er stärker ist, sonst grün, dazwischen das Verhältnis (`fmtTimes`). Schaden steht kleiner darunter.
+- **Simulation:** misst den Aminosäure-Mangel je Generation und Stufe. Der Bot kauft im Eukaryoten und im Verbund keinen Ribosomen-Ertrag mehr, der nichts bringt.
+
 ## v0.73.0 – Energie, Kampf und Verdauung im Eukaryoten, Genom-Strang füllt sich, weniger Scrollen (Punkte 279, 283, 284, 285)
 - **Erhaltungsbedarf (`UPKEEP`, Posten „Erhaltung“):** nur Stufe 3, wächst mit der Zahl der Organellen. Mehr Membranen entlasten voll, Ertrag, Cristae und Globine zum Teil.
 - **Kampfdauer (`FIGHT_TIME`, `fightPace`):** ab Stufe 3 läuft der Kampf für beide Seiten langsamer. Sieg und Niederlage bleiben gleich, Stufe 1 und 2 unverändert.

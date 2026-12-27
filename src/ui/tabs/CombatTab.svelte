@@ -8,7 +8,7 @@
   import { quoteCreature, buyCreature, quoteTrait, buyTrait, traitGate, quoteCombatEnz, buyCombatEnz, traitText, startBoss, logCombat, phagoOpen, quotePhago, buyPhago, hydroOpen, quoteHydro, hydroGate, buyHydro, hydroText, waveDnaMult, quoteCellLevel, buyCellLevel } from '../../core/actions';
   import { creatureStats, creatureStatsFor, squadStrength, waveStrengthFor, waveLoot, waveGenes, waveOf, stageOf, battleForecast, engulfs, phagoNeed, phagoSize, digest, globinDetox, hydroLevel, type CreatureStats, fighters, fighterName, cellFactor } from '../../core/tick';
   import { RES } from '../resources';
-  import { D, fmt, fmtMass, fmtFactor, type Num } from '../../core/num';
+  import { D, fmt, fmtMass, fmtFactor, fmtTimes, type Num } from '../../core/num';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Bar from '../components/Bar.svelte';
@@ -88,9 +88,9 @@
   function compare(ourS: number, bossS: number): string {
     if (ourS <= 0) return `Ohne ${FN}n kein Kampf.`;
     const f = bossS / ourS;
-    if (f >= 1.15) return `Der Boss ist etwa ${fmtFactor(f).slice(1)}-mal so stark wie dein ${troop}.`;
+    if (f >= 1.15) return `Der Boss ist etwa ${fmtTimes(f).slice(1)}-mal so stark wie dein ${troop}.`;
     if (f > 1 / 1.15) return 'Ungefähr gleich stark: Es wird knapp.';
-    return `Dein ${troop} ist etwa ${fmtFactor(1 / f).slice(1)}-mal so stark wie der Boss.`;
+    return `Dein ${troop} ist etwa ${fmtTimes(1 / f).slice(1)}-mal so stark wie der Boss.`;
   }
   let later = $state(0);
 
@@ -170,17 +170,9 @@
     out.push({ res: 'beutereste', v: r.loot, short: false });
     return out;
   });
-  /**
-   * Wellenvergleich an der Plakette (Feedback 151): Stärke der aktuellen bzw. wartenden Boss-Welle. Die Farbe kommt
-   * aus derselben Rechnung wie der Kampf-Hinweis (battleForecast, Punkt 145), damit sie zum tatsächlichen Ausgang passt.
-   */
-  const cmp = $derived.by((): { str: number; tone: 'up' | 'close' | 'down' } | null => {
-    if (!fc) return null;
-    const str = waveStrengthFor(s, target);
-    if (stageOf(s) >= 3 && engulfs(s, target)) return { str, tone: 'up' };
-    const f = Math.sqrt(fc.hold / Math.max(1e-12, fc.kill));
-    return { str, tone: f >= 1.15 ? 'up' : f >= 0.85 ? 'close' : 'down' };
-  });
+  /** Vergleich der Kampfkraft (Feedback 151, Punkt 287): Stärke der aktuellen bzw. wartenden Boss-Welle */
+  const foe = $derived(waveStrengthFor(s, target));
+  const foeUp = $derived(foe > power);
   // ---------- Stufe 3: Gegnerprofile, Phagozytose, Hydrolasen ----------
   const s3 = $derived(stageOf(s) >= 3);
   /** Was gegen diesen Gegnertyp hilft (Feedback: Viren brauchen Verteidigung, Mykobakterien Angriff) */
@@ -241,8 +233,14 @@
   </div>
   <div class="lp tiny"><span>Gegner</span><Bar value={b.enemyMaxHp > 0 ? b.enemyHp / b.enemyMaxHp : 1} color="var(--rose)" height={8} /><span class="num">{short(Math.max(0, b.enemyHp))} LP</span></div>
   <div class="lp tiny"><span>{troop}</span><Bar value={b.squadMaxHp > 0 ? b.squadHp / b.squadMaxHp : 0} color="var(--sage)" height={8} /><span class="num">{short(Math.max(0, b.squadHp))} LP</span></div>
+  <!-- Punkt 287: der wichtigste Vergleich groß in eigener Zeile -->
+  <div class="duel num" aria-label="Kampfkraft">
+    <span class="v1"><small>Du</small> <b>{short(power)}</b>{#if gain}{#key gain.id}<span class="kgain">{gain.text}</span>{/key}{/if}</span>
+    <span class="vx small" class:down={foeUp} class:up={!foeUp}>{power > 0 && foe > 0 ? fmtTimes(foeUp ? foe / power : power / foe) : 'gegen'}</span>
+    <span class="v2"><small>{b.bossWait ? 'Boss' : 'Gegner'}</small> <b class:down={foeUp} class:up={!foeUp}>{short(foe)}</b></span>
+  </div>
   <div class="fp3 tiny num">
-    <span class="kraft">Schaden {short(fighters(s) * cs.dps)}/s · Kraft {short(power)}{#if cmp}{' '}<span class="pl-cmp {cmp.tone}">zu {short(cmp.str)}</span>{/if}{#if gain}{#key gain.id}<span class="kgain">{gain.text}</span>{/key}{/if}</span>
+    <span class="kraft">Schaden {short(fighters(s) * cs.dps)}/s</span>
     <button class="bossin" class:wait={!!b.bossWait} disabled={!b.bossWait} onclick={() => (later = 0)}>{bossText}</button>
   </div>
   <!-- eine Zeile, immer gleich hoch: Warnung, Verdauung oder Stand des Kampfes -->
@@ -546,8 +544,16 @@
   .auto.on { border-color: var(--sage); color: var(--good); background: var(--sage-soft); }
   .lp { display: grid; grid-template-columns: 3.9em minmax(0, 1fr) 6em; align-items: center; gap: 6px; line-height: 1.2; }
   .lp .num { text-align: right; white-space: nowrap; }
+  .duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: 6px; white-space: nowrap; line-height: 1.15; min-height: 1.6rem; }
+  .duel b { font-family: var(--serif); font-size: 1.32rem; }
+  .duel small { font-size: 0.72rem; color: var(--ink-2); font-weight: 600; }
+  .v1 { position: relative; }
+  .v2 { text-align: right; }
+  .vx { font-weight: 700; }
+  .duel .up { color: var(--good); }
+  .duel .down { color: var(--bad); }
   .fp3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; white-space: nowrap; line-height: 1.3; }
-  .kraft { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .kraft { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .bossin { flex: none; background: none; border: 0; padding: 0; color: var(--warn); font: inherit; font-weight: 700; }
   .bossin.wait { text-decoration: underline; padding: 4px 0; margin: -4px 0; }
   .fp4 { height: 1.7em; line-height: 1.7em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); margin: 0; }
@@ -575,10 +581,6 @@
   .decay { color: var(--warn); font-weight: 600; white-space: nowrap; }
   .flow { margin-top: 2px; line-height: 1.3; }
   .nucgain { color: var(--r-nukleotid); font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
-  .pl-cmp { font-weight: 600; white-space: nowrap; font-size: 0.64rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .pl-cmp.up { color: var(--good); }
-  .pl-cmp.close { color: var(--warn); }
-  .pl-cmp.down { color: var(--bad); }
   /* festes Raster, eine Zeile (Feedback 167, Punkt 285): unabhängig von der Zahlenlänge */
   .stocks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
   .sk { display: flex; min-width: 0; overflow: hidden; align-items: center; gap: 2px; white-space: nowrap; color: var(--ink); background: var(--cs); border: 1.3px solid var(--c); border-radius: 8px 10px 8px 11px / 10px 8px 11px 8px; padding: 0 5px 0 3px; line-height: 1.4; }
@@ -616,11 +618,11 @@
   .toggles label { display: flex; align-items: center; gap: 6px; min-height: 36px; }
   .toggles input { width: 20px; height: 20px; accent-color: var(--sage); }
   .vsl { display: flex; justify-content: space-between; margin-bottom: 3px; }
-  .cmp { margin: 5px 0 7px; }
   .vs { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .vs > div { flex: 1; }
   .vs .mid { text-align: center; }
   .vs .right { text-align: right; }
+  .cmp { margin: 5px 0 7px; }
   .big { font-family: var(--serif); font-size: 1.4rem; }
   .gain { color: var(--good); }
   .cr { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }

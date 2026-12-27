@@ -4,11 +4,12 @@
   // Preis auf. Ein Tipp auf den Namen zeigt, was die Struktur leistet, ihre Meilensteine und die Biologie.
   import { wechselText } from '../wechsel';
   import { store, cellFx, toast } from '../game.svelte';
-  import { structuresOf, structureVisible, structureUnlocked, pathUnlocked, pathLevel, pathLock, quotePath, buyPath, pathGate, canSpecialize, specialPathsActive, affordCount, buyAffordable, type PathId } from '../../core/actions';
+  import { structuresOf, structureVisible, structureUnlocked, pathUnlocked, pathLevel, pathLock, quotePath, buyPath, pathRes, specBiomass, specProteins, pathGate, canSpecialize, specialPathsActive, affordCount, buyAffordable, type PathId } from '../../core/actions';
   import { stageOf } from '../../core/tick';
   import { ECO, type StructureDef, type StructureId } from '../../core/data';
   import { effectOf, hintBad, hintText } from '../structInfo';
-  import { structIcon } from '../resources';
+  import { RES, structIcon, type ResId } from '../resources';
+  import { compact, fmt, fmtMass } from '../../core/num';
   import { sfx } from '../sound';
   import Icon from './Icon.svelte';
   import Amt from './Amt.svelte';
@@ -27,6 +28,19 @@
   const cols = $derived<Col[]>([...PATHS, ...(rows.some((d) => d.spec) ? (['spec'] as const) : [])]);
 
   type Look = 'none' | 'lock' | 'ok' | 'dear' | 'full';
+  /** Preis der nächsten Stufe unter der Zahl (Punkt 287) */
+  type Price = { res: ResId; text: string };
+  function price(d: StructureDef, c: Col, look: Look): Price | null {
+    if (look === 'none' || look === 'full') return null;
+    if (c === 'spec') {
+      // zwei Währungen, aber nur Platz für eine: die, die gerade fehlt, sonst die Proteine
+      const bio = specBiomass(s, d.id), prot = specProteins(s, d.id);
+      return s.run.proteins.gte(prot) && s.run.biomass.lt(bio) ? { res: 'biomasse', text: compact(fmtMass(bio)) } : { res: 'protein', text: compact(fmt(prot)) };
+    }
+    if (!pathUnlocked(s, d.id, c)) return null;
+    const q = quotePath(s, d.id, c, 1);
+    return q && q.n > 0 ? { res: pathRes(s, c), text: compact(fmt(q.cost)) } : null;
+  }
   /** Zustand einer Zelle: gibt es nicht, gesperrt, bezahlbar, zu teuer, ausgebaut; `knick`: über der Knickstufe */
   function cell(d: StructureDef, c: Col): { look: Look; text: string; knick: boolean } {
     if (c === 'spec') {
@@ -84,11 +98,13 @@
         <button class="nm" aria-expanded={open?.id === d.id && open.col === 'info'} onclick={() => toggle(d.id, 'info')}><Icon id={structIcon(d.id, stage)} size={20} /><b>{d.name}</b></button>
         {#each cols as c (c)}
           {@const x = cell(d, c)}
+          {@const pr = price(d, c, x.look)}
           {#if x.look === 'none'}<span class="cell none">–</span>
           {:else}
-            <button class="cell num {x.look}" class:knick={x.knick} class:on={open?.id === d.id && open.col === c} aria-label="{d.name}, {COL[c]}: Stufe {x.text}, {SAY[x.look]}"
+            <button class="cell num {x.look}" class:knick={x.knick} class:on={open?.id === d.id && open.col === c} aria-label="{d.name}, {COL[c]}: Stufe {x.text}, {SAY[x.look]}{pr ? `, nächste Stufe ${pr.text} ${RES[pr.res].name}` : ''}"
               onpointerdown={(e) => down(e, d.id, c)} onpointermove={move} onpointerup={stop} onpointercancel={stop} onpointerleave={stop} oncontextmenu={(e) => e.preventDefault()} onclick={() => tap(d, c)}>
-              {#if x.look === 'lock'}<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2M3 7h10v7H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>{/if}{#if x.look !== 'lock' || x.text !== '0'}{x.text}{/if}{#if x.look === 'full' || x.knick}<span class="ck" aria-hidden="true">✓</span>{/if}
+              <span class="lv">{#if x.look === 'lock'}<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2M3 7h10v7H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>{/if}{#if x.look !== 'lock' || x.text !== '0'}{x.text}{/if}{#if x.look === 'full' || x.knick}<span class="ck" aria-hidden="true">✓</span>{/if}</span>
+              {#if pr}<span class="pr"><Icon id={RES[pr.res].icon} size={11} />{pr.text}</span>{/if}
             </button>
           {/if}
         {/each}
@@ -131,7 +147,7 @@
   <button class="btn green" disabled={nAll === 0} onclick={() => bulk(PATHS)}>Alle bezahlbaren +1 <span class="num">({nAll})</span></button>
   <button class="btn violet" disabled={nEff === 0} onclick={() => bulk(['eff'])}>Nur Ertrag +1 <span class="num">({nEff})</span></button>
 </div>
-<p class="tiny muted leg"><span class="g">Grün</span> bezahlbar · grau zu teuer · <span class="v">lila ✓</span> Knick erreicht oder voll. Tippen kauft +1, gedrückt halten zeigt Wirkung und Preis.</p>
+<p class="tiny muted leg"><span class="g">Grün</span> bezahlbar · grau zu teuer · <span class="v">lila ✓</span> Knick erreicht oder voll. Klein darunter der Preis der nächsten Stufe. Tippen kauft +1, gedrückt halten zeigt die Wirkung.</p>
 
 <style>
   /* Bis vier Spalten passt alles; darüber waagerecht wischbar mit fester Namensspalte */
@@ -147,7 +163,10 @@
   button.nm { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 0; border: 0; background: var(--paper-2); color: var(--ink); text-align: left; }
   .nm :global(svg) { flex: none; }
   .nm b { min-width: 0; font-size: 0.8rem; line-height: 1.12; overflow-wrap: anywhere; hyphens: auto; }
-  .cell { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-height: 38px; min-width: 0; padding: 0 2px; border-radius: 10px; border: 1.4px solid var(--line-soft); background: none; color: var(--ink-3); font-weight: 700; font-size: 0.9rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 42px; min-width: 0; padding: 0 2px; border-radius: 10px; border: 1.4px solid var(--line-soft); background: none; color: var(--ink-3); font-weight: 700; font-size: 0.9rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .lv { display: inline-flex; align-items: center; gap: 2px; line-height: 1.15; }
+  /* Preis der nächsten Stufe: nie umbrechen, notfalls kürzer formatiert (compact) */
+  .pr { display: inline-flex; align-items: center; gap: 1px; font-size: 0.66rem; font-weight: 600; line-height: 1.1; white-space: nowrap; letter-spacing: -0.02em; }
   .cell.none { border: 0; opacity: 0.6; }
   .cell.lock { border-style: dashed; opacity: 0.75; }
   .cell.ok { border-color: var(--good); color: var(--good); background: color-mix(in srgb, var(--good) 11%, transparent); }

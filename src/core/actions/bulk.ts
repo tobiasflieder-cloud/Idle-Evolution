@@ -3,6 +3,7 @@ import { CENZ, ECO, ENZ, META, STRUCT, TRAIT } from '../data';
 import { D, costSeries, type Num } from '../num';
 import type { GameState } from '../state';
 import { fighters, scaleOf } from '../tick';
+import { riboEffIdle } from './auto';
 import { buyCell, buyCellLevel, cellTypesOf, quoteCell, quoteCellLevel } from './cells';
 import { buyCombatEnz, buyTrait, quoteCombatEnz, quoteTrait, traitGate } from './combat';
 import { emit, setBulkCtx } from './log';
@@ -61,6 +62,7 @@ function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: B
     case 'eff': case 'eco': case 'special':
       for (const d of Object.values(STRUCT)) {
         if (!d[id] || r.structures[d.id].count <= 0 || !pathUnlocked(s, d.id, id) || pathGate(s, d.id, id)) continue;
+        if (id === 'eff' && d.id === 'ribosom' && riboEffIdle(s)) continue; // Punkt 286: Ribosomen warten auf Aminosäuren
         const q = quotePath(s, d.id, id, 1); // Punkt 254: immer genau +1, unabhängig von der Kaufmenge
         if (!q || q.n <= 0) continue;
         items.push({ cost: q.cost, buy: () => buyPath(s, d.id, id, 1), extra: id === 'eco' && (r.structures[d.id].eco ?? 0) >= ECO.knick });
