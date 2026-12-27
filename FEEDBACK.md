@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 284.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 285.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -42,6 +42,7 @@
      3. Zusammen mit 279 prüfen: Energie im Eukaryoten wieder zum Thema machen, sonst bleiben alle Energie-Ausbauten irrelevant.
    - **Tobi (27.12.):** Wer zu stark ist, ist eh schnell durch; deshalb soll **der Kampf generell viel länger dauern** (Kampfdauer je Welle deutlich länger, z. B. mehr Gegner-LP bei gleicher Stärke-Bilanz, sodass das Verhältnis Sieg/Niederlage gleich bleibt, aber ein Kampf spürbar Zeit braucht). Dann bringt Phagozytose (sofort verschlingen) echten Zeitgewinn. **Vorschlag 1 (Verschlungene geben Biomasse, Aminosäuren, Nukleotide, wächst mit Hydrolasen) entschieden.** **Globine: Vorschlag 2 so aufnehmen** (Entgiftung gegen Giftschaden plus feste ATP-Schritte je Globin-Meilenstein).
    - **Tobi (27.12.): Phagozytose und Lysosomen sind super schnell ausgebaut.** Ursache: Phagozytose (`PHAGO`) max 25, bezahlt mit Fremdgenen zu Preis 90 × 1,3^Stufe (sehr flach); Hydrolase-Upgrades (`HYDRO_UP`) mit kleinen Maxima (Große Nahrungsvakuole 1, Lipasen 15 bei ×1,8, Nukleasen ähnlich). **Vorschlag Claude:** Kosten statt Sperren wie bei 269/278: Maxima werden Knickstufen, danach schwächere Wirkung je Stufe und steilere Preise (Phagozytose-Preis z. B. ×1,6 statt ×1,3, ab Stufe 25 ×2); mit der neuen Verdauungs-Beute (Biomasse, Aminosäuren, Nukleotide) wächst der Ertrag pro Stufe weiter, sodass sich Ausbau dauerhaft lohnt. Lysosomen-Struktur selbst (Preis ×1,25, Pfad Saurer pH ×1,2 bei ×2,1) mit der Sim prüfen.
+284. **Genom-Strang: Vorschau leuchtet im schon farbigen Bereich (Tobi, 27.12., v0.72.0, Screenshot):** Der pulsierende Vorschau-Bereich (281) liegt auf Abschnitt 35, der schon erreicht und farbig ist; die +464 G des nächsten Wechsels reichen nicht bis Abschnitt 36 (noch 1,51 T kbp). Verwirrend. **Vorschlag Claude:** Leuchten nur auf **noch grauen** Abschnitten, die der nächste Wechsel neu erreicht (dann farbig pulsierend). Reicht der Wechsel für keinen neuen Abschnitt, leuchtet auf dem Strang nichts; stattdessen zeigt der Fortschrittsbalken darunter den Zuwachs als helleren Teil hinter dem aktuellen Stand, mit Text „nächster Wechsel: +X % des Wegs zu Abschnitt n“. Erreicht er einen Meilenstein, dessen Raute pulsiert.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
