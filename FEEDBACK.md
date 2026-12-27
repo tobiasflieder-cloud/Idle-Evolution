@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 283.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 284.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -33,6 +33,13 @@
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
 279. **Eukaryot: ATP-Auslastung nach v0.68.0 wieder sehr gering (Tobi, 26.12., Beobachtung):** Nach dem Angleichen der Energie-Hebel (276) und der längeren Sparsamkeit (278) ist die Auslastung im Eukaryoten wieder niedrig (Energie kein Thema mehr). Tobi testet nach der nächsten Generation erneut und schickt ggf. ein Protokoll. Dann prüfen: welcher Hebel überschießt (Cristae ×1,5, Sparsamkeit über Stufe 6, Globine aus 274d, Chromatophor/Chlorella) und ob die Stufe-3-Werte gedämpft werden müssen.
    - **Geprüft in v0.72.0 (Simulation):** Auslastung in der ersten Eukaryot-Generation 2–6 %, danach 0–2 %. Vorschlag (nicht gebaut): ATP-Bedarf, der mit der Größe der Zelle wächst, siehe `docs/design/balancing.md`. Tobi testet selbst und entscheidet.
+283. **Globine fühlen sich irrelevant an, Phagozytose ohne erkennbaren Mehrwert (Tobi, 27.12., v0.72.0):**
+   - **Globine:** ATP der Atmung ×(1 + `OXY.globinAtp` 0,25 × ln(1 + Globine × Ertrag × Gen) × Meilensteine) (`core/tick/eukaryote.ts`). Flacht stark ab und wirkt nur auf ATP; solange Energie im Eukaryoten kein Engpass ist (279), ist jede Energie-Struktur egal.
+   - **Phagozytose** (`PHAGO`, `engulfs` in `core/tick/fight.ts`): Kleine Nicht-Boss-Gegner werden sofort verschlungen, wenn die Schwarmstärke ≥ 0,6 × √(LP × Schaden) (je Stufe ×0,9; mit Hydrolasen „groß“ auch mittlere). Bringt nur Zeitersparnis und dieselbe Beute; bei leichtem Kampf merkt man davon nichts.
+   - **Vorschläge Claude (offen):**
+     1. **Phagozytose = Fressen:** Verschlungene Gegner werden im Lysosom verdaut und geben zusätzlich Nährstoffe (Biomasse, Aminosäuren, Nukleotide), z. B. ×2 Beute oder ein eigener „verdaut“-Ertrag, der mit den Hydrolasen wächst. Biologisch genau die Aufgabe der Phagozytose bei Amöben; verbindet Kampf, Lysosomen und Wirtschaft. Anzeige „verschlungen: +…“.
+     2. **Globine mit zweiter, spürbarer Rolle:** Viele Einzeller nutzen Flavohämoglobin, um Stickstoffmonoxid (NO) und reaktive Gifte zu entgiften → Globine senken Giftschaden (Gegner `gift`, *Pseudomonas*, Legionellen) um x % je Meilenstein. Dazu ATP-Wirkung linear/stufig statt Logarithmus (fester Schritt je Globin-Meilenstein), damit sie auch bei knapper Energie spürbar ist.
+     3. Zusammen mit 279 prüfen: Energie im Eukaryoten wieder zum Thema machen, sonst bleiben alle Energie-Ausbauten irrelevant.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
