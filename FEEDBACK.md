@@ -40,6 +40,7 @@
      1. **Phagozytose = Fressen:** Verschlungene Gegner werden im Lysosom verdaut und geben zusätzlich Nährstoffe (Biomasse, Aminosäuren, Nukleotide), z. B. ×2 Beute oder ein eigener „verdaut“-Ertrag, der mit den Hydrolasen wächst. Biologisch genau die Aufgabe der Phagozytose bei Amöben; verbindet Kampf, Lysosomen und Wirtschaft. Anzeige „verschlungen: +…“.
      2. **Globine mit zweiter, spürbarer Rolle:** Viele Einzeller nutzen Flavohämoglobin, um Stickstoffmonoxid (NO) und reaktive Gifte zu entgiften → Globine senken Giftschaden (Gegner `gift`, *Pseudomonas*, Legionellen) um x % je Meilenstein. Dazu ATP-Wirkung linear/stufig statt Logarithmus (fester Schritt je Globin-Meilenstein), damit sie auch bei knapper Energie spürbar ist.
      3. Zusammen mit 279 prüfen: Energie im Eukaryoten wieder zum Thema machen, sonst bleiben alle Energie-Ausbauten irrelevant.
+   - **Tobi (27.12.):** Wer zu stark ist, ist eh schnell durch; deshalb soll **der Kampf generell viel länger dauern** (Kampfdauer je Welle deutlich länger, z. B. mehr Gegner-LP bei gleicher Stärke-Bilanz, sodass das Verhältnis Sieg/Niederlage gleich bleibt, aber ein Kampf spürbar Zeit braucht). Dann bringt Phagozytose (sofort verschlingen) echten Zeitgewinn. **Vorschlag 1 (Verschlungene geben Biomasse, Aminosäuren, Nukleotide, wächst mit Hydrolasen) entschieden.** **Globine: Vorschlag 2 so aufnehmen** (Entgiftung gegen Giftschaden plus feste ATP-Schritte je Globin-Meilenstein).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
