@@ -10,11 +10,11 @@ import { buyTrait, quoteTrait, traitGate, traitText } from './combat';
 import { setAutoCtx } from './log';
 import { trpLRiboGain } from './prestige';
 import { steep } from './quotes';
-import { lipidCostFor, structDef, structureUnlocked, structureVisible, structuresOf } from './structures';
+import { lipidCostFor, structCostMult, structDef, structureUnlocked, structureVisible, structuresOf } from './structures';
 import { pathGate, pathLock, pathUnlocked, quotePath, upBudget, upPay, upRes } from './upgrades';
 
 // ---------- Auto-Kauf (Feedback 117, 208; Punkt 220: nur Strukturen) ----------
-export const AUTO = { every: 5, /** Punkt 286: Aminosäuren je Ribosomen-Leistung, ab der Auto den Ribosomen-Ertrag kauft */ riboReserve: 1.2 };
+export const AUTO = { every: 5, /** Punkt 286: Aminosäuren je Ribosomen-Leistung, ab der Auto den Ribosomen-Ertrag kauft */ riboReserve: 1.35 };
 /** Auto-Kauf freigeschaltet (Gen lac-Operon)? */
 export function autoUnlocked(s: GameState): boolean {
   return (s.prestige.genes.operon ?? 0) > 0;
@@ -201,7 +201,7 @@ function autoCands(s: GameState): AutoCand[] {
     if (!autoOn(s, k) || autoPointless(s, k)) continue;
     const owned = r.structures[d.id].count;
     const sc = scaleOf(s, 'bio');
-    const cost = owned === 0 && d.firstCost ? D(d.firstCost * sc) : costSeries(d.baseCost * sc, steep(s, d.costRatio), owned, 1);
+    const cost = owned === 0 && d.firstCost ? D(d.firstCost * sc) : costSeries(d.baseCost * sc * structCostMult(s, d.id), steep(s, d.costRatio), owned, 1);
     const lipids = lipidCostFor(s, d.id, owned, 1);
     out.push({ key: k, cost, lipids, buy: () => {
       r.biomass = r.biomass.sub(cost); r.lipids = r.lipids.sub(lipids); r.structures[d.id].count += 1; return true;

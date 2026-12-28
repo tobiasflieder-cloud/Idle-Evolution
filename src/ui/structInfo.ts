@@ -7,12 +7,19 @@ import type { GameState } from '../core/state';
 import type { ResId } from './resources';
 import { wechselWort } from './wechsel';
 
+/** Was das Zytoplasma selbst bildet, ohne Fresszellen und ohne die Beiträge der Organellen (Punkt 288) */
+export const zytoBio = (s: GameState) => s.live.biomassRate.sub(s.live.cells.bio).sub(s.live.bioSer);
+export const zytoAmino = (s: GameState) => s.live.aminoProd - s.live.aminoMito - s.live.aminoLyso;
+
+/** Womit die Zelle mehr Aminosäuren bildet: ab Stufe 3 auch Cristae und Lysosomen (Punkt 288) */
+export const aminoHelp = (s: GameState) => (stageOf(s) >= 3 ? 'mehr Zytoplasma, Cristae, Lysosomen' : 'mehr Zytoplasma');
+
 /** Hauptwirkung in einer Zeile (farbcodiert) */
 export function mainEffect(s: GameState, d: StructureDef): Seg[] {
   const L = s.live;
   const st = s.run.structures[d.id];
   switch (d.id) {
-    case 'zytoplasma': return [{ res: 'biomasse', value: `${fmtMass(L.biomassRate.sub(L.cells.bio))}/s` }, { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }];
+    case 'zytoplasma': return [{ res: 'biomasse', value: `${fmtMass(zytoBio(s))}/s` }, { res: 'aminosaeure', value: `${fmt(zytoAmino(s))}/s` }];
     case 'membran': return [{ res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }];
     case 'ribosom': return [{ res: 'protein', value: `${fmt(L.proteinRate)}/s` }];
     case 'geissel': return [`Beute ${fmtFactor(preyMult(s))}`];
@@ -22,8 +29,8 @@ export function mainEffect(s: GameState, d: StructureDef): Seg[] {
     case 'fettsaeure': return [{ res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }];
     case 'golgi': { const g = golgiBonus(s); return [`Enzyme ${fmtFactor(g.enz)} · Schaden ${fmtFactor(g.dmg)}`]; }
     case 'globin': return [`ATP ${fmtFactor(L.globinMult)} · Gift ${fmtFactor(globinDetox(s))}`];
-    case 'lysosom': return [{ res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }];
-    case 'ser': return [{ res: 'lipid', value: `${fmt(L.lipidSer)}/s` }];
+    case 'lysosom': return [{ res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }, { res: 'aminosaeure', value: `${fmt(L.aminoLyso)}/s` }];
+    case 'ser': return [{ res: 'lipid', value: `${fmt(L.lipidSer)}/s` }, { res: 'biomasse', value: `${fmtMass(L.bioSer)}/s` }];
   }
 }
 
@@ -42,11 +49,11 @@ export function effectOf(s: GameState, d: StructureDef): { segs: Seg[]; hint?: H
   switch (d.id) {
     case 'zytoplasma': {
       // Bei voller Energie: die Bildung geteilt durch den Anteil, den das Wachstum an ATP bekommt
-      const own = L.biomassRate.sub(L.cells.bio); // ohne Fresszellen (Stufe 4)
+      const own = zytoBio(s);
       const full = own.toNumber() / Math.max(0.01, L.sinkEff.wachstum);
       const short = L.sinkEff.wachstum < 0.99;
       return {
-        segs: ['Bildet ', { res: 'biomasse', value: `${fmtMass(own)}/s` }, ' und ', { res: 'aminosaeure', value: `${fmt(L.aminoProd)}/s` }],
+        segs: ['Bildet ', { res: 'biomasse', value: `${fmtMass(own)}/s` }, ' und ', { res: 'aminosaeure', value: `${fmt(zytoAmino(s))}/s` }],
         hint: short ? { text: 'Es fehlt ATP. Details im Stoffwechsel.', label: 'Bei voller Energie', value: `${fmtMass(full)}/s` } : undefined,
       };
     }
@@ -67,8 +74,8 @@ export function effectOf(s: GameState, d: StructureDef): { segs: Seg[]; hint?: H
           hint: tg
             ? { text: `trpL gleicht den Mangel teilweise aus (Attenuation jetzt ${fmtFactor(tg.att)}, bis ×${fmt(tg.max, 0)}).`, label: 'Ein Ribosom mehr', value: `+${fmt(tg.gain * 100, 1)} % Proteine`, neutral: true }
             : (s.prestige.genes.trpL ?? 0) > 0
-              ? 'Mehr Ribosomen bringen gerade nichts, trpL ist am Limit. Hilft: mehr Zytoplasma oder Aminosäure-Transporter.'
-              : 'Mehr Ribosomen bringen gerade nichts. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL.',
+              ? `Mehr Ribosomen bringen gerade nichts, trpL ist am Limit. Hilft: ${aminoHelp(s)} oder Aminosäure-Transporter.`
+              : `Mehr Ribosomen bringen gerade nichts. Hilft: ${aminoHelp(s)}, Aminosäure-Transporter oder das Gen trpL.`,
         };
       }
       if (L.riboLimit === 'atp') return {
@@ -120,13 +127,13 @@ export function effectOf(s: GameState, d: StructureDef): { segs: Seg[]; hint?: H
     }
     case 'lysosom':
       return {
-        segs: ['Bilden ', { res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }, ' aus ', { res: 'protein', value: `${fmt(L.lysoProtein)}/s` }, ' Proteinen'],
+        segs: ['Bilden ', { res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }, ' aus ', { res: 'protein', value: `${fmt(L.lysoProtein)}/s` }, ' Proteinen · Autophagie: ', { res: 'aminosaeure', value: `${fmt(L.aminoLyso)}/s` }, ` (${fmt((100 * L.aminoLyso) / Math.max(1e-9, L.aminoProd), 0)} % der Bildung)`],
         hint: L.sinkEff.synthese < 0.99 ? 'Es fehlt ATP: Die Protonenpumpen arbeiten langsamer.' : undefined,
       };
     case 'ser': {
       const cov = L.toxCover;
       return {
-        segs: ['Bildet ', { res: 'lipid', value: `${fmt(L.lipidSer)}/s` }, (s.prestige.genes.p450 ?? 0) > 0 ? ` · Entgiftung ${fmt(Math.min(cov, 9.99) * 100, 0)} %` : ''],
+        segs: ['Bildet ', { res: 'lipid', value: `${fmt(L.lipidSer)}/s` }, ' · Membranen fürs Wachstum: ', { res: 'biomasse', value: `${fmtMass(L.bioSer)}/s` }, ` (${fmt((100 * L.bioSer) / Math.max(1e-9, L.biomassRate.toNumber()), 0)} % der Bildung)`, (s.prestige.genes.p450 ?? 0) > 0 ? ` · Entgiftung ${fmt(Math.min(cov, 9.99) * 100, 0)} %` : ''],
         hint: L.toxLoad > 0 && cov < 0.99 ? `Giftstoffe bremsen die Zelle auf ${fmt(L.toxEff * 100, 0)} %. Mehr glattes ER entgiftet mehr.` : undefined,
       };
     }

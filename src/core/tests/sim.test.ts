@@ -140,6 +140,8 @@ interface Tracker {
   aaLack?: number[];
   aaCov?: number[];
   protR?: number[];
+  /** Punkt 288: Anteile an Aminosäuren (Mitochondrium, Lysosomen) und Biomasse (glattes ER) */
+  src?: number[][];
   b15?: number;
   b30?: number;
   w10?: number;
@@ -577,7 +579,7 @@ function upgradeShare(s: GameState): { meta: string; up: number; atpLoad?: numbe
   return { meta: mx > 0 ? `${lv}/${mx}=${Math.round((100 * lv) / mx)}%` : '–', up };
 }
 /** Kennzahlen je Generation für die Übersicht am Ende */
-const stats: { aaLack?: number[]; aaCov?: number[]; protR?: number[]; waveT?: number[]; early?: BioAcc['early']; metaH?: number[]; best?: Record<string, number>; mix?: string; peak?: { ld: number; t: number; txt: string }; lipBlk?: number; bioBlk?: number; load?: number[]; loadOff?: number[]; b15?: number; b30?: number; w10?: number; w60?: number; g: number; stage: number; day: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number; meta: string; up: number; atpLoad?: number; anab: string; cyc?: string; long?: string }[] = [];
+const stats: { aaLack?: number[]; aaCov?: number[]; protR?: number[]; src?: number[][]; waveT?: number[]; early?: BioAcc['early']; metaH?: number[]; best?: Record<string, number>; mix?: string; peak?: { ld: number; t: number; txt: string }; lipBlk?: number; bioBlk?: number; load?: number[]; loadOff?: number[]; b15?: number; b30?: number; w10?: number; w60?: number; g: number; stage: number; day: number; hours: number; perH: number; medGap: number; p90Gap: number; bossN: number; bossFast: number; bossMed: number; wave: number; yieldF: number; dna?: number; meta: string; up: number; atpLoad?: number; anab: string; cyc?: string; long?: string }[] = [];
 /** Punkt 193: Stufen je sichtbarem Stoffwechsel-Upgrade (Anteil an der Höchststufe) */
 function metaLevels(s: GameState): Record<string, number> {
   return Object.fromEntries(METAS.filter((m) => metaVisible(s, m.id)).map((m) => [m.id, s.run.meta[m.id]]));
@@ -647,6 +649,8 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
       (tr.aaLack ??= []).push(s.live.riboLimit === 'amino' ? 1 : 0);
       (tr.aaCov ??= []).push((s.live.aminoProd + s.live.aminoImport) / s.live.riboMax);
       (tr.protR ??= []).push(s.live.proteinRate);
+      const aa = s.live.aminoProd || 1, bio0 = s.live.biomassRate.toNumber() || 1;
+      (tr.src ??= []).push([s.live.aminoMito / aa, s.live.aminoLyso / aa, s.live.bioSer / bio0, s.live.cells.bio / bio0]);
     }
     if (act % 30 === 0 && s.prestige.genes.mito > 0) { const b = bestEnergyOpt(energyOptions(s)); if (b) { const m = (tr.best ??= {}); m[b.id] = (m[b.id] ?? 0) + 1; } }
     // Punkt 234: Woran scheitert das nächste Stück einer Membran-Organelle (ab dem Stück, das Lipide kostet)?
@@ -794,7 +798,7 @@ function playGeneration(s: GameState, label: string, g = 1): GenResult {
     const bigTimes = [...new Set(tr.big ?? [])].filter((x) => active(x) && x >= startBuy).sort((a, b) => a - b);
     const late = gaps(bigTimes.filter((x) => x > startBuy + 1800));
     const bt = bio.bossTime ?? [];
-    stats.push({ aaLack: tr.aaLack ?? [], aaCov: tr.aaCov ?? [], protR: tr.protR ?? [], waveT: bio.waveT, early: bio.early, metaH: bio.metaH, best: tr.best, mix: `Cristae ${s.run.meta.cristae} · Membran-Ertrag ${s.run.structures.membran.eff} · ATP je Glukose ${fmtNum(s.live.atpPerGlucose)} · veratmet ${Math.round((100 * s.live.respired) / Math.max(1e-9, s.live.sugarUptake))} % · NAD⁺-Pool ${s.run.synth.up.nadpool}`, peak: tr.peak, lipBlk: tr.lipBlk ?? 0, bioBlk: tr.bioBlk ?? 0, load: tr.load ?? [], loadOff: tr.loadOff ?? [], b15: tr.b15, b30: tr.b30, w10: tr.w10, w60: tr.w60, g, stage: stageOf(s), day: 1 + wall / DAY, hours: (TOBI ? wall - genWall0 : r.time) / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s), ...upgradeShare(s), anab: `${upgradeRes(s) === 'enzym' ? 'E' : 'P'} ${metaEnd.anabol === undefined ? '–' : `${meta1h?.anabol ?? '–'}→${metaEnd.anabol}`}`, cyc: `${r.cycles} (B${bio.cyc?.last.bio ?? 0}/Z${bio.cyc?.last.time ?? 0}/N${bio.cyc?.last.nuc ?? 0})`, atpLoad: (() => { const l = tr.cover.map((c) => 1 / c).sort((a, b) => a - b); return l[Math.floor(l.length / 2)] ?? 0; })(), long: longX });
+    stats.push({ aaLack: tr.aaLack ?? [], aaCov: tr.aaCov ?? [], protR: tr.protR ?? [], src: tr.src ?? [], waveT: bio.waveT, early: bio.early, metaH: bio.metaH, best: tr.best, mix: `Cristae ${s.run.meta.cristae} · Membran-Ertrag ${s.run.structures.membran.eff} · ATP je Glukose ${fmtNum(s.live.atpPerGlucose)} · veratmet ${Math.round((100 * s.live.respired) / Math.max(1e-9, s.live.sugarUptake))} % · NAD⁺-Pool ${s.run.synth.up.nadpool}`, peak: tr.peak, lipBlk: tr.lipBlk ?? 0, bioBlk: tr.bioBlk ?? 0, load: tr.load ?? [], loadOff: tr.loadOff ?? [], b15: tr.b15, b30: tr.b30, w10: tr.w10, w60: tr.w60, g, stage: stageOf(s), day: 1 + wall / DAY, hours: (TOBI ? wall - genWall0 : r.time) / 3600, perH: buyTimes.length / activeH, medGap: med(late), p90Gap: [...late].sort((a, b) => a - b)[Math.floor(late.length * 0.9)] ?? 0, bossN: bt.length, bossFast: bt.filter((x) => x < 60).length, bossMed: med(bt), wave: r.highestWave, yieldF: proteinFactor(s), ...upgradeShare(s), anab: `${upgradeRes(s) === 'enzym' ? 'E' : 'P'} ${metaEnd.anabol === undefined ? '–' : `${meta1h?.anabol ?? '–'}→${metaEnd.anabol}`}`, cyc: `${r.cycles} (B${bio.cyc?.last.bio ?? 0}/Z${bio.cyc?.last.time ?? 0}/N${bio.cyc?.last.nuc ?? 0})`, atpLoad: (() => { const l = tr.cover.map((c) => 1 / c).sort((a, b) => a - b); return l[Math.floor(l.length / 2)] ?? 0; })(), long: longX });
     log.push(`  Käufe je aktiver Stunde ${(buyTimes.length / activeH).toFixed(0)} · Median-Wartezeit bis zum nächsten Upgrade (ab 30 min) ${fmtTime(med(late))} · 90-%-Wert ${fmtTime(stats[stats.length - 1].p90Gap)} · Bosse: ${bt.length}, davon < 1 min nach dem Stopp ${bt.filter((x) => x < 60).length}, Median ${fmtTime(med(bt))} · Proteinausbeute-Faktor ${proteinFactor(s).toFixed(1)}`);
   }
   log.push(`  Neues (aktive Phase): ${newsTimes.length}×, Abstand Ø ${fmtTime(avg(newsGaps))}, max ${fmtTime(max(newsGaps))}`);
@@ -982,6 +986,10 @@ it('Balancing: fünf Generationen', async () => {
   const mean = (a: number[]) => Math.round((100 * a.reduce((x, y) => x + y, 0)) / Math.max(1, a.length));
   const half = (a: number[]) => a.slice(Math.floor(a.length / 2));
   stats.forEach((x) => { const p = x.protR ?? []; log.push(`  Aminosäure-Mangel Gen ${x.g} Stufe ${x.stage}: ${mean(x.aaLack ?? [])} %, zweite Hälfte ${mean(half(x.aaLack ?? []))} % · Deckung 25/50/75 %: ${[0.25, 0.5, 0.75].map((f) => fmtNum(q(x.aaCov ?? [], f))).join('/')} · Proteine/s bei 25/50/75/100 % der Zeit ${[0.25, 0.5, 0.75, 0.999].map((f) => fmtNum(p[Math.floor(p.length * f)] ?? 0)).join(' / ')}`); });
+  // Punkt 288 (v0.75.0): Woher Aminosäuren und Biomasse kommen (Anteile im Mittel, erste und zweite Hälfte)
+  const srcTxt = (r: number[][]) => { const m = (i: number) => mean(r.map((x) => x[i])); return `Aminosäuren Mitochondrium ${m(0)} % / Lysosomen ${m(1)} % / Zytoplasma ${100 - m(0) - m(1)} % · Biomasse glattes ER ${m(2)} % / Fresszellen ${m(3)} % / Zytoplasma ${100 - m(2) - m(3)} %`; };
+  stats.forEach((x) => { if (x.stage >= 3 && x.src?.length) log.push(`  Quellen Gen ${x.g} Stufe ${x.stage}: Ende: ${srcTxt(x.src.slice(-20))}`); });
+  for (const st of [3, 4]) { const r = stats.filter((x) => x.stage === st).flatMap((x) => x.src ?? []); if (r.length) log.push(`Quellen Stufe ${st}: ${srcTxt(r)}`); }
   for (const st of [1, 2, 3, 4]) {
     const xs = stats.filter((x) => x.stage === st && x.aaLack?.length);
     if (xs.length) log.push(`Aminosäure-Mangel Stufe ${st}: ${mean(xs.flatMap((x) => x.aaLack!))} % der aktiven Zeit · zweite Hälfte der Läufe ${mean(xs.flatMap((x) => half(x.aaLack!)))} % · höchster Lauf (zweite Hälfte) ${Math.max(...xs.map((x) => mean(half(x.aaLack!))))} %`);

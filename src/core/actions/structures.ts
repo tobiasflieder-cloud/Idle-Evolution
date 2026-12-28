@@ -3,7 +3,7 @@ import { LIPID, STAGE2_STRUCT, STAGE3_SPECIAL, STAGE4_STRUCT, STRUCT, STRUCTURES
 import { MILESTONES2 } from '../milestones';
 import { D, costSeries, type Num } from '../num';
 import type { GameState } from '../state';
-import { genomeMult, scaleOf, stageOf } from '../tick';
+import { geneMult, genomeMult, scaleOf, stageOf } from '../tick';
 import { emit } from './log';
 import { buyAmountOf, quote, steep, type BuyAmount, type Quote } from './quotes';
 
@@ -45,14 +45,19 @@ export function lipidCostFor(s: GameState, id: StructureId, owned: number, n: nu
     if (k + 1 < LIPID.from) continue;
     sum += base * LIPID.mult * (stageOf(s) >= 3 ? LIPID.mult3 : 1) * Math.pow(LIPID.ratio, k + 1 - LIPID.from) * (k + 1 >= LIPID.bigFrom ? LIPID.bigMult : 1);
   }
-  return D(sum);
+  return D(sum * structCostMult(s, id));
+}
+
+/** Preisfaktor einer Struktur: rDNA-Kopien (Nukleolus) machen Ribosomen billiger (Punkt 288) */
+export function structCostMult(s: GameState, id: StructureId): number {
+  return id === 'ribosom' ? geneMult(s, 'rdna') : 1;
 }
 
 export function quoteStructure(s: GameState, id: StructureId, want: BuyAmount = buyAmountOf(s, 'struct')): Quote {
   const d = STRUCT[id];
   if (!structureUnlocked(s, id)) return { n: 0, cost: D(0), ok: false };
   const owned = s.run.structures[id].count;
-  const sc = scaleOf(s, 'bio');
+  const sc = scaleOf(s, 'bio') * structCostMult(s, id);
   if (owned === 0 && d.firstCost) {
     const cost = D(d.firstCost * sc);
     return { n: 1, cost, ok: s.run.biomass.gte(cost) };

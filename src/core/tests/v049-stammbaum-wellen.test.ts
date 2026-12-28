@@ -43,7 +43,7 @@ describe('v0.49.0: Stammbaum aufgeräumt (Punkt 209)', () => {
     // v0.63.0 (Punkt 264): Teil-Gen dnaN und U4/U5/U6 stehen oben im Baum (Schild), wo Platz ist.
     expect(shields[0]).toBeLessThanOrEqual(10);
     expect(shields[1]).toBeLessThanOrEqual(5) /* v0.64.0 (Punkt 268): ORC ← Histone, Kondensin ← Topo II */;
-    expect(shields[2]).toBeLessThanOrEqual(7) /* v0.63.0: Separase und Genomverdopplung */;
+    expect(shields[2]).toBeLessThanOrEqual(8) /* v0.63.0: Separase und Genomverdopplung; v0.75.0: ATG ← M6P */;
   });
 
   it('Gen-Karten überlappen nicht', () => {

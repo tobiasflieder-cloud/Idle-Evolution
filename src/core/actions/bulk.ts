@@ -9,7 +9,7 @@ import { buyCombatEnz, buyTrait, quoteCombatEnz, quoteTrait, traitGate } from '.
 import { emit, setBulkCtx } from './log';
 import { buyEnzymeLevel, buyMeta, enzymeLevelGate, metaVisible, quoteEnzymeLevel, quoteMeta } from './metabolism';
 import { steep } from './quotes';
-import { lipidCostFor, structureUnlocked, structureVisible } from './structures';
+import { lipidCostFor, structCostMult, structureUnlocked, structureVisible } from './structures';
 import { buyPath, pathGate, pathUnlocked, quotePath, upRes, type PathId } from './upgrades';
 
 // ---------- „Alle +1“ (Feedback 88) ----------
@@ -51,7 +51,7 @@ function bulkItems(s: GameState, id: BulkId, only?: readonly string[]): { res: B
         if (!structureVisible(s, d.id) || !structureUnlocked(s, d.id)) continue;
         const owned = r.structures[d.id].count;
         const sc = scaleOf(s, 'bio');
-        const cost = owned === 0 && d.firstCost ? D(d.firstCost * sc) : costSeries(d.baseCost * sc, steep(s, d.costRatio), owned, 1);
+        const cost = owned === 0 && d.firstCost ? D(d.firstCost * sc) : costSeries(d.baseCost * sc * structCostMult(s, d.id), steep(s, d.costRatio), owned, 1);
         const lipids = lipidCostFor(s, d.id, owned, 1);
         items.push({ cost, lipids, buy: () => {
           if (r.biomass.lt(cost) || r.lipids.lt(lipids)) return false;

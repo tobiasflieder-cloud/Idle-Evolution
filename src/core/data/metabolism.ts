@@ -55,7 +55,7 @@ export const METAS: MetaDef[] = [
   // ---------- Mitochondrium (ab dem Gen Mitochondrium, Stufe 2 und 3): Ausbau nur über Upgrades und Gene ----------
   {
     id: 'cristae', name: 'Cristae', short: 'Mehr Atmungskette: mehr ATP je Glukose', group: 'mito',
-    info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen, weniger Protonen gehen ungenutzt verloren: mehr ATP aus jeder veratmeten Glukose. Jede Stufe: ATP der Atmung ×1,5. Der Bedarf steigt dadurch nicht. (Vereinfacht: In echten Zellen ist bei rund 30 ATP je Glukose Schluss.)',
+    info: 'Die innere Mitochondrienmembran faltet sich zu Cristae. Mehr Fläche heißt mehr Atmungsketten und ATP-Synthasen, weniger Protonen gehen ungenutzt verloren: mehr ATP aus jeder veratmeten Glukose. Jede Stufe: ATP der Atmung ×1,5. Der Bedarf steigt dadurch nicht. Ab dem Eukaryoten gibt der Citratzyklus außerdem Vorstufen für Aminosäuren ab: Aus α-Ketoglutarat wird Glutamat, aus Oxalacetat Aspartat. (Vereinfacht: In echten Zellen ist bei rund 30 ATP je Glukose Schluss.)',
     baseCost: 400, ratio: 5, knick: 12, stages: [2, 3, 4], // v0.62.0 (Punkt 246): wenige, dafür spürbare Stufen (vorher ratio 3, max 40, je ×1,12)
   },
 ];

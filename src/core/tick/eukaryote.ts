@@ -1,5 +1,5 @@
 // Atmung und Stufe 3: Sauerstoff, Mitochondrium, Globine, Entgiftung, Lysosomen
-import { FERMENT, HYDRO, knickEff, META_VAL, metaEff, MITO, OXY, STRUCT, TOX } from '../data';
+import { FERMENT, HYDRO, knickEff, META_VAL, metaEff, MITO, OXY, SOURCE, STRUCT, TOX } from '../data';
 import type { GameState } from '../state';
 import { symbiontMult } from '../symbionts';
 import { effMult, geneExtra, geneMult, globalMult, structMult, sugarUptakeOf } from './mults';
@@ -72,6 +72,30 @@ export function cristaeMult(s: GameState): number {
 /** ATP je veratmeter Glukose */
 export function respirationAtp(s: GameState): number {
   return MITO.atp * globinMult(s) * cristaeMult(s) * symbiontMult(s, 'chlorella'); // Punkt 274e: Sauerstoff der Grünalgen
+}
+/** Leistung einer Organelle im Verhältnis zum Zytoplasma (Anzahl × Ertrag), gedämpft (Punkt 288) */
+function sourceShare(s: GameState, id: 'lysosom' | 'ser', boost: number): number {
+  const z = s.run.structures.zytoplasma.count * effMult(s, 'zytoplasma');
+  const x = (s.run.structures[id]?.count ?? 0) * effMult(s, id) * boost;
+  if (stageOf(s) < 3 || z <= 0) return 0;
+  return Math.pow(x / z, x > z ? SOURCE.late : SOURCE.pow);
+}
+/**
+ * Punkt 288 (v0.75.0): Aminosäuren aus weiteren Organellen, als Anteil der Bildung im Zytoplasma.
+ * Mitochondrium: α-Ketoglutarat und Oxalacetat des Citratzyklus werden zu Glutamat und Aspartat transaminiert.
+ * Lysosomen: Autophagie zerlegt alte Proteine; wächst mit Zahl, Saurem pH, Meilensteinen, Hydrolasen und den ATG-Genen.
+ */
+export function aminoShares(s: GameState): { mito: number; lyso: number } {
+  if (stageOf(s) < 3) return { mito: 0, lyso: 0 };
+  const hy = 1 + SOURCE.perHydro * (hydroLevel(s, 'gross') + hydroLevel(s, 'wachs') + hydroLevel(s, 'virus'));
+  return {
+    mito: hasMito(s) ? SOURCE.mito * mitoShare(s) * Math.pow(cristaeMult(s), SOURCE.cristae) : 0,
+    lyso: SOURCE.lyso * sourceShare(s, 'lysosom', structMult(s, 'lysosom', 'hydro') * geneExtra(s, 'vatpase') * geneMult(s, 'm6p') * hy) * geneMult(s, 'atg'),
+  };
+}
+/** Punkt 288: Biomasse aus dem glatten ER (Membranlipide fürs Wachstum), als Anteil der Bildung im Zytoplasma */
+export function serBioShare(s: GameState): number {
+  return SOURCE.ser * sourceShare(s, 'ser', structMult(s, 'ser', 'lipid') * geneExtra(s, 'fas'));
 }
 /** Entgiftung aktiv (Gen Cytochrom P450, Stufe 3) */
 export function toxinActive(s: GameState): boolean {

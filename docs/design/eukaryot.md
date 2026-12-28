@@ -138,5 +138,33 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
 
 **Aminosäuren (v0.74.0, Punkt 286)**
 - **Warum:** Der Vorrat war in der zweiten Hälfte eines Laufs dauerhaft leer. Der Ribosomen-Ertrag steigt je Stufe ×1,45, die Bildung nur ×1,2, und der Auto-Kauf kaufte ihn trotz Mangel weiter. So lief die Leistung der Ribosomen der Bildung bis zum 200-Fachen davon, und kein Ausbau half mehr.
-- **Regel (`riboEffIdle`, `AUTO.riboReserve` 1,2):** Auto-Kauf, „Alle bezahlbaren +1“ und „Nur Ertrag +1“ kaufen den Ribosomen-Ertrag erst, wenn die Bildung mindestens 1,2-mal so groß ist wie die Leistung der Ribosomen. Danach fehlt kurz etwas, bis die Bildung nachgewachsen ist. Zieht *trpL* die Bildung noch mit hoch, wird gekauft. Die einzelne Stufe bleibt kaufbar (keine Sperre) und sagt, dass sie gerade kaum etwas bringt.
-- **Autophagie (`STAGE3.amino` 1,25):** Lysosomen und Proteasom zerlegen ausgediente Proteine, die Aminosäuren werden wiederverwertet. Der Faktor wirkt auf die ganze Bildung samt Transportern, nach *trpL*.
+- **Regel (`riboEffIdle`, `AUTO.riboReserve`, bis v0.74.0 1,2, seit v0.75.0 1,35):** Auto-Kauf, „Alle bezahlbaren +1“ und „Nur Ertrag +1“ kaufen den Ribosomen-Ertrag erst, wenn die Bildung mindestens 1,35-mal so groß ist wie die Leistung der Ribosomen. Danach fehlt kurz etwas, bis die Bildung nachgewachsen ist. Zieht *trpL* die Bildung noch mit hoch, wird gekauft. Die einzelne Stufe bleibt kaufbar (keine Sperre) und sagt, dass sie gerade kaum etwas bringt.
+- **Autophagie:** In v0.74.0 ein fester Faktor ×1,25 auf die ganze Bildung, seit v0.75.0 durch die eigene Leistung der Lysosomen ersetzt (unten).
+
+**Dreiklang Biomasse, Aminosäuren, Proteine (v0.75.0, Punkt 288)**
+- **Warum:** Biomasse, Aminosäuren und damit auch Proteine hingen allein am Zytoplasma und am rauen ER. Jetzt liefern fünf statt zwei Organellen.
+- **Neue Quellen ab Stufe 3 (`SOURCE`, `aminoShares`, `serBioShare`), auch für die Kernzellen im Verbund:**
+
+  | Organelle | liefert | wächst mit | Biologie |
+  |---|---|---|---|
+  | Mitochondrium | Aminosäuren | Cristae, Kapazität der Zellatmung (u. a. Mitochondriale Teilung), Transaminasen | α-Ketoglutarat → Glutamat, Oxalacetat → Aspartat |
+  | Lysosomen | Aminosäuren | Anzahl, Saurer pH, Meilensteine, V-ATPase, M6P, Hydrolasen-Upgrades, *ATG* | Autophagie |
+  | Glattes ER | Biomasse | Anzahl, Ertrag, Meilensteine, Fettsäure-Synthase | Membranlipide fürs Wachstum |
+
+- **Rechnung:** Jede Quelle ist ein Anteil der Bildung im Zytoplasma. Lysosomen und glattes ER: Anteil × √(Leistung der Organelle ÷ Leistung des Zytoplasmas). Eine Ertrag-Stufe hebt ihren Beitrag damit um knapp 10 %. Mitochondrium: Anteil × veratmeter Anteil des Zuckers × Cristae-Faktor^0,3, also gut 10 % je Stufe Cristae. Eine feste Menge wäre nach wenigen Generationen bedeutungslos oder allein bestimmend, weil die Leistungen um viele Größenordnungen auseinanderlaufen.
+- **Früher Zellverbund:** Dort hält ein Tor das Zytoplasma klein. Die Organellen springen ein, ist eine aber stärker als das Zytoplasma, wächst ihr Anteil nur noch langsam (`late`). Ohne diese Bremse kamen bis zu 93 % der Aminosäuren aus den Lysosomen.
+- **Die Verdauungs-Beute** aus v0.73.0 bleibt daneben bestehen. Sie rechnet mit der gesamten Bildung und steigt also mit.
+- **Mitochondrium ohne Kachel:** Es wird nur über Cristae ausgebaut. Sein Beitrag steht deshalb bei den Cristae im Stoffwechsel und in der Aufschlüsselung der Aminosäuren.
+- **Sieben neue Gene im Stammbaum 3**, ohne Generations-Tore. Preise in Mrd. DNA:
+
+  | Gen | Eltern | Wirkung je Stufe | Stufen | Einstieg |
+  |---|---|---|---|---|
+  | eIF4E | Calmodulin | Proteine ×1,1 | 6 | 150 |
+  | rDNA-Kopien | eIF4E | Kosten der Ribosomen ×0,75 | 6 | 250 |
+  | Glutamin-Synthetase | Calmodulin | Aminosäuren ×1,1 | 6 | 400 |
+  | ATG-Gene | M6P-Rezeptor | Autophagie ×1,1 | 6 | 600 |
+  | S6-Kinase | eIF4E | Leistung der Ribosomen ×1,1 | 6 | 1.000 |
+  | Proteasom | ATG-Gene | Aminosäuren +0,5 % je 10 Chaperone | 5 | 1.200 |
+  | Cyclin D | Cycline/CDK | Biomasse ×1,15 | 6 | 10.000 |
+
+- **S6-Kinase ohne Eltern aus Stammbaum 2:** TOR und Raptor stehen nur im Infotext. Als Voraussetzung hätten sie eine Linie in einen anderen Baum gebraucht.

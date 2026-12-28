@@ -336,8 +336,8 @@ export const STRUCTURES: StructureDef[] = [
   {
     id: 'lysosom',
     name: 'Lysosomen',
-    short: 'Bilden Hydrolasen aus Proteinen, verdauen Beute schneller',
-    info: 'Saure Verdauungsbläschen. Eine Protonenpumpe (V-ATPase) hält den pH-Wert bei etwa 5, die Hydrolasen darin werden im rauen ER gebildet und im Golgi mit Mannose-6-phosphat markiert. Lysosomen bauen aufgenommene Beute zu Bausteinen ab.',
+    short: 'Bilden Hydrolasen, gewinnen Aminosäuren zurück (Autophagie), verdauen Beute schneller',
+    info: 'Saure Verdauungsbläschen. Eine Protonenpumpe (V-ATPase) hält den pH-Wert bei etwa 5, die Hydrolasen darin werden im rauen ER gebildet und im Golgi mit Mannose-6-phosphat markiert. Lysosomen bauen aufgenommene Beute zu Bausteinen ab. Auch eigene alte und fehlgefaltete Proteine zerlegen sie wieder zu Aminosäuren (Autophagie).',
     baseCost: 5000,
     costRatio: 1.25,
     unlockCost: 80000,
@@ -352,8 +352,8 @@ export const STRUCTURES: StructureDef[] = [
   {
     id: 'ser',
     name: 'Glattes ER',
-    short: 'Eigene Lipid-Synthese; mit Cytochrom P450 Entgiftung',
-    info: 'Das ER ohne Ribosomen. Hier baut die Zelle aus Acetyl-CoA Fettsäuren und Phospholipide selbst auf, statt sie nur aufzunehmen. Mit Cytochrom-P450-Enzymen in seiner Membran macht es außerdem Giftstoffe unschädlich.',
+    short: 'Lipid-Synthese und Membranen fürs Wachstum (Biomasse); mit Cytochrom P450 Entgiftung',
+    info: 'Das ER ohne Ribosomen. Hier baut die Zelle aus Acetyl-CoA Fettsäuren und Phospholipide selbst auf, statt sie nur aufzunehmen. Aus den Phospholipiden entstehen neue Membranen; ohne sie kann keine Zelle wachsen, darum zählt ein Teil als Biomasse. Mit Cytochrom-P450-Enzymen in seiner Membran macht es außerdem Giftstoffe unschädlich.',
     baseCost: 20000,
     costRatio: 1.25,
     unlockCost: 300000,

@@ -1,8 +1,7 @@
 // v0.74.0: Aminosäure-Mangel im Eukaryoten (286), kurze Preise und Stärke-Verhältnis (287)
 import { describe, expect, it } from 'vitest';
-import { STAGE3 } from '../data';
 import { affordCount, AUTO, autoBadgeOf, autoBuy, autoKey, buyAffordable, buyPath, riboEffIdle, setAuto } from '../actions';
-import { energyBudget, tick } from '../tick';
+import { tick } from '../tick';
 import { compact, D, fmt, fmtMass, fmtTimes } from '../num';
 import { newGame, type GameState } from '../state';
 
@@ -59,14 +58,7 @@ describe('286: Aminosäure-Mangel', () => {
     expect(s.run.structures.ribosom.eff).toBe(r0);
     expect(buyPath(s, 'ribosom', 'eff', 1)).toBe(true);
   });
-  it('Autophagie: ab dem Eukaryoten mehr Aminosäuren, Proteine folgen weiter Ribosomen und Aminosäuren', () => {
-    const s = euk(8);
-    const pot = energyBudget(s, 1).aminoPot;
-    s.prestige.stage = 2;
-    const b2 = energyBudget(s, 1);
-    expect(pot / b2.aminoPot).toBeCloseTo(STAGE3.amino, 6);
-    expect(STAGE3.amino).toBeGreaterThan(1);
-    expect(STAGE3.amino).toBeLessThanOrEqual(1.5); // moderat
+  it('Proteine folgen weiter Ribosomen und Aminosäuren', () => {
     const rate = (e: number, z: number, zEff = 0) => { const x = euk(e); x.run.structures.zytoplasma.count = z; x.run.structures.zytoplasma.eff = zEff; x.run.amino = D(0); for (let i = 0; i < 50; i++) tick(x, 0.1); return x.live.proteinRate; };
     expect(rate(8, 90)).toBeGreaterThan(1.4 * rate(8, 60)); // Mangel: mehr Aminosäuren helfen
     expect(rate(1, 60, 25)).toBeGreaterThan(1.3 * rate(0, 60, 25)); // genug Aminosäuren: mehr Ribosomen-Leistung hilft

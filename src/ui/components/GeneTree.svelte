@@ -98,7 +98,7 @@
     // Zählende Boni (Feedback 188): derzeitiger Wert, ohne Deckel
     if (g.count) return { label: countTargets(id), now: lvl > 0 ? fmtShare(countShare(s, id, lvl)) : '–', next: fmtShare(countShare(s, id, lvl + 1)) };
     switch (id) {
-      case 'ftsZ': case 'tor': case 'raptor': case 'cdk': return { label: 'Biomasse-Zuwachs', now: x(lvl), next: x(lvl + 1) };
+      case 'ftsZ': case 'tor': case 'raptor': case 'cdk': case 'cyclinD': return { label: 'Biomasse-Zuwachs', now: x(lvl), next: x(lvl + 1) };
       case 'ptsG': case 'ptsHI': return { label: 'Zuckeraufnahme', now: x(lvl), next: x(lvl + 1) };
       case 'rrn': case 'rpl': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
       case 'bacteriocin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
@@ -109,7 +109,10 @@
       case 'paralog': return { label: 'Proteine pro Aminosäure', now: x(lvl), next: x(lvl + 1) };
       case 'isel': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'crp': return { label: 'Wirkung von Amylase und Nuklease', now: x(lvl), next: x(lvl + 1) };
-      case 'ilv': return { label: 'Aminosäure-Bildung', now: x(lvl), next: x(lvl + 1) };
+      case 'rdna': return { label: 'Kosten der Ribosomen', now: x(lvl), next: x(lvl + 1) };
+      case 's6k': return { label: 'Leistung der Ribosomen', now: x(lvl), next: x(lvl + 1) };
+      case 'atg': return { label: 'Aminosäuren aus den Lysosomen', now: x(lvl), next: x(lvl + 1) };
+      case 'ilv': case 'glnA': return { label: 'Aminosäure-Bildung', now: x(lvl), next: x(lvl + 1) };
       case 'exo': return { label: 'Beutereste', now: x(lvl), next: x(lvl + 1) };
       case 'quorum': return { label: 'Kosten der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'dnaE': case 'dnaQ': case 'dnaN': return { label: 'DNA beim Wechsel (dnaE, dnaQ, dnaN zusammen)', now: x(lvl), next: x(lvl + 1) };
@@ -119,7 +122,7 @@
       case 'rpoH': return { label: 'Enzyme (U/s) und Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'groEL': return { label: 'Chaperone und Enzyme', now: lvl > 0 ? 'frei' : 'gesperrt', next: groelNow(s) ? 'frei (ab sofort)' : 'frei (ab der nächsten Generation)' };
       case 'kernhuelle': return { label: 'Evolution', now: lvl > 0 ? 'Proto-Eukaryot' : 'Bakterium', next: 'Proto-Eukaryot' };
-      case 'sec61': case 'spase': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
+      case 'sec61': case 'spase': case 'eif4e': return { label: 'Proteinsynthese', now: x(lvl), next: x(lvl + 1) };
       case 'fatp': return { label: 'Lipid-Aufnahme', now: x(lvl), next: x(lvl + 1) };
       case 'aktin': return { label: 'Schaden der Jägerzellen', now: x(lvl), next: x(lvl + 1) };
       case 'tubulin': return { label: 'Lebenspunkte der Jägerzellen', now: x(lvl), next: x(lvl + 1) };

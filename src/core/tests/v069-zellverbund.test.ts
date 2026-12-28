@@ -134,7 +134,7 @@ describe('Zelltypen', () => {
   it('jeder Typ liefert das Seine', () => {
     const rates = (id?: 'fress' | 'energie' | 'speicher' | 'signal') => {
       const s = verbund();
-      s.run.structures.membran.count = 500; // genug ATP: die Zelltypen bekommen erst, was der Kern übrig lässt (v0.71.0)
+      s.run.structures.membran.count = 3000; // genug ATP: die Zelltypen bekommen erst, was der Kern übrig lässt (v0.71.0)
       if (id) s.run.cells[id].n = 50;
       tick(s, 0.1);
       const L = s.live;

@@ -18,6 +18,8 @@ export type GeneId =
   | 'sigma70' | 'ppgpp' | 'hfq' | 'sidero' | 'toxanti' | 'porin'
   | 'kinesin' | 'ubiquitin' | 'hsp90' | 'clathrin' | 'nadkinase' | 'lamin'
   | 'peroxin' | 'integrin' | 'kinetochor' | 'calmodulin' | 'ampk'
+  // Dreiklang Biomasse, Aminosäuren, Proteine (Punkt 288)
+  | 'eif4e' | 'rdna' | 's6k' | 'glnA' | 'atg' | 'proteasom' | 'cyclinD'
   // Teil-Gene (Punkt 264): eigene Gene hinter dem Original, Wirkung aufgeteilt
   | 'ptsHI' | 'rpl' | 'dnaQ' | 'dnaN' | 'gyrB'
   // DNA-Gene der späten Stufe 2 (Punkt 268)
@@ -103,7 +105,7 @@ export type CounterId = 'foes' | 'gens' | 'yield' | 'geneLv' | 'cristae' | 'boss
   // v0.71.0 (Zellverbund)
   | 'cells' | 'fruits' | 'habitats';
 /** Worauf ein zählender Bonus wirkt */
-export type CountTarget = 'kampf' | 'biomasse' | 'protein' | 'atp' | 'fremdgen' | 'enzym' | 'lipid' | 'nukleotid' | 'labor' | 'dna';
+export type CountTarget = 'kampf' | 'biomasse' | 'protein' | 'atp' | 'fremdgen' | 'enzym' | 'lipid' | 'nukleotid' | 'labor' | 'dna' | 'aminosaeure';
 export const COUNTERS: Record<CounterId, { text: string; many: string; scope: 'gesamt' | 'laufend' }> = {
   foes: { text: 'besiegtem Gegnertyp', many: 'besiegte Gegnertypen', scope: 'gesamt' },
   gens: { text: 'abgeschlossener Generation', many: 'abgeschlossene Generationen', scope: 'gesamt' },
@@ -126,7 +128,7 @@ export const COUNTERS: Record<CounterId, { text: string; many: string; scope: 'g
 };
 export const COUNT_TARGET: Record<CountTarget, string> = {
   kampf: 'Kampfkraft', biomasse: 'Biomasse', protein: 'Proteine', atp: 'ATP', fremdgen: 'Fremdgene', enzym: 'Enzyme',
-  lipid: 'Lipide', nukleotid: 'Nukleotide', labor: 'Labor-Ertrag', dna: 'DNA beim Wechsel',
+  lipid: 'Lipide', nukleotid: 'Nukleotide', labor: 'Labor-Ertrag', dna: 'DNA beim Wechsel', aminosaeure: 'Aminosäuren',
 };
 /** Anteil eines Gens, dessen Faktor auf n Gene verteilt ist (Punkt 264): alle zusammen ergeben wieder `mult` je Stufe */
 const share = (mult: number, n: number) => Math.pow(mult, 1 / n);
@@ -257,13 +259,21 @@ export const GENES: GeneDef[] = [
   { id: 'cdk', stage: 3, name: 'Cycline/CDK', title: 'Zellzyklus', info: 'Cycline und Cyclin-abhängige Kinasen (CDK) geben die Takte des Zellzyklus vor: Wachstum, Verdopplung der DNA, Teilung. Ein straffer Zyklus teilt die Zelle öfter: Biomasse ×1,3 pro Stufe.', baseCost: 80000 * G3, ratio: 1.5, max: 5, mult: 1.3, branch: 'wachstum', tier: 6, col: 3, parents: ['fas'] },
   // Kleine zählende Gene (Punkt 248)
   { id: 'integrin', stage: 3, name: 'Integrin', title: 'Halt an der Umgebung', info: 'Integrine verankern das Zytoskelett durch die Membran hindurch an der Umgebung. Die Zelle hält sich fest und zieht kräftiger. Jeder besiegte Boss macht die Jägerzellen stärker.', baseCost: 6 * G3, ratio: 2.5, max: 5, mult: 1, branch: 'kampf', tier: 6, col: 0, parents: ['spektrin'], count: { per: 0.01, on: 'bosses', to: ['kampf'] } },
-  { id: 'calmodulin', stage: 3, name: 'Calmodulin', title: 'Kalzium-Signale', info: 'Calmodulin bindet Kalzium-Ionen und schaltet damit viele Enzyme gleichzeitig. Mit der Erfahrung aus dem Labor wächst alles ein wenig: Biomasse, ATP, Proteine, Enzyme, Lipide, Nukleotide und Fremdgene.', baseCost: 10 * G3, ratio: 2.5, max: 5, mult: 1, branch: 'wachstum', tier: 7, col: 2, parents: ['globine'], count: { per: 0.01, on: 'orders', to: ['biomasse', 'atp', 'protein', 'enzym', 'lipid', 'nukleotid', 'fremdgen'], every: 100 } },
-  { id: 'peroxin', stage: 3, name: 'Peroxine', title: 'Bau der Peroxisomen', info: 'Peroxine bauen Peroxisomen und bringen Enzyme hinein. Dort werden sehr lange Fettsäuren gekürzt und besondere Membranlipide begonnen; das Mitochondrium verwertet die Bruchstücke. Je mehr Strukturen, desto mehr ATP und Lipide.', baseCost: 4000 * G3, ratio: 1.5, max: 5, mult: 1, branch: 'stoffwechsel', tier: 9, col: 3, parents: ['vatpase'], count: { per: 0.01, on: 'structs', to: ['atp', 'lipid'], every: 10 } },
+  { id: 'calmodulin', stage: 3, name: 'Calmodulin', title: 'Kalzium-Signale', info: 'Calmodulin bindet Kalzium-Ionen und schaltet damit viele Enzyme gleichzeitig. Mit der Erfahrung aus dem Labor wächst alles ein wenig: Biomasse, ATP, Proteine, Enzyme, Lipide, Nukleotide und Fremdgene.', baseCost: 10 * G3, ratio: 2.5, max: 5, mult: 1, branch: 'wachstum', tier: 8, col: 2, parents: ['globine'], count: { per: 0.01, on: 'orders', to: ['biomasse', 'atp', 'protein', 'enzym', 'lipid', 'nukleotid', 'fremdgen'], every: 100 } },
+  { id: 'peroxin', stage: 3, name: 'Peroxine', title: 'Bau der Peroxisomen', info: 'Peroxine bauen Peroxisomen und bringen Enzyme hinein. Dort werden sehr lange Fettsäuren gekürzt und besondere Membranlipide begonnen; das Mitochondrium verwertet die Bruchstücke. Je mehr Strukturen, desto mehr ATP und Lipide.', baseCost: 4000 * G3, ratio: 1.5, max: 5, mult: 1, branch: 'stoffwechsel', tier: 8, col: 0, parents: ['vatpase'], count: { per: 0.01, on: 'structs', to: ['atp', 'lipid'], every: 10 } },
   { id: 'ampk', stage: 3, name: 'AMPK', title: 'Energiesensor', info: 'Die AMP-aktivierte Kinase misst, wie knapp ATP ist. Bei Mangel drosselt sie teure Synthesen, fördert die Aufnahme von Zucker und den Bau neuer Mitochondrien. ATP wächst mit den gekauften Ertrag-Stufen dieser Generation.', baseCost: 160000 * G3, ratio: 1.5, max: 5, mult: 1, branch: 'stoffwechsel', tier: 7, col: 1, parents: ['metabolon'], count: { per: 0.01, on: 'yield', to: ['atp'], every: 10 } },
   { id: 'kinetochor', stage: 3, name: 'Kineto\u00ADchor', title: 'CENP-Proteine: Griff am Chromosom', info: 'CENP-Proteine bilden am Centromer das Kinetochor. Dort greifen die Mikrotubuli der Spindel an und ziehen die Chromosomen auseinander. Jede abgeschlossene Generation bringt mehr DNA beim Wechsel.', baseCost: 80000 * G3, ratio: 1.5, max: 5, mult: 1, branch: 'erbgut', tier: 7, col: 3, parents: ['cdk'], count: { per: 0.01, on: 'gens', to: ['dna'] } },
+  // Dreiklang Biomasse, Aminosäuren, Proteine (Punkt 288, v0.75.0)
+  { id: 'eif4e', stage: 3, name: 'eIF4E', title: 'Startfaktor der Translation', info: 'Reife mRNA trägt am Anfang eine Kappe. Der Startfaktor eIF4E bindet sie und holt das Ribosom heran. Von ihm gibt es wenig, darum bestimmt er mit, wie viele Proteine entstehen. Proteine ×1,1 pro Stufe.', baseCost: 1500 * G3, ratio: 1.5, max: 6, mult: 1.1, branch: 'wachstum', tier: 9, col: 2, parents: ['calmodulin'] },
+  { id: 'rdna', stage: 3, name: 'rDNA-Kopien', title: 'Nukleolus: Fabrik der Ribosomen', info: 'Eukaryoten tragen Hunderte Kopien der Gene für ribosomale RNA. Um sie herum bildet sich im Zellkern das Kernkörperchen (Nukleolus), in dem die Ribosomen zusammengebaut werden. Kosten der Ribosomen ×0,75 pro Stufe.', baseCost: 2500 * G3, ratio: 1.5, max: 6, mult: 0.75, branch: 'wachstum', tier: 10, col: 2, parents: ['eif4e'] },
+  { id: 's6k', stage: 3, name: 'S6-Kinase', title: 'Ziel von mTOR am Ribosom', info: 'Sind genug Nährstoffe da, schaltet mTOR (TOR und Raptor aus dem zweiten Stammbaum) die S6-Kinase ein. Sie markiert das ribosomale Protein S6 und treibt die Translation an. Leistung der Ribosomen ×1,1 pro Stufe.', baseCost: 10000 * G3, ratio: 1.5, max: 6, mult: 1.1, branch: 'wachstum', tier: 10, col: 1, parents: ['eif4e'] },
+  { id: 'glnA', stage: 3, name: 'Glutamin-Synthetase', title: 'Stickstoff für Aminosäuren', info: 'Bindet Ammonium an Glutamat. Das entstehende Glutamin gibt seinen Stickstoff an viele weitere Aminosäuren und an Nukleotide weiter. Aminosäure-Bildung ×1,1 pro Stufe.', baseCost: 4000 * G3, ratio: 1.5, max: 6, mult: 1.1, branch: 'stoffwechsel', tier: 9, col: 3, parents: ['calmodulin'] },
+  { id: 'atg', stage: 3, name: 'ATG-Gene', title: 'Autophagie', info: 'ATG-Proteine bilden eine Doppelmembran, die alte Zellbestandteile umschließt und zu den Lysosomen bringt. Dort werden sie in Bausteine zerlegt. Aminosäuren aus den Lysosomen ×1,1 pro Stufe.', baseCost: 6000 * G3, ratio: 1.5, max: 6, mult: 1.1, branch: 'stoffwechsel', tier: 8, col: 1, parents: ['m6p'] },
+  { id: 'proteasom', stage: 3, name: 'Proteasom', title: 'Abbau markierter Proteine', info: 'Ein Hohlzylinder aus Proteasen zerlegt fehlgefaltete Proteine, die mit Ubiquitin markiert sind. Was die Chaperone nicht retten können, kommt so als Aminosäuren zurück. Je mehr Chaperone, desto mehr Aminosäuren.', baseCost: 12000 * G3, ratio: 1.5, max: 5, mult: 1, branch: 'stoffwechsel', tier: 9, col: 1, parents: ['atg'], count: { per: 0.005, on: 'chaperon', to: ['aminosaeure'], every: 10 } },
+  { id: 'cyclinD', stage: 3, name: 'Cyclin D', title: 'Startsignal in der G1-Phase', info: 'Wachstumssignale lassen die Zelle Cyclin D bilden. Zusammen mit CDK4 und CDK6 gibt es in der G1-Phase das Signal zum Wachsen. Biomasse ×1,15 pro Stufe.', baseCost: 100000 * G3, ratio: 1.5, max: 6, mult: 1.15, branch: 'wachstum', tier: 7, col: 2, parents: ['cdk'] },
   // Spitze
   // Wurzel von Stammbaum 4 (Zellverbund), seit v0.71.0 erreichbar
-  { id: 'csaA', stage: 3, name: 'csaA', title: 'Contact site A: Haftprotein', info: 'csA ist ein Haftprotein auf der Oberfläche hungernder Dictyostelium-Amöben. Es bindet an das gleiche Protein der Nachbarzelle: Aus Einzelgängern wird ein Verbund, der sich die Arbeit teilt. Löst den Schritt zum Zellverbund aus. Braucht einen Sieg über das Mimivirus.', baseCost: 1.5e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 10, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' } },
+  { id: 'csaA', stage: 3, name: 'csaA', title: 'Contact site A: Haftprotein', info: 'csA ist ein Haftprotein auf der Oberfläche hungernder Dictyostelium-Amöben. Es bindet an das gleiche Protein der Nachbarzelle: Aus Einzelgängern wird ein Verbund, der sich die Arbeit teilt. Löst den Schritt zum Zellverbund aus. Braucht einen Sieg über das Mimivirus.', baseCost: 1.5e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 11, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' } },
 
   // ---------- Stammbaum Stufe 4 (Zellverbund), Wurzel csaA (v0.69.0: Zweig Signale) ----------
   { id: 'acaA', stage: 4, name: 'acaA', title: 'Adenylatcyclase A', info: 'Das Enzym in der Membran baut ATP zu cAMP um, dem Botenstoff der Amöben. Trifft ein cAMP-Puls auf die Zelle, wird es selbst aktiv und gibt das Signal verstärkt weiter. cAMP ×1,25 pro Stufe.', baseCost: 2 * G4, ratio: 2.2, max: 10, mult: 1.25, branch: 'signale', tier: 1, col: 1, parents: [] },

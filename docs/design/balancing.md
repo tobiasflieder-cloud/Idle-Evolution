@@ -50,28 +50,36 @@ Das Spiel soll deutlich länger tragen. Zeiten sind **Kalendertage** (echte Zeit
 
 ## Aktueller Balancing-Stand
 
-- **Balancing-Stand v0.74.0 (Aminosäuren im Eukaryoten, Punkt 286; Profile `ziel`, `dna`, `viel`):** Drei durchgehende Läufe über 45 Generationen, verglichen mit denselben Läufen auf v0.73.0. Stufe 1 ist unverändert.
-  - **Zeit mit Aminosäure-Mangel (Anteil der aktiven Zeit, `riboLimit` = `amino`; in Klammern v0.73.0):**
+- **Balancing-Stand v0.75.0 (Dreiklang im Eukaryoten, Punkt 288; Profile `ziel`, `dna`, `viel`):** Drei Läufe vom Schritt zum Eukaryoten bis nach *D. caveatum* (21 Generationen), verglichen mit v0.74.0. Stufe 1 und 2 sind unverändert.
+  - **Woher die Bausteine kommen (Mittel über die aktive Zeit, bei allen Profilen fast gleich):** Bis v0.74.0 kamen alle Aminosäuren aus dem Zytoplasma, ebenso alle Biomasse, im Verbund zusammen mit den Fresszellen.
+
+    | | Eukaryot | Zellverbund |
+    |---|---|---|
+    | **Aminosäuren:** Zytoplasma | 61–63 % | 39–41 % |
+    | Lysosomen | 23–24 % | 46–48 % |
+    | Mitochondrium | 13–15 % | 13 % |
+    | **Biomasse:** Zytoplasma | 92–95 % | 21–22 % |
+    | Glattes ER | 5–8 % | 19–21 % |
+    | Fresszellen | – | 57–60 % |
+
+    Das glatte ER gibt es erst ab dem Gen Fettsäure-Synthase, in den letzten drei bis vier Eukaryot-Generationen. Dort liefert es 9–14 %. Im Verbund fällt sein Anteil von etwa 25 % auf wenige Prozent, weil die Fresszellen am Ende fast alles tragen.
+  - **Zeit mit Aminosäure-Mangel (in Klammern v0.74.0):**
 
     | | Eukaryot, ganzer Lauf | Eukaryot, zweite Hälfte | Zellverbund, ganzer Lauf | Zellverbund, zweite Hälfte |
     |---|---|---|---|---|
-    | **Ziel-Profil** | **19 %** (99 %) | **16 %** (100 %) | 43 % (56 %) | 43 % (52 %) |
-    | **DNA zuerst** | **15 %** (100 %) | **14 %** (100 %) | 49 % (58 %) | 49 % (55 %) |
-    | **Vielspieler** | **14 %** (100 %) | **10 %** (100 %) | 72 % (90 %) | 76 % (88 %) |
+    | **Ziel-Profil** | **13 %** (19 %) | **7 %** (16 %) | 45 % (43 %) | 49 % (43 %) |
+    | **DNA zuerst** | **8 %** (15 %) | **0 %** (14 %) | 42 % (49 %) | 50 % (49 %) |
+    | **Vielspieler** | **10 %** (14 %) | **3 %** (10 %) | 63 % (72 %) | 67 % (76 %) |
 
-    Ziel unter 50 % ✔ im Eukaryoten. Die Verdauungs-Beute aus v0.73.0 allein half nicht. Deckung (Bildung ÷ Leistung der Ribosomen) im Median meist 0,9–1,1 statt 0,01–0,02 (ab *Genomduplikation* vorher 0,6–0,75).
-  - **Ausnahme erste Generation als Eukaryot:** 56–74 % der Zeit, zweite Hälfte 75–100 %. Der Mangel ist dort aber mild (Deckung im Median 0,85–0,88), ab der zweiten Generation 0–38 %.
-  - **Zellverbund, zu beobachten:** In den ersten 7–8 Generationen fehlen weiter meist Aminosäuren (Deckung 0,6–1,0 statt 0,02). Dort endet der Zytoplasma-Ertrag bis Welle 25 bei Stufe 19 (Tor), die Bildung kann also kaum wachsen. Danach ist der Mangel fast weg.
-  - **Proteine:** Rate je Generation im Eukaryoten am Ende im Ziel- und DNA-Profil meist ×0,7–1,6 gegenüber v0.73.0 (einmal ×2,9), kein Überlauf. Autophagie ×1,25; mit ×1,5 stieg die Rate auf etwa das 1,7-Fache, mit ×2 auf das 2,7- bis 4,4-Fache.
-  - **Tagesziele (Kalendertag ab Spielstart, in Klammern v0.73.0):**
+  - **Tagesziele (Kalendertag ab Spielstart, in Klammern v0.74.0):** Der Eintritt als Eukaryot ist gleich gesetzt.
 
     | | Eukaryot | Wimpertierchen | Mimivirus besiegt | Zellverbund | *D. caveatum* besiegt | Dauer Eukaryot | Dauer Verbund |
     |---|---|---|---|---|---|---|---|
-    | **Ziel-Profil** | 22,0 (22,0) | 29,0 (28,0) | 39,0 (38,0) | 41,0 (40,0) | 62,1 (61,1) | 19,0 (18,0) | **21,1** ✔ (21,1) |
-    | **DNA zuerst** | 23,0 (23,0) | 27,0 (26,3) | 37,5 (37,6) | 39,6 (38,3) | 59,2 (63,5) | 16,6 (15,3) | 19,6 (25,2) |
-    | **Vielspieler** | 19,1 (19,5) | 22,5 (22,4) | 33,3 (32,3) | 34,0 (32,3) | 56,5 (58,2) | 14,9 (12,8) | 22,5 (25,9) |
+    | **Ziel-Profil** | 22,0 | 28,5 (29,0) | 38,2 (39,0) | 39,2 (41,0) | 63,0 (62,1) | 17,2 (19,0) | **23,8** ✔ (21,1) |
+    | **DNA zuerst** | 23,0 | 27,2 (27,0) | 37,0 (37,5) | 38,0 (39,6) | 61,2 (59,2) | 15,0 (16,6) | 23,2 (19,6) |
+    | **Vielspieler** | 19,1 | 21,6 (22,5) | 30,7 (33,3) | 32,1 (34,0) | 54,4 (56,5) | 13,0 (14,9) | 22,3 (22,5) |
 
-    Verschiebungen von etwa einem Tag sind eine Generation Unterschied. Die Werte weichen vom Stand v0.73.0 im Archiv ab, weil dort ab dem Eukaryoten aus einem Lauf von v0.72.0 gerechnet wurde.
-  - **ATP-Auslastung:** Eukaryot im Median 41 / 38 / 40 % (40 / 38 / 41 %), Ziel 30–60 % ✔. Zellverbund 35 / 34 / 46 % (35 / 38 / 58 %), über 100 % 9 / 9 / 16 % der Zeit (9 / 11 / 23 %).
-  - **Stufe 2, nicht Teil des Auftrags:** Dort fehlen weiter fast immer Aminosäuren (83–96 % der Zeit). Der Bot kauft in Stufe 1 und 2 wie bisher, damit die Läufe vergleichbar bleiben.
-  - **Aufgefallen:** Der Spezial-Pfad der Ribosomen (Proteine je Aminosäure) bringt im Eukaryoten nichts mehr, weil die Ausbeute schon vorher an der Grenze 5 : 1 liegt.
+    Der Eukaryot geht knapp 2 Tage schneller, seine Preise bleiben mit Absicht gleich: Dort bremste der Dreiklang.
+  - **Ausgleich im Zellverbund:** Preise für Biomasse ×3, für Proteine und Enzyme ×4 (`STAGE4.scale`). Ohne Ausgleich dauerte die Stufe nur 15–17 Tage.
+  - **Proteine:** Rate am Ende einer Eukaryot-Generation, gleiche Generation wie in v0.74.0: am Anfang im Ziel-Profil weniger (×0,4–0,7 in Gen 20–21), danach in allen Profilen ×1,3–3. Letzte Generation des Eukaryoten gegen letzte Generation: ×8 / ×4 / ×6. Kampf-Upgrades scheitern beim Bot im Ziel-Profil weiter so oft an Proteinen wie vorher, sie laufen also nicht über.
+  - **ATP-Auslastung:** Eukaryot im Median 41 / 40 / 42 % (41 / 38 / 40 %), Ziel 30–60 % ✔. Zellverbund 50 / 53 / 64 %, über 100 % 13 / 15 / 28 % der Zeit ✔ (Ziel: zeitweise über 100 %).

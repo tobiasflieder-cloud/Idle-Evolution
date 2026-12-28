@@ -112,12 +112,12 @@ describe('v0.62.0: kleine zählende Gene (Punkt 248)', () => {
       tick(s, 0.1);
       return {
         biomasse: s.live.biomassRate.toNumber(), protein: s.live.proteinRate, enzym: s.live.enzymeRate, lipid: s.live.lipidRate, nukleotid: s.live.nucleotideRate,
-        atp: s.live.atpSupply, kampf: creatureStats(s).dps, fremdgen: waveGenes(s, 3), labor: labGeneMult(s), dna: dnaBreakdown(s, D(1e12)).raw,
+        atp: s.live.atpSupply, kampf: creatureStats(s).dps, fremdgen: waveGenes(s, 3), labor: labGeneMult(s), dna: dnaBreakdown(s, D(1e12)).raw, aminosaeure: s.live.aminoProd,
       };
     };
     const mk = () => { const s = cell(2); s.prestige.orders = 1000; s.prestige.bossWins = 50; s.prestige.foes = ['a', 'b']; s.run.cycles = 10; s.run.structures.membran.count = 2000; s.run.structures.fettsaeure.count = 5; return s; };
     const base = measure(mk());
-    const cases: [CountTarget, GeneId][] = [['biomasse', 'sigma70'], ['protein', 'ppgpp'], ['enzym', 'hsp90'], ['lipid', 'kinesin'], ['nukleotid', 'calmodulin'], ['atp', 'porin'], ['kampf', 'integrin'], ['fremdgen', 'clathrin'], ['labor', 'nadkinase'], ['dna', 'lamin']];
+    const cases: [CountTarget, GeneId][] = [['biomasse', 'sigma70'], ['protein', 'ppgpp'], ['enzym', 'hsp90'], ['lipid', 'kinesin'], ['nukleotid', 'calmodulin'], ['atp', 'porin'], ['kampf', 'integrin'], ['fremdgen', 'clathrin'], ['labor', 'nadkinase'], ['dna', 'lamin'], ['aminosaeure', 'proteasom']];
     for (const [to, id] of cases) {
       const s = mk();
       if (id === 'kinesin') s.run.traits.toxin = 50;

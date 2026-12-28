@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.75.0': [
+    'Als Eukaryot und im Zellverbund hängen Biomasse und Aminosäuren nicht mehr nur am Zytoplasma. Mitochondrien und Lysosomen liefern Aminosäuren, das glatte ER liefert Biomasse. Wie viel, steht auf den Kacheln, bei den Cristae und wenn du oben eine Ressource antippst.',
+    'Sieben neue Gene im Stammbaum 3 für Biomasse, Aminosäuren und Proteine: eIF4E, rDNA-Kopien, S6-Kinase, Glutamin-Synthetase, ATG-Gene, Proteasom und Cyclin D.',
+    'Weil alles besser läuft, kosten Käufe im Zellverbund mehr.',
+  ],
   '0.74.0': [
     'Weniger Aminosäure-Mangel: Auto und „Alle bezahlbaren +1“ kaufen den Ertrag der Ribosomen erst, wenn genug Aminosäuren da sind. Deine Proteine fließen so in Upgrades, die wirklich etwas bringen.',
     'Als Eukaryot und im Zellverbund bildet die Zelle ein Viertel mehr Aminosäuren: Sie zerlegt ausgediente Proteine und verwertet sie wieder (Autophagie).',

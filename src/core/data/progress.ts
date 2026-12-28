@@ -168,11 +168,6 @@ export const STAGE3 = {
    * Kapazität der Mitochondrien fehlt ATP.
    */
   atp: 1000, // v0.68.0 (Punkt 276): 350 → 1000, weil Cristae, Bindeproteine und Amylase mehr ATP bringen; v0.66.0 (Punkt 274d): 150 → 350, weil Globine, Chromatophor und Chlorella mehr ATP bringen; v0.62.0 (Punkt 246): fester Faktor; vorher 7 × (1 + 8 × veratmeter Anteil), dazu mehr ATP je Glukose durch Cristae
-  /**
-   * Punkt 286 (v0.74.0): Aminosäure-Bildung ab Stufe 3. Autophagie: Lysosomen und Proteasom zerlegen ausgediente
-   * Proteine, ihre Aminosäuren gehen zurück in den Vorrat. Wirkt auf die ganze Bildung, wächst also mit Zytoplasma, Transportern und Labor.
-   */
-  amino: 1.25,
 };
 
 /**
@@ -187,7 +182,7 @@ export const UPKEEP = { need: 0.13, half: 600, eff: 0.12, cristae: 0.18, globin:
 
 /** Stufe 4 (Zellverbund, v0.69.0): geschätzte Startwerte nach dem Muster von STAGE3, das Balancing folgt mit Schritt 3 */
 export const STAGE4 = {
-  scale: { bio: 1000, prot: 1e4, enz: 1e4, meta: 1, upProt: 0.01 },
+  scale: { bio: 3000, prot: 4e4, enz: 4e4, meta: 1, upProt: 0.01 }, // v0.75.0 (Punkt 288): bio 1000, prot und enz 1e4, Ausgleich für die neuen Quellen und Gene
   dna: 13000, // v0.72.0: 25.000 → 13.000, gleicht den Gentransfer der Endosymbionten aus (beim Eintritt etwa ×2)
   /** ATP-Bedarf der Kernzellen (viele Zellen statt einer); die Energiezellen liefern ihren Teil dazu */
   atp: 3000,

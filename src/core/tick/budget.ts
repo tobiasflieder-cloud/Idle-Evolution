@@ -5,7 +5,7 @@ import { countBonus } from '../counts';
 import type { GameState } from '../state';
 import { symbiontMult } from '../symbionts';
 import { labMult, synthMult } from '../synth';
-import { energyPath, hasMito, mitoCapacity, o2PerGlucose, respirationAtp, cristaeMult, globinMult } from './eukaryote';
+import { aminoShares, energyPath, hasMito, mitoCapacity, o2PerGlucose, respirationAtp, cristaeMult, globinMult } from './eukaryote';
 import { atpPerUnit, effMult, foodMult, geneMult, genomeMult, globalMult, structMult, transportCap, transportPer } from './mults';
 import { fighters, stageOf } from './stage';
 
@@ -95,8 +95,8 @@ export function energyBudget(s: GameState, dt: number) {
   const anabLvl = metaEff('anabol', r.meta.anabol ?? 0); // wirksame Stufen, über dem Knick ein Drittel (Punkt 269)
   // Globale Boni (Genom, Plasmide) gelten für Angebot und Bedarf gleichermaßen
   const zytoWork = zytoMult * structMult(s, 'zytoplasma', 'biomass') * nukBio;
-  const aminoBase = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * geneMult(s, 'ilv') * symbiontMult(s, 'nitroplast') * gm;
-  const riboWork = effMult(s, 'ribosom') * geneMult(s, 'rrn') * geneMult(s, 'sec61') * structMult(s, 'ribosom', 'ribo');
+  const aminoBase = st.zytoplasma.count * PROD.zytoAmino * zytoMult * structMult(s, 'zytoplasma', 'amino') * geneMult(s, 'ilv') * geneMult(s, 'glnA') * countBonus(s, 'aminosaeure') * symbiontMult(s, 'nitroplast') * gm;
+  const riboWork = effMult(s, 'ribosom') * geneMult(s, 'rrn') * geneMult(s, 'sec61') * geneMult(s, 's6k') * structMult(s, 'ribosom', 'ribo');
   // Der Genom-Bonus gilt für Bildung und Verarbeitung der Aminosäuren gleichermaßen (in Generation 1 = 1)
   const gen = genomeMult(s);
   const riboMax = st.ribosom.count * PROD.riboAmino * riboWork * gen;
@@ -104,7 +104,10 @@ export function energyBudget(s: GameState, dt: number) {
   // Schließt den Großteil der Lücke (Verhältnis hoch 0,85), höchstens ×(1 + 2·Stufe).
   const attLvl = Math.min(s.prestige.genes.trpL ?? 0, GENE.trpL.max);
   const att = attLvl > 0 && aminoBase > 0 ? Math.min(1 + 2 * attLvl, Math.max(1, Math.pow(riboMax / aminoBase, 0.85))) : 1;
-  const aminoPot = aminoBase * att * synthMult(s, 'transaminase') * labMult(s, 'aminosaeure') * (s3 ? STAGE3.amino : 1);
+  // Punkt 288: Mitochondrium und Lysosomen liefern einen eigenen Anteil dazu (ab Stufe 3)
+  const aaSrc = aminoShares(s);
+  const aminoZyto = aminoBase * att * synthMult(s, 'transaminase') * labMult(s, 'aminosaeure');
+  const aminoPot = aminoZyto * (1 + aaSrc.mito + aaSrc.lyso);
   const meta = r.meta;
   const aaLvl = metaEff('aaTransport', meta.aaTransport ?? 0);
   // Transporter: +x % der Aminosäure-Bildung je Stufe (wächst mit, Feedback 67)
@@ -137,7 +140,7 @@ export function energyBudget(s: GameState, dt: number) {
   const fightingNow = r.battle.active && r.battle.cooldown <= 0;
   const demand: Record<SinkId, number> = {
     wachstum: zytoGrowthAtp * (1 + META_VAL.anabAtp * anabLvl),
-    protein: st.ribosom.count * atpPerUnit(s, 'ribosom') * riboLoad * Math.pow(riboWork * countBonus(s, 'protein'), W) * gen,
+    protein: st.ribosom.count * atpPerUnit(s, 'ribosom') * riboLoad * Math.pow(riboWork * countBonus(s, 'protein') * geneMult(s, 'eif4e'), W) * gen,
     bewegung: st.geissel.count * atpPerUnit(s, 'geissel') * Math.pow(geisselWork, W),
     kampf: fightingNow ? fighters(s) * CREATURE.atp : 0,
     // Kosten als Anteil am ATP des Wachstums, damit sie mit der Zelle mitwachsen, aber nicht explodieren
@@ -153,5 +156,5 @@ export function energyBudget(s: GameState, dt: number) {
   if (stageAtp !== 1) for (const k of Object.keys(demand) as SinkId[]) if (k !== 'kampf' && k !== 'zellen') demand[k] *= stageAtp;
   demand.erhalt = upkeepAtp(s, food, apg * countBonus(s, 'atp') * synthMult(s, 'nadpool') * labMult(s, 'atp'));
   const totalDemand = demand.wachstum + demand.protein + demand.bewegung + demand.kampf + demand.synthese + demand.faltung + demand.erhalt + demand.zellen;
-  return { cap, food, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, respired, mitoCap, o2Glc, o2Used, respAtp, stageAtp, colonyAtp };
+  return { cap, food, uptake, apg, zytoMult, nukBio, aminoBase, riboWork, gen, riboMax, att, aminoPot, aminoZyto, aaSrc, aaPot, nucPot, riboLoad, foldMax, fatWork, fatAtp, golgiAtp, globinAtp, lysoAtp, serAtp, stage2, s3, demand, totalDemand, gm, respired, mitoCap, o2Glc, o2Used, respAtp, stageAtp, colonyAtp };
 }

@@ -310,7 +310,7 @@
       case 'denovo': return `Bildet ${fmt(L.nucDeNovo, 2)} Nukleotide/s · kostet ${fmt(grow * META_VAL.nucAtpShare * l)} ATP/s`;
       case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel * l)}: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} U/s Enzyme`;
       case 'lipidtropfen': return `Lipide ${fmtFactor(Math.pow(META_VAL.lipidDrop, l))}: ${fmt(L.lipidRate)} Lipide/s`;
-      case 'cristae': return `ATP der Atmung ${fmtFactor(cristaeMult(s))}: ${fmt(L.respAtp)} ATP je veratmeter Glukose`;
+      case 'cristae': return `ATP der Atmung ${fmtFactor(cristaeMult(s))}: ${fmt(L.respAtp)} ATP je veratmeter Glukose${L.aminoMito > 0 ? ` · Aminosäuren aus dem Citratzyklus: ${fmt(L.aminoMito)}/s (${fmt((100 * L.aminoMito) / Math.max(1e-9, L.aminoProd), 0)} % der Bildung)` : ''}`;
       case 'anabol': return `Biomasse ${fmtFactor(1 + META_VAL.anabBio * l)} · kostet ${fmt(anabAtpStep() * l)} ATP/s mehr`;
     }
   }
@@ -418,7 +418,7 @@
     {:else if open === 'entgiftung'}
       {@render toxS()}
     {:else if open === 'aufbau'}
-      <p class="small muted lead">Das Zytoplasma baut Aminosäuren auf; die Ribosomen verknüpfen sie zu Proteinen, die Nukleotidsynthese zweigt einen Teil ab.</p>
+      <p class="small muted lead">Das Zytoplasma baut Aminosäuren auf{L.aminoMito > 0 ? `, dazu kommen Mitochondrium (${fmt(L.aminoMito)}/s) und Lysosomen (${fmt(L.aminoLyso)}/s)` : ''}; die Ribosomen verknüpfen sie zu Proteinen, die Nukleotidsynthese zweigt einen Teil ab.</p>
       {@render baustoffeS()}
     {:else if open === 'nukleotide'}
       {@render baustoffeS()}
@@ -426,7 +426,7 @@
       {@render baustoffeS()}
     {:else if open === 'wachstum'}
       <Membrane>
-        <p class="small">Das Zytoplasma setzt Zucker und ATP in Biomasse um: <Amt res="biomasse" value="{fmtMass(L.biomassRate)}/s" strong />. Mehr Zytoplasma, seine Upgrades, Anabolismus-Enzyme und genug ATP lassen die Zelle schneller wachsen.</p>
+        <p class="small">Das Zytoplasma setzt Zucker und ATP in Biomasse um: <Amt res="biomasse" value="{fmtMass(L.biomassRate)}/s" strong />. Mehr Zytoplasma, seine Upgrades, Anabolismus-Enzyme und genug ATP lassen die Zelle schneller wachsen.{#if L.bioSer > 0}{' '}Davon kommen <Amt res="biomasse" value="{fmtMass(L.bioSer)}/s" /> aus dem glatten ER, das Membranlipide baut.{/if}</p>
       </Membrane>
       {@render verbrauchS()}
     {/if}

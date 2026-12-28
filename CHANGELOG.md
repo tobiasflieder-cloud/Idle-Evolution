@@ -74,6 +74,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.73.0 | `7741322` |
 | v0.74.0 | `4328997` |
 
+## v0.75.0 – Mehr Wege für Biomasse, Aminosäuren und Proteine im Eukaryoten (Punkt 288, Teile 1 und 2)
+- **Drei neue Quellen ab Stufe 3:** Das Mitochondrium (Citratzyklus) und die Lysosomen (Autophagie) bilden Aminosäuren, das glatte ER liefert Membranlipide als Biomasse. Jede Quelle ist ein Anteil der Bildung im Zytoplasma, der mit der eigenen Organelle wächst (`SOURCE`). Der feste Autophagie-Faktor ×1,25 aus v0.74.0 entfällt dafür.
+- **Sieben neue Gene im Stammbaum 3:** eIF4E, rDNA-Kopien, S6-Kinase, Glutamin-Synthetase, ATG-Gene, Proteasom, Cyclin D. Calmodulin, Peroxine und *csaA* sind im Baum etwas verschoben.
+- **Anzeige:** Beiträge auf Kachel, in der Upgrade-Tabelle, bei den Cristae und in der Aufschlüsselung der Ressourcen. Das Zytoplasma zeigt nur noch, was es selbst bildet.
+- **Auto-Kauf** kauft den Ribosomen-Ertrag erst ab dem 1,35-Fachen der Leistung an Aminosäuren (vorher 1,2).
+- **Zellverbund teurer:** Preise für Biomasse ×3, für Proteine und Enzyme ×4, damit die Stufe wieder gut 3 Wochen dauert.
+- **Simulation:** misst die Anteile der Quellen je Stufe.
+
 ## v0.74.0 – Aminosäuren nachjustiert, Kosten in der Tabelle, Kampfkraft größer (Punkte 286, 287)
 
 - **Aminosäure-Mangel (286):** Hauptursache war der Auto-Kauf. Er pausierte neue Ribosomen bei Mangel, kaufte ihren Ertrag (×1,45 je Stufe) aber weiter. Jetzt wartet auch der Ertrag, bis die Zelle mindestens 1,2-mal so viele Aminosäuren bekommt, wie die Ribosomen schaffen, oder solange *trpL* die Bildung noch nachzieht (`riboEffIdle`). Das gilt auch für „Alle bezahlbaren +1“ und „Nur Ertrag +1“. Einzeln bleibt die Stufe kaufbar, mit Hinweis.

@@ -31,12 +31,8 @@
      2. **DNA-Vorschau sichtbar machen:** in der Leiste oder im Evolution-Reiter „DNA beim Wechsel: X (+Y/h)“, damit der Fortschritt auch an der Wand sichtbar ist.
    - **Tobi (24.12.): Zwischenziele (1) nein, DNA-Vorschau mit /h (2) nein** (DNA pro Stunde hängt an zu vielen Variablen). Schnellere Zyklen (3) ebenfalls nicht (Tobi, 24.12.). Lösung über mehr DNA-Hebel, siehe 268.
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
-288. **Dreiklang Biomasse – Aminosäuren – Proteine bremst, alles hängt an Zytoplasma und rauem ER (Tobi, 28.12., Eukaryot, v0.74.0):** Biomasse kauft fast alle Organellen; mehr Biomasse kommt übers Zytoplasma; Ertrag/Spezial kosten Proteine; Proteine brauchen Aminosäuren, die auch übers Zytoplasma kommen; dazu nur kleine Boni aus Enzymen und Labor. Am Ende verteilt sich alles auf zwei Organellen (Zytoplasma, raues ER). Befund im Code: Von den 29 Genen der Stufe 3 wirkt fast keins direkt auf Biomasse, Aminosäuren oder Proteine (nur zählend Calmodulin, indirekt CDK); die meisten zielen auf Kampf, ATP, DNA, Lysosomen.
-   - **Vorschläge Claude (offen):**
-     1. **Weitere Organellen liefern Bausteine** (biologisch belegt): Mitochondrium bildet Aminosäure-Vorstufen aus dem Citratzyklus (α-Ketoglutarat → Glutamat, Oxalacetat → Aspartat) → Aminosäuren je Mitochondrien-Leistung; Lysosomen recyceln über **Autophagie** eigene Proteine zu Aminosäuren; glattes ER liefert Membranlipide fürs Wachstum → Teil der Biomasse. Damit tragen 5 statt 2 Organellen zum Dreiklang bei.
-     2. **Neue Gene der Stufe 3 für Biomasse/Proteine/Aminosäuren:** z. B. **eIF4E** (Start der Translation: Proteine), **S6-Kinase** (mTOR-Ziel, mehr Ribosomen-Leistung), **Nukleolus/rDNA-Wiederholungen** (mehr Ribosomen-Bildung), **Glutamin-Synthetase** (Aminosäuren), **Proteasom** (Abbau fehlgefalteter Proteine → Aminosäuren zurück), **ATG-Gene/Autophagie** (Schalter für 1), **Zellwachstums-Kinase/Cyclin D** (Biomasse).
-     3. **Flexiblere Kosten:** einige Ertrag-/Spezial-Upgrades auch mit Lipiden oder Enzymen bezahlbar (z. B. Membran-Pfade mit Lipiden, Synthese-Pfade mit Enzymen), damit nicht alles an Proteinen hängt.
-   - **Tobi (28.12.): 1 und 2 bauen** (v0.75.0); 3 vorerst nicht.
+288. **Dreiklang, Teil 3: Flexiblere Kosten (Tobi, 28.12., Eukaryot):** Einige Ertrag- und Spezial-Upgrades auch mit Lipiden oder Enzymen bezahlbar (z. B. Membran-Pfade mit Lipiden, Synthese-Pfade mit Enzymen), damit nicht alles an Proteinen hängt.
+   - **Tobi (28.12.): vorerst nicht bauen.** Teile 1 (weitere Organellen liefern Bausteine) und 2 (neue Gene) sind mit v0.75.0 umgesetzt, siehe `docs/archiv/erledigt.md`.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)

@@ -12,6 +12,7 @@
   import { HABITATS, PROD } from '../../core/data';
   import { barCols, hiddenWarn, resStatus, aminoFlowText } from '../resStatus';
   import { countParts, fmtShare } from '../../core/counts';
+  import { aminoHelp, zytoAmino } from '../structInfo';
   import { GENE, type CountTarget } from '../../core/data';
 
   const s = $derived(store.s);
@@ -63,7 +64,7 @@
   const chips = $derived<Chip[]>([
     {
       id: 'biomasse', short: fmtMass(s.run.biomass), amount: fmtMass(s.run.biomass), rate: `+${fmtMass(L.biomassRate)}/s`,
-      rows: [{ label: 'Gebildet', value: `${fmtMass(L.biomassRate)}/s` }, ...(L.cells.bio > 0 ? [{ label: 'darin Fresszellen', value: `${fmtMass(L.cells.bio)}/s` }] : []), ...cnt('biomasse')],
+      rows: [{ label: 'Gebildet', value: `${fmtMass(L.biomassRate)}/s` }, ...(L.cells.bio > 0 ? [{ label: 'darin Fresszellen', value: `${fmtMass(L.cells.bio)}/s` }] : []), ...(L.bioSer > 0 ? [{ label: 'darin glattes ER (Membranlipide)', value: `${fmtMass(L.bioSer)}/s` }] : []), ...cnt('biomasse')],
       hint: 'Hauptwährung: Damit kaufst du Strukturen und Zellen für den Kampf.',
       show: true,
     },
@@ -89,7 +90,11 @@
       id: 'aminosaeure', short: aminoFlowText(s), amount: `Zufluss ${per(aminoIn)}`, rate: signed(aminoIn - (hasRibo ? L.riboMax : 0)), bad: hasRibo && aminoIn < L.riboMax * 0.995,
       rows: [
         ...(s.run.amino.toNumber() >= 1 ? [{ label: 'Kleiner Vorrat', value: fmt(s.run.amino) }] : []),
-        { label: 'Gebildet im Zytoplasma', value: per(L.aminoProd) },
+        { label: 'Gebildet im Zytoplasma', value: per(zytoAmino(s)) },
+        // Punkt 288: weitere Quellen ab Stufe 3
+        ...(L.aminoMito > 0 ? [{ label: 'Mitochondrium (Citratzyklus)', value: per(L.aminoMito) }] : []),
+        ...(L.aminoLyso > 0 ? [{ label: 'Lysosomen (Autophagie)', value: per(L.aminoLyso) }] : []),
+        ...cnt('aminosaeure'),
         ...(L.aminoImport > 0 ? [{ label: 'Aufgenommen (Transporter)', value: per(L.aminoImport) }] : []),
         ...(L.aminoAtt > 1.001 ? [{ label: 'davon durch Attenuation (trpL)', value: `${fmtFactor(L.aminoAtt)}` }] : []),
         ...(hasRibo ? [{ label: 'Bedarf der Ribosomen', value: per(L.riboMax) }, { label: 'Verbraucht', value: per(L.aminoUse) }] : []),
@@ -100,7 +105,7 @@
       balance: !hasRibo
         ? { label: 'Überschuss', value: `+${per(aminoIn)}`, text: 'Wird gelagert (noch keine Ribosomen).', bad: false }
         : aminoIn < L.riboMax * 0.995
-          ? { label: 'Es fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Nachschub. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL (Attenuation).', bad: true }
+          ? { label: 'Es fehlen', value: per(L.riboMax - aminoIn), text: `Die Ribosomen warten auf Nachschub. Hilft: ${aminoHelp(s)}, Aminosäure-Transporter oder das Gen trpL (Attenuation).`, bad: true }
           : { label: 'Überschuss', value: `+${per(aminoIn - L.riboMax)}`, text: 'Wird gelagert.', bad: false },
       hint: `Fluss: Aminosäuren werden sofort verbraucht (Ribosomen, dann Labor und De-novo-Nukleotide), ein Vorrat bildet sich kaum. Baustoff: Ribosomen verknüpfen Aminosäuren zu Proteinen (aktuell ${fmtRatio(aminoPerProtein(s))}, bestenfalls ${fmtRatio(PROD.aminoPerProtein)}).`,
       show: running,
@@ -121,7 +126,7 @@
         ...(stage2 && L.synthAa > 0 ? [{ label: 'Aminosäuren ans Labor', value: per(L.synthAa) }] : []),
         ...(stage2 && L.nucDeNovo > 0 ? [{ label: 'Aminosäuren an De-novo-Nukleotide', value: per(L.nucDeNovo) }] : []),
       ],
-      balance: stage2 && aminoShort ? { label: 'Aminosäuren fehlen', value: per(L.riboMax - aminoIn), text: 'Die Ribosomen warten auf Aminosäuren. Hilft: mehr Zytoplasma, Aminosäure-Transporter oder das Gen trpL.', bad: true } : undefined,
+      balance: stage2 && aminoShort ? { label: 'Aminosäuren fehlen', value: per(L.riboMax - aminoIn), text: `Die Ribosomen warten auf Aminosäuren. Hilft: ${aminoHelp(s)}, Aminosäure-Transporter oder das Gen trpL.`, bad: true } : undefined,
       hint: s.run.enzymeEra ? 'Für Ertrag-Pfade, Enzym-Stufen, die meisten Stoffwechsel-Upgrades und Merkmale. Chaperone falten einen Teil zu Enzymen.' : 'Für Ertrag-Pfade, Enzyme, Enzym-Stufen, Stoffwechsel-Upgrades und Merkmale.',
       show: hasRibo || s.run.proteins.gt(0),
     },

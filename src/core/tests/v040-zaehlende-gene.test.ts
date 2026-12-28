@@ -58,7 +58,7 @@ describe('v0.40.0', () => {
 
   it('188: jedes zählende Gen hat Zähler, Ziel und Platz ohne Überlappung im Baum', () => {
     const cnt = GENES.filter((g) => g.count);
-    expect(cnt.length).toBe(8 + 17 + 4); // v0.62.0: 17 kleine Gene dazu (Punkt 248), v0.71.0: 4 im Zellverbund
+    expect(cnt.length).toBe(8 + 17 + 4 + 1); // v0.75.0: Proteasom; v0.62.0: 17 kleine Gene dazu (Punkt 248), v0.71.0: 4 im Zellverbund
     for (const g of cnt) expect(g.count!.to.length, g.id).toBeGreaterThan(0);
     for (const st of [1, 2, 3] as const) {
       const gs = GENES.filter((g) => (g.stage ?? 1) === st);

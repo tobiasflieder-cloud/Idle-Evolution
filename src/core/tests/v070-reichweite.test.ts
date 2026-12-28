@@ -253,6 +253,7 @@ describe('Stammbaum 4: Wanderung und Fruchtkörper', () => {
   });
   it('jedes Gen wirkt', () => {
     const s = verbund();
+    s.run.structures.membran.count = 3000; tick(s, 0.1); // genug ATP für die Wanderzellen (Punkt 288: mehr Aminosäuren, mehr Proteinsynthese)
     s.run.reach = 0;
     const g = s.prestige.genes;
     const r0 = reachRate(s), y0 = fruitYield(s), q0 = quoteFruit(s), t0 = fruitTime(s);

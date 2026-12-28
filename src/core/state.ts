@@ -267,7 +267,12 @@ export interface LiveStats {
   sinkEff: Record<SinkId, number>;
   biomassRate: Num;
   aminoRate: number; // netto
-  aminoProd: number; // gebildet (Zytoplasma)
+  aminoProd: number; // gebildet, alle Organellen
+  /** Punkt 288: darin aus Mitochondrium (Citratzyklus) und Lysosomen (Autophagie) */
+  aminoMito: number;
+  aminoLyso: number;
+  /** Punkt 288: Biomasse/s aus dem glatten ER (in `biomassRate` enthalten) */
+  bioSer: number;
   aminoUse: number; // von Ribosomen verbraucht
   synthAaFrac: number; // Anteil des Aminosäure-Bedarfs der Labor-Aufträge, der gedeckt ist (1 = volles Tempo)
   riboMax: number; // mögliche Verarbeitung bei voller Energie und genug Aminosäuren
@@ -340,7 +345,7 @@ export function emptyLive(): LiveStats {
   return {
     sugarUptake: 0, transportCap: 0, foodMult: 1, atpSupply: 0, atpDemand: 0,
     sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1, erhalt: 1, zellen: 1 },
-    biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoUse: 0, synthAaFrac: 1, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
+    biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoMito: 0, aminoLyso: 0, bioSer: 0, aminoUse: 0, synthAaFrac: 1, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
     envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, synthAa: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
     lipidSer: 0, o2Used: 0, respAtp: 0, globinMult: 1, respired: 0, mitoCap: 0, o2PerGlc: 0,

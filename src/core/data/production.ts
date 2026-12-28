@@ -100,6 +100,15 @@ export const LYSO = { protein: 0.5, hydroPerProtein: 0.5, digestPer: 0.04 };
 /** Glattes ER (Stufe 3): Lipide/s je Stück */
 export const SER = { lipid: 0.4 };
 
+/**
+ * Punkt 288 (v0.75.0): Bausteine aus weiteren Organellen (ab Stufe 3), als Anteil dessen, was das Zytoplasma bildet.
+ * `lyso` (Autophagie → Aminosäuren) und `ser` (Membranlipide → Biomasse): Anteil × Verhältnis^`pow`, mit dem Verhältnis aus
+ * Leistung der Organelle und des Zytoplasmas (ohne Boni), siehe `sourceShare`. Ist die Organelle stärker als das Zytoplasma
+ * (Tor im frühen Zellverbund), wächst der Anteil nur noch mit `late`: Sie springt ein, übernimmt aber nicht allein.
+ * `mito` (Citratzyklus → Aminosäuren): Anteil × veratmeter Anteil des Zuckers × Cristae-Faktor^`cristae`.
+ */
+export const SOURCE = { pow: 0.5, late: 0.12, cristae: 0.3, mito: 0.06, lyso: 0.35, ser: 0.7, /** je Hydrolasen-Upgrade */ perHydro: 0.1 };
+
 /** Lipide (Stufe 2): Baumaterial, unbegrenzt wie alle Ressourcen (Feedback 124) */
 export const LIPID = {
   /** Strukturen ab dieser Anzahl brauchen zusätzlich Lipide (Membranen) */
