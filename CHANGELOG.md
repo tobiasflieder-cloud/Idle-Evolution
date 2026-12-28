@@ -74,6 +74,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.73.0 | `7741322` |
 | v0.74.0 | `4328997` |
 | v0.75.0 | `d7d019e` |
+| v0.75.1 | `bfce9c5` |
 
 ## v0.75.1 – Stoffwechsel: Produktion in farbigen Kästchen (Punkt 289)
 - **Ausbauten im Stoffwechsel-Reiter:** Cristae, Anabolismus, Aminosäure-Transporter, Nukleotidsynthese, Qualitätskontrolle, Lipidtröpfchen und Glykogenspeicher zeigen ihre jetzige Menge pro Sekunde in farbigen Kästchen, Faktoren und Kosten klein darunter (`src/ui/metaInfo.ts`).
