@@ -157,9 +157,9 @@
     {
       id: 'nukleotid', short: fmt(s.run.nucleotides), amount: fmt(s.run.nucleotides), rate: `+${fmt(L.nucleotideRate, 2)}/s`,
       rows: [
-        ...(L.lootDigest > 0 ? [{ label: 'Aus verdauter Beute', value: per(Math.max(0, L.nucleotideRate - L.nucDeNovo - L.fremdNuc)) }] : []),
+        ...(L.lootDigest > 0 ? [{ label: 'Aus verdauter Beute', value: per(Math.max(0, L.nucleotideRate - L.nucSynth - L.fremdNuc)) }] : []),
         ...(L.fremdNuc > 0 ? [{ label: 'Aus abgebauten Fremdgenen', value: per(L.fremdNuc) }] : []),
-        ...(L.nucDeNovo > 0 ? [{ label: 'Nukleotidsynthese (kostet Aminosäuren)', value: per(L.nucDeNovo) }] : []),
+        ...(L.nucDeNovo > 0 ? [{ label: 'Nukleotidsynthese (kostet Aminosäuren)', value: per(L.nucSynth) }] : []),
         ...cnt('nukleotid'),
       ],
       hint: 'Bausteine der DNA: Jeder Replikationszyklus verbraucht sie, der Rest kann in „Replikation vorbereiten“ fließen. Quellen sind Beute, abgebaute Fremdgene und die Nukleotidsynthese.',

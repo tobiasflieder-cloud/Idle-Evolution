@@ -104,10 +104,11 @@ export function tick(s: GameState, dt: number): GameEvent[] {
     r.nucleotides = r.nucleotides.add(d * nn);
     nucRate = lootDigest * nn;
   }
+  let nucSynth = 0;
   if (nucDeNovo > 0) {
-    const nd = nucDeNovo * synthMult(s, 'purin') * labMult(s, 'nukleotid') * countBonus(s, 'nukleotid');
-    r.nucleotides = r.nucleotides.add(nd * dt);
-    nucRate += nd;
+    nucSynth = nucDeNovo * synthMult(s, 'purin') * labMult(s, 'nukleotid') * countBonus(s, 'nukleotid');
+    r.nucleotides = r.nucleotides.add(nucSynth * dt);
+    nucRate += nucSynth;
   }
 
   r.biomass = r.biomass.add(bioRate.mul(dt));
@@ -172,6 +173,7 @@ export function tick(s: GameState, dt: number): GameEvent[] {
   live.glyFlow = glyFlow;
   live.aminoImport = aminoImport;
   live.nucDeNovo = nucDeNovo;
+  live.nucSynth = nucSynth;
   live.synthAa = synthAa;
   live.atpPerGlucose = apg;
   live.aminoAtt = att;

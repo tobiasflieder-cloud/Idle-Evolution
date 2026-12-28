@@ -33,9 +33,6 @@
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
 288. **Dreiklang, Teil 3: Flexiblere Kosten (Tobi, 28.12., Eukaryot):** Einige Ertrag- und Spezial-Upgrades auch mit Lipiden oder Enzymen bezahlbar (z. B. Membran-Pfade mit Lipiden, Synthese-Pfade mit Enzymen), damit nicht alles an Proteinen hängt.
    - **Tobi (28.12.): vorerst nicht bauen.** Teile 1 (weitere Organellen liefern Bausteine) und 2 (neue Gene) sind mit v0.75.0 umgesetzt, siehe `docs/archiv/erledigt.md`.
-289. **Stoffwechsel: Produktion in farbigen Kästchen (Tobi, 28.12., v0.75.0):** Bei den Cristae und allen anderen Enzymen im Stoffwechsel-Reiter soll die Produktion in den kleinen farbigen Kästchen stehen, wie bei den Organellen im Reiter „Zelle“. Anlass: Tobi hat den Aminosäure-Beitrag des Mitochondriums (Cristae) nicht gefunden.
-   - Ursache: `metaNow` und `metaFx` in `src/ui/tabs/MetabolismTab.svelte` geben reinen Text zurück; die Kacheln im Reiter „Zelle“ nutzen Textstücke mit Kästchen (`mainEffect`/`effectOf` in `src/ui/structInfo.ts`, Baustein `Amt`).
-   - **Vorschlag Claude (je Eintrag die jetzige Menge pro Sekunde):** Cristae: ATP der Atmung und Aminosäuren (Citratzyklus, ab Eukaryot) · Anabolismus: Biomasse, die er zusätzlich bringt · Aminosäure-Transporter: Aminosäuren aus der Umgebung · Nukleotidsynthese: Nukleotide · Proteinqualitätskontrolle: Enzyme · Lipidtröpfchen: Lipide · Glykogenspeicher: Glukose (Vorrat, ein- oder ausgelagert). Amylase und Nuklease haben die Kästchen schon, nur die Ausbauten nicht. ATP-Kosten bleiben klein als Text daneben (Regel in `effectOf`: ein Kästchen enthält nur eine Menge).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)

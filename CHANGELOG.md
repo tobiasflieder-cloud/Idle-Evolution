@@ -75,6 +75,11 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.74.0 | `4328997` |
 | v0.75.0 | `d7d019e` |
 
+## v0.75.1 – Stoffwechsel: Produktion in farbigen Kästchen (Punkt 289)
+- **Ausbauten im Stoffwechsel-Reiter:** Cristae, Anabolismus, Aminosäure-Transporter, Nukleotidsynthese, Qualitätskontrolle, Lipidtröpfchen und Glykogenspeicher zeigen ihre jetzige Menge pro Sekunde in farbigen Kästchen, Faktoren und Kosten klein darunter (`src/ui/metaInfo.ts`).
+- **Cristae** zeigen ATP der Atmung schon ohne Ausbau und ab dem Eukaryoten die Aminosäuren des Mitochondriums.
+- **Korrektur:** Die Nukleotidsynthese zeigt, was im Vorrat ankommt (`live.nucSynth`, mit Labor und Boni). Vorher stand dort die Zahl der verbrauchten Aminosäuren, und der Rest zählte fälschlich als Beute.
+
 ## v0.75.0 – Mehr Wege für Biomasse, Aminosäuren und Proteine im Eukaryoten (Punkt 288, Teile 1 und 2)
 - **Drei neue Quellen ab Stufe 3:** Das Mitochondrium (Citratzyklus) und die Lysosomen (Autophagie) bilden Aminosäuren, das glatte ER liefert Membranlipide als Biomasse. Jede Quelle ist ein Anteil der Bildung im Zytoplasma, der mit der eigenen Organelle wächst (`SOURCE`). Der feste Autophagie-Faktor ×1,25 aus v0.74.0 entfällt dafür.
 - **Sieben neue Gene im Stammbaum 3:** eIF4E, rDNA-Kopien, S6-Kinase, Glutamin-Synthetase, ATG-Gene, Proteasom, Cyclin D. Calmodulin, Peroxine und *csaA* sind im Baum etwas verschoben.

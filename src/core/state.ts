@@ -290,6 +290,8 @@ export interface LiveStats {
   aminoImport: number;
   /** Nukleotide/s de novo */
   nucDeNovo: number;
+  /** Nukleotide/s, die daraus entstehen (mit Labor und Boni) */
+  nucSynth: number;
   /** Aminosäuren, die Biosynthese-Aufträge gerade abzweigen (Feedback 184) */
   synthAa: number;
   /** ATP pro Glukose (je nach Gärungsweg) */
@@ -346,7 +348,7 @@ export function emptyLive(): LiveStats {
     sugarUptake: 0, transportCap: 0, foodMult: 1, atpSupply: 0, atpDemand: 0,
     sinkDemand: { ...z }, sinkEff: { wachstum: 1, protein: 1, bewegung: 1, kampf: 1, synthese: 1, faltung: 1, erhalt: 1, zellen: 1 },
     biomassRate: D(0), aminoRate: 0, aminoProd: 0, aminoMito: 0, aminoLyso: 0, bioSer: 0, aminoUse: 0, synthAaFrac: 1, riboMax: 0, riboLimit: 'none', proteinRate: 0, lootDigest: 0, nucleotideRate: 0, globalMult: 1,
-    envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, synthAa: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
+    envFactor: 1, glyCap: 0, glyFlow: 0, aminoImport: 0, nucDeNovo: 0, nucSynth: 0, synthAa: 0, atpPerGlucose: 2, aminoAtt: 1, foldUse: 0, foldMax: 0, enzymeRate: 0, proteinNet: 0,
     lipidRate: 0, lipidZyto: 0, lipidTrans: 0, structAtp: {},
     lipidSer: 0, o2Used: 0, respAtp: 0, globinMult: 1, respired: 0, mitoCap: 0, o2PerGlc: 0,
     hydroRate: 0, lysoProtein: 0, toxLoad: 0, toxDetox: 0, toxCover: 1, toxEff: 1,

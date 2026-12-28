@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.75.1': [
+    'Stoffwechsel: Cristae und alle anderen Ausbauten zeigen in farbigen Kästchen, was sie gerade pro Sekunde liefern. Bei den Cristae siehst du so auch die Aminosäuren aus dem Mitochondrium.',
+    'Die Nukleotidsynthese zeigt jetzt die richtige Menge an Nukleotiden, mit allen Boni.',
+  ],
   '0.75.0': [
     'Als Eukaryot und im Zellverbund hängen Biomasse und Aminosäuren nicht mehr nur am Zytoplasma. Mitochondrien und Lysosomen liefern Aminosäuren, das glatte ER liefert Biomasse. Wie viel, steht auf den Kacheln, bei den Cristae und wenn du oben eine Ressource antippst.',
     'Sieben neue Gene im Stammbaum 3 für Biomasse, Aminosäuren und Proteine: eIF4E, rDNA-Kopien, S6-Kinase, Glutamin-Synthetase, ATG-Gene, Proteasom und Cyclin D.',

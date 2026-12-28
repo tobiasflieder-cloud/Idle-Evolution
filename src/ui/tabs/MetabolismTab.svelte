@@ -11,6 +11,7 @@
   import { enzymeLevel, enzymePower, stageOf, hasMito, toxinActive, toxinState, toxinStep, aminoPerProtein, cristaeMult } from '../../core/tick';
   import type { StructureId } from '../../core/data';
   import { fmt, fmtFactor, fmtRatio, fmtMass } from '../../core/num';
+  import { anabAtpStep, anabBioStep, metaMain, metaNote } from '../metaInfo';
   import Membrane from '../components/Membrane.svelte';
   import Icon from '../components/Icon.svelte';
   import Bar from '../components/Bar.svelte';
@@ -23,7 +24,7 @@
   import { cycleStatus } from '../../core/cycles';
   import { energyOptions, bestEnergyOpt, type EnergyOpt, type EnergyCostRes } from '../../core/energy';
   import { countBonus } from '../../core/counts';
-  import { synthMult } from '../../core/synth';
+  import { labMult, synthMult } from '../../core/synth';
 
   const unitRes: Record<string, ResId> = { 'Glukose/s': 'glukose', 'ATP/s': 'atp', 'Aminosäuren/s': 'aminosaeure', 'Nukleotide/s': 'nukleotid' };
 
@@ -284,37 +285,19 @@
   const mStep = (id: MetaId) => metaEff(id, (s.run.meta[id] ?? 0) + 1) - mEff(id);
   /** Kleine Faktoren über dem Knick mit einer Stelle mehr (×1,007 statt ×1,01) */
   const fxStep = (x: number) => (x < 1.01 ? '×' + x.toLocaleString('de-DE', { maximumFractionDigits: 3 }) : fmtFactor(x));
-  /** Anabolismus: eine Stufe mehr bringt so viel Biomasse/s (bei gleicher Energie) bzw. kostet so viel ATP/s */
-  const anabBioStep = () => (L.biomassRate.toNumber() / (1 + META_VAL.anabBio * mEff('anabol'))) * META_VAL.anabBio;
-  const anabAtpStep = () => (L.sinkDemand.wachstum / (1 + META_VAL.anabAtp * mEff('anabol'))) * META_VAL.anabAtp;
   /** Wirkung der nächsten Stufe (prozentual, wächst mit, Feedback 67) */
   function metaFx(id: MetaId): string {
     switch (id) {
       case 'aaTransport': return `Aminosäuren ${fxStep(1 + META_VAL.aaPerLevel * mStep(id))}`;
       case 'glykogen': return `+${fmt(META_VAL.glyStoreSeconds)} s Vorrat`;
-      case 'denovo': return `+${fmt(L.aminoProd * META_VAL.nucPerLevel * mStep(id), 2)} Nukleotide/s`;
+      case 'denovo': return `+${fmt(L.aminoProd * META_VAL.nucPerLevel * mStep(id) * synthMult(s, 'purin') * labMult(s, 'nukleotid') * countBonus(s, 'nukleotid'), 2)} Nukleotide/s`;
       case 'qualitaet': return `Enzyme ${fxStep(1 + META_VAL.qualPerLevel * mStep(id))}`;
       case 'lipidtropfen': return `Lipide ${fxStep(Math.pow(META_VAL.lipidDrop, mStep(id)))}`;
       case 'cristae': return `ATP der Atmung ${fxStep(Math.pow(META_VAL.cristae, mStep(id)))}`;
       // Feedback 191: Vorschau Biomasse-Zuwachs und ATP-Mehrbedarf
-      case 'anabol': return `Biomasse +${fmtMass(anabBioStep() * mStep(id))}/s · ATP +${fmt(anabAtpStep() * mStep(id))}/s`;
+      case 'anabol': return `Biomasse +${fmtMass(anabBioStep(s) * mStep(id))}/s · ATP +${fmt(anabAtpStep(s) * mStep(id))}/s`;
     }
   }
-  /** Jetziger Zustand */
-  function metaNow(id: MetaId): string {
-    const l = mEff(id);
-    const grow = L.sinkDemand.wachstum;
-    switch (id) {
-      case 'aaTransport': return `Bildung ${fmtFactor(1 + META_VAL.aaPerLevel * l)}: nimmt ${fmt(L.aminoImport)} Aminosäuren/s auf · kostet ${fmt(grow * META_VAL.aaAtpShare * l)} ATP/s`;
-      case 'glykogen': return `Vorrat ${fmt(s.run.glycogen)} von ${fmt(L.glyCap)} Glukose · ${L.glyFlow > 0.001 ? `lagert ${fmt(L.glyFlow)}/s ein` : L.glyFlow < -0.001 ? `baut ${fmt(-L.glyFlow)}/s ab` : 'ruht'}`;
-      case 'denovo': return `Bildet ${fmt(L.nucDeNovo, 2)} Nukleotide/s · kostet ${fmt(grow * META_VAL.nucAtpShare * l)} ATP/s`;
-      case 'qualitaet': return `Enzyme ${fmtFactor(1 + META_VAL.qualPerLevel * l)}: faltet ${fmt(L.foldUse)} Proteine/s → ${fmt(L.enzymeRate)} U/s Enzyme`;
-      case 'lipidtropfen': return `Lipide ${fmtFactor(Math.pow(META_VAL.lipidDrop, l))}: ${fmt(L.lipidRate)} Lipide/s`;
-      case 'cristae': return `ATP der Atmung ${fmtFactor(cristaeMult(s))}: ${fmt(L.respAtp)} ATP je veratmeter Glukose${L.aminoMito > 0 ? ` · Aminosäuren aus dem Citratzyklus: ${fmt(L.aminoMito)}/s (${fmt((100 * L.aminoMito) / Math.max(1e-9, L.aminoProd), 0)} % der Bildung)` : ''}`;
-      case 'anabol': return `Biomasse ${fmtFactor(1 + META_VAL.anabBio * l)} · kostet ${fmt(anabAtpStep() * l)} ATP/s mehr`;
-    }
-  }
-
   const metaInStage = (m: (typeof METAS)[number]) => !m.stages || m.stages.includes(stageOf(s));
 
   function enzyme(id: EnzymeId) {
@@ -472,9 +455,9 @@
   <Membrane tint="paper">
     <p class="small flowtxt"><Amt res="aminosaeure" value="Aminosäuren" /> → <Amt res="nukleotid" value="Nukleotide" /> → <Amt res="dna" value="DNA" /> {wechselWort(stageOf(s))}</p>
     <div class="erow small"><span>Vorrat</span><Amt res="nukleotid" value={fmt(s.run.nucleotides)} /></div>
-    <div class="erow small"><span>Aus verdauter Beute</span><span class="num">{fmt(Math.max(0, L.nucleotideRate - L.nucDeNovo - L.fremdNuc), 2)}/s</span></div>
+    <div class="erow small"><span>Aus verdauter Beute</span><span class="num">{fmt(Math.max(0, L.nucleotideRate - L.nucSynth - L.fremdNuc), 2)}/s</span></div>
     <div class="erow small"><span>Aus abgebauten Fremdgenen</span><span class="num">{fmt(L.fremdNuc, 2)}/s</span></div>
-    <div class="erow small"><span>Nukleotidsynthese</span><span class="num">{fmt(L.nucDeNovo, 2)}/s</span></div>
+    <div class="erow small"><span>Nukleotidsynthese</span><span class="num">{fmt(L.nucSynth, 2)}/s</span></div>
     <div class="erow small" class:warn={L.nucDeNovo > 0}><span>Abzug an Aminosäuren</span><span class="num">{L.nucDeNovo > 0 ? `−${fmt(L.nucDeNovo, 2)}/s` : '–'}</span></div>
     <!-- Punkt 194: Replikationszyklen verbrauchen Nukleotide beim Abschluss -->
     <h4 class="hh2 small">Verbraucher</h4>
@@ -797,6 +780,7 @@
 
 {#snippet meta(m: (typeof METAS)[number])}
   {@const lvl = s.run.meta[m.id]}
+  {@const main = metaMain(s, m.id)}
   {@const q = quoteMeta(s, m.id)}
   {@const gate = m.gate && gateMissing(s, m.gate) ? m.gate : null}
   <div data-focus="meta-{m.id}">
@@ -806,7 +790,8 @@
       <div class="grow">
         <h3>{m.name}{#if !gate && q.ok && q.n > 0}<span class="dot2" aria-label="bezahlbar"></span>{/if} {#if lvl > 0}<span class="small ok">Stufe {lvl}{m.max ? `/${m.max}` : ''}</span>{/if}</h3>
         <p class="small muted">{wechselText(stageOf(s), `${m.short}. ${m.info}`)}</p>
-        {#if lvl > 0}<div class="small">{metaNow(m.id)}</div>{/if}
+        {#if main.length > 0}<div class="made">{#each main as g}{#if typeof g === 'string'}<span class="small">{g}</span>{:else}<Amt res={g.res} value={g.value} strong />{/if}{/each}</div>{/if}
+        {#if metaNote(s, m.id)}<div class="tiny muted">{metaNote(s, m.id)}</div>{/if}
         {#if m.knick && lvl >= m.knick}<div class="tiny faint">ab Stufe {m.knick} schwächer und teurer</div>{/if}
       </div>
     </div>
@@ -827,6 +812,8 @@
 {/snippet}
 
 <style>
+  /* Jetzige Produktion eines Ausbaus (Punkt 289) */
+  .made { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 3px 0 2px; }
   /* Kaufknopf und Auto-Schalter nebeneinander (Punkt 206) */
   .brow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .brow > :global(.btn) { flex: 1 1 auto; min-width: 0; }
