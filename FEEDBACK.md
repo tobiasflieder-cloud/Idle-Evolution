@@ -36,6 +36,7 @@
      1. **Weitere Organellen liefern Bausteine** (biologisch belegt): Mitochondrium bildet Aminosäure-Vorstufen aus dem Citratzyklus (α-Ketoglutarat → Glutamat, Oxalacetat → Aspartat) → Aminosäuren je Mitochondrien-Leistung; Lysosomen recyceln über **Autophagie** eigene Proteine zu Aminosäuren; glattes ER liefert Membranlipide fürs Wachstum → Teil der Biomasse. Damit tragen 5 statt 2 Organellen zum Dreiklang bei.
      2. **Neue Gene der Stufe 3 für Biomasse/Proteine/Aminosäuren:** z. B. **eIF4E** (Start der Translation: Proteine), **S6-Kinase** (mTOR-Ziel, mehr Ribosomen-Leistung), **Nukleolus/rDNA-Wiederholungen** (mehr Ribosomen-Bildung), **Glutamin-Synthetase** (Aminosäuren), **Proteasom** (Abbau fehlgefalteter Proteine → Aminosäuren zurück), **ATG-Gene/Autophagie** (Schalter für 1), **Zellwachstums-Kinase/Cyclin D** (Biomasse).
      3. **Flexiblere Kosten:** einige Ertrag-/Spezial-Upgrades auch mit Lipiden oder Enzymen bezahlbar (z. B. Membran-Pfade mit Lipiden, Synthese-Pfade mit Enzymen), damit nicht alles an Proteinen hängt.
+   - **Tobi (28.12.): 1 und 2 bauen** (v0.75.0); 3 vorerst nicht.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
