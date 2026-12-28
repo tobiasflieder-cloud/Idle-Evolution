@@ -73,6 +73,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.72.0 | `c30082d` |
 | v0.73.0 | `7741322` |
 | v0.74.0 | `4328997` |
+| v0.75.0 | `d7d019e` |
 
 ## v0.75.0 – Mehr Wege für Biomasse, Aminosäuren und Proteine im Eukaryoten (Punkt 288, Teile 1 und 2)
 - **Drei neue Quellen ab Stufe 3:** Das Mitochondrium (Citratzyklus) und die Lysosomen (Autophagie) bilden Aminosäuren, das glatte ER liefert Membranlipide als Biomasse. Jede Quelle ist ein Anteil der Bildung im Zytoplasma, der mit der eigenen Organelle wächst (`SOURCE`). Der feste Autophagie-Faktor ×1,25 aus v0.74.0 entfällt dafür.
