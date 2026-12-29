@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 290.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 291.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -33,6 +33,9 @@
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
 288. **Dreiklang, Teil 3: Flexiblere Kosten (Tobi, 28.12., Eukaryot):** Einige Ertrag- und Spezial-Upgrades auch mit Lipiden oder Enzymen bezahlbar (z. B. Membran-Pfade mit Lipiden, Synthese-Pfade mit Enzymen), damit nicht alles an Proteinen hängt.
    - **Tobi (28.12.): vorerst nicht bauen.** Teile 1 (weitere Organellen liefern Bausteine) und 2 (neue Gene) sind mit v0.75.0 umgesetzt, siehe `docs/archiv/erledigt.md`.
+290. **Sparsamkeit spürt man nicht, Grundausstattung im Stoffwechsel (Tobi, 29.12., v0.75.1, Screenshot):**
+   - **a) Sparsamkeit:** Tobi hat 2 Stufen Sparsamkeit gekauft (Zytoplasma 13, Geißel 14, beide über dem Knick bei 6), an der Energie (118 %) hat sich nichts sichtbar getan. Ursache: Über dem Knick wirkt jede Stufe nur ×0,95, und zwar nur auf den Anteil dieser einen Struktur am Bedarf (Arbeitsbedarf und, seit 279, ihr Gewicht in der Zellgröße `cellSize` für den Erhaltungsbedarf). Zwei Stufen am Zytoplasma ändern den Gesamtbedarf so nur um wenige Prozent. **Vorschlag Claude:** (1) In der Upgrade-Tabelle bzw. im Info-Fenster zu jeder Spar-Stufe die echte Wirkung auf die Gesamt-Auslastung zeigen („−1,8 % ATP-Bedarf gesamt“), damit man sieht, ob es sich lohnt. (2) Über dem Knick etwas stärker (z. B. ×0,92 statt ×0,95), oder Sparsamkeit zusätzlich auf den Erhaltungsbedarf wirken lassen; mit Sim prüfen.
+   - **b) Gen „Grundausstattung“ für den Stoffwechsel:** Wie es für Organellen einen Grundstock gibt (Genom-Meilenstein Genduplikation), soll ein freischaltbares Gen jeden Lauf mit Stufen im Reiter Stoffwechsel starten lassen. Vorschlag Claude: Gen **„Maternale Enzyme“** (Biologie: Die Tochterzelle erbt bei der Teilung Zytoplasma mit fertigen Enzymen und mRNAs der Mutterzelle, zytoplasmatische Vererbung): je Stufe startet jeder Lauf mit +X Stufen in allen Stoffwechsel-Upgrades (höchstens bis zur Knickstufe, Amylase eingeschlossen), z. B. 5 Stufen à +2. Stammbaum der Stufe, in der es sinnvoll ist (Vorschlag: Stufe 2 oder 3), über DNA-Preis eingeordnet.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
