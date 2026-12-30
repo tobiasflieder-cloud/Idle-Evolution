@@ -4,10 +4,10 @@
   import { wechselText } from '../wechsel';
   import { store } from '../game.svelte';
   import { fmt, fmtMass, fmtTime, type Num } from '../../core/num';
-  import { creatureStats } from '../../core/tick';
+  import { fighterName, stageOf } from '../../core/tick';
   import {
     RECIPES, RECIPE, SYNTH_UPS, slotMax, slotCount, recipeOpen, recipeCost, recipeDur, recipeYield, startOrder, cancelOrder,
-    upCost, upLock, labStocks, canBuyUp, buySynthUp, synthMult, labMult, upMultAt, nextMilestone, expProgress, expPer, labGeneMult, SYNTH_UP, upCofs, upKnown,
+    upCost, upLock, labStocks, canBuyUp, buySynthUp, expProgress, expPer, labGeneMult, upCofs, upKnown,
     recipeRank, upRank, upDone, sortByRank, recipeMissing,
     type CofactorId, type SynthRes, type SynthUp, type SynthUpId,
   } from '../../core/synth';
@@ -17,6 +17,9 @@
   import Amt from '../components/Amt.svelte';
   import Bar from '../components/Bar.svelte';
   import Icon from '../components/Icon.svelte';
+  import QuietRow from '../components/QuietRow.svelte';
+  import BuyBtn from '../components/BuyBtn.svelte';
+  import { labFx, labMilestone, labName } from '../labInfo';
   import CofIcon from '../components/CofIcon.svelte';
   import { COF_STYLE } from '../cofactors';
   import { sfx } from '../sound';
@@ -68,54 +71,11 @@
   function start(slot: number, id: CofactorId) {
     if (startOrder(s, slot, id)) { sfx('buy'); log('synth', { id, slot }); pick = null; resort(); }
   }
-  function buy(u: SynthUp) {
+  function buyUp(u: SynthUp) {
     if (buySynthUp(s, u.id)) { sfx('buy'); log('synthUp', { id: u.id, lvl: sy.up[u.id] }); resort(); }
   }
   const f2 = (x: number) => x.toFixed(2).replace('.', ',');
-  /** Faktor eines Upgrades bei Stufe lvl (v0.55.0: mit Meilensteinen alle 25 Stufen) */
-  const multAt = (u: SynthUp, lvl: number) => upMultAt(u.id, lvl);
   const pctOf = (x: number) => `${Math.round(x * 100)} %`;
-  /**
-   * Punkt 221 (v0.53.0): Wirkung klar in der Zeile, wo möglich als Rate jetzt → danach
-   * (z. B. „Aminosäure-Bildung +10 %: 1,2 k/s → 1,32 k/s“). Die Erklärung steht grau darunter.
-   */
-  const COMBI: Partial<Record<SynthUpId, string>> = { pdh: 'ATP und Lipide', acp: 'Lipide und Biomasse', shmt: 'Aminosäuren und Nukleotide', sdh: 'ATP und Enzyme', myoglobin: 'Kampf und ATP' };
-  interface Fx { label: string; now: string; next: string; res?: 'biomasse' | 'atp' | 'protein' | 'enzym' | 'lipid' | 'aminosaeure' | 'nukleotid' | 'dna' | 'cofaktor' }
-  function upEffect(u: SynthUp, lvl: number): Fx {
-    const L = s.live;
-    // Schritt dieser Stufe (an Meilensteinen größer)
-    const step = multAt(u, lvl + 1) / multAt(u, lvl) - 1;
-    const pct = `+${step < 0.015 ? `${(step * 100).toFixed(1).replace('.', ',')} %` : pctOf(step)}`;
-    /** Rate, die heute schon den Faktor der jetzigen Stufe enthält, auf die nächste Stufe hochrechnen */
-    const rate = (label: string, cur: number, fmtR: (x: number) => string, res: Fx['res']): Fx => {
-      const nx = (cur / multAt(u, lvl)) * multAt(u, lvl + 1);
-      return { label: `${label} ${pct}`, now: fmtR(cur), next: fmtR(nx), res };
-    };
-    const per = (x: number) => `${fmt(x)}/s`;
-    // Punkt 272: Ausbauten aus dem Genom-Strang, +1 % je Stufe auf zwei Größen
-    if (u.to) return { label: `${COMBI[u.id]} +1 %`, now: `+${lvl} %`, next: `+${lvl + 1} %`, res: u.to[0] === 'kampf' ? undefined : u.to[0] === 'nukleotid' ? 'nukleotid' : u.to[0] };
-    switch (u.id) {
-      case 'plaetze': return { label: 'Syntheseplätze', now: `${1 + lvl}`, next: `${2 + lvl}` };
-      case 'tempo': return { label: `Tempo der Aufträge ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}` };
-      case 'ertrag': return { label: `Ertrag je Auftrag ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'cofaktor' };
-      case 'auto': return { label: 'Aufträge starten von selbst neu', now: lvl > 0 ? 'an' : 'aus', next: 'an' };
-      case 'wegBiotin': return { label: 'Auftrag Biotin', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
-      case 'wegB6': return { label: 'Auftrag Pyridoxalphosphat', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
-      case 'wegFolat': return { label: 'Auftrag Folat', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
-      case 'nadpool': return rate('ATP', L.atpSupply, per, 'atp');
-      case 'glykolyse': return rate('Biomasse', (L.biomassRate as Num).toNumber(), (x) => `${fmtMass(x)}/s`, 'biomasse');
-      case 'ero1': return rate('Enzyme', L.enzymeRate, (x) => `${fmt(x)} U/s`, 'enzym');
-      case 'acetyl': return rate('Proteine', L.proteinRate, per, 'protein');
-      case 'carboxylase': return rate('Lipide', L.lipidRate, per, 'lipid');
-      case 'transaminase': return rate('Aminosäure-Bildung', L.aminoProd, per, 'aminosaeure');
-      case 'cytochrom': return s.run.creatures > 0
-        ? rate(wechselText(s.prestige.stage, 'Lebenspunkte je Jägerzelle'), creatureStats(s).hp, (x) => fmt(x), undefined)
-        : { label: wechselText(s.prestige.stage, `Lebenspunkte der Jägerzellen ${pct}`), now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}` };
-      case 'purin': return { label: `Nukleotid-Bildung ${pct}`, now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'nukleotid' };
-      case 'methyl': return { label: wechselText(s.prestige.stage, `DNA beim Generationswechsel ${pct}`), now: `×${f2(multAt(u, lvl))}`, next: `×${f2(multAt(u, lvl + 1))}`, res: 'dna' };
-      default: return { label: u.name, now: `${lvl}`, next: `${lvl + 1}` };
-    }
-  }
   /** Punkt 221: Vorräte der Einsatz-Ressourcen oben im Labor */
   const AMT = { biomasse: 'biomasse', nukleotide: 'nukleotid', aminosaeure: 'aminosaeure', lipid: 'lipid' } as const;
   // Punkt 233: Aminosäuren als Zufluss („⟳ 102 M/s“), die übrigen als Vorrat
@@ -242,43 +202,34 @@
   </div>
 </Membrane>
 
-<!-- Punkt 240 (v0.59.0): je Ausbau eine Zeile: Cofaktor-Kästchen, Name und Stufe, Wirkung vorher → nachher, rechts der Preis -->
+<!-- Punkt 293 (v0.76.0): ruhige Zeilen: Cofaktor, Name mit Stufe, Gesamtwirkung und Zuwachs, rechts der Preis; Erklärung per Tipp auf den Namen -->
 <h3 class="h">Synthese-Baum</h3>
 {#each [['ausbau', 'Ausbau'], ['wirkung', 'Wirkung']] as [g, title] (g)}
   {@const list = ups(g as SynthUp['group'])}
   {#if list.length}
   <h4 class="gh">{title}</h4>
   <Membrane tint="paper">
-    <div class="ups">
+    <div class="qlist lab">
     {#each list as u (u.id)}
       {@const lvl = sy.up[u.id] ?? 0}
       {@const lock = upLock(s, u.id)}
-      {@const full = lvl >= u.max}
-      {@const fx = upEffect(u, lvl)}
-      {@const want = u.id === 'auto' && !lvl && sy.slots.some((x) => x.last)}
-      {@const ms = nextMilestone(u.id, lvl)}
-      <div class="urow" class:locked={!!lock} class:want>
-        <span class="ubox" class:own={lvl > 0} style:--c={COF_STYLE[u.cof].color}><CofIcon id={u.cof} size={18} dim={!!lock} /></span>
-        <div class="grow">
-          <div class="ut"><b>{u.name}</b>{#if u.max > 1} <span class="tiny muted lv num">Stufe {lvl}</span>{/if}
-            <button class="ib sm" class:on={open[`u:${u.id}`]} aria-expanded={!!open[`u:${u.id}`]} aria-label="Erklärung {u.name}" onclick={() => toggle(`u:${u.id}`)}>i</button></div>
-          <div class="fx num" style:--c={fx.res ? `var(--r-${fx.res})` : 'var(--line)'}>
-            {#if fx.res}<Icon id={fx.res === 'cofaktor' ? 'synthese' : fx.res} size={12} />{/if}<span class="fl">{fx.label}:</span>
-            {#if full}<b>{fx.now}</b>{:else}<span>{fx.now}</span> → <b class="gain">{fx.next}</b>{/if}
-            {#if ms !== null && ms - lvl <= 5}<span class="msn" class:gain={ms === lvl + 1}> · Stufe {ms}: ×{f2(SYNTH_UP[u.id].ms ?? 1).replace(/,?0+$/, '')}</span>{/if}
-          </div>
-          {#if open[`u:${u.id}`]}<div class="tiny muted info">{wechselText(s.prestige.stage, u.info)}{#if ms !== null} Nächster Meilenstein: Stufe {ms}.{/if}</div>{/if}
-        </div>
-        {#if full}
-          <span class="small ok">✓</span>
-        {:else if lock}
-          <span class="tiny faint lock">{lock}</span>
-        {:else}
-          <button class="buy" disabled={!canBuyUp(s, u.id)} aria-label="{u.name} kaufen: {upCofs(u.id).map((k) => `${upCost(s, u.id)} ${cofName(k)}`).join(' und ')}" onclick={() => buy(u)}>
-            {#each upCofs(u.id) as k (k)}<span class="bc" class:short={u.cof2 && sy.cof[k] < upCost(s, u.id)}><b class="num">{upCost(s, u.id)}</b><CofIcon id={k} size={16} /></span>{/each}
-          </button>
-        {/if}
-      </div>
+      {@const fx = labFx(u.id, lvl, `${fighterName(stageOf(s))}n`)}
+      {@const cost = upCost(s, u.id)}
+      <QuietRow title={labName(u.id)} lvl={u.max > 1 && lvl > 0 ? lvl : ''} dim={!!lock} focus="lab-{u.id}">
+        {#snippet icon()}<CofIcon id={u.cof} size={26} dim={!!lock} />{/snippet}
+        {#snippet sub()}{fx.label}{#if fx.total}{' '}<b class="gain">{fx.total}</b>{/if}{#if fx.step}{' · '}{fx.step}{/if}{/snippet}
+        {#snippet buy()}
+          {#if lvl >= u.max}<span class="done">✓</span>
+          {:else if lock}<span class="tiny faint lock">{lock}</span>
+          {:else}<BuyBtn ok={canBuyUp(s, u.id)} label="{u.name} kaufen: {upCofs(u.id).map((k) => `${cost} ${cofName(k)}`).join(' und ')}" onbuy={() => buyUp(u)}>
+            <span class="cost">{cost}{#each upCofs(u.id) as k (k)}<CofIcon id={k} size={17} dim={sy.cof[k] < cost} />{/each}</span></BuyBtn>{/if}
+        {/snippet}
+        {#snippet info()}
+          {#if labName(u.id) !== u.name}<div><b>{u.name}</b></div>{/if}
+          <div>{wechselText(s.prestige.stage, u.info)}</div>
+          {#if labMilestone(u.id, lvl)}<div>{labMilestone(u.id, lvl)}</div>{/if}
+        {/snippet}
+      </QuietRow>
     {/each}
     </div>
   </Membrane>
@@ -287,10 +238,11 @@
 {#if doneCount > 0}
   <button class="btn ghost small donebtn" aria-pressed={showDone} onclick={() => (showDone = !showDone)}>{showDone ? 'Erledigte ausblenden' : `Erledigte anzeigen (${doneCount})`}</button>
 {/if}
-<p class="tiny faint">Aktuelle Wirkung: ATP ×{(synthMult(s, 'nadpool') * labMult(s, 'atp')).toFixed(2).replace('.', ',')} · DNA ×{synthMult(s, 'methyl').toFixed(2).replace('.', ',')} · Aminosäuren ×{(synthMult(s, 'transaminase') * labMult(s, 'aminosaeure')).toFixed(2).replace('.', ',')} · Nukleotide ×{(synthMult(s, 'purin') * labMult(s, 'nukleotid')).toFixed(2).replace('.', ',')} · Biomasse ×{(synthMult(s, 'glykolyse') * labMult(s, 'biomasse')).toFixed(2).replace('.', ',')} · Enzyme ×{(synthMult(s, 'ero1') * labMult(s, 'enzym')).toFixed(2).replace('.', ',')} · Proteine ×{synthMult(s, 'acetyl').toFixed(2).replace('.', ',')} · Lipide ×{(synthMult(s, 'carboxylase') * labMult(s, 'lipid')).toFixed(2).replace('.', ',')}</p>
-
 <style>
-  .lock { max-width: 8em; text-align: right; flex: none; }
+  .lab { --qbw: 86px; }
+  .lock { width: 98px; text-align: right; flex: none; line-height: 1.25; }
+  .done { flex: none; width: var(--qbw); text-align: center; color: var(--good); font-weight: 700; }
+  .cost { display: inline-flex; align-items: center; gap: 4px; }
   .intro { margin: 0 2px 8px; line-height: 1.45; }
   /* Punkt 225: feste Kopfzeile wie im Reiter Evolution */
   .labhead { position: sticky; top: -12px; z-index: 8; margin: -12px -16px 10px; padding: 7px 12px 6px; background: var(--paper); border-bottom: 1px solid var(--line-soft); display: grid; gap: 5px; }
@@ -308,15 +260,8 @@
   .ib.on { background: var(--ink-2); color: var(--paper); border-color: var(--ink-2); }
   .exps { display: grid; gap: 8px; }
   .exp { display: flex; align-items: center; gap: 8px; }
-  .msn { font-size: 0.92em; color: var(--ink-3); }
-  .msn.gain { color: var(--good); }
   .pnote { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 3px 6px; border-top: 1px solid var(--line-soft); }
   .hint { margin: 8px 0 0; padding: 6px 10px; border: 1.3px dashed var(--r-cofaktor); border-radius: 12px; background: var(--r-cofaktor-soft); line-height: 1.4; }
-  .fx { margin: 2px 0 0; padding: 0 4px 0 5px; border-left: 2.5px solid var(--c); font-size: 0.72rem; line-height: 1.3; color: var(--ink-2); }
-  .fx :global(svg) { vertical-align: -3px; margin-right: 2px; }
-  .fl { font-weight: 600; }
-  .lv { white-space: nowrap; margin-left: 4px; }
-  .info { font-size: 0.8rem; line-height: 1.35; }
   .h { margin: 14px 2px 6px; }
   .grow { flex: 1; min-width: 0; }
   .recipes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 6px 0 0; border: 1.3px solid var(--line-soft); border-radius: 12px; background: var(--paper); }
@@ -337,12 +282,10 @@
   .slow { color: var(--ochre); margin-top: 2px; }
   .donebtn { display: block; margin: 8px auto 4px; }
   .ri { line-height: 1.35; margin: 0 2px; }
-  .buy { flex: none; min-width: 7.5em; min-height: 40px; font-variant-numeric: tabular-nums; }
   .gain { color: var(--good); }
-  .ok { color: var(--good); font-weight: 600; }
 
   /* Punkt 240 (v0.59.0): dichte Zeilen */
-  .slots, .ups { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .slots { display: grid; grid-template-columns: minmax(0, 1fr); }
   .slot { padding: 6px 0; }
   .slot + .slot { border-top: 1px solid var(--line-soft); }
   .srow { display: flex; align-items: center; gap: 8px; }
@@ -355,17 +298,4 @@
   .tg.x { font-size: 0.8rem; }
   .more { margin: 6px 0 0; }
   .gh { margin: 8px 4px 4px; font: 600 0.78rem/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
-  .urow { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
-  .urow + .urow { border-top: 1px solid var(--line-soft); }
-  .urow.locked { opacity: 0.55; }
-  .urow.want { background: color-mix(in srgb, var(--ochre-soft) 60%, transparent); border-radius: 10px; padding: 6px; }
-  .ubox { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 1.4px solid var(--c); background: color-mix(in srgb, var(--c) 10%, var(--paper)); }
-  .ubox.own { background: color-mix(in srgb, var(--c) 26%, var(--paper)); }
-  .ut { display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; line-height: 1.2; font-size: 0.84rem; }
-  .ib.sm { width: 20px; height: 20px; margin-left: 0; font-size: 0.66rem; }
-  .buy { flex: none; display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; min-width: 4em; min-height: 34px; padding: 2px 9px; font-size: 0.85rem; border-radius: 999px; border: 1.4px solid var(--line); background: var(--violet-soft); color: var(--ink); font-family: var(--sans); font-variant-numeric: tabular-nums; }
-  .bc { display: inline-flex; align-items: center; gap: 2px; }
-  .bc + .bc { margin-left: 4px; }
-  .bc.short { color: var(--bad); }
-  .buy:disabled { opacity: 0.4; background: var(--paper-2); }
 </style>

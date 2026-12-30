@@ -51,6 +51,8 @@ export const store = $state({
   focus: null as string | null,
   /** Unterreiter im Kampf (Punkt 285) */
   fightTab: 'merkmale' as 'merkmale' | 'enzyme' | 'fressen' | 'symb',
+  /** Kleines Fenster im Kampf-Reiter (Punkt 291) */
+  fightWin: null as 'welle' | 'boss' | 'fremdgen' | 'beutereste' | null,
   /** Zellreiter: Strukturen oder alle Upgrades (Feedback 115)  */
   cellView: 'struct' as 'struct' | 'typen' | 'up',
   /** Upgrade-Tabelle: aufgeklappte Zeile und Spalte (Punkt 285) */
@@ -107,7 +109,7 @@ export function jumpTo(tabId: Tab | 'synthese' | 'generation', focus: string) {
   if (tab === 'kampf') {
     if (focus === 'phago') store.fightTab = 'fressen';
     else if (focus === 'creature' || focus.startsWith('trait-')) store.fightTab = 'merkmale';
-    else if (focus === 'fremdgene') store.s.settings.fightMore = true;
+    else if (focus === 'fremdgene') store.fightWin = 'fremdgen';
   }
   if (focus.startsWith('struct-')) store.cellView = 'struct';
   if (focus.startsWith('cell-')) store.cellView = 'typen';
@@ -263,7 +265,7 @@ export function saveNow(): boolean {
 function resetUi() {
   Object.assign(store, {
     offline: null, asgardReached: false, alphaReached: false, wimperReached: false, mimiReached: false, myxoReached: false, caveatumReached: false, cycleNew: false,
-    evolving: false, endosymbiosis: false, showTree: false, focus: null, metaOpen: null, cellFx: null,
+    evolving: false, endosymbiosis: false, showTree: false, focus: null, metaOpen: null, cellFx: null, fightWin: null,
     evoTab: 'generation', cellView: 'struct', upOpen: null,
   });
   store.dnaPend.key = null;

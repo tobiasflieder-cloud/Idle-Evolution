@@ -76,6 +76,14 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.75.0 | `d7d019e` |
 | v0.75.1 | `bfce9c5` |
 
+## v0.76.0 – Kampf und Labor ruhiger, Sparsamkeit sichtbar, Maternale Enzyme, Meilensteine bis 1000 (Punkte 290–293)
+- **Kampf-Reiter:** fester Kopf vergleicht mit der aktuellen Welle, der wartende Boss ist eine Zeile, Beute steht als Marken. Fremdgene und Beutereste öffnen kleine Fenster (Abbau-Schalter, Umwandlung). Boss-, Prognose- und Beute-Karten entfallen, das Kampfbild gibt es auf Wunsch. Merkmale, Enzyme, Fressen und Symbionten als kurze Zeilen, eine Empfehlung je Liste.
+- **Labor:** Ausbau und Wirkung als ruhige Liste mit Gesamtwirkung und Zuwachs je Stufe, Erklärung per Tipp auf den Namen.
+- **Sparsamkeit:** Die nächste Stufe zeigt die Änderung am gesamten ATP-Bedarf, im langen Druck und in der Info zur Struktur.
+- **Gen Maternale Enzyme** (Stammbaum 3): +2 Start-Stufen je Gen-Stufe in allen Stoffwechsel-Upgrades und der Amylase, höchstens bis zur Knickstufe.
+- **Meilensteine bis 1000** für Chaperone, Golgi, Lysosomen, glattes ER, Fettsäure-Transporter und Globine.
+- **Code:** `ui/fightInfo.ts`, `ui/labInfo.ts`, Bausteine `QuietRow`, `BuyBtn`, `BulkRow`, `Price`, `EcoGain`. Einstellung `fightPic` ersetzt `fightMore`.
+
 ## v0.75.1 – Stoffwechsel: Produktion in farbigen Kästchen (Punkt 289)
 - **Ausbauten im Stoffwechsel-Reiter:** Cristae, Anabolismus, Aminosäure-Transporter, Nukleotidsynthese, Qualitätskontrolle, Lipidtröpfchen und Glykogenspeicher zeigen ihre jetzige Menge pro Sekunde in farbigen Kästchen, Faktoren und Kosten klein darunter (`src/ui/metaInfo.ts`).
 - **Cristae** zeigen ATP der Atmung schon ohne Ausbau und ab dem Eukaryoten die Aminosäuren des Mitochondriums.

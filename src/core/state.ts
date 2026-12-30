@@ -1,7 +1,7 @@
 import { D, type Num } from './num';
 import { newSynth, type SynthState } from './synth';
 import {
-  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, HYDRO_UP, type Stage, type HydroUpId,
+  STRUCTURES, ENZYMES, TRAITS, GENES, METAS, COMBAT_ENZ, HYDRO_UP, MATERNAL_PER, startMeta, type Stage, type HydroUpId,
   type SymbiontId, type CellTypeId, CELL_TYPES, type StructureId, type EnzymeId, type TraitId, type GeneId, type SinkId, type MetaId, type FermentId, type CombatEnzId, type DnaBoostId, type MilestoneId,
 } from './data';
 import { startStock } from './genome';
@@ -228,8 +228,8 @@ export interface Settings {
   autoLimits?: Partial<Record<'biomasse' | 'protein' | 'enzym' | 'fremdgen', 'none' | 'half'>>;
   /** Restriktionsenzyme bauen überzählige Fremdgene ab (Feedback 153, abschaltbar seit Feedback 154) */
   restriction: boolean;
-  /** Kampf: Kampfbild und Einzelheiten aufgeklappt (Punkt 285) */
-  fightMore: boolean;
+  /** Kampf: Kampfbild eingeblendet (Punkt 291, Standard aus) */
+  fightPic: boolean;
   /** Bewegung in der Zellansicht (Feedback 166): an, reduziert (wenige, langsame Partikel) oder aus (ruhiges Bild) */
   anim: 'an' | 'reduziert' | 'aus';
   /** v0.59.0 (Punkt 242): vom Spieler gewählt. Solange nicht, folgt der Standard dem Gerät („Bewegung reduzieren“ → reduziert) */
@@ -369,7 +369,13 @@ export function newRun(prestige?: PrestigeState): RunState {
   if (prestige) for (const [id, n] of Object.entries(startStock(prestige))) structures[id as StructureId].count = n;
   const enzymes = rec(ENZYMES, () => false);
   const stage2 = (prestige?.stage ?? 1) >= 2;
-  if (prestige && prestige.genes.amyE > 0) enzymes.amylase = true;
+  // Punkt 290b: fertige Enzyme aus dem Zytoplasma der Mutterzelle (Gen Maternale Enzyme, ab Stufe 3)
+  const maternal = (prestige?.stage ?? 1) >= 3 ? prestige?.genes.maternal ?? 0 : 0;
+  if (prestige && (prestige.genes.amyE > 0 || maternal > 0)) enzymes.amylase = true;
+  const enzLvl = rec(ENZYMES, () => 0);
+  enzLvl.amylase = MATERNAL_PER * maternal;
+  const meta = rec(METAS, () => 0);
+  for (const d of METAS) meta[d.id] = startMeta(d.id, maternal);
   return {
     biomass: D(0),
     amino: D(0),
@@ -394,8 +400,8 @@ export function newRun(prestige?: PrestigeState): RunState {
     structures,
     unlocked: rec(STRUCTURES, () => false),
     enzymes,
-    enzLvl: rec(ENZYMES, () => 0),
-    meta: rec(METAS, () => 0),
+    enzLvl,
+    meta,
     glycogen: 0,
     ferment: 'keine',
     creatures: 0,
@@ -451,7 +457,7 @@ export function newGame(now = Date.now()): GameState {
       auto: {},
       autoLimit: 'half',
       restriction: true,
-      fightMore: false,
+      fightPic: false,
       anim: 'an',
     },
     live: emptyLive(),

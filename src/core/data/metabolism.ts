@@ -76,6 +76,12 @@ export function metaEff(id: MetaId, lvl: number): number {
 export function metaCostMult(id: MetaId, owned: number): number {
   return Math.pow(META_KNICK.cost, Math.max(0, owned + 1 - (META[id].knick ?? Infinity)));
 }
+/** Gen Maternale Enzyme (Punkt 290b): Start-Stufen je Gen-Stufe */
+export const MATERNAL_PER = 2;
+/** Start-Stufen eines Stoffwechsel-Upgrades, höchstens bis zum Knick (bzw. zur Höchststufe) */
+export function startMeta(id: MetaId, gene: number): number {
+  return Math.min(MATERNAL_PER * gene, META[id].knick ?? META[id].max ?? Infinity);
+}
 /** Werte der Stoffwechsel-Upgrades pro Stufe */
 export const META_VAL = {
   aaPerLevel: 0.02, // +2 % der Aminosäure-Bildung pro Stufe

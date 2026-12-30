@@ -31,4 +31,5 @@ Neben **Zelle** (Echtzeit-Wirtschaft) und **Kampf** kommt eine dritte Ebene mit 
 
   - **Fünfter Syntheseplatz (v0.67.0):** Meilenstein Horizontaler Gentransfer (Abschnitt 37), zusätzlich zu den drei kaufbaren.
   - **Simulation:** Der Bot kauft Synthese-Upgrades in fester Reihenfolge (Plätze, Rückkopplung, Glykolyse, Acetyl-CoA, B6-Weg, Tempo, Ertrag, …), füllt freie Plätze mit dem Cofaktor des nächsten Upgrades und sonst dem knappsten. `SIM_NO_SYNTH=1` schaltet das zum Vergleich ab. Ergebnis siehe „Balancing-Stand v0.32.0“.
+- **Listen Ausbau und Wirkung (v0.76.0, Punkt 293):** ruhige Zeilen mit der Gesamtwirkung („Biomasse ×1,64“) und klein dem Zuwachs je Stufe. Der Zuwachs ist der gewöhnliche Schritt; Meilensteine stehen in der Erklärung (Tippen auf den Namen). Lange Namen sind in der Zeile gekürzt (`ui/labInfo.ts`).
 - **Später, nicht jetzt:** **Zellteilung/Arbeitsteilung** (Tochterzellen übernehmen einzelne Produktionen, z. B. eine Energiezelle) passt zu Zellverbund/Vielzeller. **Mutationslabor** (alle paar Minuten aus drei Mutationen wählen) als spätere Idee.

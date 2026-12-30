@@ -48,11 +48,11 @@ export function mitoCapacity(s: GameState): number {
 export function globinMult(s: GameState): number {
   return 1 + globinSteps(s) * globinStep(s);
 }
-/** Erreichte Globin-Meilensteine (Punkt 283) */
+/** Schritte aus den erreichten Globin-Meilensteinen (Punkt 283); die großen bei 500 und 1000 zählen mehrfach (Punkt 292) */
 export function globinSteps(s: GameState): number {
   if (stageOf(s) < 3) return 0;
   const n = s.run.structures.globin?.count ?? 0;
-  return STRUCT.globin.milestones!.filter((m) => m.at <= n).length;
+  return STRUCT.globin.milestones!.reduce((a, m) => a + (m.at <= n ? m.boosts.o2 ?? 0 : 0), 0);
 }
 /** ATP der Atmung je Globin-Meilenstein: fester Schritt, größer mit Häm-Affinität und Gen */
 export function globinStep(s: GameState): number {

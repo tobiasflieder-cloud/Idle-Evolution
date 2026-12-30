@@ -16,6 +16,7 @@
   import PathRow from './PathRow.svelte';
   import SpecBlock from './SpecBlock.svelte';
   import ImpactLine from './ImpactLine.svelte';
+  import EcoGain from './EcoGain.svelte';
   import Boosts from './Boosts.svelte';
 
   type Col = PathId | 'spec';
@@ -117,6 +118,7 @@
             <div class="small eff"><b class="num">{st.count} ×</b> {#each ef.segs as g}{#if typeof g === 'string'}<span>{g}</span>{:else}<Amt res={g.res} value={g.value} />{/if}{/each}</div>
             {#if ef.hint}<div class="small" class:bad={hintBad(ef.hint)} class:muted={!hintBad(ef.hint)}>{hintText(ef.hint)}</div>{/if}
             {#if st.count > 0}<div class="small imp1"><ImpactLine id={d.id} what="struct" n={1} /></div>{/if}
+            {#if d.eco && pathUnlocked(s, d.id, 'eco')}<EcoGain id={d.id} label="nächste Spar-Stufe" />{/if}
             <button class="more small" onclick={() => (more = !more)} aria-expanded={more}>{more ? '▾' : '▸'} Meilensteine {ms.filter((m) => st.count >= m.at).length}/{ms.length} · Biologie</button>
             {#if more}
               <p class="small muted info">{wechselText(stage, `${d.short}. ${d.info}`)}</p>

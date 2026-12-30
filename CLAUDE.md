@@ -10,7 +10,7 @@ Handy-Idle-Spiel über Evolution (Svelte 5, TypeScript, Vite-PWA). Sprache im Sp
 - Die Biologie soll stimmen: vereinfacht, aber nicht falsch.
 
 ## Zweige
-**`main` ist der aktuelle Stand** (seit 22.12.2026, zuletzt v0.75.1). Neue Sitzungen gehen vom neuesten `main` aus.
+**`main` ist der aktuelle Stand** (seit 22.12.2026, zuletzt v0.76.0). Neue Sitzungen gehen vom neuesten `main` aus.
 - Gebaut wird auf dem Zweig der Sitzung. Danach fragst du Tobi, ob der Stand nach `main` soll; sonst beginnt die nächste Sitzung mit einem alten Spiel.
 - Zu Beginn prüfen, ob `claude/affectionate-brown-wnyxzi` (letzter Arbeitszweig) neuer ist als `main`: `git log --oneline origin/main..origin/claude/affectionate-brown-wnyxzi`. Wenn ja, davon ausgehen und Tobi darauf hinweisen.
 - `claude/confident-bohr-844pwg` und `game-design` sind veraltet und nicht mehr zu benutzen: Ein Push von dort überschreibt das veröffentlichte Spiel.
@@ -49,6 +49,7 @@ Spiellogik ohne Oberfläche in `src/core`, Oberfläche in `src/ui`. Importiert w
 | `ui/tabs/`, `ui/components/` | Reiter und Bausteine |
 | `ui/cellDraw.ts`, `ui/colonyDraw.ts`, `core/cellScene.ts` | Gezeichnete Zelle, Kolonie (Stufe 4) |
 | `ui/structInfo.ts` | Wirkung der Strukturen als Text (Kachel, Upgrade-Tabelle) |
+| `ui/fightInfo.ts`, `ui/labInfo.ts` | Zahlen im Kampf-Kopf, Wirkung der Labor-Ausbauten |
 | `ui/metaInfo.ts` | Leistung der Ausbauten im Stoffwechsel (Kästchen und Text) |
 | `ui/version.ts` | Texte „Was ist neu“ |
 | `core/tests/` | Tests: `grundlagen`, `sim` (Balancing-Bot), sonst je Version `vXXX-thema.test.ts`; Punkt-Nummern stehen in den Testnamen |

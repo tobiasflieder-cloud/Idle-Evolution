@@ -5,6 +5,13 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.76.0': [
+    'Kampf-Reiter aufgeräumt: Oben steht fest, wie du gegen die aktuelle Welle stehst, der wartende Boss ist nur noch eine Zeile. Tippe auf Fremdgene für den Abbau-Schalter, auf Beutereste für die Umwandlung, auf „?“ für Tipps und auf den Gegner für das Kampfbild.',
+    'Merkmale, Enzyme, Fressen, Symbionten und die Labor-Listen sind jetzt kurze, ruhige Zeilen. Tippen auf den Namen zeigt die Erklärung.',
+    'Sparsamkeit: Du siehst jetzt, um wie viel die nächste Stufe deinen gesamten ATP-Bedarf senkt.',
+    'Neues Gen „Maternale Enzyme“ im Stammbaum 3: Jeder Lauf startet mit Stufen in allen Stoffwechsel-Upgrades.',
+    'Chaperone, Golgi-Apparat, Lysosomen, glattes ER, Fettsäure-Transporter und Globine haben jetzt Meilensteine bis 1000 Stück.',
+  ],
   '0.75.1': [
     'Stoffwechsel: Cristae und alle anderen Ausbauten zeigen in farbigen Kästchen, was sie gerade pro Sekunde liefern. Bei den Cristae siehst du so auch die Aminosäuren aus dem Mitochondrium.',
     'Die Nukleotidsynthese zeigt jetzt die richtige Menge an Nukleotiden, mit allen Boni.',

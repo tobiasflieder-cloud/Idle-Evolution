@@ -59,3 +59,16 @@ export function impactOf(s: GameState, id: StructureId, what: 'struct' | PathId,
   if (atp === 0 && out.aminoNeed === undefined) return null;
   return out;
 }
+
+/**
+ * Punkt 290a (v0.76.0): Was die nächste Spar-Stufe am gesamten ATP-Bedarf ändert (Arbeit und Erhaltung zusammen).
+ * `share`: Anteil am Gesamtbedarf (negativ = weniger), dazu die Auslastung jetzt und danach. null: Struktur fehlt noch.
+ */
+export function ecoGain(s: GameState, id: StructureId, n = 1): { share: number; loadNow: number; load: number } | null {
+  if ((s.run.structures[id]?.count ?? 0) <= 0) return null;
+  const im = impactOf(s, id, 'eco', n);
+  const now = energyBudget(s, 0.1).totalDemand;
+  const load = s.live.atpSupply > 0 ? s.live.atpDemand / s.live.atpSupply : 0;
+  if (!im || now <= 0) return { share: 0, loadNow: load, load };
+  return { share: im.atp / now, loadNow: im.loadNow, load: im.load };
+}

@@ -4,7 +4,7 @@
   // Stufe 2 hat einen eigenen Baum (Wurzel „Kernhülle“), Stufe 3 (Wurzel „Aktomyosin“) und Stufe 4 (Wurzel csaA) ebenso; die alten bleiben über den Umschalter einsehbar.
   import { wechselText } from '../wechsel';
   import { store } from '../game.svelte';
-  import { GENE, PARTS, branchesOf, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
+  import { GENE, MATERNAL_PER, PARTS, branchesOf, PRESTIGE, ALPHA, MIMI, genesOf, type GeneId, type BranchId, type Stage } from '../../core/data';
   import { geneCost, buyGene, geneMissingParents, groelNow, geneOpen, gateMissing, stageGeneration, geneGenWait, genGateText, dnaNeedText, dnaGoalBar, branchPlan, buyBranch } from '../../core/actions';
   import { stageOf, geneFactor, groupFactor } from '../../core/tick';
   import { treeEdges, farParents } from '../../core/treeLayout';
@@ -151,6 +151,7 @@
       case 'arp23': return { label: 'Phagozytose', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'kohesin': case 'separase': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'rnai': return { label: 'Schaden durch Viren', now: x(lvl), next: x(lvl + 1) };
+      case 'maternal': return { label: 'Start-Stufen im Stoffwechsel (ab dem nächsten Lauf)', now: lvl > 0 ? `+${MATERNAL_PER * lvl}` : '–', next: `+${MATERNAL_PER * (lvl + 1)}` };
       case 'genomdup': return { label: 'Pfad „Spezial“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'fas': return { label: 'Glattes ER (Lipide)', now: xe(lvl), next: xe(lvl + 1) };
       case 'mitoteil': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };

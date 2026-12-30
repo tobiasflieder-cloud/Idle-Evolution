@@ -10,6 +10,7 @@
   import GateButton from './GateButton.svelte';
   import Amt from './Amt.svelte';
   import ImpactLine from './ImpactLine.svelte';
+  import EcoGain from './EcoGain.svelte';
   import { sfx } from '../sound';
   import AutoBadge from './AutoBadge.svelte';
 
@@ -61,8 +62,9 @@
       <span class="pl"><b class="fx">{fx(q.n)}</b></span>
       <span class="pc"><Amt res={pathRes(s, p)} value={fmt(q.cost)} /><span class="lvl">Stufe {lvl} → {lvl + q.n}</span></span>
     </button>
-    <div class="imp1"><ImpactLine {id} what={p} n={q.n} /></div>
+    {#if p !== 'eco'}<div class="imp1"><ImpactLine {id} what={p} n={q.n} /></div>{/if}
   {/if}
+  {#if p === 'eco' && q && q.n > 0}<EcoGain {id} />{/if}
 </div>
 
 <style>

@@ -130,13 +130,13 @@ describe('283: Verdauung und Knickstufen', () => {
 });
 
 describe('283: Globine', () => {
-  it('feste Schritte je Meilenstein: jeder bringt gleich viel ATP, dazwischen nichts', () => {
+  it('feste Schritte je Meilenstein, dazwischen nichts', () => {
     const s = euk();
     const at = (n: number) => { s.run.structures.globin.count = n; return globinMult(s); };
     const ms = STRUCT.globin.milestones!;
-    for (const m of ms) expect(at(m.at) - at(m.at - 1)).toBeCloseTo(OXY.globinStep, 9);
+    for (const m of ms) expect(at(m.at) - at(m.at - 1)).toBeCloseTo(m.boosts.o2! * OXY.globinStep, 9); // Punkt 292: 500 und 1000 zählen mehrfach
     expect(at(ms[0].at + 1)).toBe(at(ms[0].at));
-    expect(at(1000)).toBeCloseTo(1 + ms.length * OXY.globinStep, 9);
+    expect(at(1000)).toBeCloseTo(1 + ms.reduce((a, m) => a + m.boosts.o2!, 0) * OXY.globinStep, 9);
   });
   it('senken den Schaden giftiger Gegner um einen festen Anteil je Meilenstein, andere nicht', () => {
     const s = euk();

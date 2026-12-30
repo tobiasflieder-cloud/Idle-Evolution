@@ -236,6 +236,15 @@ button.btn.pbtn, .btn.pbtn.pbtn { display: inline-flex; flex-direction: column; 
 }
 .btn.blocked .need { color: var(--r-atp-low); font-weight: 700; }
 
+/* Ruhige Zeilen (Punkte 291, 293): Kästen im Kampf, Linien im Labor */
+.qcards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+@media (max-width: 390px) { .qcards { --qbw: 99px; } }
+.qcards > .qr { padding: 2px 4px 2px 9px; border: 1.3px solid var(--line-soft); border-radius: 14px; background: var(--paper-2); }
+.qcards > .qr.rec { border-color: var(--good); box-shadow: 0 0 0 1px var(--good); }
+.qlist { display: grid; grid-template-columns: minmax(0, 1fr); }
+.qlist > .qr { padding: 3px 0; }
+.qlist > .qr + .qr { border-top: 1px solid var(--line-soft); }
+
 @keyframes breathe {
   0%, 100% { border-radius: 26px 32px 28px 34px / 30px 26px 34px 28px; }
   50% { border-radius: 32px 26px 34px 28px / 26px 32px 28px 34px; }

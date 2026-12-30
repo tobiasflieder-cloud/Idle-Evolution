@@ -19,7 +19,7 @@ export type GeneId =
   | 'kinesin' | 'ubiquitin' | 'hsp90' | 'clathrin' | 'nadkinase' | 'lamin'
   | 'peroxin' | 'integrin' | 'kinetochor' | 'calmodulin' | 'ampk'
   // Dreiklang Biomasse, Aminosäuren, Proteine (Punkt 288)
-  | 'eif4e' | 'rdna' | 's6k' | 'glnA' | 'atg' | 'proteasom' | 'cyclinD'
+  | 'eif4e' | 'rdna' | 's6k' | 'glnA' | 'atg' | 'proteasom' | 'cyclinD' | 'maternal'
   // Teil-Gene (Punkt 264): eigene Gene hinter dem Original, Wirkung aufgeteilt
   | 'ptsHI' | 'rpl' | 'dnaQ' | 'dnaN' | 'gyrB'
   // DNA-Gene der späten Stufe 2 (Punkt 268)
@@ -271,6 +271,8 @@ export const GENES: GeneDef[] = [
   { id: 'atg', stage: 3, name: 'ATG-Gene', title: 'Autophagie', info: 'ATG-Proteine bilden eine Doppelmembran, die alte Zellbestandteile umschließt und zu den Lysosomen bringt. Dort werden sie in Bausteine zerlegt. Aminosäuren aus den Lysosomen ×1,1 pro Stufe.', baseCost: 6000 * G3, ratio: 1.5, max: 6, mult: 1.1, branch: 'stoffwechsel', tier: 8, col: 1, parents: ['m6p'] },
   { id: 'proteasom', stage: 3, name: 'Proteasom', title: 'Abbau markierter Proteine', info: 'Ein Hohlzylinder aus Proteasen zerlegt fehlgefaltete Proteine, die mit Ubiquitin markiert sind. Was die Chaperone nicht retten können, kommt so als Aminosäuren zurück. Je mehr Chaperone, desto mehr Aminosäuren.', baseCost: 12000 * G3, ratio: 1.5, max: 5, mult: 1, branch: 'stoffwechsel', tier: 9, col: 1, parents: ['atg'], count: { per: 0.005, on: 'chaperon', to: ['aminosaeure'], every: 10 } },
   { id: 'cyclinD', stage: 3, name: 'Cyclin D', title: 'Startsignal in der G1-Phase', info: 'Wachstumssignale lassen die Zelle Cyclin D bilden. Zusammen mit CDK4 und CDK6 gibt es in der G1-Phase das Signal zum Wachsen. Biomasse ×1,15 pro Stufe.', baseCost: 100000 * G3, ratio: 1.5, max: 6, mult: 1.15, branch: 'wachstum', tier: 7, col: 2, parents: ['cdk'] },
+  // Punkt 290b (v0.76.0): Start-Stufen im Stoffwechsel, siehe `startMeta`
+  { id: 'maternal', stage: 3, name: 'Maternale Enzyme', title: 'Mitgift der Mutterzelle', info: 'Bei der Teilung erbt die Tochterzelle nicht nur DNA. Sie bekommt auch Zytoplasma mit fertigen Enzymen und mRNAs der Mutterzelle (zytoplasmatische Vererbung) und muss nicht bei null anfangen. Jeder Lauf startet mit +2 Stufen pro Stufe dieses Gens in allen Stoffwechsel-Upgrades und in der Amylase, höchstens bis zur Knickstufe. Die Stufen gelten als gekauft.', baseCost: 5000 * G3, ratio: 3, max: 5, mult: 1, branch: 'stoffwechsel', tier: 10, col: 3, parents: ['eif4e'] },
   // Spitze
   // Wurzel von Stammbaum 4 (Zellverbund), seit v0.71.0 erreichbar
   { id: 'csaA', stage: 3, name: 'csaA', title: 'Contact site A: Haftprotein', info: 'csA ist ein Haftprotein auf der Oberfläche hungernder Dictyostelium-Amöben. Es bindet an das gleiche Protein der Nachbarzelle: Aus Einzelgängern wird ein Verbund, der sich die Arbeit teilt. Löst den Schritt zum Zellverbund aus. Braucht einen Sieg über das Mimivirus.', baseCost: 1.5e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 11, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' } },

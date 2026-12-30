@@ -50,36 +50,17 @@ Das Spiel soll deutlich länger tragen. Zeiten sind **Kalendertage** (echte Zeit
 
 ## Aktueller Balancing-Stand
 
-- **Balancing-Stand v0.75.0 (Dreiklang im Eukaryoten, Punkt 288; Profile `ziel`, `dna`, `viel`):** Drei Läufe vom Schritt zum Eukaryoten bis nach *D. caveatum* (21 Generationen), verglichen mit v0.74.0. Stufe 1 und 2 sind unverändert.
-  - **Woher die Bausteine kommen (Mittel über die aktive Zeit, bei allen Profilen fast gleich):** Bis v0.74.0 kamen alle Aminosäuren aus dem Zytoplasma, ebenso alle Biomasse, im Verbund zusammen mit den Fresszellen.
-
-    | | Eukaryot | Zellverbund |
-    |---|---|---|
-    | **Aminosäuren:** Zytoplasma | 61–63 % | 39–41 % |
-    | Lysosomen | 23–24 % | 46–48 % |
-    | Mitochondrium | 13–15 % | 13 % |
-    | **Biomasse:** Zytoplasma | 92–95 % | 21–22 % |
-    | Glattes ER | 5–8 % | 19–21 % |
-    | Fresszellen | – | 57–60 % |
-
-    Das glatte ER gibt es erst ab dem Gen Fettsäure-Synthase, in den letzten drei bis vier Eukaryot-Generationen. Dort liefert es 9–14 %. Im Verbund fällt sein Anteil von etwa 25 % auf wenige Prozent, weil die Fresszellen am Ende fast alles tragen.
-  - **Zeit mit Aminosäure-Mangel (in Klammern v0.74.0):**
-
-    | | Eukaryot, ganzer Lauf | Eukaryot, zweite Hälfte | Zellverbund, ganzer Lauf | Zellverbund, zweite Hälfte |
-    |---|---|---|---|---|
-    | **Ziel-Profil** | **13 %** (19 %) | **7 %** (16 %) | 45 % (43 %) | 49 % (43 %) |
-    | **DNA zuerst** | **8 %** (15 %) | **0 %** (14 %) | 42 % (49 %) | 50 % (49 %) |
-    | **Vielspieler** | **10 %** (14 %) | **3 %** (10 %) | 63 % (72 %) | 67 % (76 %) |
-
-  - **Tagesziele (Kalendertag ab Spielstart, in Klammern v0.74.0):** Der Eintritt als Eukaryot ist gleich gesetzt.
+- **Balancing-Stand v0.76.0 (Maternale Enzyme, Meilensteine bis 1000, Punkte 290 und 292; Profile `ziel`, `dna`, `viel`):** Drei Läufe vom Schritt zum Eukaryoten bis nach *D. caveatum* (21 Generationen), in Klammern dieselben Läufe auf v0.75.0. Stufe 1 und 2: nur längere Meilenstein-Ketten, Stückzahlen über 100 kommen dort kaum vor.
+  - **Tagesziele (Kalendertag ab Spielstart):** Der Eintritt als Eukaryot ist gleich gesetzt.
 
     | | Eukaryot | Wimpertierchen | Mimivirus besiegt | Zellverbund | *D. caveatum* besiegt | Dauer Eukaryot | Dauer Verbund |
     |---|---|---|---|---|---|---|---|
-    | **Ziel-Profil** | 22,0 | 28,5 (29,0) | 38,2 (39,0) | 39,2 (41,0) | 63,0 (62,1) | 17,2 (19,0) | **23,8** ✔ (21,1) |
-    | **DNA zuerst** | 23,0 | 27,2 (27,0) | 37,0 (37,5) | 38,0 (39,6) | 61,2 (59,2) | 15,0 (16,6) | 23,2 (19,6) |
-    | **Vielspieler** | 19,1 | 21,6 (22,5) | 30,7 (33,3) | 32,1 (34,0) | 54,4 (56,5) | 13,0 (14,9) | 22,3 (22,5) |
+    | **Ziel-Profil** | 22,0 | 29,0 (28,5) | 37,6 (38,2) | 39,0 (39,2) | 61,5 (63,0) | 17,0 (17,2) | **22,5** ✔ (23,8) |
+    | **DNA zuerst** | 23,0 | 27,1 (27,2) | 34,3 (37,0) | 35,3 (38,0) | 61,0 (61,2) | 12,3 (15,0) | 25,7 (23,2) |
+    | **Vielspieler** | 19,1 | 21,6 (21,6) | 30,7 (30,7) | 32,1 (32,1) | 54,4 (54,4) | 13,0 (13,0) | 22,3 (22,3) |
 
-    Der Eukaryot geht knapp 2 Tage schneller, seine Preise bleiben mit Absicht gleich: Dort bremste der Dreiklang.
-  - **Ausgleich im Zellverbund:** Preise für Biomasse ×3, für Proteine und Enzyme ×4 (`STAGE4.scale`). Ohne Ausgleich dauerte die Stufe nur 15–17 Tage.
-  - **Proteine:** Rate am Ende einer Eukaryot-Generation, gleiche Generation wie in v0.74.0: am Anfang im Ziel-Profil weniger (×0,4–0,7 in Gen 20–21), danach in allen Profilen ×1,3–3. Letzte Generation des Eukaryoten gegen letzte Generation: ×8 / ×4 / ×6. Kampf-Upgrades scheitern beim Bot im Ziel-Profil weiter so oft an Proteinen wie vorher, sie laufen also nicht über.
-  - **ATP-Auslastung:** Eukaryot im Median 41 / 40 / 42 % (41 / 38 / 40 %), Ziel 30–60 % ✔. Zellverbund 50 / 53 / 64 %, über 100 % 13 / 15 / 28 % der Zeit ✔ (Ziel: zeitweise über 100 %).
+    Nichts rauscht durch. Nur wer DNA zuerst ausgibt, kommt knapp 3 Tage früher in den Verbund; bei *D. caveatum* ist der Vorsprung wieder weg.
+  - **Maternale Enzyme:** Der Bot kauft das Gen vor der dritten Eukaryot-Generation, voll ist es am Anfang des Verbunds. Es verkürzt nur den Anfang eines Laufs.
+  - **ATP-Auslastung (Median):** Eukaryot 41 / 41 / 42 % (41 / 40 / 42 %), Verbund 49 / 53 / 64 % (50 / 53 / 64 %), über 100 % 14 / 23 / 26 % der Zeit (13 / 15 / 28 %).
+  - **Zeit mit Aminosäure-Mangel:** Eukaryot 13 / 12 / 11 % (13 / 8 / 10 %). Verbund 43 / 56 / 71 % (45 / 42 / 63 %), weiter vor allem in den ersten 7–10 Generationen. Beobachten.
+  - **Herkunft der Bausteine** unverändert gegenüber v0.75.0 (Tabelle im Archiv).
