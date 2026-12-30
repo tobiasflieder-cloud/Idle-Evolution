@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 295.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 296.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -33,7 +33,8 @@
      3. **Zyklen in Stufe 2 schneller** (z. B. +25 % statt +32 % Wartezeit), damit an der Wand öfter etwas passiert.
 288. **Dreiklang, Teil 3: Flexiblere Kosten (Tobi, 28.12., Eukaryot):** Einige Ertrag- und Spezial-Upgrades auch mit Lipiden oder Enzymen bezahlbar (z. B. Membran-Pfade mit Lipiden, Synthese-Pfade mit Enzymen), damit nicht alles an Proteinen hängt.
    - **Tobi (28.12.): vorerst nicht bauen.** Teile 1 (weitere Organellen liefern Bausteine) und 2 (neue Gene) sind mit v0.75.0 umgesetzt, siehe `docs/archiv/erledigt.md`.
-294. **Alte Stammbäume voller billiger Kampf-Gene (Tobi, 31.12., Eukaryot, hängt am Boss Welle 20):** Schon Stammbaum 1 hat sehr viele Kampf-Upgrades; als Eukaryot könnte Tobi davon sehr viele auf einmal kaufen und damit das Kampf-Balancing der Stufe 3 aushebeln. Befund im Code: Der Sim-Bot kauft in Stufe 3 nur Gene der Stufe 3 (`sim.test.ts`, Filter `stage === 3`), alte Bäume fehlen also im Balancing. Tobi testet es im Spiel (alles Bezahlbare in alten Bäumen kaufen) und schickt danach ein Protokoll. Dann entscheiden: (a) Bot kauft auch alte Bäume mit und Wellen neu einstellen, oder (b) Preise alter Bäume mit dem Stufen-Maßstab mitwachsen lassen, oder (c) Kampf-Gene alter Stufen in Stufe 3 abgeschwächt.
+294. **Alte Stammbäume voller billiger Kampf-Gene (Tobi, 31.12., Eukaryot, hängt am Boss Welle 20):** Schon Stammbaum 1 hat sehr viele Kampf-Upgrades; als Eukaryot könnte Tobi davon sehr viele auf einmal kaufen und damit das Kampf-Balancing der Stufe 3 aushebeln. Befund im Code (korrigiert): Der Sim-Bot kauft in Stufe 3 im normalen Ablauf **alle** offenen Gene aller Stammbäume, das billigste zuerst (`sim.test.ts`, Zweig `stageOf(s) >= 3`); nur beim Start aus einem Zwischenstand (`SIM_SNAP_IN`) gibt er Rest-DNA ausschließlich für Stufe-3-Gene aus. In Stufe 2 mit Mitochondrium kauft er alte Bäume nur bis 2 % der DNA. Die Sim rechnet die alten Kampf-Gene in Stufe 3 also eher **voll** mit; dass Tobi am Wimpertierchen hängt, kann daran liegen, dass er sie (noch) nicht gekauft hat. Tobi testet es im Spiel (alles Bezahlbare in alten Bäumen kaufen) und schickt danach ein Protokoll. Dann entscheiden: (a) Bot kauft auch alte Bäume mit und Wellen neu einstellen, oder (b) Preise alter Bäume mit dem Stufen-Maßstab mitwachsen lassen, oder (c) Kampf-Gene alter Stufen in Stufe 3 abgeschwächt.
+295. **Grundsatz Balancing: frühere Stammbäume realistisch mitrechnen (Tobi, 31.12.):** In allen Sim-Profilen sollen die Gene der vorherigen Stammbäume in einem **realistischen Maß** mitgekauft werden, wie echte Spieler es tun. Tobis Spielweise bisher: frühere Bäume **komplett ausgebaut, außer den Kampf-Genen**. Umsetzen: (1) Bot-Kaufregeln in `sim.test.ts` vereinheitlichen und dokumentieren (welcher Anteil der DNA geht in alte Bäume, in welcher Reihenfolge, Kampf-Gene getrennt); (2) ein Profil oder Schalter „Kampf-Gene alter Bäume nicht kaufen“ (Tobis bisherige Spielweise) und eins „alles kaufen“, beide müssen die Tagesziele halten (Kampf darf mit allen Kampf-Genen nicht durchrauschen, ohne sie nicht unschaffbar sein); (3) als Regel in `docs/design/balancing.md` festhalten. Zusammen mit 294 prüfen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
