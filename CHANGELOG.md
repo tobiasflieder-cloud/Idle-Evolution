@@ -75,6 +75,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.74.0 | `4328997` |
 | v0.75.0 | `d7d019e` |
 | v0.75.1 | `bfce9c5` |
+| v0.76.0 | `e4f87cd` |
 
 ## v0.76.0 – Kampf und Labor ruhiger, Sparsamkeit sichtbar, Maternale Enzyme, Meilensteine bis 1000 (Punkte 290–293)
 - **Kampf-Reiter:** fester Kopf vergleicht mit der aktuellen Welle, der wartende Boss ist eine Zeile, Beute steht als Marken. Fremdgene und Beutereste öffnen kleine Fenster (Abbau-Schalter, Umwandlung). Boss-, Prognose- und Beute-Karten entfallen, das Kampfbild gibt es auf Wunsch. Merkmale, Enzyme, Fressen und Symbionten als kurze Zeilen, eine Empfehlung je Liste.
