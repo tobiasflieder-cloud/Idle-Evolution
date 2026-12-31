@@ -206,7 +206,7 @@
       <button class="btn green buy" disabled={!q.ok} onclick={() => buy(d.id)}>
         +{q.n || 1} <span class="costs" class:two class:long={fmtMass(q.cost).length > 7}><span class:short={s.run.biomass.lt(q.cost)}><Amt res="biomasse" value={fmtMass(q.cost)} /></span>{#if two}<span class:short={q.lipids!.gt(s.run.lipids)}><Amt res="lipid" value={fmt(q.lipids!)} /></span>{/if}</span>
       </button>
-      <div class="msbar" class:none={!nm} title={nm ? `Nächster Meilenstein: ${nm.name} bei ${nm.at}` : ''}>{#if nm}<span style:width="{((st.count - prev) / (nm.at - prev)) * 100}%"></span>{/if}</div>
+      <div class="msrow num" class:none={!nm} title={nm ? `Nächster Meilenstein: ${nm.name} bei ${nm.at}` : ''}>{#if nm}<span class="msbar"><span style:width="{((st.count - prev) / (nm.at - prev)) * 100}%"></span></span><span class="mst">★ {st.count} / {nm.at}</span>{/if}</div>
     </div>
   {/if}
 {/each}
@@ -249,7 +249,7 @@
   .row-head.sticky { position: sticky; z-index: 2; margin: 0 -16px 8px; padding: 6px 18px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
   /* Kacheln (Punkt 285): zwei gleich breite Spalten, alle Zeilen mit fester Höhe */
   .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .tile { position: relative; min-width: 0; display: grid; grid-template-rows: 32px 20px 20px 42px 4px; gap: 4px; border: 1.2px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 14px; background: var(--paper-2); padding: 6px 8px 7px; }
+  .tile { position: relative; min-width: 0; display: grid; grid-template-rows: 32px 20px 20px 42px 12px; gap: 4px; border: 1.2px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 14px; background: var(--paper-2); padding: 6px 8px 7px; }
   .tile.locked { border-style: dashed; grid-template-rows: 32px minmax(0, 1fr) 42px; }
   .tile.dim { opacity: 0.6; }
   .name { display: flex; gap: 5px; align-items: center; background: none; border: none; padding: 0; min-height: 32px; text-align: left; min-width: 0; color: var(--ink); }
@@ -262,7 +262,8 @@
   .short { line-height: 1.3; }
   .main { display: flex; gap: 3px; align-items: center; white-space: nowrap; overflow: hidden; color: var(--ink-2); }
   .main.bad { display: block; color: var(--bad); text-overflow: ellipsis; line-height: 20px; }
-  .main :global(.amt) { flex: none; font-size: 0.66rem; padding: 0 4px 0 2px; }
+  .main { font-size: 0.68rem; letter-spacing: -0.01em; }
+  .main :global(.amt) { flex: none; font-size: 0.64rem; padding: 0 4px 0 2px; }
   .marks { display: flex; gap: 3px; align-items: center; overflow: hidden; white-space: nowrap; }
   .mark { flex: none; font-size: 0.68rem; padding: 0 4px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 13%, transparent); color: var(--ink-2); font-weight: 600; line-height: 18px; font-variant-numeric: tabular-nums; }
   @media (max-width: 380px) { .marks { gap: 2px; } .mark { padding: 0 3px; font-size: 0.65rem; } }
@@ -270,6 +271,8 @@
   .mark.off { opacity: 0.55; }
   .mark.star { color: var(--accent); }
   .buy { position: relative; z-index: 1; width: 100%; min-width: 0; overflow: hidden; min-height: 42px; padding: 2px 6px; font-size: 0.82rem; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* Punkt 298.1: der Preis ist die eine große Zahl der Kachel */
+  .costs:not(.two):not(.long) :global(.amt) { font-size: 1rem; }
   .buy :global(.amt) { padding-left: 4px; padding-right: 6px; }
   .costs { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; line-height: 1.15; }
   .costs.two :global(.amt) { font-size: 0.74rem; line-height: 1.15; }
@@ -288,8 +291,9 @@
     animation: blink 1.4s ease-in-out infinite;
   }
   @keyframes blink { 50% { opacity: 0.45; } }
-  .msbar { height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--sage) 20%, transparent); overflow: hidden; }
-  .msbar.none { background: transparent; }
+  .msrow { display: flex; align-items: center; gap: 6px; height: 12px; }
+  .mst { flex: none; font-size: 0.64rem; line-height: 1; color: var(--accent); white-space: nowrap; }
+  .msbar { flex: 1; min-width: 16px; height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--sage) 20%, transparent); overflow: hidden; }
   .msbar span { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
   p { line-height: 1.45; }
   /* Punkt 238 (v0.58.0): fehlende Ressource im Kauf-Knopf rot markiert, kein Text in der Karte */

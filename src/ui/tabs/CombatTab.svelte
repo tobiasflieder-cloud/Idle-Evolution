@@ -1,5 +1,6 @@
 <script lang="ts">
   import { wechselText, wechselWort } from '../wechsel';
+  import { onMount } from 'svelte';
   import { countParts, fmtShare } from '../../core/counts';
   import { GENE } from '../../core/data';
   import { store, jumpTo } from '../game.svelte';
@@ -16,7 +17,9 @@
   import BuyAmount from '../components/BuyAmount.svelte';
   import QuietRow from '../components/QuietRow.svelte';
   import BuyBtn from '../components/BuyBtn.svelte';
-  import BulkRow from '../components/BulkRow.svelte';
+  import BuyGroup from '../components/BuyGroup.svelte';
+  import GroupRow from '../components/GroupRow.svelte';
+  import { blockGoal, knickGoal } from '../goals';
   import Price from '../components/Price.svelte';
   import Vesicle from '../components/Vesicle.svelte';
   import Amt from '../components/Amt.svelte';
@@ -191,8 +194,12 @@
   const SIZE = ['', 'klein', 'mittel', 'groß'];
   const eat = $derived(s3 && fighters(s) > 0 && engulfs(s, b.wave));
   const qp = $derived(quotePhago(s));
-  /** große Zahlen an der Plakette mit einer Nachkommastelle, damit sie in die feste Breite passen */
-  const short = (x: number) => fmt(x).replace(/(,\d)\d(?=e\d)/, '$1');
+  const short = (x: number) => fmt(x);
+  /** Punkt 298.6: Reihenfolge der Merkmale; nach Kosten sortiert wird nur beim Öffnen, beim Umschalten und nach „Alle +1“, damit beim Tippen nichts springt */
+  let traitOrder = $state<TraitId[]>([]);
+  function sortTraits() { traitOrder = s.settings.sort.trait === 'cost' ? TRAITS.map((t) => ({ id: t.id, c: quoteTrait(s, t.id).cost.toNumber() })).sort((a, b) => a.c - b.c).map((x) => x.id) : []; }
+  onMount(sortTraits);
+  const traitRows = $derived(traitOrder.length ? traitOrder.map((id) => TRAIT[id]) : TRAITS);
   const secs = (x: number) => (!Number.isFinite(x) ? '–' : x > 86400 ? 'über 1 Tag' : x >= 600 ? fmtTime(x) : `${fmt(x, x < 10 ? 1 : 0)} s`);
 
   // ---------- Kampf kompakt (Punkt 285, v0.73.0): Anzeige oben fest, darunter Unterreiter ----------
@@ -316,60 +323,71 @@
       {#snippet info()}Die Stufe wirkt auf Lebenspunkte und Schaden aller {FN}n. Merkmale und Enzyme kommen obendrauf.{/snippet}
     </QuietRow>
   {/if}
-  {#each TRAITS as t (t.id)}
-    {@const lvl = r.traits[t.id]}
-    {@const qt = quoteTrait(s, t.id)}
-    {@const inBlock = lvl % TRAIT_BLOCK.size}
-    {@const star = (lvl + 1) % TRAIT_BLOCK.size === 0}
-    <QuietRow title={traitText(s, t.id).name} mark={recMark(t.id)} rec={recTrait === t.id} focus="trait-{t.id}">
-      {#snippet icon()}<Icon id={traitIcon[t.id]} size={28} />{/snippet}
-      {#snippet extra()}<AutoBadge k={'trait:' + t.id} mini />{/snippet}
-      {#snippet sub()}{#if traitGate(s)}<span class="need">Braucht die erste {FN}</span>{:else}Stufe {lvl} · {star ? '★ ' : ''}{t.id === 'zellwand' ? 'LP' : t.role} <b class="gain">{fmtFactor(star ? t.mult * TRAIT_BLOCK.mult : t.mult)}</b>{/if}{/snippet}
-      {#snippet buy()}
-        {#if traitGate(s)}{@render go('kampf', 'creature', `Braucht die erste ${FN}`)}
-        {:else}<BuyBtn ok={qt.ok} lead="+1" {star} label="{traitText(s, t.id).name} auf Stufe {lvl + 1}: {fmt(qt.cost)} Proteine und {fmt(qt.genes ?? 0)} Fremdgene" onbuy={() => {
-          // Meilenstein vor dem Kauf merken: danach bezieht sich star schon auf die übernächste Stufe (Feedback 71)
-          const ms = star;
-          if (buyTrait(s, t.id)) sfx(ms ? 'milestone' : 'buy');
-        }}><Price res="protein" value={fmt(qt.cost)} short={r.proteins.lt(qt.cost)} /><Price res="fremdgen" value={fmt(qt.genes ?? 0)} short={!!qt.genes && fg.lt(qt.genes)} /></BuyBtn>{/if}
-      {/snippet}
-      {#snippet info()}
-        <div>{traitText(s, t.id).info} {t.id === 'kapsel' ? `Jede Stufe: erlittener Schaden ${fmtFactor(1 / TRAIT[t.id].mult)}.` : `Jede Stufe: ${fmtFactor(TRAIT[t.id].mult)}.`}</div>
-        <div>★ Alle {TRAIT_BLOCK.size} Stufen {fmtFactor(TRAIT_BLOCK.mult)} {t.role}, gerade {inBlock}/{TRAIT_BLOCK.size}.</div>
-        <div>{lvl === 0 ? 'Entwickeln' : 'Nächste Stufe'}: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, afterUpgrade(t.id))}</b></span></div>
-        {#if gainText(t.id)}<div>{gainText(t.id)}</div>{/if}
-      {/snippet}
+  {#if traitGate(s)}
+    <QuietRow title="Merkmale" dim>
+      {#snippet icon()}<Icon id="geissel" size={28} />{/snippet}
+      {#snippet sub()}<span class="need">Braucht die erste {FN}</span>{/snippet}
+      {#snippet buy()}{@render go('kampf', 'creature', `Braucht die erste ${FN}`)}{/snippet}
     </QuietRow>
-  {/each}
-  <BulkRow kind="trait" />
+  {:else}
+  <BuyGroup kind="trait" title="Merkmale" text="„Alle +1“ hebt jedes um eine Stufe." list="trait" onsort={sortTraits}>
+    {#each traitRows as t (t.id)}
+      {@const lvl = r.traits[t.id]}
+      {@const qt = quoteTrait(s, t.id)}
+      {@const star = (lvl + 1) % TRAIT_BLOCK.size === 0}
+      <GroupRow title={traitText(s, t.id).name} goal={blockGoal(lvl)} ok={qt.ok} rec={recTrait === t.id} focus="trait-{t.id}" label="{traitText(s, t.id).name}, Stufe {lvl}, nächste Stufe {fmt(qt.cost)} Proteine und {fmt(qt.genes ?? 0)} Fremdgene{recTrait === t.id ? ', empfohlen' : ''}. Tippen kauft, gedrückt halten erklärt."
+        onbuy={() => { if (buyTrait(s, t.id)) sfx(star ? 'milestone' : 'buy'); }}>
+        {#snippet icon()}<Icon id={traitIcon[t.id]} size={26} />{/snippet}
+        {#snippet extra()}<AutoBadge k={'trait:' + t.id} mini />{/snippet}
+        {#snippet sub()}{star ? '★ ' : ''}{t.id === 'zellwand' ? 'LP' : t.role} <b class="gain">{fmtFactor(star ? t.mult * TRAIT_BLOCK.mult : t.mult)}</b>{/snippet}
+        {#snippet price()}<Price res="protein" value={fmt(qt.cost)} short={r.proteins.lt(qt.cost)} /><Price res="fremdgen" value={fmt(qt.genes ?? 0)} short={!!qt.genes && fg.lt(qt.genes)} />{/snippet}
+        {#snippet info()}
+          {#if recTrait === t.id}<div class="ok">Empfohlen: {recMark(t.id)} hilft gerade am meisten.</div>{/if}
+          <div>{traitText(s, t.id).info} {t.id === 'kapsel' ? `Jede Stufe: erlittener Schaden ${fmtFactor(1 / TRAIT[t.id].mult)}.` : `Jede Stufe: ${fmtFactor(TRAIT[t.id].mult)}.`} Alle {TRAIT_BLOCK.size} Stufen zusätzlich {fmtFactor(TRAIT_BLOCK.mult)} {t.role}.</div>
+          <div>{lvl === 0 ? 'Entwickeln' : 'Nächste Stufe'}: <span class="num">{statOf(t.id, cs)} → <b class="gain">{statOf(t.id, afterUpgrade(t.id))}</b></span></div>
+          {#if gainText(t.id)}<div>{gainText(t.id)}</div>{/if}
+        {/snippet}
+      </GroupRow>
+    {/each}
+  </BuyGroup>
+  <p class="tiny muted tipp">Zeile antippen kauft eine Stufe, gedrückt halten zeigt die Erklärung.</p>
+  {/if}
 </div>
 
 {:else if ftab === 'enzyme'}
 <div class="qcards">
-  {#each COMBAT_ENZ as ce (ce.id)}
-    {@const lvl = r.cEnz?.[ce.id] ?? 0}
-    {@const qe = quoteCombatEnz(s, ce.id)}
-    {@const star = (lvl + 1) % TRAIT_BLOCK.size === 0}
-    <QuietRow title={ce.name} mark={recMark(ce.id)} rec={recEnz === ce.id}>
+  {#if fighters(s) <= 0}
+    <QuietRow title="Kampf-Enzyme" dim>
       {#snippet icon()}<Icon id="enzym" size={28} />{/snippet}
-      {#snippet sub()}{#if fighters(s) <= 0}<span class="need">Braucht die erste {FN}</span>{:else}Stufe {lvl} · {star ? '★ ' : ''}{ce.id === 'katalase' ? 'erlitten' : 'Schaden'} <b class="gain">{fmtFactor(star ? (ce.id === 'katalase' ? ce.mult / TRAIT_BLOCK.mult : ce.mult * TRAIT_BLOCK.mult) : ce.mult)}</b>{/if}{/snippet}
-      {#snippet buy()}
-        {#if fighters(s) <= 0}{@render go('kampf', 'creature', `Braucht die erste ${FN}`)}
-        {:else}<BuyBtn ok={qe.ok} lead="+1" {star} label="{ce.name} auf Stufe {lvl + 1}: {fmt(qe.cost)} Enzyme" onbuy={() => { const m = star; if (buyCombatEnz(s, ce.id)) sfx(m ? 'milestone' : 'buy'); }}><Price res="enzym" value={fmt(qe.cost)} /></BuyBtn>{/if}
-      {/snippet}
-      {#snippet info()}
-        <div>{ce.info}</div>
-        <div>★ Alle {TRAIT_BLOCK.size} Stufen {fmtFactor(TRAIT_BLOCK.mult)}, gerade {lvl % TRAIT_BLOCK.size}/{TRAIT_BLOCK.size}.</div>
-        {#if gainText(ce.id)}<div>{gainText(ce.id)}</div>{/if}
-      {/snippet}
+      {#snippet sub()}<span class="need">Braucht die erste {FN}</span>{/snippet}
+      {#snippet buy()}{@render go('kampf', 'creature', `Braucht die erste ${FN}`)}{/snippet}
     </QuietRow>
-  {/each}
-  <BulkRow kind="cenz" name="Enzyme" />
+  {:else}
+  <BuyGroup kind="cenz" title="Kampf-Enzyme" text="„Alle +1“ hebt jedes um eine Stufe.">
+    {#each COMBAT_ENZ as ce (ce.id)}
+      {@const lvl = r.cEnz?.[ce.id] ?? 0}
+      {@const qe = quoteCombatEnz(s, ce.id)}
+      {@const star = (lvl + 1) % TRAIT_BLOCK.size === 0}
+      <GroupRow title={ce.name} goal={blockGoal(lvl)} ok={qe.ok} rec={recEnz === ce.id} label="{ce.name}, Stufe {lvl}, nächste Stufe {fmt(qe.cost)} Enzyme{recEnz === ce.id ? ', empfohlen' : ''}. Tippen kauft, gedrückt halten erklärt."
+        onbuy={() => { if (buyCombatEnz(s, ce.id)) sfx(star ? 'milestone' : 'buy'); }}>
+        {#snippet icon()}<Icon id="enzym" size={26} />{/snippet}
+        {#snippet sub()}{star ? '★ ' : ''}{ce.id === 'katalase' ? 'erlitten' : 'Schaden'} <b class="gain">{fmtFactor(star ? (ce.id === 'katalase' ? ce.mult / TRAIT_BLOCK.mult : ce.mult * TRAIT_BLOCK.mult) : ce.mult)}</b>{/snippet}
+        {#snippet price()}<Price res="enzym" value="{fmt(qe.cost)} U" short={(r.enzStock ?? D(0)).lt(qe.cost)} />{/snippet}
+        {#snippet info()}
+          {#if recEnz === ce.id}<div class="ok">Empfohlen: {recMark(ce.id)} hilft gerade am meisten.</div>{/if}
+          <div>{ce.info} Alle {TRAIT_BLOCK.size} Stufen zusätzlich {fmtFactor(TRAIT_BLOCK.mult)}.</div>
+          {#if gainText(ce.id)}<div>{gainText(ce.id)}</div>{/if}
+        {/snippet}
+      </GroupRow>
+    {/each}
+  </BuyGroup>
+  <p class="tiny muted tipp">Zeile antippen kauft eine Stufe, gedrückt halten zeigt die Erklärung.</p>
+  {/if}
 </div>
 
 {:else if ftab === 'fressen'}
 <div class="qcards">
-  <QuietRow title="Phagozytose" lvl={r.phago || ''} focus="phago" dim={!phagoOpen(s)}>
+  <QuietRow title="Phagozytose" goal={(r.phago ?? 0) > 0 ? knickGoal(r.phago ?? 0, PHAGO.knick) : undefined} focus="phago" dim={!phagoOpen(s)}>
     {#snippet icon()}<Icon id="eukaryot" size={28} />{/snippet}
     {#snippet sub()}{#if (s.prestige.genes.arp23 ?? 0) <= 0}<span class="need">Braucht das Gen Arp2/3</span>{:else if fighters(s) <= 0}<span class="need">Braucht die erste {FN}</span>{:else if (r.phago ?? 0) > 0}Größe {SIZE[phagoSize(s)]} · ab {fmt(phagoNeed(s) * 100, phagoNeed(s) < 0.1 ? 1 : 0)} % Stärke{:else}verschlingt kleine Gegner sofort{/if}{/snippet}
     {#snippet buy()}
@@ -387,7 +405,7 @@
     {@const qh = quoteHydro(s, h.id)}
     {@const gate = hydroGate(s, h.id)}
     {@const noLyso = (r.structures.lysosom?.count ?? 0) <= 0}
-    <QuietRow title={hydroText(s, h.id).name} lvl={h.max === 1 ? '' : lvl || ''} dim={!hydroOpen(s) || !!gate}>
+    <QuietRow title={hydroText(s, h.id).name} goal={h.max === 1 || lvl === 0 ? undefined : knickGoal(lvl, h.knick)} dim={!hydroOpen(s) || !!gate}>
       {#snippet icon()}<Icon id="hydrolase" size={28} />{/snippet}
       {#snippet sub()}{#if noLyso}<span class="need">Braucht Lysosomen (Gen V-ATPase)</span>{:else if fighters(s) <= 0}<span class="need">Braucht die erste {FN}</span>{:else if gate}<span class="need">Braucht {gate}</span>{:else if h.max === 1}{lvl > 0 ? 'entwickelt' : 'einmalig'}{:else}{h.id === 'wachs' ? `LP der ${s4 ? 'Pilze' : 'Mykobakterien'}` : `Schaden durch ${s4 ? 'Würmer' : 'Viren'}`} <b class="gain">{fmtFactor(hStep(h, lvl))}</b>{/if}{/snippet}
       {#snippet buy()}
@@ -511,6 +529,7 @@
   .gain { color: var(--good); }
   .need { color: var(--r-atp-low); font-weight: 600; }
   @media (max-width: 390px) { .mk .mn { display: none; } }
+  .tipp { margin: 0 4px; }
   .gobtn { flex: none; width: var(--qbw, 104px); min-height: 42px; padding: 2px 6px; font-size: 0.8rem; }
   .full { padding: 0 10px; color: var(--good); font-weight: 700; }
   .amount { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 1px 0 2px; }

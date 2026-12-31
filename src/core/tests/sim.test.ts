@@ -1,6 +1,14 @@
 // Balancing-Simulation: ein Bot spielt mehrere Generationen und misst die Balancing-Ziele
 // aus docs/design/balancing.md (Kauf-Abstände, Abstände zwischen neuen Dingen, Generationsdauer).
 // Ausführen mit: npm run sim
+//
+// Gen-Käufe des Bots (v0.77.0, Punkte 294/295; steht auch in docs/design/balancing.md): `shopGenes` in simShop.ts gilt nach
+// jedem Wechsel und beim Start aus einem Zwischenstand.
+//   1. Der Schritt zur nächsten Stufe (Kernhülle, Mitochondrium, Eukaryot, csaA), sobald bezahlbar.
+//   2. Alte Stammbäume (frühere Stufen), billigstes zuerst, jede Gen-Stufe für höchstens 5 % der DNA (OLD_SHARE).
+//      Kampf-Gene darin nur mit SIM_OLDCOMBAT=1 (Standard); 0 = Tobis bisherige Spielweise: alles außer Kampf.
+//   3. Der eigene Stammbaum: DNA-Gene früh, neue Knoten zuerst, dann die billigste Stufe; gespart wird auf die nächste
+//      Stufe (Stufe 2) bzw. auf den nächsten neuen Knoten (ab Stufe 3).
 import { it, expect } from 'vitest';
 import { newGame, type GameState } from '../state';
 import { tick } from '../tick';
@@ -8,7 +16,7 @@ import { dnaBreakdown } from '../actions';
 import { cellWork, fighters, genomeMult, globalMult, squadStrength, waveStrength, waveGenes, creatureStats, creatureStatsFor, waveOf } from '../tick';
 import {
   quoteStructure, buyStructure, quoteEff, buyEff, buyEnzyme, enzymeAvailable,
-  quoteCreature, buyCreature, quoteTrait, buyTrait, dnaGain, prestige, canPrestige, buyGene, geneCost,
+  quoteCreature, buyCreature, quoteTrait, buyTrait, dnaGain, prestige, canPrestige, geneCost,
   structureVisible, structureUnlocked, unlockStructure, combatUnlocked, tap,
   quoteDnaBoost, buyDnaBoost, dnaBoosts, quotePath, buyPath, pathUnlocked, canSpecialize, specialize,
   pathGate, quoteEnzymeLevel, buyEnzymeLevel, enzymeLevelGate, quoteMeta, buyMeta, chooseFerment, fermentAvailable,
@@ -26,6 +34,7 @@ import { habitatNow, sporeSeed, stageOf, effMult, geneMult, structMult, foodMult
 import { fmtArea, fmtMass, fmtTime, fmt as fmtNum } from '../num';
 import { serialize, fromJSON } from '../save';
 import { takeAllSymbionts } from '../symbionts';
+import { shopGenes } from './simShop';
 import { cycleNeed, cycleStatus } from '../cycles';
 import { bestEnergyOpt, energyOptions } from '../energy';
 import { upCost, upCofs, synthOpen, RECIPES, canBuyUp, buySynthUp, upLock, slotCount, startOrder, recipeOpen, SYNTH_UP, synthMult, labGeneMult, expMult, type CofactorId, type SynthUpId } from '../synth';
@@ -221,8 +230,8 @@ const PROFILE = PROFILE0 === 'tobi' || PROFILE0 === 'dna' ? 'ziel' : PROFILE0;
  * SIM_PROFILE=dna = Ziel-Profil mit diesem Käufer; SIM_DNA_FIRST=1 schaltet ihn in jedem Profil ein (z. B. viel).
  */
 const DNA_FIRST = PROFILE0 === 'dna' || ENV0().SIM_DNA_FIRST === '1';
-/** ab diesem Anteil des Eukaryot-Preises spart der DNA-zuerst-Käufer auf den Eukaryoten */
-const DNA_SAVE = 0.4;
+/** Punkt 295: 0 = keine Kampf-Gene früherer Stammbäume (Tobis bisherige Spielweise), 1 = alles (Standard) */
+const OLD_COMBAT = ENV0().SIM_OLDCOMBAT !== '0';
 const VIEL = PROFILE === 'viel';
 /** Profil mit Kalendertagen (ziel oder viel) */
 const TOBI = PROFILE === 'ziel' || VIEL;
@@ -859,11 +868,11 @@ it('Balancing: fünf Generationen', async () => {
   let s = newGame(0);
   let g0 = 1;
   if (SNAP_IN) { const j = JSON.parse(fsMod!.readFileSync(SNAP_IN, 'utf8')); s = fromJSON(j.save); g0 = j.g + 1; if (j.dna) lastGenDna = j.dna; }
+  const shop = { dnaFirst: DNA_FIRST, viel: VIEL, oldCombat: OLD_COMBAT, onStage: (_id: string) => {} };
   // Der Zwischenstand liegt direkt nach dem Kauf des Eukaryoten: übrige DNA wie im durchgehenden Lauf noch ausgeben
-  if (SNAP_IN && stageOf(s) === 3) for (let k = 0; k < 1000; k++) {
-    const c = GENES.filter((x) => (x.stage ?? 1) === 3 && geneOpen(s, x.id) && geneCost(s, x.id).lte(s.prestige.dna)).sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
-    if (!c || !buyGene(s, c.id)) break;
-    if (!gene3.has(c.id)) gene3.set(c.id, 1);
+  if (SNAP_IN) {
+    shopGenes(s, lastGenDna, shop);
+    if (stageOf(s) === 3) for (const x of GENES) if (x.stage === 3 && s.prestige.genes[x.id] > 0) gene3.set(x.id, 1);
   }
   // SIM_VERBUND=1 (mit SIM_SNAP_IN): direkt in den Zellverbund, ohne csaA zu kaufen
   if (ENV.SIM_VERBUND && stageOf(s) === 3) { s.prestige.genes.csaA = 1; evolve4(s); }
@@ -910,46 +919,14 @@ it('Balancing: fünf Generationen', async () => {
     let evolved2 = false;
     // v0.61.0 (Punkt 245): Gegenprobe zu Tobis Spielstand: Mitochondrium nach der ersten Proto-Generation zum alten Preis (vor v0.53)
     if (ENV.SIM_TOBI_MITO && stageOf(s) === 2 && !s.prestige.genes.mito) { s.prestige.alpha = true; s.prestige.genes.mito = 1; reach('Mitochondrium (alter Preis)', true); log.push(`  >>> Mitochondrium zum alten Preis nach Generation ${g}`); }
-    for (let k = 0; k < 1000; k++) { // v0.64.0: war 50, damit blieb bei vielen Genen DNA liegen
-      // Erbgut zuerst: dnaE erhöht die DNA jeder weiteren Generation (so würde ein Spieler es auch machen)
-      // Evolution zum Proto-Eukaryoten bzw. Endosymbiose, sobald möglich
-      if (geneOpen(s, 'kernhuelle') && buyGene(s, 'kernhuelle')) { log.push(`  >>> Evolution zum Proto-Eukaryoten nach Generation ${g}`); evolved2 = true; continue; }
-      if (geneOpen(s, 'mito') && buyGene(s, 'mito')) { log.push(`  >>> Endosymbiose: Mitochondrium nach Generation ${g}`); continue; }
-      if (geneOpen(s, 'csaA') && buyGene(s, 'csaA')) { log.push(`  >>> Evolution zum Zellverbund nach Generation ${g}`); evolved2 = true; continue; }
-      if (geneOpen(s, 'eukaryot') && buyGene(s, 'eukaryot')) { log.push(`  >>> Evolution zum Eukaryoten nach Generation ${g}`); if (SNAP_OUT) saveSnap(s, g); continue; }
-      if (DNA_FIRST && stageOf(s) === 2) {
-        if (s.prestige.genes.mito > 0 && s.prestige.dna.gte(geneCost(s, 'eukaryot').mul(DNA_SAVE))) break;
-        const dnaG = GENES.filter((x) => (x.add || x.count?.to.includes('dna') || x.id === 'topo2') && (x.stage ?? 1) <= 2);
-        const cheap = (l: typeof GENES) => l.filter((x) => geneOpen(s, x.id) && !['mito', 'eukaryot'].includes(x.id) && geneCost(s, x.id).lte(s.prestige.dna)).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
-        const c = cheap(dnaG) ?? cheap(GENES);
-        if (!c || !buyGene(s, c.id)) break;
-        continue;
-      }
-      if ((['dnaE', 'dnaQ', 'dnaN'] as const).some((id) => geneOpen(s, id) && geneCost(s, id).lte(s.prestige.dna.mul(0.5)) && buyGene(s, id))) continue;
-      if (stageOf(s) === 2 && (['histon', 'h3h4'] as const).some((id) => geneOpen(s, id) && geneCost(s, id).lte(s.prestige.dna.mul(0.5)) && buyGene(s, id))) continue;
-      // Punkt 268: späte DNA-Gene, solange eine Stufe höchstens ein Zehntel der DNA kostet (der Rest wird gespart)
-      if (stageOf(s) === 2 && (['orc', 'porvor', 'mcm', 'kondensin'] as const).some((id) => geneOpen(s, id) && geneCost(s, id).lte(s.prestige.dna.mul(0.1)) && buyGene(s, id))) continue;
-      // Neue Knoten zuerst (Spieler schalten gern Neues frei), sonst das billigste
-      // Ab Stufe 2 mit Mitochondrium: auf das Aktomyosin sparen (der Bot kauft sonst Stammbaum-2-Gene endlos).
-      // v0.61.0 (Punkt 245): wie Tobi auch billige Gene aus Stammbaum 1 (gyrA), höchstens 2 % der DNA
-      if (stageOf(s) === 2 && s.prestige.genes.mito > 0 && !s.prestige.genes.eukaryot && GENES.find((x) => x.id === 'eukaryot') && s.prestige.alpha) {
-        const c2 = GENES.filter((x) => geneOpen(s, x.id) && (x.stage ?? 1) <= 2 && x.id !== 'eukaryot' && geneCost(s, x.id).lte(s.prestige.dna.mul(Number(ENV.SIM_BUY2_SHARE ?? (VIEL ? 0.5 : 0.02))))).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
-        if (!c2 || !buyGene(s, c2.id)) break;
-        continue;
-      }
-      // Stufe 3: nur Bezahlbares, neue Knoten zuerst, sonst die billigste Stufe (Spieler sparen nicht ewig auf einen Knoten)
-      if (stageOf(s) >= 3) {
-        // v0.66.0: Ohne Generations-Tore spart ein Spieler auf den nächsten neuen Knoten, wenn er in Reichweite ist
-        // (höchstens 4-fache DNA der letzten Generation): bis dahin nur Stufen für höchstens 5 % der DNA
-        const next = GENES.filter((x) => (x.stage ?? 1) >= 3 && geneOpen(s, x.id) && s.prestige.genes[x.id] === 0).sort((a, b) => geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
-        const lim = next && geneCost(s, next.id).gt(s.prestige.dna) && geneCost(s, next.id).lte(gain * 4) ? s.prestige.dna.mul(0.05) : s.prestige.dna;
-        const c3 = GENES.filter((x) => geneOpen(s, x.id) && geneCost(s, x.id).lte(lim)).sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
-        if (!c3 || !buyGene(s, c3.id)) break;
-        continue;
-      }
-      const c = GENES.filter((x) => geneOpen(s, x.id) && x.id !== 'kernhuelle' && x.id !== 'mito' && x.id !== 'eukaryot').sort((a, b) => (s.prestige.genes[a.id] > 0 ? 1 : 0) - (s.prestige.genes[b.id] > 0 ? 1 : 0) || geneCost(s, a.id).cmp(geneCost(s, b.id)))[0];
-      if (!c || !buyGene(s, c.id)) break;
-    }
+    shop.onStage = (id) => {
+      if (id === 'kernhuelle') { log.push(`  >>> Evolution zum Proto-Eukaryoten nach Generation ${g}`); evolved2 = true; }
+      if (id === 'mito') log.push(`  >>> Endosymbiose: Mitochondrium nach Generation ${g}`);
+      if (id === 'eukaryot') { log.push(`  >>> Evolution zum Eukaryoten nach Generation ${g}`); if (SNAP_OUT) saveSnap(s, g); }
+      if (id === 'csaA') { log.push(`  >>> Evolution zum Zellverbund nach Generation ${g}`); evolved2 = true; }
+    };
+    shopGenes(s, gain, shop);
+    if (ENV.SIM_STOP3 && stageOf(s) === 3) { milestones(s); log.push(`Eukaryot nach Generation ${g}, Tag ${(1 + wall / DAY).toFixed(1)}`); break; }
     // Spielstand zu Beginn der Stufe 2 (nach allen Gen-Käufen) für Läufe ab dem Proto-Eukaryoten
     if (evolved2 && ENV.SIM_SNAP2_OUT) fsMod?.writeFileSync(ENV.SIM_SNAP2_OUT, JSON.stringify({ g, dna: gain, save: serialize(s) }));
     evolved2 = false;

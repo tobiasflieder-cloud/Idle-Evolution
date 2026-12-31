@@ -176,16 +176,16 @@ describe('Offline', () => {
 
 describe('Formatierung', () => {
   it('Massen und Zahlen', () => {
-    expect(fmtMass(D(1500))).toBe('1,5 ng');
-    expect(fmtMass(D(3e12))).toBe('3 g');
+    expect(fmtMass(D(1500))).toBe('1,50 ng');
+    expect(fmtMass(D(3e12))).toBe('3,00 g');
     expect(fmt(D(1234567))).toBe('1,23 M');
     expect(fmt(D(999))).toBe('999');
     expect(fmt(D(4512))).toBe('4,51 k');
-    expect(fmt(D(7.8e9))).toBe('7,8 G');
+    expect(fmt(D(7.8e9))).toBe('7,80 G');
     expect(fmt(D(1.234e12))).toBe('1,23 T');
     expect(fmt(D(4.56e15))).toBe('4,56e15');
     expect(fmt(15.000000000000002)).toBe('15');
-    expect(fmt(999999)).toBe('1 M');
+    expect(fmt(999999)).toBe('1,00 M');
   });
 });
 

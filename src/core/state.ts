@@ -1,3 +1,4 @@
+import type { StageStep } from './timeline';
 import { D, type Num } from './num';
 import { newSynth, type SynthState } from './synth';
 import {
@@ -179,9 +180,16 @@ export interface PrestigeState {
   /** v0.70.0: bester je erreichter Lebensraum (Nummer in HABITATS) und bis wohin gemeldet */
   habitat: number;
   habSeen: number;
+  /** Punkt 296 (v0.77.0): Spielbeginn und Stufenwechsel (Eintrag 0 = Stufe 1), siehe `timeline.ts` */
+  steps: StageStep[];
 }
 
+/** Punkt 298 (v0.77.0): Listen mit eigener Sortierung (Standard oder nach Kosten) */
+export type SortList = 'up' | 'trait' | 'lab';
+export type SortBy = 'std' | 'cost';
+
 export interface Settings {
+  sort: Record<SortList, SortBy>;
   autoAdvance: boolean;
   fighting: boolean;
   /** Kaufmenge; ×5 seit v0.33.0 (Feedback 163) */
@@ -423,13 +431,14 @@ export function newRun(prestige?: PrestigeState): RunState {
 }
 
 export function newGame(now = Date.now()): GameState {
-  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, myxo: false, caveatum: false, o2Event: false, symb: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, symbGen: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0, milesSeen: [], habitat: 0, habSeen: 0 };
+  const prestige: PrestigeState = { dna: D(0), genome: D(0), genes: rec(GENES, () => 0), generation: 1, asgard: false, stage: 1, alpha: false, wimper: false, mimi: false, myxo: false, caveatum: false, o2Event: false, symb: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, symbGen: { chromatophor: 0, chlorella: 0, nitroplast: 0 }, stageStart: 1, known: rec(STRUCTURES, () => false), dnaRecord: 0, history: [], foes: [], bossWins: 0, virusWins: 0, orders: 0, milesSeen: [], habitat: 0, habSeen: 0, steps: [{ at: now, gen: 1 }] };
   return {
     version: SAVE_VERSION,
     lastSaved: now,
     run: newRun(prestige),
     prestige,
     settings: {
+      sort: { up: 'std', trait: 'std', lab: 'std' },
       autoAdvance: true,
       fighting: true,
       buyAmount: 1,

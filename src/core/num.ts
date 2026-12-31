@@ -33,24 +33,29 @@ function fmtSmall(x: number, digits: number): string {
 
 /** Ziffern nach dem Komma je nach Größe (3 gültige Stellen) */
 const smartDigits = (v: number, max: number) => Math.min(max, v >= 100 ? 0 : v >= 10 ? 1 : 2);
+/** Punkt 298 (v0.77.0): drei gültige Stellen, mit Nullen aufgefüllt („2,70“, „93,2“, „780“) */
+const three = (v: number, max = 2): string => v.toFixed(smartDigits(Number(v.toFixed(smartDigits(v, max))), max)).replace('.', ',');
+/** Unter 1000: ganze Zahlen (Stückzahlen, Stufen) bleiben ganz, sonst drei Stellen; unter 1 ohne Auffüllen */
+const plain = (v: number, max: number): string => (v < 1 || Math.abs(v - Math.round(v)) < 1e-9 ? fmtSmall(v, smartDigits(v, max)) : three(v, max));
 
-/** Allgemeine Zahl: 12,3 · 4,51 k · 1,23 M · 7,8 G · 3,2 T · 4,56e21 (Komma als Dezimaltrennzeichen) */
+/** Allgemeine Zahl, überall drei gültige Stellen: 15 · 12,3 · 4,50 k · 1,23 M · 7,80 G · 780 T · 2,70e16 (Komma als Dezimaltrennzeichen) */
 export function fmt(xIn: NumLike, digits = 2): string {
   const x = D(xIn);
   if (x.lt(0)) return '−' + fmt(x.neg(), digits);
   const v0 = x.toNumber();
   if (x.lt(1e3) && Number(v0.toFixed(smartDigits(v0, digits))) < 1000) {
-    return fmtSmall(v0, smartDigits(v0, digits));
+    return plain(v0, digits);
   }
   const e = x.exponent;
   let tier = Math.floor(e / 3);
   if (tier < SUFFIXES.length) {
     let v = x.div(D(10).pow(tier * 3)).toNumber();
-    // Rundung auf 1.000 → nächste Stufe (z. B. 999,96 k → 1 M)
+    // Rundung auf 1.000 → nächste Stufe (z. B. 999,96 k → 1,00 M)
     if (Number(v.toFixed(smartDigits(v, 2))) >= 1000) { tier += 1; v /= 1000; }
-    if (tier < SUFFIXES.length) return `${fmtSmall(v, smartDigits(v, 2))} ${SUFFIXES[tier]}`;
+    if (tier < SUFFIXES.length) return `${three(v)} ${SUFFIXES[tier]}`;
   }
-  return `${fmtSmall(x.mantissa, 2)}e${e}`;
+  // 9,999e15 → 1,00e16
+  return x.mantissa >= 9.995 ? `1,00e${e + 1}` : `${three(x.mantissa)}e${e}`;
 }
 
 export const fmtInt = (x: NumLike): string => fmt(D(x).floor(), 0);
@@ -69,30 +74,18 @@ export function fmtMass(pgIn: NumLike): string {
       const v = pg.div(D(10).pow(exp));
       if (exp === 27 && v.gte(1e4)) return `${fmt(v)} Gt`;
       const n = v.toNumber();
-      // Rundung auf 1000 → nächste Einheit (999,7 pg → 1 ng), wie bei `fmt`
-      if (i > 0 && n >= 999.5) return `1 ${MASS_UNITS[i - 1][1]}`;
-      return `${fmtSmall(n, n >= 100 ? 0 : n >= 10 ? 1 : 2)} ${unit}`;
+      // Rundung auf 1000 → nächste Einheit (999,7 pg → 1,00 ng), wie bei `fmt`
+      if (i > 0 && n >= 999.5) return `1,00 ${MASS_UNITS[i - 1][1]}`;
+      return `${exp === 0 ? plain(n, 2) : three(n)} ${unit}`;
     }
   }
   return `${fmtSmall(pg.toNumber(), 3)} pg`;
 }
 
-/**
- * Punkt 287 (v0.74.0): kürzeste Schreibweise für enge Stellen (Preise in der Upgrade-Tabelle): höchstens zwei Ziffern
- * oder die ganze Zahl vor dem Komma. „1,23 k“ → „1,2 k“, „45,6 M“ → „46 M“, „4,56e21“ → „4,6e21“.
- */
-export function compact(text: string): string {
-  const m = /^(\d+(?:,\d+)?)(.*)$/.exec(text);
-  if (!m) return text;
-  const v = Number(m[1].replace(',', '.'));
-  const n = v >= 9.95 ? Math.round(v) : Math.round(v * 10) / 10;
-  return (v > 0 && n === 0 ? m[1] : String(n).replace('.', ',')) + m[2];
-}
-
 /** Punkt 287: Wievielmal so stark? „×1,3“, „×45“, „×3.000“, ab einer Million mit Kürzel */
 export function fmtTimes(x: number): string {
   if (!Number.isFinite(x)) return '×∞';
-  if (x >= 999500) return '×' + compact(fmt(x));
+  if (x >= 999500) return '×' + fmt(x);
   if (x < 9.95) return '×' + fmtSmall(x, 1);
   const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(x)) - 1));
   return '×' + (Math.round(x / p) * p).toLocaleString('de-DE', { useGrouping: true, maximumFractionDigits: 0 });
@@ -102,10 +95,9 @@ const AREA_UNITS: [number, string][] = [[1e18, 'km²'], [1e12, 'm²'], [1e10, 'd
 /** Fläche in µm² → passende Einheit (µm² … km²), drei gültige Stellen; unter 0,01 mm² in µm² */
 export function fmtArea(um2: number): string {
   if (!(um2 > 0)) return '0 µm²';
-  const dig = (v: number) => (v >= 99.95 ? 0 : v >= 9.995 ? 1 : 2);
-  if (um2 < 9999.5) return `${fmtSmall(um2, dig(um2))} µm²`;
+  if (um2 < 9999.5) return `${um2 >= 1000 ? um2.toFixed(0) : plain(um2, 2)} µm²`;
   if (um2 >= 9.995e23) return `${fmt(um2 / 1e18)} km²`;
-  for (const [u, name] of AREA_UNITS) if (um2 >= u * 0.99995) return `${fmtSmall(um2 / u, dig(um2 / u))} ${name}`;
+  for (const [u, name] of AREA_UNITS) if (um2 >= u * 0.99995) return `${three(um2 / u)} ${name}`;
   return `${fmtSmall(um2 / 1e6, 2)} mm²`;
 }
 
@@ -117,6 +109,12 @@ export function fmtTime(sec: number): string {
   if (h > 0) return `${h} h ${m} min`;
   if (m > 0) return `${m} min ${s} s`;
   return `${s} s`;
+}
+
+/** Lange Dauer, kurz: „22 d 4 h“, unter einem Tag wie `fmtTime` */
+export function fmtDays(sec: number): string {
+  const h = Math.floor(Math.max(0, sec) / 3600);
+  return h < 24 ? fmtTime(sec) : `${Math.floor(h / 24)} d ${h % 24} h`;
 }
 
 /** Uhr für den Timer: „5:07:03“, ab einem Tag „2 d 5:07:03“ */

@@ -211,8 +211,10 @@
   const all = $derived([...COLS, 'atp' as ResId, ...visible.map((c) => c.id).filter((id) => !COLS.includes(id) && id !== 'atp')]
     .map((id) => visible.find((c) => c.id === id)).filter((c): c is Chip => !!c));
   const cols = $derived(COLS.map((id) => chips.find((c) => c.id === id && c.show) ?? null));
-  /** Kompakte Zahlen für die Leiste: kein Leerzeichen vor der Einheit („5,51k“, „4,22µg“); sehr große mit einer Nachkommastelle („2,1e23“) */
-  const tight = (x: string) => x.replace(/\s+(?=[^\d\s+−-])/g, '').replace(/(,\d)\d+(?=e\d)/, '$1');
+  /** Punkt 298.7: überall dieselbe Schreibweise, mit Einheit und Leerzeichen („5,10e19 U“, „+113 g/s“) */
+  const withU = (id: ResId, x: string) => { const [a, b] = splitRate(x); return RES_UNIT[id] ? `${a} ${RES_UNIT[id]}${b}` : x; };
+  /** Zeichen (Komma und Leerzeichen zählen halb): Die Schrift richtet sich danach, damit bei 360 px nichts abgeschnitten wird */
+  const len = (x: string) => [...x].reduce((n, c) => n + (c === ',' || c === ' ' || c === '/' ? 0.5 : 1), 0);
   /** Antippen der Leiste: Übersicht auf bzw. zu; die angetippte Ressource ist darin ausgeklappt */
   function toggle(id: ResId) {
     if (panel) { panel = false; sel = null; }
@@ -238,10 +240,11 @@
           <button class="item" class:bio={c.id === 'biomasse'} class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}{c.warn ? ', Aminosäuren fehlen' : ''}" onclick={() => toggle(c.id)}>
             {#if c.empty}
               <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val neg">leer</span></span>
-              <span class="rate num neg">−{tight(fmt(c.empty.missing))}/s</span>
+              <span class="rate num neg">−{fmt(c.empty.missing)}/s</span>
             {:else}
-              <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val num" class:serif={c.id === 'biomasse'} class:exp={/\de\d/.test(c.short)}>{tight(c.short)}{#if RES_UNIT[c.id]}<small class="u">{RES_UNIT[c.id]}</small>{/if}</span></span>
-              {#if c.rate}{@const rp = splitRate(tight(c.rate))}<span class="rate num" class:neg={c.bad} class:short={!!c.warn && !c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{rp[0]}{#if RES_UNIT[c.id]}<small class="u">{RES_UNIT[c.id]}</small>{/if}{rp[1]}{#if c.warn}<b class="wtag" title="Aminosäuren fehlen">{c.warn}</b>{/if}</span>{/if}
+              {@const v = withU(c.id, c.short)}
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={14} /></span><span class="val num" style:--n={len(v)}>{v}</span></span>
+              {#if c.rate}{@const rt = withU(c.id, c.rate)}<span class="rate num" style:--n={len(rt) + (c.warn ? 2 : 0)} class:neg={c.bad} class:short={!!c.warn && !c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{rt}{#if c.warn}<b class="wtag" title="Aminosäuren fehlen">{c.warn}</b>{/if}</span>{/if}
             {/if}
           </button>
         {:else}
@@ -262,7 +265,7 @@
         <span class="ic"><Icon id="atp" size={17} /></span>
         <!-- Balken = Auslastung der Bildung; man sieht, wie viel Luft noch ist (Feedback 128) -->
         <span class="cover"><span style:width="{Math.min(1, atpLoad) * 100}%"></span></span>
-        <span class="atpval num">{tight(per(L.atpSupply))}&nbsp;· {fmt(atpLoad * 100, 0)}&nbsp;%</span>
+        <span class="atpval num">{per(L.atpSupply)}&nbsp;· {fmt(atpLoad * 100, 0)}&nbsp;%</span>
       </button>
     {:else}<span class="atprow spacer"></span>{/if}
     {#if autoOpen}
@@ -328,6 +331,8 @@
     100% { background: transparent; box-shadow: none; }
   }
   .item {
+    position: relative;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -338,7 +343,7 @@
     background: color-mix(in srgb, var(--c) 9%, transparent);
     border: 1.2px solid color-mix(in srgb, var(--c) 55%, transparent);
     border-radius: 10px;
-    padding: 2px 4px;
+    padding: 2px 3px;
     min-height: 44px;
     text-align: left;
     color: var(--c);
@@ -347,25 +352,23 @@
   .item.on, .atprow.on { background: color-mix(in srgb, var(--c) 16%, transparent); }
   .ic { flex: none; display: inline-flex; color: var(--c); }
   .line1 { display: flex; align-items: center; gap: 2px; min-width: 0; line-height: 1.15; }
-  .val { font-weight: 700; font-size: 0.9rem; color: var(--ink); white-space: nowrap; letter-spacing: -0.01em; }
-  .rate { font-size: 0.7rem; color: var(--c); white-space: nowrap; font-weight: 600; }
-  .bio .val { font-size: 0.95rem; }
-  /* e-Schreibweise: eine Nummer kleiner, damit sie auch bei 360 px ganz zu sehen ist */
-  /* Reichweite: die Einheit ist länger als bei den anderen (v0.70.0) */
-  .item[data-res='reichweite'] .val { font-size: 0.72rem; letter-spacing: -0.04em; }
-  .item[data-res='reichweite'] .rate { font-size: 0.6rem; letter-spacing: -0.04em; }
-  @media (max-width: 380px) { .item[data-res='reichweite'] .val { font-size: 0.64rem; } .item[data-res='reichweite'] .rate { font-size: 0.55rem; } }
-  .val.exp { font-size: 0.8rem; letter-spacing: -0.03em; }
+  /* Schrift passt sich der Zeichenzahl und der Spaltenbreite an (Punkt 298.7) */
+  .val { font-weight: 700; font-size: min(0.95rem, calc((100cqw - 17px) / var(--n, 4) / 0.62)); color: var(--c); white-space: nowrap; letter-spacing: -0.01em; }
+  .rate { font-size: min(0.7rem, calc(100cqw / var(--n, 6) / 0.61)); color: var(--c); white-space: nowrap; font-weight: 600; }
+  /* schmale Handys: Das Piktogramm liegt blass hinter der Zahl, damit „7,09e25 U“ lesbar bleibt */
+  @container (max-width: 63px) {
+    .line1 .ic { position: absolute; right: 2px; bottom: 2px; opacity: 0.26; transform: scale(1.9); transform-origin: 100% 100%; }
+    .line1 .val { position: relative; font-size: min(0.9rem, calc(100cqw / var(--n, 4) / 0.62)); }
+    .rate { position: relative; }
+  }
+  @media (max-width: 380px) { .gear { width: 36px; } .toprow { gap: 4px; } .cols { gap: 3px; } .bar { padding-left: 7px; padding-right: 7px; } }
   .rate.neg, .val.neg { color: var(--bad); }
   /* Punkt 250: Rate bleibt sichtbar, Mangel nur markiert */
   .rate.short, .prate.short { color: var(--ochre); }
   .wtag { color: var(--bad); font-size: 0.85em; margin-left: 2px; }
-  .u { font-size: 0.88em; font-weight: 600; margin-left: 1px; opacity: 0.8; }
-  /* Punkt 228: Zahl mit Einheit braucht etwas mehr Platz */
-  .item[data-res='enzym'] .val { font-size: 0.82rem; letter-spacing: -0.03em; }
+  .u { font-size: 0.88em; font-weight: 600; margin-left: 0.25em; opacity: 0.8; }
   .baltext { color: var(--ink-2); margin-top: 1px; }
   .rate.pos { color: var(--good); }
-  .serif { font-family: var(--serif); }
   .botrow { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line-soft); }
   .autobtn {
     flex: none; min-width: 44px; height: 24px; margin-top: 2px; padding: 0 5px; border-radius: 999px; white-space: nowrap;
@@ -392,7 +395,7 @@
   .prow.on { background: color-mix(in srgb, var(--c) 12%, transparent); }
   .prow.warn .pname { color: var(--bad); }
   .pname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.88rem; }
-  .pval { text-align: right; white-space: nowrap; font-weight: 700; font-size: 0.88rem; }
+  .pval { color: var(--c); text-align: right; white-space: nowrap; font-weight: 700; font-size: 0.88rem; }
   .prate { text-align: right; white-space: nowrap; font-size: 0.76rem; font-weight: 600; color: var(--c); }
   .prate.neg { color: var(--bad); }
   .pfoot { margin: 4px 4px 0; }

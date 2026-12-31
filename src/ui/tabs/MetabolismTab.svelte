@@ -18,6 +18,9 @@
   import Amt from '../components/Amt.svelte';
   import GateButton from '../components/GateButton.svelte';
   import BulkBar from '../components/BulkBar.svelte';
+  import LevelMark from '../components/LevelMark.svelte';
+  import GoalBar from '../components/GoalBar.svelte';
+  import { knickGoal } from '../goals';
   import { sfx } from '../sound';
   import { RES, type ResId } from '../resources';
   import { synthOpen } from '../../core/synth';
@@ -788,7 +791,8 @@
     <div class="enz">
       <Icon id={m.id === 'glykogen' ? 'glukose' : m.id === 'denovo' ? 'nukleotid' : m.id === 'qualitaet' ? 'chaperon' : m.id === 'lipidtropfen' ? 'lipid' : m.group === 'mito' ? 'mito' : 'aminosaeure'} size={34} />
       <div class="grow">
-        <h3>{m.name}{#if !gate && q.ok && q.n > 0}<span class="dot2" aria-label="bezahlbar"></span>{/if} {#if lvl > 0}<span class="small ok">Stufe {lvl}{m.max ? `/${m.max}` : ''}</span>{/if}</h3>
+        <h3>{m.name}{#if !gate && q.ok && q.n > 0}<span class="dot2" aria-label="bezahlbar"></span>{/if} {#if lvl > 0}<LevelMark goal={knickGoal(lvl, m.knick, m.max)} />{/if}</h3>
+        {#if lvl > 0}<GoalBar goal={knickGoal(lvl, m.knick, m.max)} />{/if}
         <p class="small muted">{wechselText(stageOf(s), `${m.short}. ${m.info}`)}</p>
         {#if main.length > 0}<div class="made">{#each main as g}{#if typeof g === 'string'}<span class="small">{g}</span>{:else}<Amt res={g.res} value={g.value} strong />{/if}{/each}</div>{/if}
         {#if metaNote(s, m.id)}<div class="tiny muted">{metaNote(s, m.id)}</div>{/if}

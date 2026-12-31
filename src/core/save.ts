@@ -5,6 +5,7 @@ import { cycleDnaMult, cycleNeed } from './cycles';
 import { steep, stageDnaOf, dropNonStructAuto } from './actions';
 import { scaleOf, stageOf } from './tick';
 import { estimateCounters } from './counts';
+import { estimateSteps } from './timeline';
 import { SLOT_ALL, SYNTH_UP, newSlot, upMultAt, type SynthUpId } from './synth';
 
 const KEY = 'idle-evolution-save';
@@ -266,6 +267,7 @@ export function fromJSON(json: string): GameState {
   const rs = raw.settings as Record<string, unknown> | undefined;
   if (rs && rs.buyFight === undefined && rs.buyAmount !== undefined) rs.buyFight = rs.buyAmount;
   const hadCounters = Array.isArray((raw.prestige as Record<string, unknown> | undefined)?.foes);
+  const hadSteps = Array.isArray((raw.prestige as Record<string, unknown> | undefined)?.steps);
   const s = fillDefaults(raw as unknown as GameState, newGame());
   // Zählende Boni (v0.40.0): Gesamtzähler aus Chronik und Boss-Siegen schätzen
   if (!hadCounters) estimateCounters(s);
@@ -274,6 +276,8 @@ export function fromJSON(json: string): GameState {
     s.run.started = (s.lastSaved || Date.now()) - ((s.run.carry?.time ?? 0) + s.run.time) * 1000;
     s.run.away = 0;
   }
+  // Punkt 296 (v0.77.0): Spielbeginn und Stufenwechsel aus der Chronik zurückrechnen
+  if (!hadSteps) s.prestige.steps = estimateSteps(s);
   s.live = emptyLive();
   // Punkt 272: fünfter Syntheseplatz (Listen füllt fillDefaults nicht auf)
   while (s.run.synth.slots.length < SLOT_ALL) s.run.synth.slots.push(newSlot());

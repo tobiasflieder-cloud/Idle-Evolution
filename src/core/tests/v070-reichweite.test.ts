@@ -74,8 +74,8 @@ describe('Reichweite und Wanderzellen', () => {
     expect(sporeSeed(s).total).toBe(0);
   });
   it('Anzeige wechselt die Einheit', () => {
-    expect([0, 500, 5e4, 1.5e6, 2.5e8, 3e10, 1e12].map(fmtArea)).toEqual(['0 µm²', '500 µm²', '0,05 mm²', '1,5 mm²', '2,5 cm²', '3 dm²', '1 m²']);
-    expect(fmtArea(999.99e6)).toBe('10 cm²');
+    expect([0, 500, 5e4, 1.5e6, 2.5e8, 3e10, 1e12].map(fmtArea)).toEqual(['0 µm²', '500 µm²', '0,05 mm²', '1,50 mm²', '2,50 cm²', '3,00 dm²', '1,00 m²']);
+    expect(fmtArea(999.99e6)).toBe('10,0 cm²');
     expect(resStatus(verbund()).find((x) => x.id === 'reichweite')?.show).toBe(true);
     expect(resStatus(euk()).find((x) => x.id === 'reichweite')?.show).toBe(false);
   });

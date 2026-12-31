@@ -25,9 +25,9 @@ export function mainEffect(s: GameState, d: StructureDef): Seg[] {
     case 'geissel': return [`Beute ${fmtFactor(preyMult(s))}`];
     case 'plasmid': return [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`];
     case 'nukleoid': return [`DNA ${fmtFactor(1 + st.count * nukDnaPer(s))}`];
-    case 'chaperon': return ['faltet ', { res: 'protein', value: `${fmt(L.foldUse)}/s` }, ' → ', { res: 'enzym', value: `${fmt(L.enzymeRate)}/s` }, ` · Kapazität ${fmt(L.foldMax)}/s`, ...(L.foldUse > 0 ? [` · ${fmt(L.enzymeRate / L.foldUse, 1)} U je gefaltetem Protein`] : [])];
+    case 'chaperon': return [{ res: 'enzym', value: `+${fmt(L.enzymeRate)}/s` }]; // was sie dafür falten, steht in der Erklärung
     case 'fettsaeure': return [{ res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }];
-    case 'golgi': { const g = golgiBonus(s); return [`Enzyme ${fmtFactor(g.enz)} · Schaden ${fmtFactor(g.dmg)}`]; }
+    case 'golgi': { const g = golgiBonus(s); return [`Enzyme ${fmtFactor(g.enz)}`]; } // der Schaden steht in der Erklärung
     case 'globin': return [`ATP ${fmtFactor(L.globinMult)} · Gift ${fmtFactor(globinDetox(s))}`];
     case 'lysosom': return [{ res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }, { res: 'aminosaeure', value: `${fmt(L.aminoLyso)}/s` }];
     case 'ser': return [{ res: 'lipid', value: `${fmt(L.lipidSer)}/s` }, { res: 'biomasse', value: `${fmtMass(L.bioSer)}/s` }];

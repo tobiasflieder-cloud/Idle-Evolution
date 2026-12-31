@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { affordCount, AUTO, autoBadgeOf, autoBuy, autoKey, buyAffordable, buyPath, riboEffIdle, setAuto } from '../actions';
 import { tick } from '../tick';
-import { compact, D, fmt, fmtMass, fmtTimes } from '../num';
+import { D, fmtTimes } from '../num';
 import { newGame, type GameState } from '../state';
 
 /** Eukaryot mit Ras/MAPK (Auto für den Ertrag) und einstellbarem Ribosomen-Ertrag */
@@ -65,20 +65,12 @@ describe('286: Aminosäure-Mangel', () => {
   });
 });
 
-describe('287: kurze Preise und Verhältnis der Kampfkraft', () => {
-  it('höchstens zwei Ziffern oder die ganze Zahl', () => {
-    expect(compact(fmt(1234))).toBe('1,2 k');
-    expect(compact(fmt(45.6e6))).toBe('46 M');
-    expect(compact(fmt(123e9))).toBe('123 G');
-    expect(compact(fmt('4.56e21'))).toBe('4,6e21');
-    expect(compact(fmtMass(3.04e15))).toBe('3 kg');
-    expect(compact(fmt(9.97))).toBe('10');
-  });
+describe('287: Verhältnis der Kampfkraft', () => {
   it('Verhältnis mit Tausenderpunkt, sehr große kurz', () => {
     expect(fmtTimes(1.26)).toBe('×1,3');
     expect(fmtTimes(45.4)).toBe('×45');
     expect(fmtTimes(3021)).toBe('×3.000');
-    expect(fmtTimes(2.6e25 / 8.6e18)).toBe('×3 M');
+    expect(fmtTimes(2.6e25 / 8.6e18)).toBe('×3,02 M');
     expect(fmtTimes(Infinity)).toBe('×∞');
   });
 });

@@ -5,6 +5,14 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.77.0': [
+    'Chronik: Oben siehst du jetzt, wie lange du in jeder Stufe warst, vom Bakterium bis zum Zellverbund, und wie lange du insgesamt spielst.',
+    'Ruhigere Anzeige: Der Preis steht groß im Kauffeld und in der Farbe der Ressource. Die Stufe steht als Marke wie „82 / 100“, mit einem Balken bis zum nächsten Ziel.',
+    'Merkmale und Kampf-Enzyme haben ein gemeinsames Feld „Alle +1“. Tippe auf eine Zeile für eine einzelne Stufe, halte sie gedrückt für die Erklärung.',
+    'Upgrades, Merkmale und Labor lassen sich nach Kosten sortieren. Im Labor gibt es jetzt auch „Alle bezahlbaren +1“.',
+    'Labor: Der Synthese-Baum steht über der Erfahrung der Synthesewege.',
+    'Zahlen sehen überall gleich aus: immer drei Stellen, k · M · G · T und darüber zum Beispiel 2,70e16.',
+  ],
   '0.76.0': [
     'Kampf-Reiter aufgeräumt: Oben steht fest, wie du gegen die aktuelle Welle stehst, der wartende Boss ist nur noch eine Zeile. Tippe auf Fremdgene für den Abbau-Schalter, auf Beutereste für die Umwandlung, auf „?“ für Tipps und auf den Gegner für das Kampfbild.',
     'Merkmale, Enzyme, Fressen, Symbionten und die Labor-Listen sind jetzt kurze, ruhige Zeilen. Tippen auf den Namen zeigt die Erklärung.',

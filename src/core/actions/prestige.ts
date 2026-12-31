@@ -1,4 +1,5 @@
 // DNA, Generationswechsel, Gene, Evolution, Chronik
+import { markStage } from '../timeline';
 import { countBonus, countParts, fmtShare } from '../counts';
 import { cycleDnaMult, cycleDnaStep } from '../cycles';
 import { DNA_BOOST, GENE, GENE_SCALE, PRESTIGE, PROD, STAGE2, STAGE3, STAGE4, PARTS, SYMB_DNA, WAVE_DNA, genesOf, type BranchId, type DnaBoostId, type GeneId, type Stage } from '../data';
@@ -273,6 +274,7 @@ export function geneGenWait(s: GameState, id: GeneId): string | null {
 export function evolve(s: GameState): void {
   s.prestige.stage = 2;
   s.prestige.stageStart = s.prestige.generation;
+  markStage(s);
   freshRunKeepChronicle(s);
 }
 
@@ -320,6 +322,7 @@ export function chronicleNow(s: GameState, dna: number): ChronEntry {
 export function evolve3(s: GameState): void {
   s.prestige.stage = 3;
   s.prestige.stageStart = s.prestige.generation;
+  markStage(s);
   freshRunKeepChronicle(s);
 }
 
@@ -330,6 +333,7 @@ export function evolve3(s: GameState): void {
 export function evolve4(s: GameState): void {
   s.prestige.stage = 4;
   s.prestige.stageStart = s.prestige.generation;
+  markStage(s);
   freshRunKeepChronicle(s);
 }
 

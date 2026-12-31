@@ -371,6 +371,20 @@ export function buySynthUp(s: GameState, id: SynthUpId): boolean {
   return true;
 }
 
+// ---------- „Alle bezahlbaren +1“ (Punkt 298, v0.77.0) ----------
+/** Ausbauten, die gerade zusammen bezahlbar sind: billigste zuerst, jeder höchstens eine Stufe */
+export function affordUps(s: GameState): SynthUpId[] {
+  const left = { ...s.run.synth.cof };
+  return SYNTH_UPS.map((u) => u.id).filter((id) => upKnown(s, id) && canBuyUp(s, id))
+    .map((id) => ({ id, c: upCost(s, id) })).sort((a, b) => a.c - b.c)
+    .filter(({ id, c }) => { const k = upCofs(id); if (k.some((x) => left[x] < c)) return false; for (const x of k) left[x] -= c; return true; })
+    .map((x) => x.id);
+}
+/** Kauft sie; gibt die gekauften Ausbauten zurück */
+export function buyAllUps(s: GameState): SynthUpId[] {
+  return affordUps(s).filter((id) => buySynthUp(s, id));
+}
+
 /** Anzahl freier, nutzbarer Plätze (Abzeichen am Reiter) */
 export function freeSlots(s: GameState): number {
   if (!synthOpen(s)) return 0;

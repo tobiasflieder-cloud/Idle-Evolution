@@ -32,7 +32,7 @@
     padding: 0 6px 0 4px;
     line-height: 1.45;
     white-space: nowrap;
-    color: var(--ink);
+    color: color-mix(in srgb, var(--c) 78%, var(--ink));
     vertical-align: middle;
   }
   .amt.md { padding: 2px 8px 2px 5px; font-size: 0.95rem; }

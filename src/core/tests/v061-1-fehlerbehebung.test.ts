@@ -152,8 +152,8 @@ describe('v0.61.1: Spielregeln und Anzeige', () => {
 
   it('261: Massen runden in die nächste Einheit', () => {
     expect(fmtMass(999.4)).toBe('999 pg');
-    expect(fmtMass(999.7)).toBe('1 ng');
-    expect(fmtMass(999700)).toBe('1 µg');
-    expect(fmtMass(1000)).toBe('1 ng');
+    expect(fmtMass(999.7)).toBe('1,00 ng');
+    expect(fmtMass(999700)).toBe('1,00 µg');
+    expect(fmtMass(1000)).toBe('1,00 ng');
   });
 });

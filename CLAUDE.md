@@ -10,7 +10,7 @@ Handy-Idle-Spiel über Evolution (Svelte 5, TypeScript, Vite-PWA). Sprache im Sp
 - Die Biologie soll stimmen: vereinfacht, aber nicht falsch.
 
 ## Zweige
-**`main` ist der aktuelle Stand** (seit 22.12.2026, zuletzt v0.76.0). Neue Sitzungen gehen vom neuesten `main` aus.
+**`main` ist der aktuelle Stand** (seit 22.12.2026, zuletzt v0.77.0). Neue Sitzungen gehen vom neuesten `main` aus.
 - Gebaut wird auf dem Zweig der Sitzung. Danach fragst du Tobi, ob der Stand nach `main` soll; sonst beginnt die nächste Sitzung mit einem alten Spiel.
 - Zu Beginn prüfen, ob `claude/affectionate-brown-wnyxzi` (letzter Arbeitszweig) neuer ist als `main`: `git log --oneline origin/main..origin/claude/affectionate-brown-wnyxzi`. Wenn ja, davon ausgehen und Tobi darauf hinweisen.
 - `claude/confident-bohr-844pwg` und `game-design` sind veraltet und nicht mehr zu benutzen: Ein Push von dort überschreibt das veröffentlichte Spiel.
@@ -50,9 +50,11 @@ Spiellogik ohne Oberfläche in `src/core`, Oberfläche in `src/ui`. Importiert w
 | `ui/cellDraw.ts`, `ui/colonyDraw.ts`, `core/cellScene.ts` | Gezeichnete Zelle, Kolonie (Stufe 4) |
 | `ui/structInfo.ts` | Wirkung der Strukturen als Text (Kachel, Upgrade-Tabelle) |
 | `ui/fightInfo.ts`, `ui/labInfo.ts` | Zahlen im Kampf-Kopf, Wirkung der Labor-Ausbauten |
+| `core/timeline.ts` | Zeitpunkte der Stufenwechsel, Spieldauer je Stufe |
+| `ui/goals.ts` | Stufen-Marke „82 / 100“ und Balken bis zum nächsten Ziel |
 | `ui/metaInfo.ts` | Leistung der Ausbauten im Stoffwechsel (Kästchen und Text) |
 | `ui/version.ts` | Texte „Was ist neu“ |
-| `core/tests/` | Tests: `grundlagen`, `sim` (Balancing-Bot), sonst je Version `vXXX-thema.test.ts`; Punkt-Nummern stehen in den Testnamen |
+| `core/tests/` | Tests: `grundlagen`, `sim` (Balancing-Bot, Gen-Käufe in `simShop.ts`), sonst je Version `vXXX-thema.test.ts`; Punkt-Nummern stehen in den Testnamen |
 
 Neues Feld im Spielstand: Standardwert in `state.ts` genügt (`save.ts` füllt auf). Ändert sich die Bedeutung alter Werte:
 `SAVE_VERSION` erhöhen und Migration in `save.ts` ergänzen.
@@ -62,7 +64,7 @@ Neues Feld im Spielstand: Standardwert in `state.ts` genügt (`save.ts` füllt a
 npm run check       # Typen und Svelte, auch ungenutzte Importe
 npm run test:fast   # alle Tests ohne Simulation, wenige Sekunden: beim Arbeiten
 npm test            # alles: vor dem Commit
-npm run sim         # Balancing-Bot; Ziel-Profil: SIM_PROFILE=ziel SIM_GENS=20 npm run sim (auch dna, viel)
+npm run sim         # Balancing-Bot; Ziel-Profil: SIM_PROFILE=ziel SIM_GENS=20 npm run sim (auch dna, viel; SIM_OLDCOMBAT=0 ohne alte Kampf-Gene)
 npm run build
 npm run analyze -- datei.json   # Spielprotokoll auswerten
 ```

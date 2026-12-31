@@ -2,13 +2,13 @@
   // Reiter Synthese (v0.32.0): Aufträge in Syntheseplätzen stellen Cofaktoren her, der Synthese-Baum
   // nutzt sie. Seit v0.55.0 bleibt das Labor dauerhaft.
   import { wechselText } from '../wechsel';
-  import { store } from '../game.svelte';
+  import { store, toast } from '../game.svelte';
   import { fmt, fmtMass, fmtTime, type Num } from '../../core/num';
   import { fighterName, stageOf } from '../../core/tick';
   import {
     RECIPES, RECIPE, SYNTH_UPS, slotMax, slotCount, recipeOpen, recipeCost, recipeDur, recipeYield, startOrder, cancelOrder,
     upCost, upLock, labStocks, canBuyUp, buySynthUp, expProgress, expPer, labGeneMult, upCofs, upKnown,
-    recipeRank, upRank, upDone, sortByRank, recipeMissing,
+    recipeRank, affordUps, buyAllUps, upRank, upDone, sortByRank, recipeMissing,
     type CofactorId, type SynthRes, type SynthUp, type SynthUpId,
   } from '../../core/synth';
   import { onMount } from 'svelte';
@@ -18,6 +18,8 @@
   import Bar from '../components/Bar.svelte';
   import Icon from '../components/Icon.svelte';
   import QuietRow from '../components/QuietRow.svelte';
+  import ListTop from '../components/ListTop.svelte';
+  import { labGoal } from '../goals';
   import BuyBtn from '../components/BuyBtn.svelte';
   import { labFx, labMilestone, labName } from '../labInfo';
   import CofIcon from '../components/CofIcon.svelte';
@@ -50,7 +52,10 @@
   let showDone = $state(false);
   function resort() {
     recOrder = sortByRank(RECIPES.map((r) => r.id), (id) => recipeRank(s, id));
-    upOrder = sortByRank(SYNTH_UPS.map((u) => u.id), (id) => upRank(s, id));
+    // Punkt 298.6: nach Kosten = billigste oben, Gesperrtes und Erledigtes bleibt unten
+    const ids = SYNTH_UPS.map((u) => u.id);
+    if (s.settings.sort.lab === 'cost') ids.sort((a, b) => upCost(s, a) - upCost(s, b));
+    upOrder = sortByRank(ids, (id) => { const k = upRank(s, id); return s.settings.sort.lab === 'cost' ? Math.max(1, k) : k; });
   }
   onMount(resort);
   const byOrder = <T extends { id: string }>(list: T[], order: string[]) =>
@@ -73,6 +78,13 @@
   }
   function buyUp(u: SynthUp) {
     if (buySynthUp(s, u.id)) { sfx('buy'); log('synthUp', { id: u.id, lvl: sy.up[u.id] }); resort(); }
+  }
+  const nAll = $derived(affordUps(s).length);
+  function buyAll() {
+    const got = buyAllUps(s);
+    if (got.length === 0) return;
+    for (const id of got) log('synthUp', { id, lvl: sy.up[id] });
+    sfx('buy'); toast(`Labor: ${got.length} × +1`, 'good'); resort();
   }
   const f2 = (x: number) => x.toFixed(2).replace('.', ',');
   const pctOf = (x: number) => `${Math.round(x * 100)} %`;
@@ -178,32 +190,14 @@
   {/each}
   </div>
   {#if sy.slots.slice(0, n).some((x) => !x.order && x.last) && !(sy.up.auto > 0)}
-    <p class="hint small">↻ Mit <b>Rückkopplung</b> starten Aufträge von selbst neu. Du findest sie unten im Synthese-Baum (Ausbau).</p>
+    <p class="hint small">↻ Mit <b>Rückkopplung</b> starten Aufträge von selbst neu. Du findest sie gleich darunter im Synthese-Baum (Ausbau).</p>
   {/if}
   {#if n < max}<p class="tiny faint more">Noch {max - n} {max - n === 1 ? 'Platz' : 'Plätze'}: im Synthese-Baum freischalten (Weiterer Syntheseplatz).</p>{/if}
 </Membrane>
 
-<!-- Punkt 227: gerichtete Evolution der Synthesewege -->
-<h3 class="h">Erfahrung der Synthesewege <button class="ib" class:on={open.exp} aria-expanded={!!open.exp} aria-label="Erklärung Erfahrung" onclick={() => toggle('exp')}>i</button></h3>
-{#if open.exp}<p class="tiny muted ri">Gerichtete Evolution: Jede fertige Synthese verbessert ihren Weg ein kleines Stück, dauerhaft. Pro Auftrag +{(expPer('nad') * 100).toFixed(1).replace('.', ',')} % Ertrag bei NAD⁺ (30 min); längere Aufträge zählen entsprechend mehr.{#if labGeneMult(s) > 1} Gene im Stammbaum: Ertrag aller Aufträge ×{f2(labGeneMult(s))}.{/if}</p>{/if}
-<Membrane tint="paper">
-  <div class="exps">
-    {#each shown.filter((r) => recipeOpen(s, r.id)) as r (r.id)}
-      {@const e = expProgress(s, r.id)}
-      <div class="exp">
-        <CofIcon id={r.id} size={22} />
-        <div class="grow">
-          <div class="small"><b>{r.name}</b> <span class="num gain">+{pctOf(e.bonus)}</span> <span class="tiny faint num">· {sy.exp[r.id] ?? 0} Synthesen</span></div>
-          <Bar value={e.frac} color={COF_STYLE[r.id].color} height={5} />
-          <div class="tiny faint num">noch {e.left} bis +{pctOf(e.bonus - (e.bonus % 0.1) + 0.1)}</div>
-        </div>
-      </div>
-    {/each}
-  </div>
-</Membrane>
-
 <!-- Punkt 293 (v0.76.0): ruhige Zeilen: Cofaktor, Name mit Stufe, Gesamtwirkung und Zuwachs, rechts der Preis; Erklärung per Tipp auf den Namen -->
 <h3 class="h">Synthese-Baum</h3>
+<ListTop text="Kauft je eine Stufe, billigste zuerst." n={nAll} onbuy={buyAll} list="lab" onsort={resort} />
 {#each [['ausbau', 'Ausbau'], ['wirkung', 'Wirkung']] as [g, title] (g)}
   {@const list = ups(g as SynthUp['group'])}
   {#if list.length}
@@ -215,7 +209,7 @@
       {@const lock = upLock(s, u.id)}
       {@const fx = labFx(u.id, lvl, `${fighterName(stageOf(s))}n`)}
       {@const cost = upCost(s, u.id)}
-      <QuietRow title={labName(u.id)} lvl={u.max > 1 && lvl > 0 ? lvl : ''} dim={!!lock} focus="lab-{u.id}">
+      <QuietRow title={labName(u.id)} goal={u.max > 1 && lvl > 0 ? labGoal(u.id, lvl) : undefined} dim={!!lock} focus="lab-{u.id}">
         {#snippet icon()}<CofIcon id={u.cof} size={26} dim={!!lock} />{/snippet}
         {#snippet sub()}{fx.label}{#if fx.total}{' '}<b class="gain">{fx.total}</b>{/if}{#if fx.step}{' · '}{fx.step}{/if}{/snippet}
         {#snippet buy()}
@@ -238,8 +232,29 @@
 {#if doneCount > 0}
   <button class="btn ghost small donebtn" aria-pressed={showDone} onclick={() => (showDone = !showDone)}>{showDone ? 'Erledigte ausblenden' : `Erledigte anzeigen (${doneCount})`}</button>
 {/if}
+
+<!-- Punkt 227: gerichtete Evolution der Synthesewege; seit v0.77.0 ganz unten (Punkt 297) -->
+<h3 class="h">Erfahrung der Synthesewege <button class="ib" class:on={open.exp} aria-expanded={!!open.exp} aria-label="Erklärung Erfahrung" onclick={() => toggle('exp')}>i</button></h3>
+{#if open.exp}<p class="tiny muted ri">Gerichtete Evolution: Jede fertige Synthese verbessert ihren Weg ein kleines Stück, dauerhaft. Pro Auftrag +{(expPer('nad') * 100).toFixed(1).replace('.', ',')} % Ertrag bei NAD⁺ (30 min); längere Aufträge zählen entsprechend mehr.{#if labGeneMult(s) > 1} Gene im Stammbaum: Ertrag aller Aufträge ×{f2(labGeneMult(s))}.{/if}</p>{/if}
+<Membrane tint="paper">
+  <div class="exps">
+    {#each shown.filter((r) => recipeOpen(s, r.id)) as r (r.id)}
+      {@const e = expProgress(s, r.id)}
+      <div class="exp">
+        <CofIcon id={r.id} size={22} />
+        <div class="grow">
+          <div class="small"><b>{r.name}</b> <span class="num gain">+{pctOf(e.bonus)}</span> <span class="tiny faint num">· {sy.exp[r.id] ?? 0} Synthesen</span></div>
+          <Bar value={e.frac} color={COF_STYLE[r.id].color} height={5} />
+          <div class="tiny faint num">noch {e.left} bis +{pctOf(e.bonus - (e.bonus % 0.1) + 0.1)}</div>
+        </div>
+      </div>
+    {/each}
+  </div>
+</Membrane>
+
 <style>
   .lab { --qbw: 86px; }
+  @media (max-width: 390px) { .lab { --qbw: 72px; } }
   .lock { width: 98px; text-align: right; flex: none; line-height: 1.25; }
   .done { flex: none; width: var(--qbw); text-align: center; color: var(--good); font-weight: 700; }
   .cost { display: inline-flex; align-items: center; gap: 4px; }
@@ -253,6 +268,7 @@
   .cof :global(svg) { flex: none; }
   .cof .num { white-space: nowrap; text-align: right; }
   @media (max-width: 380px) { .cof { font-size: 0.74rem; padding: 1px 4px 1px 3px; } }
+  @media (max-width: 390px) { .stocks { font-size: 0.74rem; flex-wrap: nowrap; justify-content: space-between; gap: 3px; } }
   .cof.off { opacity: 0.4; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .yl { font-weight: 700; color: var(--ink); margin-left: 2px; }

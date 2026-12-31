@@ -9,6 +9,7 @@
   import type { EvoTab } from '../nav';
   import Icon from '../components/Icon.svelte';
   import Membrane from '../components/Membrane.svelte';
+  import StageTimeline from '../components/StageTimeline.svelte';
   import GeneTree from '../components/GeneTree.svelte';
   import GenerationTab from './GenerationTab.svelte';
 
@@ -63,6 +64,7 @@
   <p class="small muted intro">Gene kaufst du mit DNA; sie bleiben für immer. Ein Gen wird erst erwerbbar, wenn die Gene darunter erworben sind. Manche Gene brauchen zwei Äste (Kreuzung). {stage === 1 ? 'Ganz oben wartet die Kernhülle.' : stage === 2 ? 'Der Proto-Eukaryot hat einen eigenen Baum; ganz oben warten das Mitochondrium und der Schritt zum Eukaryoten. Der alte Baum wirkt weiter.' : stage === 4 ? 'Der Zellverbund hat einen vierten Baum, Wurzel csaA. Signale, Wanderung, Fruchtkörper, Abwehr und Erbgut wachsen dort. Die alten Bäume wirken weiter.' : 'Der Eukaryot hat einen dritten Baum, Wurzel Aktomyosin; ganz oben wartet der Zellverbund. Die alten Bäume wirken weiter.'}</p>
   <div data-focus="tree"><GeneTree /></div>
 {:else}
+  <StageTimeline />
   <p class="small muted intro">Deine bisherigen Generationen: Dauer, höchste Welle, DNA {wechselWort(stage)} und besondere Ereignisse. Die Chronik behält die letzten 50.</p>
   <Membrane tint="violet">
     {@render entry(current, true)}
@@ -104,6 +106,7 @@
   .pins { display: flex; gap: 14px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
   .pin { display: inline-flex; align-items: center; gap: 4px; color: var(--c); flex: none; }
   .pin b { font-size: 1.05rem; }
+  @media (max-width: 390px) { .pins { gap: 9px; font-size: 0.74rem; letter-spacing: -0.02em; } .pin b { font-size: 0.92rem; } }
   .intro { margin: 0 2px 10px; }
   .list { display: grid; gap: 0; }
   .ehead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }

@@ -77,6 +77,15 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.75.1 | `bfce9c5` |
 | v0.76.0 | `e4f87cd` |
 
+## v0.77.0 – Spieldauer-Übersicht, ruhigere Anzeige, alte Stammbäume im Bot (Punkte 294–298)
+- **Chronik:** Zeitleiste mit Dauer und Generationen je Stufe und der Gesamtspielzeit. Neues Feld `prestige.steps`, alte Spielstände werden aus der Chronik zurückgerechnet.
+- **Kampf:** Merkmale und Kampf-Enzyme als Gruppe mit einem Feld „Alle +1“. Tippen kauft, gedrückt halten erklärt.
+- **Labor:** Synthese-Baum vor der Erfahrung, „Alle bezahlbaren +1“ und Sortierung.
+- **Listen:** Stufe als Marke mit Balken bis zum nächsten Meilenstein oder Knick, Preise groß in der Farbe der Ressource, Sortierung nach Kosten (gespeichert).
+- **Zahlenformat:** überall drei gültige Stellen, Leerzeichen vor der Einheit. `compact` entfällt.
+- **Simulation:** Gen-Käufe des Bots vereinheitlicht (`simShop.ts`), Schalter `SIM_OLDCOMBAT=0/1`. Die Auswertung der Läufe steht noch aus.
+- **Code:** `core/timeline.ts`, `ui/goals.ts`, `ui/longPress.ts`, Bausteine `BuyGroup`, `GroupRow`, `ListTop`, `SortBtn`, `LevelMark`, `GoalBar`, `StageTimeline`, `StageCell`. `BulkRow` entfällt.
+
 ## v0.76.0 – Kampf und Labor ruhiger, Sparsamkeit sichtbar, Maternale Enzyme, Meilensteine bis 1000 (Punkte 290–293)
 - **Kampf-Reiter:** fester Kopf vergleicht mit der aktuellen Welle, der wartende Boss ist eine Zeile, Beute steht als Marken. Fremdgene und Beutereste öffnen kleine Fenster (Abbau-Schalter, Umwandlung). Boss-, Prognose- und Beute-Karten entfallen, das Kampfbild gibt es auf Wunsch. Merkmale, Enzyme, Fressen und Symbionten als kurze Zeilen, eine Empfehlung je Liste.
 - **Labor:** Ausbau und Wirkung als ruhige Liste mit Gesamtwirkung und Zuwachs je Stufe, Erklärung per Tipp auf den Namen.
