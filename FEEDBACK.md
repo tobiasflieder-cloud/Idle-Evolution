@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 305.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 306.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -36,6 +36,7 @@
 294. **Alte Stammbäume voller billiger Kampf-Gene (Tobi, 31.12., Eukaryot, hängt am Boss Welle 20):** Schon Stammbaum 1 hat sehr viele Kampf-Upgrades; als Eukaryot könnte Tobi davon sehr viele auf einmal kaufen und damit das Kampf-Balancing der Stufe 3 aushebeln. Befund im Code (korrigiert): Der Sim-Bot kauft in Stufe 3 im normalen Ablauf **alle** offenen Gene aller Stammbäume, das billigste zuerst (`sim.test.ts`, Zweig `stageOf(s) >= 3`); nur beim Start aus einem Zwischenstand (`SIM_SNAP_IN`) gibt er Rest-DNA ausschließlich für Stufe-3-Gene aus. In Stufe 2 mit Mitochondrium kauft er alte Bäume nur bis 2 % der DNA. Die Sim rechnet die alten Kampf-Gene in Stufe 3 also eher **voll** mit; dass Tobi am Wimpertierchen hängt, kann daran liegen, dass er sie (noch) nicht gekauft hat. Tobi testet es im Spiel (alles Bezahlbare in alten Bäumen kaufen) und schickt danach ein Protokoll. Dann entscheiden: (a) Bot kauft auch alte Bäume mit und Wellen neu einstellen, oder (b) Preise alter Bäume mit dem Stufen-Maßstab mitwachsen lassen, oder (c) Kampf-Gene alter Stufen in Stufe 3 abgeschwächt.
    - **Simulation v0.77.0:** Mit voller Wirkung lagen zwischen „alle alten Kampf-Gene“ und „keine“ etwa 5 Tage bis zum Wimpertierchen, und *D. caveatum* fiel ohne sie nicht. Umgesetzt ist deshalb (c): Schaden- und LP-Gene früherer Stammbäume zählen ab Stufe 3 im Kampf halb, die Wellen in Stufe 3 und 4 sind dafür leichter. Danach fällt das Wimpertierchen im Ziel-Profil nach 5 (mit) bzw. 8 Tagen (ohne), das Mimivirus nach 15 bzw. 18 Tagen, kurz vor *csaA*.
    - **Offen:** Tobis Protokoll aus dem Kampf-Test auswerten und mit diesen Zahlen vergleichen.
+305. **Kampf Stufe 3 nach v0.78 schnell bis Welle 30 (Tobi, 31.12., ~Tag 5–6 als Eukaryot):** Ursachen: v0.78.0 hat `STAGE3_WAVE.steep` von 2,4 auf 2 gesenkt (Ausgleich fürs langsamere Labor; ab Welle 20 sind die Wellen damit etwa 15× schwächer als vorher), Tobi hat die alten Kampf-Gene gekauft (zählen seit v0.77.0 in Stufe 3 halb) und die neuen Labor-Kampf-Ausbauten (NADPH-Oxidase, Myeloperoxidase). Sim-Ziel v0.78.0: Wimpertierchen 6–9 Tage nach dem Eukaryoten, Welle 35 ~2 Wochen, Mimivirus kurz vor *csaA*. Prüfen mit Tobis nächstem Protokoll: Wann fallen Welle 35 und das Mimivirus? Fällt das Mimivirus deutlich vor *csaA*, Wellen ab 20 wieder etwas steiler (z. B. steep 2,2) oder Mimivirus stärker.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
