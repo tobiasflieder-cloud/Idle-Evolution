@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 304.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 305.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -36,6 +36,11 @@
 294. **Alte Stammbäume voller billiger Kampf-Gene (Tobi, 31.12., Eukaryot, hängt am Boss Welle 20):** Schon Stammbaum 1 hat sehr viele Kampf-Upgrades; als Eukaryot könnte Tobi davon sehr viele auf einmal kaufen und damit das Kampf-Balancing der Stufe 3 aushebeln. Befund im Code (korrigiert): Der Sim-Bot kauft in Stufe 3 im normalen Ablauf **alle** offenen Gene aller Stammbäume, das billigste zuerst (`sim.test.ts`, Zweig `stageOf(s) >= 3`); nur beim Start aus einem Zwischenstand (`SIM_SNAP_IN`) gibt er Rest-DNA ausschließlich für Stufe-3-Gene aus. In Stufe 2 mit Mitochondrium kauft er alte Bäume nur bis 2 % der DNA. Die Sim rechnet die alten Kampf-Gene in Stufe 3 also eher **voll** mit; dass Tobi am Wimpertierchen hängt, kann daran liegen, dass er sie (noch) nicht gekauft hat. Tobi testet es im Spiel (alles Bezahlbare in alten Bäumen kaufen) und schickt danach ein Protokoll. Dann entscheiden: (a) Bot kauft auch alte Bäume mit und Wellen neu einstellen, oder (b) Preise alter Bäume mit dem Stufen-Maßstab mitwachsen lassen, oder (c) Kampf-Gene alter Stufen in Stufe 3 abgeschwächt.
    - **Simulation v0.77.0:** Mit voller Wirkung lagen zwischen „alle alten Kampf-Gene“ und „keine“ etwa 5 Tage bis zum Wimpertierchen, und *D. caveatum* fiel ohne sie nicht. Umgesetzt ist deshalb (c): Schaden- und LP-Gene früherer Stammbäume zählen ab Stufe 3 im Kampf halb, die Wellen in Stufe 3 und 4 sind dafür leichter. Danach fällt das Wimpertierchen im Ziel-Profil nach 5 (mit) bzw. 8 Tagen (ohne), das Mimivirus nach 15 bzw. 18 Tagen, kurz vor *csaA*.
    - **Offen:** Tobis Protokoll aus dem Kampf-Test auswerten und mit diesen Zahlen vergleichen.
+
+304. **Nach v0.78.1: Zahlen zu klein, Stoffwechsel zu kräftig, DNA-Rechnung kürzer (Tobi, 31.12.):**
+   1. **Kopfleiste:** Die Zahlen sind etwas zu klein. Ursache: Piktogramm, Zahl und gleich große Einheit teilen sich bei 360 px nur 64 px, deshalb 0,67–0,74 rem (`ResourceBar.svelte`, `@container`-Regeln). **Vorschlag Claude:** Zahnrad (`.gear`) aus der oberen Zeile in die Zeile mit dem Energiebalken, rechts neben „Auto“. Jedes Kästchen gewinnt etwa 9 px, die Zahlen werden etwa 12,5 px (360) bzw. 14 px (412) groß statt 10,7 und 11,8.
+   2. **Stoffwechsel-Kästchen:** Der Hintergrund ist etwas zu intensiv, die farbige Schrift teils schwer zu lesen (`MetabolismTab.svelte`, `.node` 24 %). **Vorschlag Claude:** Fläche etwa 16 %, Rahmen bleibt 85 %, Überschriften etwas aufgehellt; Auswahl und Engpass entsprechend schwächer (etwa 24 %).
+   3. **Wie sich die DNA ergibt** (`GenerationTab.svelte`, Liste aus `dnaBreakdown`): nur den Wert der Biomasse und den gesamten Multiplikator zeigen, die einzelnen Faktoren zum Ausklappen. **Vorschlag Claude:** drei Zeilen „Maximale Biomasse · Basis aus 415 t“, „× Alle Boni“ (Produkt aller übrigen Faktoren) und die Summe; Tippen auf „Alle Boni“ klappt die Faktoren auf, zugeklappt beim Öffnen.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
