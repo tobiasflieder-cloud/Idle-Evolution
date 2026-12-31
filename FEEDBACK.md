@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 302.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 303.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -39,6 +39,11 @@
 299. **Genom-Strang: Bonus je Abschnitt nicht gut sichtbar (Tobi, 31.12.):** Heute stehen nur die Summe („Jetzt ×1,49 k auf alles, +35 % DNA“) und der nächste Abschnitt im Text darunter. Vorschlag Claude: (1) Unter jedem Abschnitt auf dem Strang klein, was er bringt („×1,18 · +1 %“), Meilensteine mit ihrem Namen/Symbol; (2) Tippen auf einen Abschnitt öffnet ein kleines Fenster: Bonus dieses Abschnitts, Schwelle in kbp, ggf. Meilenstein mit Freischaltung; (3) Zeile „Je Abschnitt: ×1,18 auf alles · +1 % DNA“ direkt unter der Überschrift. Für das Update nach v0.77.0.
 300. **Kopfleiste nach v0.77.0: Zahlen unterschiedlich groß, farbige Schrift unruhig (Tobi, 31.12., Screenshot):** In der Kopfleiste schrumpft die Schrift je nach Länge (954 kg groß, 3,13e17 und 2,48e20 U kleiner), und die Werte sind farbig (Folge von 298 Teil 3). **Entschieden (Tobi):** Farbige Schrift weg, **der farbige Hintergrund bzw. Rahmen reicht**; Schrift weiß (Rate darunter hellgrau, Warnungen wie „AS“ bleiben farbig). **Alle Werte der Kopfleiste gleich groß**: feste Schriftgröße, die auch für die längste Form passt (z. B. „2,48e20 U“), statt automatisch zu verkleinern; Einheit „U“ ggf. kleiner/hochgestellt. Regel in `docs/design/optik.md` anpassen: Farbe der Ressource über Hintergrund/Rahmen/Piktogramm, nicht über die Schrift; gilt auch für Kacheln, Tabellen und Kampf (298 Teil 3 entsprechend ändern).
 301. **Kacheln zeigen nicht alle Wirkungen (Tobi, 31.12., v0.77.0, Screenshot):** Der Golgi gibt auch einen Schadens-Bonus für die Jägerzellen, auf der Kachel steht aber nur „Enzyme ×1,30 M“ (`ui/structInfo.ts`, Kurzform `case 'golgi'` lässt den Schaden absichtlich weg, er steht nur in der Erklärung). **Vorschlag Claude:** Auf jeder Kachel alle Wirkungen als kleine Marken zeigen, im Stil der übrigen Marken mit Piktogramm (z. B. Golgi: „Enzyme ×1,30 M“ + Kampf-Piktogramm „Schaden ×…“; Globine: „ATP ×6,25“ + „Gift ×0,52“ als Marken statt Fließtext). Alle Kacheln daraufhin prüfen (Kurzform in `structInfo.ts` gegen die vollständige Erklärung), damit keine Wirkung nur im Info-Fenster steht. Bei Platzmangel zweite Zeile erlauben.
+302. **Labor überarbeiten: viele Ausbauten am Ende, Kampf-Ausbau fehlt (Tobi, 31.12., Eukaryot):** Alle Wirkungs-Ausbauten in `core/synth.ts` haben `max: 100` (Glykolyse, NAD⁺-Pool, Ero1, Acetylierung, Häm-Enzyme, Carboxylase, Transaminasen, Purin, Methionin, PDH, ACP, Myoglobin, SDH, SHMT; ebenso Tempo und Ertrag); Tobi ist bei vielen am Ende oder kurz davor, danach hat das Labor kein Ziel mehr.
+   - **Vorschläge Claude (offen):**
+     1. **Kosten statt Sperren wie 269/278:** Stufe 100 wird Knickstufe, danach je Stufe ⅓ der Wirkung und steilerer Preis (z. B. Preisverhältnis ×1,5), offen nach oben; Meilenstein-Sprünge (×1,2 bei 25/50/75/100) setzen sich fort (z. B. bei 150, 200, 300 …, kleiner). Anzeige als Marke „100 · Knick“ (298 Teil 4).
+     2. **Neuer Kampf-Ausbau „NADPH-Oxidase (oxidativer Burst)“** (FAD + Häm): Fresszellen erzeugen mit der NADPH-Oxidase Superoxid und töten aufgenommene Bakterien damit ab (gibt es bei Amöben wie *Dictyostelium* und bei unseren Fresszellen). Wirkung: Schaden der Jägerzellen +1 % je Stufe, additiv, viele Stufen; ab Stufe 3 bzw. mit V-ATPase/Lysosomen freigeschaltet. Optional zweiter: **Myeloperoxidase** (Häm): Hypochlorit, Schaden gegen zähe Gegner (Biofilm, Mykobakterien).
+     3. Prüfen, ob die Cofaktor-Erträge (Erfahrung, Aufträge) über Stufe 100 hinaus mitwachsen, sonst kommt man nicht weiter.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
