@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { bulkPlan, buyBulk, buyGene, prestige } from '../actions';
 import { GENES, TRAITS } from '../data';
+import { creatureStats } from '../tick';
 import { D, fmt, fmtArea, fmtDays, fmtMass } from '../num';
 import { fromJSON, serialize } from '../save';
 import { newGame, type ChronEntry, type GameState } from '../state';
@@ -26,6 +27,25 @@ describe('295: Bot kauft alte Stammbäume', () => {
     expect(GENES.some((g) => g.branch === 'kampf' && g.stage === 3 && !isOldCombat(none, g))).toBe(true);
   });
   it('eine alte Gen-Stufe kostet höchstens 5 % der DNA', () => { expect(OLD_SHARE).toBe(0.05); });
+});
+
+describe('294: Kampf-Gene alter Stammbäume zählen ab Stufe 3 halb', () => {
+  const st = (stage: 1 | 2 | 3 | 4, genes: Partial<GameState['prestige']['genes']>) => { const s = newGame(0); s.prestige.stage = stage; Object.assign(s.prestige.genes, genes); return creatureStats(s); };
+  const gain = (stage: 1 | 2 | 3 | 4, id: 'mur' | 'bacteriocin' | 'tubulin' | 'myosin' | 'spektrin', what: 'hp' | 'dps') => st(stage, { [id]: 4 })[what] / st(stage, {})[what];
+  const full = Math.pow(1.25, 4), half = Math.pow(1.25, 2);
+  it('bis Stufe 2 voll, danach wirken zwei Stufen wie eine', () => {
+    expect(gain(1, 'mur', 'hp')).toBeCloseTo(full, 6);
+    expect(gain(2, 'bacteriocin', 'dps')).toBeCloseTo(full, 6);
+    expect(gain(3, 'mur', 'hp')).toBeCloseTo(half, 6);
+    expect(gain(3, 'bacteriocin', 'dps')).toBeCloseTo(half, 6);
+    expect(gain(3, 'tubulin', 'hp')).toBeCloseTo(half, 6);
+  });
+  it('der eigene Stammbaum zählt voll, eine Stufe später halb', () => {
+    expect(gain(3, 'myosin', 'dps')).toBeCloseTo(full, 6);
+    expect(gain(4, 'myosin', 'dps')).toBeCloseTo(half, 6);
+    expect(gain(4, 'spektrin', 'hp')).toBeCloseTo(half, 6);
+  });
+  it('jede Stufe bringt weiter etwas', () => { expect(st(3, { mur: 5 }).hp).toBeGreaterThan(st(3, { mur: 4 }).hp); });
 });
 
 describe('296: Spieldauer je Stufe', () => {

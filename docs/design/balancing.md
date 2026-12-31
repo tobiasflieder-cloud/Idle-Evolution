@@ -17,6 +17,13 @@ Das Spiel soll deutlich länger tragen. Zeiten sind **Kalendertage** (echte Zeit
 - **Spielweise (Simulation, Ziel-Profil; Punkt 213):** etwa **1 h aktiv pro Tag**, verteilt auf **6 Besuche à 10 min**; dazwischen und nachts offline. Darauf beziehen sich alle Tagesziele. Das **Vielspieler-Profil** (40 Kurzbesuche à 1,75 min, ~70 min/Tag, wie Tobis Protokoll 13.–17.12.) ist nur Gegenprobe: keine Wand, kein Durchrauschen, darf schneller sein. Schalter siehe „Balancing-Stand v0.50.0“.
 - **Offline-Grenze: Start bei 12 h** statt 8 h (`PRESTIGE.offlineBaseHours` 12, weiter +4 h je *spo0A*), damit eine Nacht durchläuft.
 
+**Frühere Stammbäume werden in allen Profilen realistisch mitgerechnet (Tobi, 31.12., Punkt 295).** Der Bot (`simShop.ts`) kauft nach jedem Wechsel in dieser Reihenfolge:
+1. den Schritt zur nächsten Stufe, sobald er bezahlbar ist,
+2. alte Stammbäume, das Billigste zuerst, jede Gen-Stufe für höchstens 5 % der DNA,
+3. den eigenen Stammbaum: DNA-Gene früh, neue Knoten zuerst, dann die billigste Stufe. In Stufe 2 spart er auf den Eukaryoten, ab Stufe 3 auf den nächsten neuen Knoten.
+
+`SIM_OLDCOMBAT=1` (Standard) kauft auch die alten Kampf-Gene, `SIM_OLDCOMBAT=0` lässt sie weg (Tobis bisherige Spielweise). **Beide Varianten müssen die Tagesziele halten:** Mit allen Kampf-Genen fällt das Wimpertierchen etwa nach einer Woche und das Mimivirus kurz bevor *csaA* bezahlbar ist. Ohne sie bleibt alles schaffbar und dauert höchstens etwas länger.
+
 **Tempo**
 - Alle 2–5 Minuten ist ein Kauf möglich.
 - Alle 15–30 Minuten passiert etwas wirklich Neues (Freischaltung, Enzym, neue Welle, neues Merkmal).
@@ -50,17 +57,20 @@ Das Spiel soll deutlich länger tragen. Zeiten sind **Kalendertage** (echte Zeit
 
 ## Aktueller Balancing-Stand
 
-- **Balancing-Stand v0.76.0 (Maternale Enzyme, Meilensteine bis 1000, Punkte 290 und 292; Profile `ziel`, `dna`, `viel`):** Drei Läufe vom Schritt zum Eukaryoten bis nach *D. caveatum* (21 Generationen), in Klammern dieselben Läufe auf v0.75.0. Stufe 1 und 2: nur längere Meilenstein-Ketten, Stückzahlen über 100 kommen dort kaum vor.
-  - **Tagesziele (Kalendertag ab Spielstart):** Der Eintritt als Eukaryot ist gleich gesetzt.
+- **Balancing-Stand v0.77.0 (alte Stammbäume, Punkte 294 und 295; Profile `ziel`, `dna`, `viel`, je mit und ohne alte Kampf-Gene):** Sechs Läufe vom Schritt zum Eukaryoten bis nach *D. caveatum* (22 bzw. 25 Generationen). Stufe 1 und 2 sind unverändert.
+  - **Befund:** Schaden- und LP-Gene multiplizieren sich, und die alten sind später billig. Mit voller Wirkung fiel das Wimpertierchen im Ziel-Profil mit ihnen nach 5, ohne sie nach 10 Tagen. *D. caveatum* fiel mit ihnen nach 21 Tagen im Verbund, ohne sie in 21 Generationen gar nicht.
+  - **Lösung:** Ab Stufe 3 zählen die Schaden- und LP-Gene früherer Stammbäume im Kampf halb (`OLD_COMBAT`, Exponent 0,5: zwei Stufen wirken wie eine). Das gilt für *bacteriocin*, *mur*, *rpoH* (nur LP), Aktin, Tubulin und im Verbund auch Myosin II und Spektrin. Dafür ist der steile Abschnitt der Stufe 3 flacher (`STAGE3_WAVE.steep` 3 → 2,4) und der Verbund leichter (`STAGE4_WAVE.offset` 97 → 76). Die Wellenkurve allein reicht nicht: Sie verschiebt beide Spielweisen gleich, der Abstand bleibt.
+  - **Tagesziele (Kalendertag ab Spielstart; 1 = mit alten Kampf-Genen, 0 = ohne):**
 
     | | Eukaryot | Wimpertierchen | Mimivirus besiegt | Zellverbund | *D. caveatum* besiegt | Dauer Eukaryot | Dauer Verbund |
     |---|---|---|---|---|---|---|---|
-    | **Ziel-Profil** | 22,0 | 29,0 (28,5) | 37,6 (38,2) | 39,0 (39,2) | 61,5 (63,0) | 17,0 (17,2) | **22,5** ✔ (23,8) |
-    | **DNA zuerst** | 23,0 | 27,1 (27,2) | 34,3 (37,0) | 35,3 (38,0) | 61,0 (61,2) | 12,3 (15,0) | 25,7 (23,2) |
-    | **Vielspieler** | 19,1 | 21,6 (21,6) | 30,7 (30,7) | 32,1 (32,1) | 54,4 (54,4) | 13,0 (13,0) | 22,3 (22,3) |
+    | **Ziel-Profil, 1** | 22,0 | 27,3 | 37,2 | 38,0 | 60,0 | 16,0 | **22,0** ✔ |
+    | **Ziel-Profil, 0** | 22,0 | 30,2 | 40,0 | 41,0 | 66,6 | 19,0 | **25,6** ✔ |
+    | **DNA zuerst, 1** | 23,0 | 27,3 | 37,3 | 38,5 | 58,5 | 15,5 | 20,0 |
+    | **DNA zuerst, 0** | 22,0 | 27,6 | 39,0 | 40,0 | 64,5 | 18,0 | 24,5 |
+    | **Vielspieler, 1** | 18,5 | 23,6 | 32,8 | 34,5 | 52,5 | 16,0 | 18,0 |
+    | **Vielspieler, 0** | 17,4 | 25,6 | 33,9 | 34,4 | 59,9 | 17,0 | 25,5 |
 
-    Nichts rauscht durch. Nur wer DNA zuerst ausgibt, kommt knapp 3 Tage früher in den Verbund; bei *D. caveatum* ist der Vorsprung wieder weg.
-  - **Maternale Enzyme:** Der Bot kauft das Gen vor der dritten Eukaryot-Generation, voll ist es am Anfang des Verbunds. Es verkürzt nur den Anfang eines Laufs.
-  - **ATP-Auslastung (Median):** Eukaryot 41 / 41 / 42 % (41 / 40 / 42 %), Verbund 49 / 53 / 64 % (50 / 53 / 64 %), über 100 % 14 / 23 / 26 % der Zeit (13 / 15 / 28 %).
-  - **Zeit mit Aminosäure-Mangel:** Eukaryot 13 / 12 / 11 % (13 / 8 / 10 %). Verbund 43 / 56 / 71 % (45 / 42 / 63 %), weiter vor allem in den ersten 7–10 Generationen. Beobachten.
-  - **Herkunft der Bausteine** unverändert gegenüber v0.75.0 (Tabelle im Archiv).
+    Das Wimpertierchen fällt 4–8 Tage nach dem Schritt zum Eukaryoten, das Mimivirus einen halben bis knapp zwei Tage vor *csaA*. Ohne die alten Kampf-Gene dauert der Eukaryot 1–3 Tage und der Verbund 4–8 Tage länger, bleibt aber schaffbar.
+  - **ATP-Auslastung (Median, Reihenfolge ziel / dna / viel):** Eukaryot mit 39 / 40 / 41 %, ohne 41 / 40 / 42 %. Verbund mit 50 / 53 / 52 %, ohne 34 / 29 / 45 %.
+  - **Zeit mit Aminosäure-Mangel:** Eukaryot mit 17 / 17 / 9 %, ohne 19 / 15 / 25 %. Verbund mit 23 / 36 / 64 %, ohne 26 / 28 / 69 %. Beim Vielspieler im Verbund weiter hoch, beobachten.

@@ -11,6 +11,7 @@ export const WHATS_NEW: Record<string, string[]> = {
     'Merkmale und Kampf-Enzyme haben ein gemeinsames Feld „Alle +1“. Tippe auf eine Zeile für eine einzelne Stufe, halte sie gedrückt für die Erklärung.',
     'Upgrades, Merkmale und Labor lassen sich nach Kosten sortieren. Im Labor gibt es jetzt auch „Alle bezahlbaren +1“.',
     'Labor: Der Synthese-Baum steht über der Erfahrung der Synthesewege.',
+    'Kampf ab dem Eukaryoten: Die Schaden- und Lebenspunkte-Gene aus älteren Stammbäumen zählen nur noch halb. Dafür sind die Wellen im Eukaryoten und im Zellverbund leichter. So kommst du auch ohne die alten Kampf-Gene gut voran.',
     'Zahlen sehen überall gleich aus: immer drei Stellen, k · M · G · T und darüber zum Beispiel 2,70e16.',
   ],
   '0.76.0': [

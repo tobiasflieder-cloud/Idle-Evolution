@@ -83,7 +83,8 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 - **Labor:** Synthese-Baum vor der Erfahrung, „Alle bezahlbaren +1“ und Sortierung.
 - **Listen:** Stufe als Marke mit Balken bis zum nächsten Meilenstein oder Knick, Preise groß in der Farbe der Ressource, Sortierung nach Kosten (gespeichert).
 - **Zahlenformat:** überall drei gültige Stellen, Leerzeichen vor der Einheit. `compact` entfällt.
-- **Simulation:** Gen-Käufe des Bots vereinheitlicht (`simShop.ts`), Schalter `SIM_OLDCOMBAT=0/1`. Die Auswertung der Läufe steht noch aus.
+- **Simulation:** Gen-Käufe des Bots vereinheitlicht (`simShop.ts`), Schalter `SIM_OLDCOMBAT=0/1`.
+- **Balancing:** Schaden- und LP-Gene früherer Stammbäume zählen ab Stufe 3 im Kampf halb (`OLD_COMBAT`), der Stammbaum zeigt die halbe Wirkung an. Dafür sind die Wellen im Eukaryoten und im Zellverbund leichter (`steep` 3 → 2,4, `offset` 97 → 76). Die Tagesziele halten jetzt mit und ohne alte Kampf-Gene.
 - **Code:** `core/timeline.ts`, `ui/goals.ts`, `ui/longPress.ts`, Bausteine `BuyGroup`, `GroupRow`, `ListTop`, `SortBtn`, `LevelMark`, `GoalBar`, `StageTimeline`, `StageCell`. `BulkRow` entfällt.
 
 ## v0.76.0 – Kampf und Labor ruhiger, Sparsamkeit sichtbar, Maternale Enzyme, Meilensteine bis 1000 (Punkte 290–293)

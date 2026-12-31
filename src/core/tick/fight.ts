@@ -1,6 +1,6 @@
 // Kampfwerte: Jägerzelle, Wellen, Prognose, Phagozytose, Fremdgene
 import { countBonus } from '../counts';
-import { CENZ, CREATURE, DIGEST, FIGHT_TIME, FREMD, knickCost, knickEff, PHAGO, TRAIT, TRAIT_BLOCK, wave, type Stage, type TraitId, type WaveDef } from '../data';
+import { CENZ, CREATURE, DIGEST, FIGHT_TIME, FREMD, GENE, knickCost, knickEff, OLD_COMBAT, PHAGO, TRAIT, TRAIT_BLOCK, wave, type GeneId, type Stage, type TraitId, type WaveDef } from '../data';
 import { D, type Num } from '../num';
 import type { GameState } from '../state';
 import { labMult, synthMult } from '../synth';
@@ -24,11 +24,16 @@ export interface CreatureStats {
   taken: number;
 }
 
+/** Ist das ein Kampf-Gen eines früheren Stammbaums, das im Kampf nur noch halb zählt? (OLD_COMBAT) */
+export const fightGeneHalf = (s: GameState, id: GeneId): boolean => stageOf(s) >= OLD_COMBAT.from && (GENE[id].stage ?? 1) < stageOf(s);
+/** Wirkung eines Schaden- oder LP-Gens im Kampf */
+export const fightGene = (s: GameState, id: GeneId, mult = geneMult(s, id)): number => (fightGeneHalf(s, id) ? Math.pow(mult, OLD_COMBAT.pow) : mult);
+
 /** Werte einer Jägerzelle für beliebige Merkmal-Stufen und Ausrüstung (für Vorher/Nachher-Vergleiche). */
 export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>): CreatureStats {
   const m = (t: TraitId) => traitMult(t, traits[t]);
-  const hp = CREATURE.hp * m('zellwand') * geneMult(s, 'mur') * geneMult(s, 'rpoH') * geneMult(s, 'tubulin') * geneMult(s, 'spektrin') * energyPath(s).hp * synthMult(s, 'cytochrom');
-  let dpsOut = CREATURE.dps * m('geissel') * m('toxin') * geneMult(s, 'bacteriocin') * geneMult(s, 'aktin') * geneMult(s, 'myosin') * golgiBonus(s).dmg * energyPath(s).damage;
+  const hp = CREATURE.hp * m('zellwand') * fightGene(s, 'mur') * fightGene(s, 'rpoH') * fightGene(s, 'tubulin') * fightGene(s, 'spektrin') * energyPath(s).hp * synthMult(s, 'cytochrom');
+  let dpsOut = CREATURE.dps * m('geissel') * m('toxin') * fightGene(s, 'bacteriocin') * fightGene(s, 'aktin') * fightGene(s, 'myosin') * golgiBonus(s).dmg * energyPath(s).damage;
   // Kampf-Enzyme: Stufenwirkung mit dem Meilenstein-System der Merkmale (alle 10 Stufen ×2)
   const ce = s.run.cEnz ?? { lysozym: 0, katalase: 0 };
   const lys = Math.pow(CENZ.lysozym.mult, ce.lysozym) * Math.pow(TRAIT_BLOCK.mult, Math.floor(ce.lysozym / TRAIT_BLOCK.size));

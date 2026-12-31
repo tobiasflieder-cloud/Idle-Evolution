@@ -2,6 +2,21 @@
 
 Nur zum Nachschlagen, der aktuelle Stand steht in `docs/design/balancing.md`.
 
+- **Balancing-Stand v0.76.0 (Maternale Enzyme, Meilensteine bis 1000, Punkte 290 und 292; Profile `ziel`, `dna`, `viel`):** Drei Läufe vom Schritt zum Eukaryoten bis nach *D. caveatum* (21 Generationen), in Klammern dieselben Läufe auf v0.75.0. Stufe 1 und 2: nur längere Meilenstein-Ketten, Stückzahlen über 100 kommen dort kaum vor.
+  - **Tagesziele (Kalendertag ab Spielstart):** Der Eintritt als Eukaryot ist gleich gesetzt.
+
+    | | Eukaryot | Wimpertierchen | Mimivirus besiegt | Zellverbund | *D. caveatum* besiegt | Dauer Eukaryot | Dauer Verbund |
+    |---|---|---|---|---|---|---|---|
+    | **Ziel-Profil** | 22,0 | 29,0 (28,5) | 37,6 (38,2) | 39,0 (39,2) | 61,5 (63,0) | 17,0 (17,2) | **22,5** ✔ (23,8) |
+    | **DNA zuerst** | 23,0 | 27,1 (27,2) | 34,3 (37,0) | 35,3 (38,0) | 61,0 (61,2) | 12,3 (15,0) | 25,7 (23,2) |
+    | **Vielspieler** | 19,1 | 21,6 (21,6) | 30,7 (30,7) | 32,1 (32,1) | 54,4 (54,4) | 13,0 (13,0) | 22,3 (22,3) |
+
+    Nichts rauscht durch. Nur wer DNA zuerst ausgibt, kommt knapp 3 Tage früher in den Verbund; bei *D. caveatum* ist der Vorsprung wieder weg.
+  - **Maternale Enzyme:** Der Bot kauft das Gen vor der dritten Eukaryot-Generation, voll ist es am Anfang des Verbunds. Es verkürzt nur den Anfang eines Laufs.
+  - **ATP-Auslastung (Median):** Eukaryot 41 / 41 / 42 % (41 / 40 / 42 %), Verbund 49 / 53 / 64 % (50 / 53 / 64 %), über 100 % 14 / 23 / 26 % der Zeit (13 / 15 / 28 %).
+  - **Zeit mit Aminosäure-Mangel:** Eukaryot 13 / 12 / 11 % (13 / 8 / 10 %). Verbund 43 / 56 / 71 % (45 / 42 / 63 %), weiter vor allem in den ersten 7–10 Generationen. Beobachten.
+  - **Herkunft der Bausteine** unverändert gegenüber v0.75.0 (Tabelle im Archiv).
+
 - **Balancing-Stand v0.75.0 (Dreiklang im Eukaryoten, Punkt 288; Profile `ziel`, `dna`, `viel`):** Drei Läufe vom Schritt zum Eukaryoten bis nach *D. caveatum* (21 Generationen), verglichen mit v0.74.0. Stufe 1 und 2 sind unverändert.
   - **Woher die Bausteine kommen (Mittel über die aktive Zeit, bei allen Profilen fast gleich):** Bis v0.74.0 kamen alle Aminosäuren aus dem Zytoplasma, ebenso alle Biomasse, im Verbund zusammen mit den Fresszellen.
 

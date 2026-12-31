@@ -123,8 +123,14 @@ export const MIMI = {
  * Stufe 3: Gegner so stark wie Welle n + offset der Stufe 1, Einstieg wie in Stufe 2.
  * v0.66.0 (Punkt 274f): 26 → 60, introWaves 6 → 3. Ein frischer Eukaryot bringt alle Kampf-Gene mit und schaffte in
  * Stufe 2 Welle 55–60 (= Stufe-1-Welle 73–78); mit 26 fielen die ersten 34 Wellen in zwei Minuten.
+ * v0.77.0 (Punkt 295): steep 3 → 2,4, weil alte Kampf-Gene nur noch halb zählen (OLD_COMBAT).
  */
-export const STAGE3_WAVE = { offset: 60, introWaves: 3, steepFrom: 5, steepTo: 20, steep: 3, gateMax: 10 };
+export const STAGE3_WAVE = { offset: 60, introWaves: 3, steepFrom: 5, steepTo: 20, steep: 2.4, gateMax: 10 };
+/**
+ * v0.77.0 (Punkte 294/295): Ab Stufe 3 zählen die Schaden- und LP-Gene früherer Stammbäume im Kampf nur halb (Exponent;
+ * zwei Stufen wirken wie eine). Sie sind dann billig und multiplizieren sich, sonst hinge der Kampf fast nur an ihnen.
+ */
+export const OLD_COMBAT = { from: 3, pow: 0.5 };
 /** Zusätzliche Wellenstufen im steilen Abschnitt der Stufe 3 */
 function stage3Steep(n: number): number {
   const w = STAGE3_WAVE;
@@ -182,7 +188,7 @@ const BOSSES4: Record<number, { name: string; kind: EnemyKind; info: string }> =
  * `step`: Danach steigt die Stärke je Welle auf das 2,4-Fache statt ×1,56, weil die Schutzzellen mit jeder Generation
  * um mehrere Zehnerpotenzen stärker werden. So liegt Dictyostelium caveatum etwa zwölf Generationen nach dem Eintritt.
  */
-export const STAGE4_WAVE = { offset: 97, introWaves: 14, step: 2 };
+export const STAGE4_WAVE = { offset: 76, introWaves: 14, step: 2 }; // v0.77.0: offset 97 → 76 (Punkt 295, OLD_COMBAT)
 const ENEMY2 = ['Streptokokken-Kette', 'Staphylokokken-Traube', 'Spirochäten', 'Myxobakterien'];
 const BOSSES2: Record<number, string> = {
   5: 'Streptokokken-Biofilm',
