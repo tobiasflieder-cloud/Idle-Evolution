@@ -45,6 +45,7 @@
      2. **Neuer Kampf-Ausbau „NADPH-Oxidase (oxidativer Burst)“** (FAD + Häm): Fresszellen erzeugen mit der NADPH-Oxidase Superoxid und töten aufgenommene Bakterien damit ab (gibt es bei Amöben wie *Dictyostelium* und bei unseren Fresszellen). Wirkung: Schaden der Jägerzellen +1 % je Stufe, additiv, viele Stufen; ab Stufe 3 bzw. mit V-ATPase/Lysosomen freigeschaltet. Optional zweiter: **Myeloperoxidase** (Häm): Hypochlorit, Schaden gegen zähe Gegner (Biofilm, Mykobakterien).
      3. Prüfen, ob die Cofaktor-Erträge (Erfahrung, Aufträge) über Stufe 100 hinaus mitwachsen, sonst kommt man nicht weiter.
    - **Tobi (31.12.): zusätzlich Tempo und Ertrag schwächer und Auftragszeiten länger**, damit das Labor länger bis Stufe 100 braucht. Heute `tempo`/`ertrag`: +2 % je Stufe, ×1,2 alle 25 Stufen (bei 100: ×6,2 je Ausbau). Vorschlag Claude: +1 % je Stufe, ×1,1 alle 25 (bei 100: ×2,9), Auftragsdauern (`RECIPE.dur`) etwa ×1,5; Erträge je Auftrag so anpassen, dass Cofaktoren pro Stunde für neue Spieler nicht einbrechen (Sim). Achtung: Tobi hat Tempo/Ertrag schon nahe 100, seine Aufträge werden dadurch spürbar langsamer (bewusst in Kauf genommen?).
+   - **Tobi (31.12.): ja zu allem** – Rückschritt bei Tempo/Ertrag in Ordnung; **beide Kampf-Ausbauten** (NADPH-Oxidase und Myeloperoxidase).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
