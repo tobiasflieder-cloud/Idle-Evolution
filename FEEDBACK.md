@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 300.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 301.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -37,6 +37,7 @@
    - **Simulation v0.77.0:** Mit voller Wirkung lagen zwischen „alle alten Kampf-Gene“ und „keine“ etwa 5 Tage bis zum Wimpertierchen, und *D. caveatum* fiel ohne sie nicht. Umgesetzt ist deshalb (c): Schaden- und LP-Gene früherer Stammbäume zählen ab Stufe 3 im Kampf halb, die Wellen in Stufe 3 und 4 sind dafür leichter. Danach fällt das Wimpertierchen im Ziel-Profil nach 5 (mit) bzw. 8 Tagen (ohne), das Mimivirus nach 15 bzw. 18 Tagen, kurz vor *csaA*.
    - **Offen:** Tobis Protokoll aus dem Kampf-Test auswerten und mit diesen Zahlen vergleichen.
 299. **Genom-Strang: Bonus je Abschnitt nicht gut sichtbar (Tobi, 31.12.):** Heute stehen nur die Summe („Jetzt ×1,49 k auf alles, +35 % DNA“) und der nächste Abschnitt im Text darunter. Vorschlag Claude: (1) Unter jedem Abschnitt auf dem Strang klein, was er bringt („×1,18 · +1 %“), Meilensteine mit ihrem Namen/Symbol; (2) Tippen auf einen Abschnitt öffnet ein kleines Fenster: Bonus dieses Abschnitts, Schwelle in kbp, ggf. Meilenstein mit Freischaltung; (3) Zeile „Je Abschnitt: ×1,18 auf alles · +1 % DNA“ direkt unter der Überschrift. Für das Update nach v0.77.0.
+300. **Kopfleiste nach v0.77.0: Zahlen unterschiedlich groß, farbige Schrift unruhig (Tobi, 31.12., Screenshot):** In der Kopfleiste schrumpft die Schrift je nach Länge (954 kg groß, 3,13e17 und 2,48e20 U kleiner), und die Werte sind farbig (Folge von 298 Teil 3). **Entschieden (Tobi):** Farbige Schrift weg, **der farbige Hintergrund bzw. Rahmen reicht**; Schrift weiß (Rate darunter hellgrau, Warnungen wie „AS“ bleiben farbig). **Alle Werte der Kopfleiste gleich groß**: feste Schriftgröße, die auch für die längste Form passt (z. B. „2,48e20 U“), statt automatisch zu verkleinern; Einheit „U“ ggf. kleiner/hochgestellt. Regel in `docs/design/optik.md` anpassen: Farbe der Ressource über Hintergrund/Rahmen/Piktogramm, nicht über die Schrift; gilt auch für Kacheln, Tabellen und Kampf (298 Teil 3 entsprechend ändern).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
