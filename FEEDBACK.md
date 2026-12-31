@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 299.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 300.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -34,6 +34,7 @@
 288. **Dreiklang, Teil 3: Flexiblere Kosten (Tobi, 28.12., Eukaryot):** Einige Ertrag- und Spezial-Upgrades auch mit Lipiden oder Enzymen bezahlbar (z. B. Membran-Pfade mit Lipiden, Synthese-Pfade mit Enzymen), damit nicht alles an Proteinen hängt.
    - **Tobi (28.12.): vorerst nicht bauen.** Teile 1 (weitere Organellen liefern Bausteine) und 2 (neue Gene) sind mit v0.75.0 umgesetzt, siehe `docs/archiv/erledigt.md`.
 294. **Alte Stammbäume voller billiger Kampf-Gene (Tobi, 31.12., Eukaryot, hängt am Boss Welle 20):** Schon Stammbaum 1 hat sehr viele Kampf-Upgrades; als Eukaryot könnte Tobi davon sehr viele auf einmal kaufen und damit das Kampf-Balancing der Stufe 3 aushebeln. Befund im Code (korrigiert): Der Sim-Bot kauft in Stufe 3 im normalen Ablauf **alle** offenen Gene aller Stammbäume, das billigste zuerst (`sim.test.ts`, Zweig `stageOf(s) >= 3`); nur beim Start aus einem Zwischenstand (`SIM_SNAP_IN`) gibt er Rest-DNA ausschließlich für Stufe-3-Gene aus. In Stufe 2 mit Mitochondrium kauft er alte Bäume nur bis 2 % der DNA. Die Sim rechnet die alten Kampf-Gene in Stufe 3 also eher **voll** mit; dass Tobi am Wimpertierchen hängt, kann daran liegen, dass er sie (noch) nicht gekauft hat. Tobi testet es im Spiel (alles Bezahlbare in alten Bäumen kaufen) und schickt danach ein Protokoll. Dann entscheiden: (a) Bot kauft auch alte Bäume mit und Wellen neu einstellen, oder (b) Preise alter Bäume mit dem Stufen-Maßstab mitwachsen lassen, oder (c) Kampf-Gene alter Stufen in Stufe 3 abgeschwächt.
+299. **Genom-Strang: Bonus je Abschnitt nicht gut sichtbar (Tobi, 31.12.):** Heute stehen nur die Summe („Jetzt ×1,49 k auf alles, +35 % DNA“) und der nächste Abschnitt im Text darunter. Vorschlag Claude: (1) Unter jedem Abschnitt auf dem Strang klein, was er bringt („×1,18 · +1 %“), Meilensteine mit ihrem Namen/Symbol; (2) Tippen auf einen Abschnitt öffnet ein kleines Fenster: Bonus dieses Abschnitts, Schwelle in kbp, ggf. Meilenstein mit Freischaltung; (3) Zeile „Je Abschnitt: ×1,18 auf alles · +1 % DNA“ direkt unter der Überschrift. Für das Update nach v0.77.0.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
