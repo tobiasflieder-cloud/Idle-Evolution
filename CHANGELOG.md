@@ -78,6 +78,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.76.0 | `e4f87cd` |
 | v0.77.0 | `a3da37b` |
 | v0.78.0 | `8ebff30` |
+| v0.78.1 | `71316bb` |
 
 ## v0.78.1 – Kopfleiste und Stoffwechsel-Kästchen repariert (Punkt 303)
 - **Kopfleiste:** Piktogramm wieder vorn links in Ressourcenfarbe, kein Wasserzeichen. Einheit so groß wie die Zahl. Alle Werte bleiben gleich groß und weiß, dafür insgesamt etwas kleiner; Abstände und Zahnrad schmaler.
