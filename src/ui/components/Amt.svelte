@@ -32,11 +32,13 @@
     padding: 0 6px 0 4px;
     line-height: 1.45;
     white-space: nowrap;
-    color: color-mix(in srgb, var(--c) 78%, var(--ink));
+    /* Punkt 300: Die Farbe der Ressource zeigen Fläche, Rahmen und Piktogramm, nicht die Schrift */
+    color: var(--ink);
     vertical-align: middle;
   }
   .amt.md { padding: 2px 8px 2px 5px; font-size: 0.95rem; }
   /* Mindestbreite und gleichbreite Ziffern (Feedback 167): 999 → 1,00 k verschiebt nichts daneben */
+  .amt :global(.icon) { color: var(--c); }
   .v { text-align: center; }
   .amt.strong .v { font-weight: 700; }
   .u { font-size: 0.88em; font-weight: 600; margin-left: 0.2em; opacity: 0.85; }

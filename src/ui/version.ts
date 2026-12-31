@@ -5,6 +5,15 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.78.0': [
+    'Labor: Das neue Gen „Enzym-Kondensate“ im Stammbaum 3 schaltet für alle Ausbauten, die bei Stufe 100 enden, 100 weitere Stufen frei, mit voller Wirkung.',
+    'Das Labor läuft langsamer als bisher: „Mehr Synthese-Enzyme“ und „Weniger Nebenprodukte“ wirken schwächer (bei Stufe 100 je ×2,9 statt ×6,2), und Aufträge dauern anderthalbmal so lang. NAD⁺, FAD und Coenzym A bringen dafür 3 statt 2 je Auftrag. Deine Stufen bleiben erhalten.',
+    'Als Ausgleich sind die Wellen im Eukaryoten leichter, und csaA kostet gut ein Viertel weniger DNA.',
+    'Zwei neue Labor-Ausbauten für den Kampf, sobald du Lysosomen hast: Die NADPH-Oxidase hebt den Schaden, die Myeloperoxidase wirkt gegen zähe Gegner wie Mykobakterien, Biofilme und viele Bosse.',
+    'Genom-Strang: Unter jedem Abschnitt steht, was er bringt. Tippe auf einen Abschnitt für Schwelle, Bonus und Freischaltung.',
+    'Kopfleiste: Alle Zahlen sind gleich groß und weiß. Die Ressource erkennst du an Hintergrund, Rahmen und Piktogramm, das gilt jetzt überall im Spiel.',
+    'Zell-Kacheln zeigen alle Wirkungen, zum Beispiel beim Golgi-Apparat auch den Schaden der Jägerzellen und bei den Globinen den Schutz vor Gift.',
+  ],
   '0.77.0': [
     'Chronik: Oben siehst du jetzt, wie lange du in jeder Stufe warst, vom Bakterium bis zum Zellverbund, und wie lange du insgesamt spielst.',
     'Ruhigere Anzeige: Der Preis steht groß im Kauffeld und in der Farbe der Ressource. Die Stufe steht als Marke wie „82 / 100“, mit einem Balken bis zum nächsten Ziel.',

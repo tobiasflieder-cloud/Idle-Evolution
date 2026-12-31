@@ -14,12 +14,13 @@
   import CellZoom from '../components/CellZoom.svelte';
   import BuyAmount from '../components/BuyAmount.svelte';
   import Amt from '../components/Amt.svelte';
+  import FxMark from '../components/FxMark.svelte';
   import CellTypes from '../components/CellTypes.svelte';
   import { cellTypesOf, quoteCell, quoteCellLevel, quoteFruit } from '../../core/actions';
   import UpgradesView from '../components/UpgradesView.svelte';
   import { specialPathsActive } from '../../core/actions';
   import AutoBadge from '../components/AutoBadge.svelte';
-  import { effectOf, hintBad, hintText, mainEffect } from '../structInfo';
+  import { effectOf, hintText, mainEffect, tileWarn } from '../structInfo';
   import { log } from '../log';
   import { wechselText } from '../wechsel';
 
@@ -29,6 +30,8 @@
     { id: 'special', name: 'Spezial' },
   ];
 
+  /** Strukturen mit einer Zeile Wirkung und möglichem Hinweis: zweite Zeile bleibt frei, damit nichts springt */
+  const HINTED: StructureId[] = ['ribosom', 'chaperon', 'fettsaeure'];
   const SHORT: Record<PathId, string> = { eff: '↑', eco: '↓', special: '✦' };
   const LABEL: Record<PathId, string> = { eff: 'Ertrag', eco: 'Sparsamkeit', special: 'Spezial' };
 
@@ -187,14 +190,17 @@
     {@const nm = nextMilestone(d.id, st.count, stage)}
     {@const prev = [...(d.milestones ?? [])].reverse().find((m) => m.at <= st.count)?.at ?? 0}
     {@const two = !!q.lipids && q.lipids.gt(0)}
+    {@const lines = mainEffect(s, d)}
+    {@const warn = tileWarn(s, d, h)}
     <div class="tile" data-focus="struct-{d.id}">
       <button class="name" onclick={() => nameClick(d.id)} aria-label="{d.name}, {st.count} Stück: Upgrades öffnen">
         <Icon id={structIcon(d.id, stage)} size={26} />
         <b class="nm" class:lg={d.name.length > 10}>{d.name}</b><span class="count num">{st.count}</span>
         {#if hasUpgrade(d)}<span class="dot" aria-label="Upgrade bezahlbar"></span>{/if}
       </button>
-      <!-- feste Zeile: rot, wenn etwas fehlt, sonst was die Struktur leistet -->
-      <div class="tiny main" class:bad={hintBad(h)} title={hintText(h)}>{#if hintBad(h)}{hintText(h)}{:else}{#each mainEffect(s, d) as g}{#if typeof g === 'string'}<span>{g}</span>{:else}<Amt res={g.res} value={g.value} />{/if}{/each}{/if}</div>
+      <!-- alle Wirkungen in ein bis zwei festen Zeilen (Punkt 301). Fehlt etwas, steht es rot darunter: in der zweiten Zeile,
+           bei zwei Zeilen Wirkung statt des Meilensteins -->
+      <div class="tiny main" class:hold={HINTED.includes(d.id)} title={hintText(h)}>{#each lines as line}<span class="ml">{#each line as g}{#if 'fx' in g}<FxMark fx={g.fx} value={g.value} />{:else}<Amt res={g.res} value={g.value} />{/if}{/each}</span>{/each}{#if warn && lines.length < 2}<span class="warn">{warn}</span>{/if}</div>
       <div class="marks tiny">
         {#each PATHS.filter((p) => d[p.id]) as p (p.id)}
           {@const open = pathUnlocked(s, d.id, p.id)}
@@ -206,7 +212,7 @@
       <button class="btn green buy" disabled={!q.ok} onclick={() => buy(d.id)}>
         +{q.n || 1} <span class="costs" class:two class:long={fmtMass(q.cost).length > 7}><span class:short={s.run.biomass.lt(q.cost)}><Amt res="biomasse" value={fmtMass(q.cost)} /></span>{#if two}<span class:short={q.lipids!.gt(s.run.lipids)}><Amt res="lipid" value={fmt(q.lipids!)} /></span>{/if}</span>
       </button>
-      <div class="msrow num" class:none={!nm} title={nm ? `Nächster Meilenstein: ${nm.name} bei ${nm.at}` : ''}>{#if nm}<span class="msbar"><span style:width="{((st.count - prev) / (nm.at - prev)) * 100}%"></span></span><span class="mst">★ {st.count} / {nm.at}</span>{/if}</div>
+      {#if warn && lines.length > 1}<div class="msrow warn" title={hintText(h)}>{warn}</div>{:else}<div class="msrow num" class:none={!nm} title={nm ? `Nächster Meilenstein: ${nm.name} bei ${nm.at}` : ''}>{#if nm}<span class="msbar"><span style:width="{((st.count - prev) / (nm.at - prev)) * 100}%"></span></span><span class="mst">★ {st.count} / {nm.at}</span>{/if}</div>{/if}
     </div>
   {/if}
 {/each}
@@ -249,7 +255,7 @@
   .row-head.sticky { position: sticky; z-index: 2; margin: 0 -16px 8px; padding: 6px 18px; background: var(--paper); border-bottom: 1px solid var(--line-soft); }
   /* Kacheln (Punkt 285): zwei gleich breite Spalten, alle Zeilen mit fester Höhe */
   .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .tile { position: relative; min-width: 0; display: grid; grid-template-rows: 32px 20px 20px 42px 12px; gap: 4px; border: 1.2px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 14px; background: var(--paper-2); padding: 6px 8px 7px; }
+  .tile { position: relative; min-width: 0; display: grid; grid-template-rows: 32px minmax(20px, 1fr) 20px 42px 12px; gap: 4px; border: 1.2px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 14px; background: var(--paper-2); padding: 6px 8px 7px; }
   .tile.locked { border-style: dashed; grid-template-rows: 32px minmax(0, 1fr) 42px; }
   .tile.dim { opacity: 0.6; }
   .name { display: flex; gap: 5px; align-items: center; background: none; border: none; padding: 0; min-height: 32px; text-align: left; min-width: 0; color: var(--ink); }
@@ -260,8 +266,11 @@
   .nm.lg { font-size: 0.8rem; }
   .count { flex: none; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.9rem; }
   .short { line-height: 1.3; }
-  .main { display: flex; gap: 3px; align-items: center; white-space: nowrap; overflow: hidden; color: var(--ink-2); }
-  .main.bad { display: block; color: var(--bad); text-overflow: ellipsis; line-height: 20px; }
+  .main { display: grid; align-content: center; gap: 3px; white-space: nowrap; overflow: hidden; color: var(--ink-2); }
+  .ml { display: flex; gap: 3px; align-items: center; height: 20px; overflow: hidden; }
+  .main.hold { min-height: 43px; }
+  .warn { display: block; min-width: 0; color: var(--bad); font-size: 0.68rem; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msrow.warn { display: block; line-height: 13px; }
   .main { font-size: 0.68rem; letter-spacing: -0.01em; }
   .main :global(.amt) { flex: none; font-size: 0.64rem; padding: 0 4px 0 2px; }
   .marks { display: flex; gap: 3px; align-items: center; overflow: hidden; white-space: nowrap; }

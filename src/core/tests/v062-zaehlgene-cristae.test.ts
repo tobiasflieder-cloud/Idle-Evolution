@@ -7,7 +7,7 @@ import { countBonus, countParts, countRule, countShare, counterValue, countTarge
 import { COUNTERS, GENE, GENES, META, META_VAL, type CountTarget, type GeneId } from '../data';
 import { energyOptions } from '../energy';
 import { buyGene, dnaBreakdown, geneCost, geneOpen, quoteMeta } from '../actions';
-import { labGeneMult, startOrder, synthTick, SYNTH_UP, upMultAt } from '../synth';
+import { labGeneMult, startOrder, synthTick, upMultAt } from '../synth';
 import { fromJSON, serialize } from '../save';
 import { treeEdges } from '../treeLayout';
 import barSrc from '../../ui/components/ResourceBar.svelte?raw';
@@ -190,8 +190,7 @@ describe('v0.62.0: kleine zählende Gene (Punkt 248)', () => {
 });
 
 describe('v0.62.0: NAD⁺-Pool (Punkt 249)', () => {
-  it('100 Stufen: bis 25 je +2 %, danach +1 %, alle 25 Stufen ×1,2', () => {
-    expect(SYNTH_UP.nadpool.max).toBe(100);
+  it('bis 25 je +2 %, danach +1 %, alle 25 Stufen ×1,2', () => {
     expect(upMultAt('nadpool', 25)).toBeCloseTo(1.5 * 1.2); // wie bisher
     expect(upMultAt('nadpool', 26)).toBeCloseTo(1.51 * 1.2);
     expect(upMultAt('nadpool', 100)).toBeCloseTo(2.25 * Math.pow(1.2, 4));
@@ -203,6 +202,6 @@ describe('v0.62.0: Protein-Kachel (Punkt 250)', () => {
   it('zeigt immer die Rate, der Mangel ist nur ein Kürzel ohne Zahl', () => {
     expect(barSrc).toContain("aminoShort ? 'AS' : undefined");
     expect(barSrc).not.toContain('c.warn ??');
-    expect(barSrc).toContain('class:short');
+    expect(barSrc).toContain('class="wtag"');
   });
 });

@@ -409,7 +409,7 @@ export const STAGE2_STRUCT: Partial<Record<StructureId, Partial<StructureDef>>> 
   },
   nukleoid: {
     name: 'Zellkern',
-    short: 'Biomasse und DNA beim Generationswechsel ×1,1 je Ausbaustufe (Boni addieren sich)',
+    short: 'DNA beim Generationswechsel ×1,1 je Ausbaustufe (Boni addieren sich)',
     info: 'Die Kernhülle, eine Doppelmembran mit Kernporen, umschließt das Erbgut. Jede Ausbaustufe bringt mehr Kernporen und geordnetes Chromatin: mehr Genexpression und mehr DNA beim Generationswechsel.',
   },
   chaperon: {

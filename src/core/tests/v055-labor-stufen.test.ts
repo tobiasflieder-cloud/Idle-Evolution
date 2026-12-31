@@ -7,7 +7,7 @@ import { fromJSON, serialize, oldSynthMult, OLD_SYNTH_PER } from '../save';
 import { simulateOffline } from '../offline';
 import { GENE } from '../data';
 import {
-  RECIPE, startOrder, synthTick, buySynthUp, synthMult, upMultAt, nextMilestone, recipeYield, expMult, SYNTH_UP,
+  RECIPE, startOrder, synthTick, buySynthUp, synthMult, upMultAt, isLong, nextMilestone, recipeYield, expMult, SYNTH_UP,
   SYNTH_MS, type SynthUpId,
 } from '../synth';
 
@@ -53,9 +53,9 @@ describe('v0.55.0: Labor bleibt dauerhaft', () => {
 });
 
 describe('v0.55.0: ~100 Stufen mit Meilensteinen', () => {
-  it('Ertrag-Upgrades reichen bis Stufe 100', () => {
+  it('Ertrag-Upgrades reichen bis Stufe 100, mit Gen bis 200 (Punkt 302)', () => {
     for (const id of ['tempo', 'ertrag', 'glykolyse', 'ero1', 'acetyl', 'cytochrom', 'carboxylase', 'transaminase', 'purin', 'methyl'] as SynthUpId[]) {
-      expect(SYNTH_UP[id].max).toBe(100);
+      expect(isLong(id)).toBe(true);
     }
   });
 
@@ -72,7 +72,7 @@ describe('v0.55.0: ~100 Stufen mit Meilensteinen', () => {
     }
     expect(nextMilestone('glykolyse', 0)).toBe(SYNTH_MS);
     expect(nextMilestone('glykolyse', 30)).toBe(50);
-    expect(nextMilestone('glykolyse', 100)).toBeNull();
+    expect(nextMilestone('glykolyse', 100, 100)).toBeNull();
   });
 
   it('Preise steigen exponentiell', () => {
@@ -145,7 +145,7 @@ describe('v0.55.0: Willkommen zurück zeigt das Labor', () => {
     s.run.synth.up.plaetze = 1;
     s.run.synth.slots[0].repeat = true;
     startOrder(s, 0, 'nad');
-    const r = simulateOffline(s, 3 * 3600);
+    const r = simulateOffline(s, 4 * 3600);
     expect(r?.lab).toBeTruthy();
     const nad = r!.lab!.made.find((m) => m.id === 'nad');
     expect(nad).toBeTruthy();

@@ -1,7 +1,7 @@
 // Punkt 298.4 (v0.77.0): Die Stufe steht als Marke „82 / 100“ bis zum nächsten Ziel (Meilenstein, Knick oder Ende),
 // dazu ein kleiner Balken und klein das Ziel („nächster ×1,2 bei 100“).
 import { TRAIT_BLOCK } from '../core/data';
-import { SYNTH_UP, SYNTH_MS, nextMilestone, type SynthUpId } from '../core/synth';
+import { SYNTH_MS, SYNTH_UP, nextMilestone, type SynthUpId } from '../core/synth';
 import { fmtFactor } from '../core/num';
 
 export interface Goal { lvl: number; /** voriges Ziel */ from: number; /** nächstes Ziel, null = keins mehr */ to: number | null; text: string }
@@ -23,9 +23,8 @@ export function knickGoal(lvl: number, knick?: number, max?: number): Goal {
   return { lvl, from: 0, to: null, text: '' };
 }
 
-/** Labor: alle 25 Stufen ein Sprung, sonst Knick oder letzte Stufe */
-export function labGoal(id: SynthUpId, lvl: number): Goal {
-  const u = SYNTH_UP[id], ms = nextMilestone(id, lvl);
-  if (ms !== null) return { lvl, from: ms - SYNTH_MS, to: ms, text: `${fmtFactor(u.ms ?? 1)} bei ${ms}` };
-  return knickGoal(lvl, u.knee, u.max);
+/** Labor: alle 25 Stufen ein Sprung, ohne Sprünge zählt die Grenze `max` (100, mit dem Gen Enzym-Kondensate 200) */
+export function labGoal(id: SynthUpId, lvl: number, max = SYNTH_UP[id].max): Goal {
+  const ms = nextMilestone(id, lvl, max);
+  return ms !== null ? { lvl, from: ms - SYNTH_MS, to: ms, text: `${fmtFactor(SYNTH_UP[id].ms ?? 1)} bei ${ms}` } : knickGoal(lvl, undefined, max);
 }

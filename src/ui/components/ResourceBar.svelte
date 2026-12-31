@@ -213,8 +213,11 @@
   const cols = $derived(COLS.map((id) => chips.find((c) => c.id === id && c.show) ?? null));
   /** Punkt 298.7: überall dieselbe Schreibweise, mit Einheit und Leerzeichen („5,10e19 U“, „+113 g/s“) */
   const withU = (id: ResId, x: string) => { const [a, b] = splitRate(x); return RES_UNIT[id] ? `${a} ${RES_UNIT[id]}${b}` : x; };
-  /** Zeichen (Komma und Leerzeichen zählen halb): Die Schrift richtet sich danach, damit bei 360 px nichts abgeschnitten wird */
-  const len = (x: string) => [...x].reduce((n, c) => n + (c === ',' || c === ' ' || c === '/' ? 0.5 : 1), 0);
+  /** Punkt 300: Zahl und Einheit („2,48e20“ + „U“, „93,2“ + „kg“): Die Einheit steht kleiner, damit alle Zahlen gleich groß sein können */
+  const split = (id: ResId, x: string): [string, string] => {
+    const m = (id === 'biomasse' || RES_UNIT[id] ? /^(.*\d(?: [kMGT](?= U))?) ?((?:[pnµmkMG]?g|G?t|U)?(?:\/s)?)$/ : /^(.*?)(\/s)?$/).exec(x);
+    return m ? [m[1], m[2] ?? ''] : [x, ''];
+  };
   /** Antippen der Leiste: Übersicht auf bzw. zu; die angetippte Ressource ist darin ausgeklappt */
   function toggle(id: ResId) {
     if (panel) { panel = false; sel = null; }
@@ -239,12 +242,12 @@
           {@const d = RES[c.id]}
           <button class="item" class:bio={c.id === 'biomasse'} class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}{c.warn ? ', Aminosäuren fehlen' : ''}" onclick={() => toggle(c.id)}>
             {#if c.empty}
-              <span class="line1"><span class="ic"><Icon id={d.icon} size={17} /></span><span class="val neg">leer</span></span>
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={24} /></span><span class="val neg">leer</span></span>
               <span class="rate num neg">−{fmt(c.empty.missing)}/s</span>
             {:else}
-              {@const v = withU(c.id, c.short)}
-              <span class="line1"><span class="ic"><Icon id={d.icon} size={14} /></span><span class="val num" style:--n={len(v)}>{v}</span></span>
-              {#if c.rate}{@const rt = withU(c.id, c.rate)}<span class="rate num" style:--n={len(rt) + (c.warn ? 2 : 0)} class:neg={c.bad} class:short={!!c.warn && !c.bad} class:pos={!c.bad && c.id === 'aminosaeure'}>{rt}{#if c.warn}<b class="wtag" title="Aminosäuren fehlen">{c.warn}</b>{/if}</span>{/if}
+              {@const v = split(c.id, withU(c.id, c.short))}
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={24} /></span><span class="val num">{v[0]}{#if v[1]}<small>{v[1]}</small>{/if}</span></span>
+              {#if c.rate}{@const rt = split(c.id, withU(c.id, c.rate))}<span class="rate num" class:neg={c.bad}>{rt[0]}{#if rt[1]}<small class:hide={!!c.warn}>{rt[1]}</small>{/if}{#if c.warn}<b class="wtag" title="Aminosäuren fehlen">{c.warn}</b>{/if}</span>{/if}
             {/if}
           </button>
         {:else}
@@ -285,7 +288,7 @@
           <span class="ic"><Icon id={d.icon} size={20} /></span>
           <span class="pname">{d.name}</span>
           <span class="pval num">{c.id === 'atp' ? per(L.atpSupply) : c.empty ? 'leer' : c.short}{#if RES_UNIT[c.id] && !c.empty}<small class="u">{RES_UNIT[c.id]}</small>{/if}</span>
-          <span class="prate num" class:neg={bad && c.id !== 'biomasse'} class:short={!!c.warn && !bad}>{c.id === 'atp' ? `${fmt(atpLoad * 100, 0)} %` : c.empty ? `−${fmt(c.empty.missing)}/s` : c.rate && RES_UNIT[c.id] ? `${splitRate(c.rate)[0]} ${RES_UNIT[c.id]}${splitRate(c.rate)[1]}` : c.rate ?? ''}{#if c.warn}<b class="wtag" title="Aminosäuren fehlen">{c.warn}</b>{/if}</span>
+          <span class="prate num" class:neg={bad && c.id !== 'biomasse'}>{c.id === 'atp' ? `${fmt(atpLoad * 100, 0)} %` : c.empty ? `−${fmt(c.empty.missing)}/s` : c.rate && RES_UNIT[c.id] ? `${splitRate(c.rate)[0]} ${RES_UNIT[c.id]}${splitRate(c.rate)[1]}` : c.rate ?? ''}{#if c.warn}<b class="wtag" title="Aminosäuren fehlen">{c.warn}</b>{/if}</span>
         </button>
         {#if sel === c.id}
           <div class="detail" style:--c={d.color} style:--cs={d.soft}>
@@ -340,35 +343,33 @@
     gap: 1px;
     min-width: 0;
     overflow: hidden;
-    background: color-mix(in srgb, var(--c) 9%, transparent);
-    border: 1.2px solid color-mix(in srgb, var(--c) 55%, transparent);
+    background: color-mix(in srgb, var(--c) 15%, transparent);
+    border: 1.2px solid color-mix(in srgb, var(--c) 65%, transparent);
     border-radius: 10px;
     padding: 2px 3px;
     min-height: 44px;
     text-align: left;
-    color: var(--c);
+    color: var(--ink);
   }
   .item.empty { background: none; border: 1.2px dashed var(--line-soft); opacity: 0.5; }
-  .item.on, .atprow.on { background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .item.on, .atprow.on { background: color-mix(in srgb, var(--c) 28%, transparent); }
   .ic { flex: none; display: inline-flex; color: var(--c); }
   .line1 { display: flex; align-items: center; gap: 2px; min-width: 0; line-height: 1.15; }
-  /* Schrift passt sich der Zeichenzahl und der Spaltenbreite an (Punkt 298.7) */
-  .val { font-weight: 700; font-size: min(0.95rem, calc((100cqw - 17px) / var(--n, 4) / 0.62)); color: var(--c); white-space: nowrap; letter-spacing: -0.01em; }
-  .rate { font-size: min(0.7rem, calc(100cqw / var(--n, 6) / 0.61)); color: var(--c); white-space: nowrap; font-weight: 600; }
-  /* schmale Handys: Das Piktogramm liegt blass hinter der Zahl, damit „7,09e25 U“ lesbar bleibt */
-  @container (max-width: 63px) {
-    .line1 .ic { position: absolute; right: 2px; bottom: 2px; opacity: 0.26; transform: scale(1.9); transform-origin: 100% 100%; }
-    .line1 .val { position: relative; font-size: min(0.9rem, calc(100cqw / var(--n, 4) / 0.62)); }
-    .rate { position: relative; }
-  }
+  /* Punkt 300: weiße Zahlen in einer festen Größe, die auch für „2,48e20 U“ reicht; die Farbe tragen Fläche, Rahmen und
+     das blasse Piktogramm hinter der Zahl */
+  .line1 .ic { position: absolute; right: 1px; bottom: 1px; opacity: 0.32; }
+  .val, .rate { position: relative; white-space: nowrap; }
+  .val { font-weight: 700; font-size: 0.95rem; color: var(--ink); letter-spacing: -0.01em; }
+  .val small { font-size: 0.72em; font-weight: 600; margin-left: 0.16em; }
+  .rate { font-size: 0.7rem; color: var(--ink-2); font-weight: 600; }
+  .rate small { font-size: 0.85em; margin-left: 0.1em; }
+  @container (max-width: 71px) { .val { font-size: 0.85rem; } .rate { font-size: 0.64rem; } .hide { display: none; } }
+  @container (max-width: 63px) { .val { font-size: 0.8rem; letter-spacing: -0.02em; } .rate { font-size: 0.6rem; letter-spacing: -0.02em; } }
   @media (max-width: 380px) { .gear { width: 36px; } .toprow { gap: 4px; } .cols { gap: 3px; } .bar { padding-left: 7px; padding-right: 7px; } }
   .rate.neg, .val.neg { color: var(--bad); }
-  /* Punkt 250: Rate bleibt sichtbar, Mangel nur markiert */
-  .rate.short, .prate.short { color: var(--ochre); }
   .wtag { color: var(--bad); font-size: 0.85em; margin-left: 2px; }
   .u { font-size: 0.88em; font-weight: 600; margin-left: 0.25em; opacity: 0.8; }
   .baltext { color: var(--ink-2); margin-top: 1px; }
-  .rate.pos { color: var(--good); }
   .botrow { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line-soft); }
   .autobtn {
     flex: none; min-width: 44px; height: 24px; margin-top: 2px; padding: 0 5px; border-radius: 999px; white-space: nowrap;
@@ -382,7 +383,8 @@
     background: none; border: none; border-radius: 10px; padding: 2px 2px 1px; min-height: 26px;
     color: var(--c);
   }
-  .atpval { flex: none; font-size: 0.78rem; font-weight: 700; color: var(--c); white-space: nowrap; min-width: 4.5em; text-align: right; }
+  .atpval { flex: none; font-size: 0.78rem; font-weight: 700; color: var(--ink); white-space: nowrap; min-width: 4.5em; text-align: right; }
+  .low .atpval { color: var(--bad); }
   .cover { flex: 1; display: block; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; }
   .cover span { display: block; height: 100%; background: var(--c); border-radius: 99px; box-shadow: 0 0 6px var(--c); }
   /* Warnpunkt (Feedback 189): Überlagerung, ändert keine Breite */
@@ -395,8 +397,8 @@
   .prow.on { background: color-mix(in srgb, var(--c) 12%, transparent); }
   .prow.warn .pname { color: var(--bad); }
   .pname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.88rem; }
-  .pval { color: var(--c); text-align: right; white-space: nowrap; font-weight: 700; font-size: 0.88rem; }
-  .prate { text-align: right; white-space: nowrap; font-size: 0.76rem; font-weight: 600; color: var(--c); }
+  .pval { color: var(--ink); text-align: right; white-space: nowrap; font-weight: 700; font-size: 0.88rem; }
+  .prate { text-align: right; white-space: nowrap; font-size: 0.76rem; font-weight: 600; color: var(--ink-2); }
   .prate.neg { color: var(--bad); }
   .pfoot { margin: 4px 4px 0; }
   .tiny { font-size: 0.72rem; }

@@ -21,5 +21,5 @@
 
 <style>
   .seed { display: flex; gap: 8px; align-items: center; margin: 8px 0; padding: 6px 8px; border: 1px solid var(--line-soft); border-radius: 12px; line-height: 1.35; }
-  b { color: var(--r-reichweite); }
+  b { color: var(--ink); }
 </style>

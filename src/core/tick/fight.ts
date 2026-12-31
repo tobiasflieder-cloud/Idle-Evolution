@@ -42,6 +42,8 @@ export function creatureStatsFor(s: GameState, traits: Record<TraitId, number>):
   const taken = kat / m('kapsel');
   // Feedback 188: zählende Boni auf die Kampfkraft (Lebenspunkte und Schaden gleich)
   const cb = countBonus(s, 'kampf') * labMult(s, 'kampf');
+  // Punkt 302: NADPH-Oxidase, addiert sich beim Schaden zum Myoglobin
+  dpsOut *= labMult(s, 'kampf', 'schaden') / labMult(s, 'kampf');
   // Stufe 4: Schutzzellen. Typ-Stufe und cAMP-Wellen wirken wie bei allen Zelltypen, dazu der Zweig Abwehr
   if (stageOf(s) === 4) {
     const w = cellFactor(s, 'schutz') * geneMult(s, 'tirA') * cb;
@@ -85,6 +87,8 @@ export function effectiveWave(s: GameState, n: number): WaveDef {
   const w = waveOf(s, n);
   if (!w.kind) return w;
   let hp = w.hp, dps = w.dps;
+  // Punkt 302: Myeloperoxidase, mehr Schaden gegen zähe Gegner (hier: entsprechend weniger Lebenspunkte)
+  if (w.tough) hp /= labMult(s, 'zaeh');
   if (w.kind === 'myko') hp *= hydroMult(s, 'wachs');
   if (w.kind === 'virus') dps *= geneMult(s, 'rnai') * hydroMult(s, 'virus');
   // Stufe 4: dieselben Hydrolasen-Upgrades gegen Pilze und Würmer; Katalase wirkt gegen Biofilm-Gifte zusätzlich

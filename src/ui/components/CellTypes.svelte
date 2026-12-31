@@ -87,7 +87,7 @@
   .rt { margin-left: auto; flex: none; }
   .sh { min-width: 0; }
   @media (max-width: 380px) { .head { gap: 4px; } .nm b { font-size: 0.94rem; } }
-  .count { color: var(--c); font-weight: 700; }
+  .count { color: var(--ink); font-weight: 700; }
   .qm { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.3px solid var(--line-soft); background: none; color: var(--ink-2); font-weight: 700; }
   .btns { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 6px; margin-top: 7px; }
   .btns .btn { min-width: 0; margin: 0; padding: 4px 6px; }

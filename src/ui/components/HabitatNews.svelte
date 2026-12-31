@@ -35,5 +35,5 @@
   h2 { margin: 0 0 8px; }
   .it { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
   .grow { flex: 1; min-width: 0; line-height: 1.4; }
-  .un { color: var(--r-reichweite); font-weight: 600; margin: 2px 0; }
+  .un { color: var(--ink); font-weight: 600; margin: 2px 0; }
 </style>

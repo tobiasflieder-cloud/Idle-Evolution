@@ -6,7 +6,7 @@ import { steep, stageDnaOf, dropNonStructAuto } from './actions';
 import { scaleOf, stageOf } from './tick';
 import { estimateCounters } from './counts';
 import { estimateSteps } from './timeline';
-import { SLOT_ALL, SYNTH_UP, newSlot, upMultAt, type SynthUpId } from './synth';
+import { SLOT_ALL, LAB_CAP, SYNTH_UP, newSlot, upMultAt, type SynthUpId } from './synth';
 
 const KEY = 'idle-evolution-save';
 
@@ -232,7 +232,7 @@ function labPermanent(s: GameState): void {
     if (old <= 0) continue;
     const want = Math.log(oldSynthMult(id, old));
     let best = 0;
-    for (let n = 0; n <= SYNTH_UP[id].max; n++) if (Math.abs(Math.log(upMultAt(id, n)) - want) < Math.abs(Math.log(upMultAt(id, best)) - want)) best = n;
+    for (let n = 0; n <= Math.min(LAB_CAP.base, SYNTH_UP[id].max); n++) if (Math.abs(Math.log(upMultAt(id, n)) - want) < Math.abs(Math.log(upMultAt(id, best)) - want)) best = n;
     up[id] = best;
   }
   s.prestige.orders = Math.round((s.prestige.orders ?? 0) / 10);

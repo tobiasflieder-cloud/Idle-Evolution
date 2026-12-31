@@ -168,6 +168,7 @@ Zellkern → ER → Golgi → Lysosomen → Mitochondrium (Endosymbiose als gro�
   | Cyclin D | Cycline/CDK | Biomasse ×1,15 | 6 | 10.000 |
 
 - **Maternale Enzyme (v0.76.0, Punkt 290):** achtes Gen dieser Reihe, hinter eIF4E, 5 Stufen ab 500 Mrd. DNA (×3 je Stufe). Jeder Lauf ab Stufe 3 startet mit +2 Stufen je Gen-Stufe in allen Stoffwechsel-Upgrades und der Amylase (`startMeta`), höchstens bis zur Knickstufe. Die Stufen gelten als gekauft, die nächste kostet also entsprechend mehr. Nuklease nicht enthalten. Biologie: zytoplasmatische Vererbung.
+- **Enzym-Kondensate (v0.78.0, Punkt 302):** Gen hinter *Peroxine*, 1 Stufe, 60.000 × G3: hebt die Grenze der Labor-Ausbauten von 100 auf 200 (siehe `biosynthese.md`). *csaA* kostet seitdem 1,1 statt 1,5 Mio. × G3.
 - **Meilensteine bis 1000 (v0.76.0, Punkt 292):** auch Chaperone, Golgi, Lysosomen, glattes ER, Fettsäure-Transporter und Globine. Globine: 500 zählt zwei, 1000 drei O₂-Schritte.
 - **Sparsamkeit sichtbar (v0.76.0, Punkt 290):** Die nächste Spar-Stufe zeigt, wie sich der gesamte ATP-Bedarf ändert (`ecoGain`), Stärke unverändert. Über dem Knick sind es oft nur Bruchteile eines Prozents.
 - **S6-Kinase ohne Eltern aus Stammbaum 2:** TOR und Raptor stehen nur im Infotext. Als Voraussetzung hätten sie eine Linie in einen anderen Baum gebraucht.

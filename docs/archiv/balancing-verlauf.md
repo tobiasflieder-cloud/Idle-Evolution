@@ -2,6 +2,23 @@
 
 Nur zum Nachschlagen, der aktuelle Stand steht in `docs/design/balancing.md`.
 
+- **Balancing-Stand v0.77.0 (alte Stammbäume, Punkte 294 und 295; Profile `ziel`, `dna`, `viel`, je mit und ohne alte Kampf-Gene):** Sechs Läufe vom Schritt zum Eukaryoten bis nach *D. caveatum* (22 bzw. 25 Generationen). Stufe 1 und 2 sind unverändert.
+  - **Befund:** Schaden- und LP-Gene multiplizieren sich, und die alten sind später billig. Mit voller Wirkung fiel das Wimpertierchen im Ziel-Profil mit ihnen nach 5, ohne sie nach 10 Tagen. *D. caveatum* fiel mit ihnen nach 21 Tagen im Verbund, ohne sie in 21 Generationen gar nicht.
+  - **Lösung:** Ab Stufe 3 zählen die Schaden- und LP-Gene früherer Stammbäume im Kampf halb (`OLD_COMBAT`, Exponent 0,5: zwei Stufen wirken wie eine). Das gilt für *bacteriocin*, *mur*, *rpoH* (nur LP), Aktin, Tubulin und im Verbund auch Myosin II und Spektrin. Dafür ist der steile Abschnitt der Stufe 3 flacher (`STAGE3_WAVE.steep` 3 → 2,4) und der Verbund leichter (`STAGE4_WAVE.offset` 97 → 76). Die Wellenkurve allein reicht nicht: Sie verschiebt beide Spielweisen gleich, der Abstand bleibt.
+  - **Tagesziele (Kalendertag ab Spielstart; 1 = mit alten Kampf-Genen, 0 = ohne):**
+
+    | | Eukaryot | Wimpertierchen | Mimivirus besiegt | Zellverbund | *D. caveatum* besiegt | Dauer Eukaryot | Dauer Verbund |
+    |---|---|---|---|---|---|---|---|
+    | **Ziel-Profil, 1** | 22,0 | 27,3 | 37,2 | 38,0 | 60,0 | 16,0 | **22,0** ✔ |
+    | **Ziel-Profil, 0** | 22,0 | 30,2 | 40,0 | 41,0 | 66,6 | 19,0 | **25,6** ✔ |
+    | **DNA zuerst, 1** | 23,0 | 27,3 | 37,3 | 38,5 | 58,5 | 15,5 | 20,0 |
+    | **DNA zuerst, 0** | 22,0 | 27,6 | 39,0 | 40,0 | 64,5 | 18,0 | 24,5 |
+    | **Vielspieler, 1** | 18,5 | 23,6 | 32,8 | 34,5 | 52,5 | 16,0 | 18,0 |
+    | **Vielspieler, 0** | 17,4 | 25,6 | 33,9 | 34,4 | 59,9 | 17,0 | 25,5 |
+
+    Das Wimpertierchen fällt 4–8 Tage nach dem Schritt zum Eukaryoten, das Mimivirus einen halben bis knapp zwei Tage vor *csaA*. Ohne die alten Kampf-Gene dauert der Eukaryot 1–3 Tage und der Verbund 4–8 Tage länger, bleibt aber schaffbar.
+  - **ATP-Auslastung (Median, Reihenfolge ziel / dna / viel):** Eukaryot mit 39 / 40 / 41 %, ohne 41 / 40 / 42 %. Verbund mit 50 / 53 / 52 %, ohne 34 / 29 / 45 %.
+  - **Zeit mit Aminosäure-Mangel:** Eukaryot mit 17 / 17 / 9 %, ohne 19 / 15 / 25 %. Verbund mit 23 / 36 / 64 %, ohne 26 / 28 / 69 %. Beim Vielspieler im Verbund weiter hoch, beobachten.
 - **Balancing-Stand v0.76.0 (Maternale Enzyme, Meilensteine bis 1000, Punkte 290 und 292; Profile `ziel`, `dna`, `viel`):** Drei Läufe vom Schritt zum Eukaryoten bis nach *D. caveatum* (21 Generationen), in Klammern dieselben Läufe auf v0.75.0. Stufe 1 und 2: nur längere Meilenstein-Ketten, Stückzahlen über 100 kommen dort kaum vor.
   - **Tagesziele (Kalendertag ab Spielstart):** Der Eintritt als Eukaryot ist gleich gesetzt.
 

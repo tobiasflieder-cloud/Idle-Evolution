@@ -20,6 +20,8 @@ export type GeneId =
   | 'peroxin' | 'integrin' | 'kinetochor' | 'calmodulin' | 'ampk'
   // Dreiklang Biomasse, Aminosäuren, Proteine (Punkt 288)
   | 'eif4e' | 'rdna' | 's6k' | 'glnA' | 'atg' | 'proteasom' | 'cyclinD' | 'maternal'
+  // Labor-Grenze (Punkt 302)
+  | 'kondensat'
   // Teil-Gene (Punkt 264): eigene Gene hinter dem Original, Wirkung aufgeteilt
   | 'ptsHI' | 'rpl' | 'dnaQ' | 'dnaN' | 'gyrB'
   // DNA-Gene der späten Stufe 2 (Punkt 268)
@@ -273,9 +275,11 @@ export const GENES: GeneDef[] = [
   { id: 'cyclinD', stage: 3, name: 'Cyclin D', title: 'Startsignal in der G1-Phase', info: 'Wachstumssignale lassen die Zelle Cyclin D bilden. Zusammen mit CDK4 und CDK6 gibt es in der G1-Phase das Signal zum Wachsen. Biomasse ×1,15 pro Stufe.', baseCost: 100000 * G3, ratio: 1.5, max: 6, mult: 1.15, branch: 'wachstum', tier: 7, col: 2, parents: ['cdk'] },
   // Punkt 290b (v0.76.0): Start-Stufen im Stoffwechsel, siehe `startMeta`
   { id: 'maternal', stage: 3, name: 'Maternale Enzyme', title: 'Mitgift der Mutterzelle', info: 'Bei der Teilung erbt die Tochterzelle nicht nur DNA. Sie bekommt auch Zytoplasma mit fertigen Enzymen und mRNAs der Mutterzelle (zytoplasmatische Vererbung) und muss nicht bei null anfangen. Jeder Lauf startet mit +2 Stufen pro Stufe dieses Gens in allen Stoffwechsel-Upgrades und in der Amylase, höchstens bis zur Knickstufe. Die Stufen gelten als gekauft.', baseCost: 5000 * G3, ratio: 3, max: 5, mult: 1, branch: 'stoffwechsel', tier: 10, col: 3, parents: ['eif4e'] },
+  // Punkt 302 (v0.78.0): hebt die Grenze der Labor-Ausbauten von 100 auf 200, siehe `LAB_CAP`
+  { id: 'kondensat', stage: 3, name: 'Enzym-Konden\u00ADsate', title: 'Tröpfchen ohne Membran', info: 'Enzyme eines Stoffwechselwegs können sich ohne Membran zu Tröpfchen zusammenlagern, zum Beispiel die der Purin-Synthese zum Purinosom. Zwischenprodukte sind dort gleich beim nächsten Enzym. Schaltet im Labor 100 weitere Stufen für alle Ausbauten frei, die bei Stufe 100 enden, mit voller Wirkung.', baseCost: 60000 * G3, ratio: 1, max: 1, mult: 1, branch: 'stoffwechsel', tier: 9, col: 0, parents: ['peroxin'] },
   // Spitze
   // Wurzel von Stammbaum 4 (Zellverbund), seit v0.71.0 erreichbar
-  { id: 'csaA', stage: 3, name: 'csaA', title: 'Contact site A: Haftprotein', info: 'csA ist ein Haftprotein auf der Oberfläche hungernder Dictyostelium-Amöben. Es bindet an das gleiche Protein der Nachbarzelle: Aus Einzelgängern wird ein Verbund, der sich die Arbeit teilt. Löst den Schritt zum Zellverbund aus. Braucht einen Sieg über das Mimivirus.', baseCost: 1.5e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 11, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' } },
+  { id: 'csaA', stage: 3, name: 'csaA', title: 'Contact site A: Haftprotein', info: 'csA ist ein Haftprotein auf der Oberfläche hungernder Dictyostelium-Amöben. Es bindet an das gleiche Protein der Nachbarzelle: Aus Einzelgängern wird ein Verbund, der sich die Arbeit teilt. Löst den Schritt zum Zellverbund aus. Braucht einen Sieg über das Mimivirus.', baseCost: 1.1e6 * G3, ratio: 1, max: 1, mult: 1, branch: 'erbgut', tier: 11, col: 1.5, parents: ['p450', 'genomdup'], gate: { type: 'mimi' } },
 
   // ---------- Stammbaum Stufe 4 (Zellverbund), Wurzel csaA (v0.69.0: Zweig Signale) ----------
   { id: 'acaA', stage: 4, name: 'acaA', title: 'Adenylatcyclase A', info: 'Das Enzym in der Membran baut ATP zu cAMP um, dem Botenstoff der Amöben. Trifft ein cAMP-Puls auf die Zelle, wird es selbst aktiv und gibt das Signal verstärkt weiter. cAMP ×1,25 pro Stufe.', baseCost: 2 * G4, ratio: 2.2, max: 10, mult: 1.25, branch: 'signale', tier: 1, col: 1, parents: [] },

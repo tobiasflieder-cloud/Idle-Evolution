@@ -36,6 +36,8 @@ export interface WaveDef {
   info?: string;
   /** Wehrt sich mit Giften (Punkt 283): Globine senken den Schaden, wie bei Art `gift` */
   toxic?: boolean;
+  /** Zäh (Punkt 302): Profil mit mehr Lebenspunkten als üblich; dagegen wirkt die Myeloperoxidase */
+  tough?: boolean;
 }
 export type EnemyKind = 'virus' | 'bakterium' | 'myko' | 'protist' | 'cyano'
   // Stufe 4 (Zellverbund)
@@ -124,8 +126,9 @@ export const MIMI = {
  * v0.66.0 (Punkt 274f): 26 → 60, introWaves 6 → 3. Ein frischer Eukaryot bringt alle Kampf-Gene mit und schaffte in
  * Stufe 2 Welle 55–60 (= Stufe-1-Welle 73–78); mit 26 fielen die ersten 34 Wellen in zwei Minuten.
  * v0.77.0 (Punkt 295): steep 3 → 2,4, weil alte Kampf-Gene nur noch halb zählen (OLD_COMBAT).
+ * v0.78.0 (Punkt 302): 2,4 → 2, weil das Labor langsamer wächst und seine Boni später kommen.
  */
-export const STAGE3_WAVE = { offset: 60, introWaves: 3, steepFrom: 5, steepTo: 20, steep: 2.4, gateMax: 10 };
+export const STAGE3_WAVE = { offset: 60, introWaves: 3, steepFrom: 5, steepTo: 20, steep: 2, gateMax: 10 };
 /**
  * v0.77.0 (Punkte 294/295): Ab Stufe 3 zählen die Schaden- und LP-Gene früherer Stammbäume im Kampf nur halb (Exponent;
  * zwei Stufen wirken wie eine). Sie sind dann billig und multiplizieren sich, sonst hinge der Kampf fast nur an ihnen.
@@ -277,6 +280,7 @@ export function wave(n: number, stage: Stage = 1, hab = 0): WaveDef {
       genes: waveGenes(n, boss, final),
       kind,
       size: boss ? 3 : e.size,
+      tough: prof.hp > 1,
       info: b ? b.info : e.info,
     };
   }
@@ -301,6 +305,7 @@ export function wave(n: number, stage: Stage = 1, hab = 0): WaveDef {
       genes: waveGenes(n + stage3Steep(n), boss, mimi), // v0.72.0: stärkere Gegner tragen entsprechend mehr Fremdgene
       kind,
       size: boss ? 3 : e.size,
+      tough: prof.hp > 1,
       info: b?.info,
       toxic: !boss && !!e.toxic,
     };

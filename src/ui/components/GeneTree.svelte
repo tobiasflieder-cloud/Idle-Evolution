@@ -155,6 +155,7 @@
       case 'kohesin': case 'separase': return { label: 'Genom-Bonus', now: x(lvl), next: x(lvl + 1) };
       case 'rnai': return { label: 'Schaden durch Viren', now: x(lvl), next: x(lvl + 1) };
       case 'maternal': return { label: 'Start-Stufen im Stoffwechsel (ab dem nächsten Lauf)', now: lvl > 0 ? `+${MATERNAL_PER * lvl}` : '–', next: `+${MATERNAL_PER * (lvl + 1)}` };
+      case 'kondensat': return { label: 'Labor-Ausbauten bis Stufe', now: lvl > 0 ? '200' : '100', next: '200' };
       case 'genomdup': return { label: 'Pfad „Spezial“', now: lvl > 0 ? 'frei' : 'gesperrt', next: 'frei' };
       case 'fas': return { label: 'Glattes ER (Lipide)', now: xe(lvl), next: xe(lvl + 1) };
       case 'mitoteil': return { label: 'Kapazität der Zellatmung', now: x(lvl), next: x(lvl + 1) };
@@ -356,12 +357,12 @@
     padding: 8px 16px;
     background: var(--paper);
     border-bottom: 1px solid var(--line-soft);
-    color: var(--r-dna);
+    color: var(--ink);
   }
   .dnabar .big { font-size: 1.5rem; font-weight: 700; font-family: var(--serif); }
   .dnabar .small { color: var(--ink-2); }
   .dnabar .hint { color: var(--good); font-weight: 600; }
-  .cost { font-size: 0.68rem; color: var(--r-dna); opacity: 0.7; display: inline-flex; align-items: center; gap: 2px; }
+  .cost { font-size: 0.68rem; color: var(--ink); opacity: 0.7; display: inline-flex; align-items: center; gap: 2px; }
   .cost.ok { opacity: 1; font-weight: 700; }
   .cost.wait { color: var(--ink-2); opacity: 0.9; }
   .node.flash { animation: nodeflash 1s ease-in-out 5; }

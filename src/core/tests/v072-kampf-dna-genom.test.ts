@@ -28,9 +28,9 @@ describe('282: Wellenkurve der Stufe Eukaryot', () => {
     expect(stage3Base(1)).toBe(1);
   });
   it('Symbiont-Bosse, Wimpertierchen und Mimivirus sind deutlich stärker', () => {
-    expect(waveStrength(15, 3) / before(15)).toBeGreaterThan(1e4);
-    expect(waveStrength(WIMPER.wave, 3) / before(WIMPER.wave)).toBeGreaterThan(1e6);
-    expect(waveStrength(MIMI.wave, 3) / before(MIMI.wave)).toBeGreaterThan(1e6);
+    expect(waveStrength(15, 3) / before(15)).toBeGreaterThan(5e3); // v0.78.0: steep 2,4 → 2
+    expect(waveStrength(WIMPER.wave, 3) / before(WIMPER.wave)).toBeGreaterThan(1e5);
+    expect(waveStrength(MIMI.wave, 3) / before(MIMI.wave)).toBeGreaterThan(1e5);
   });
   it('jede Welle hat eine höhere Grundstufe als die davor; Mimivirus bleibt der stärkste Gegner bis Welle 40', () => {
     for (let n = 2; n <= 60; n++) expect(stage3Base(n)).toBeGreaterThan(stage3Base(n - 1));

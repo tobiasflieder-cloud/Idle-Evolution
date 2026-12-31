@@ -1,7 +1,7 @@
 // Was eine Struktur gerade tut, als Text für Kachel und Upgrade-Tabelle (aus dem Zellreiter, v0.73.0)
-import { GOLGI, PROD, type StructureDef } from '../core/data';
+import { DIGEST, GOLGI, PROD, type StructureDef } from '../core/data';
 import { nukDnaPer, trpLRiboGain } from '../core/actions';
-import { fighterName, geneMult, globinDetox, golgiBonus, golgiWork, plasmidBonus, preyMult, stageOf, structMult } from '../core/tick';
+import { fighterName, geneMult, globinDetox, golgiBonus, golgiWork, phagoSize, plasmidBonus, preyMult, stageOf, structMult } from '../core/tick';
 import { fmt, fmtFactor, fmtMass } from '../core/num';
 import type { GameState } from '../core/state';
 import type { ResId } from './resources';
@@ -14,23 +14,47 @@ export const zytoAmino = (s: GameState) => s.live.aminoProd - s.live.aminoMito -
 /** Womit die Zelle mehr Aminosäuren bildet: ab Stufe 3 auch Cristae und Lysosomen (Punkt 288) */
 export const aminoHelp = (s: GameState) => (stageOf(s) >= 3 ? 'mehr Zytoplasma, Cristae, Lysosomen' : 'mehr Zytoplasma');
 
-/** Hauptwirkung in einer Zeile (farbcodiert) */
-export function mainEffect(s: GameState, d: StructureDef): Seg[] {
+/** Wirkungen ohne eigene Ressource oder als Faktor (Punkt 301): Marke mit Piktogramm, Name und Wert */
+export const FX = {
+  enzym: { label: 'Enzyme', icon: 'enzym', c: 'r-enzym' },
+  atp: { label: 'ATP', icon: 'atp', c: 'r-atp' },
+  dna: { label: 'DNA', icon: 'dna', c: 'r-dna' },
+  reste: { label: 'Reste', icon: 'beutereste', c: 'r-beutereste' },
+  fremdgen: { label: 'Fremdgene', icon: 'fremdgen', c: 'r-fremdgen' },
+  produktion: { label: 'Produktion', icon: 'plasmid', c: 'r-biomasse' },
+  schaden: { label: 'Schaden', icon: 'kampf', c: 'rose' },
+  gift: { label: 'Gift', icon: 'toxin', c: 'rose' },
+  entgiftung: { label: 'Entgiftung', icon: 'kapsel', c: 'sage' },
+  verdauung: { label: 'Verdauung', icon: 'fress', c: 'r-hydrolase' },
+} as const;
+export type FxId = keyof typeof FX;
+export type Mark = { res: ResId; value: string } | { fx: FxId; value: string };
+
+/** Entgiftung des glatten ER in Prozent der Giftlast, null = noch nicht aktiv */
+const detoxPct = (s: GameState) => ((s.prestige.genes.p450 ?? 0) > 0 ? `${fmt(Math.min(s.live.toxCover, 9.99) * 100, 0)} %` : null);
+/** Lysosomen verdauen Verschlungenes besser (nur mit Phagozytose) */
+const digestPct = (s: GameState) => (phagoSize(s) > 0 ? `+${fmt(DIGEST.perLyso * (s.run.structures.lysosom?.count ?? 0) * 100, 0)} %` : null);
+
+/**
+ * Alle Wirkungen einer Struktur für die Kachel (Punkt 301, v0.78.0), in höchstens zwei Zeilen. Regel: Was in der
+ * Erklärung (`effectOf`) als Wirkung steht, steht auch hier; die Erklärung sagt nur, wie es zustande kommt.
+ */
+export function mainEffect(s: GameState, d: StructureDef): Mark[][] {
   const L = s.live;
   const st = s.run.structures[d.id];
   switch (d.id) {
-    case 'zytoplasma': return [{ res: 'biomasse', value: `${fmtMass(zytoBio(s))}/s` }, { res: 'aminosaeure', value: `${fmt(zytoAmino(s))}/s` }];
-    case 'membran': return [{ res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }];
-    case 'ribosom': return [{ res: 'protein', value: `${fmt(L.proteinRate)}/s` }];
-    case 'geissel': return [`Beute ${fmtFactor(preyMult(s))}`];
-    case 'plasmid': return [`Produktion ${fmtFactor(1 + plasmidBonus(s))}`];
-    case 'nukleoid': return [`DNA ${fmtFactor(1 + st.count * nukDnaPer(s))}`];
-    case 'chaperon': return [{ res: 'enzym', value: `+${fmt(L.enzymeRate)}/s` }]; // was sie dafür falten, steht in der Erklärung
-    case 'fettsaeure': return [{ res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }];
-    case 'golgi': { const g = golgiBonus(s); return [`Enzyme ${fmtFactor(g.enz)}`]; } // der Schaden steht in der Erklärung
-    case 'globin': return [`ATP ${fmtFactor(L.globinMult)} · Gift ${fmtFactor(globinDetox(s))}`];
-    case 'lysosom': return [{ res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }, { res: 'aminosaeure', value: `${fmt(L.aminoLyso)}/s` }];
-    case 'ser': return [{ res: 'lipid', value: `${fmt(L.lipidSer)}/s` }, { res: 'biomasse', value: `${fmtMass(L.bioSer)}/s` }];
+    case 'zytoplasma': return [[{ res: 'biomasse', value: `${fmtMass(zytoBio(s))}/s` }, { res: 'aminosaeure', value: `${fmt(zytoAmino(s))}/s` }], ...(L.lipidZyto > 0 ? [[{ res: 'lipid' as const, value: `${fmt(L.lipidZyto)}/s` }]] : [])];
+    case 'membran': return [[{ res: 'glukose', value: `${fmt(L.sugarUptake)}/s` }]];
+    case 'ribosom': return [[{ res: 'protein', value: `${fmt(L.proteinRate)}/s` }]];
+    case 'geissel': { const v = fmtFactor(preyMult(s)); return [[{ fx: 'reste', value: v }], [{ fx: 'fremdgen', value: v }]]; }
+    case 'plasmid': return [[{ fx: 'produktion', value: fmtFactor(1 + plasmidBonus(s)) }]];
+    case 'nukleoid': return [[{ fx: 'dna', value: fmtFactor(1 + st.count * nukDnaPer(s)) }]];
+    case 'chaperon': return [[{ res: 'enzym', value: `+${fmt(L.enzymeRate)}/s` }]];
+    case 'fettsaeure': return [[{ res: 'lipid', value: `${fmt(L.lipidTrans)}/s` }]];
+    case 'golgi': { const g = golgiBonus(s); return [[{ fx: 'enzym', value: fmtFactor(g.enz) }], [{ fx: 'schaden', value: fmtFactor(g.dmg) }]]; }
+    case 'globin': return [[{ fx: 'atp', value: fmtFactor(L.globinMult) }], [{ fx: 'gift', value: fmtFactor(globinDetox(s)) }]];
+    case 'lysosom': { const v = digestPct(s); return [[{ res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }, { res: 'aminosaeure', value: `${fmt(L.aminoLyso)}/s` }], ...(v ? [[{ fx: 'verdauung' as const, value: v }]] : [])]; }
+    case 'ser': { const v = detoxPct(s); return [[{ res: 'lipid', value: `${fmt(L.lipidSer)}/s` }, { res: 'biomasse', value: `${fmtMass(L.bioSer)}/s` }], ...(v ? [[{ fx: 'entgiftung' as const, value: v }]] : [])]; }
   }
 }
 
@@ -53,7 +77,7 @@ export function effectOf(s: GameState, d: StructureDef): { segs: Seg[]; hint?: H
       const full = own.toNumber() / Math.max(0.01, L.sinkEff.wachstum);
       const short = L.sinkEff.wachstum < 0.99;
       return {
-        segs: ['Bildet ', { res: 'biomasse', value: `${fmtMass(own)}/s` }, ' und ', { res: 'aminosaeure', value: `${fmt(zytoAmino(s))}/s` }],
+        segs: ['Bildet ', { res: 'biomasse', value: `${fmtMass(own)}/s` }, ' · ', { res: 'aminosaeure', value: `${fmt(zytoAmino(s))}/s` }, ...(L.lipidZyto > 0 ? [' · ', { res: 'lipid' as const, value: `${fmt(L.lipidZyto)}/s` }] : [])],
         hint: short ? { text: 'Es fehlt ATP. Details im Stoffwechsel.', label: 'Bei voller Energie', value: `${fmtMass(full)}/s` } : undefined,
       };
     }
@@ -127,13 +151,13 @@ export function effectOf(s: GameState, d: StructureDef): { segs: Seg[]; hint?: H
     }
     case 'lysosom':
       return {
-        segs: ['Bilden ', { res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }, ' aus ', { res: 'protein', value: `${fmt(L.lysoProtein)}/s` }, ' Proteinen · Autophagie: ', { res: 'aminosaeure', value: `${fmt(L.aminoLyso)}/s` }, ` (${fmt((100 * L.aminoLyso) / Math.max(1e-9, L.aminoProd), 0)} % der Bildung)`],
+        segs: ['Bilden ', { res: 'hydrolase', value: `${fmt(L.hydroRate)}/s` }, ' aus ', { res: 'protein', value: `${fmt(L.lysoProtein)}/s` }, ' Proteinen · Autophagie: ', { res: 'aminosaeure', value: `${fmt(L.aminoLyso)}/s` }, ` (${fmt((100 * L.aminoLyso) / Math.max(1e-9, L.aminoProd), 0)} % der Bildung)`, digestPct(s) ? ` · Verdauung verschlungener Beute ${digestPct(s)}` : ''],
         hint: L.sinkEff.synthese < 0.99 ? 'Es fehlt ATP: Die Protonenpumpen arbeiten langsamer.' : undefined,
       };
     case 'ser': {
       const cov = L.toxCover;
       return {
-        segs: ['Bildet ', { res: 'lipid', value: `${fmt(L.lipidSer)}/s` }, ' · Membranen fürs Wachstum: ', { res: 'biomasse', value: `${fmtMass(L.bioSer)}/s` }, ` (${fmt((100 * L.bioSer) / Math.max(1e-9, L.biomassRate.toNumber()), 0)} % der Bildung)`, (s.prestige.genes.p450 ?? 0) > 0 ? ` · Entgiftung ${fmt(Math.min(cov, 9.99) * 100, 0)} %` : ''],
+        segs: ['Bildet ', { res: 'lipid', value: `${fmt(L.lipidSer)}/s` }, ' · Membranen fürs Wachstum: ', { res: 'biomasse', value: `${fmtMass(L.bioSer)}/s` }, ` (${fmt((100 * L.bioSer) / Math.max(1e-9, L.biomassRate.toNumber()), 0)} % der Bildung)`, detoxPct(s) ? ` · Entgiftung ${detoxPct(s)}` : ''],
         hint: L.toxLoad > 0 && cov < 0.99 ? `Giftstoffe bremsen die Zelle auf ${fmt(L.toxEff * 100, 0)} %. Mehr glattes ER entgiftet mehr.` : undefined,
       };
     }
@@ -147,4 +171,11 @@ export function hintText(h: Hint | undefined): string {
 /** Echtes Problem (rot), nicht nur Info oder Tipp */
 export function hintBad(h: Hint | undefined): boolean {
   return !!h && (typeof h === 'string' || (!h.neutral && !h.tip));
+}
+/** Echtes Problem in wenigen Wörtern für die Kachel; der ganze Satz steht in der Erklärung */
+export function tileWarn(s: GameState, d: StructureDef, h: Hint | undefined): string {
+  if (!hintBad(h)) return '';
+  if (d.id === 'ribosom' && s.live.riboLimit === 'amino') return 'Zu wenig Aminosäuren';
+  if (d.id === 'ribosom' || hintText(h).includes('fehlt ATP')) return 'Zu wenig ATP';
+  return d.id === 'ser' ? 'Giftstoffe bremsen' : hintText(h);
 }

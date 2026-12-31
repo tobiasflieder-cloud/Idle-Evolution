@@ -37,7 +37,7 @@ import { takeAllSymbionts } from '../symbionts';
 import { shopGenes } from './simShop';
 import { cycleNeed, cycleStatus } from '../cycles';
 import { bestEnergyOpt, energyOptions } from '../energy';
-import { upCost, upCofs, synthOpen, RECIPES, canBuyUp, buySynthUp, upLock, slotCount, startOrder, recipeOpen, SYNTH_UP, synthMult, labGeneMult, expMult, type CofactorId, type SynthUpId } from '../synth';
+import { upCost, upCofs, synthOpen, RECIPES, canBuyUp, buySynthUp, upLock, slotCount, startOrder, recipeOpen, SYNTH_UP, LAB_CAP, upMax, synthMult, labGeneMult, expMult, type CofactorId, type SynthUpId } from '../synth';
 
 /** Summe aller gekauften Einheiten (zum Zählen von Käufen) */
 function units(s: GameState): number {
@@ -169,7 +169,11 @@ function ENV0() { return (globalThis as { process?: { env: Record<string, string
 /** Biosynthese (v0.32.0): Ausbau zuerst, dann Wirkung; freie Plätze mit dem Cofaktor füllen, der gerade fehlt */
 const SYNTH_PRIO: SynthUpId[] = ['auto', 'plaetze', 'glykolyse', 'nadpool', 'acetyl', 'wegB6', 'tempo', 'ertrag', 'wegBiotin', 'wegFolat', 'ero1', 'cytochrom', 'transaminase', 'carboxylase', 'purin', 'methyl'];
 /** Punkt 272: Ausbauten aus dem Genom-Strang, gekauft, solange sie höchstens halb so viel kosten wie der Haupt-Ausbau ihres Cofaktors */
-const SYNTH_COMBI: [SynthUpId, SynthUpId][] = [['pdh', 'glykolyse'], ['acp', 'acetyl'], ['myoglobin', 'cytochrom'], ['sdh', 'ero1'], ['shmt', 'transaminase']];
+const SYNTH_COMBI: [SynthUpId, SynthUpId][] = [['pdh', 'glykolyse'], ['acp', 'acetyl'], ['myoglobin', 'cytochrom'], ['sdh', 'ero1'], ['shmt', 'transaminase'], ['nox', 'cytochrom'], ['mpo', 'cytochrom']];
+const byCap = (s: GameState, ids: SynthUpId[]): SynthUpId[] => {
+  const over = (id: SynthUpId) => (s.run.synth.up[id] ?? 0) >= LAB_CAP.base;
+  return [...ids.filter((id) => !over(id)), ...ids.filter(over).sort((a, b) => upCost(s, a) - upCost(s, b))];
+};
 function synthBot(s: GameState) {
   const sy = s.run.synth;
   // v0.54.0: wie ein Spieler auf das wichtigere Upgrade sparen (Cofaktor nicht für spätere Upgrades ausgeben)
@@ -180,8 +184,9 @@ function synthBot(s: GameState) {
     const prio = (sy.up.nadpool ?? 0) <= (sy.up.glykolyse ?? 0) ? SYNTH_PRIO.map((x) => (x === 'glykolyse' ? 'nadpool' : x === 'nadpool' ? 'glykolyse' : x)) : [...SYNTH_PRIO];
     prio.unshift(...SYNTH_COMBI.filter(([id, main]) => !upLock(s, id) && upCost(s, id) <= 0.5 * upCost(s, main)).map(([id]) => id));
     prio.push(...SYNTH_COMBI.map(([id]) => id));
-    for (const id of prio) {
-      if (upLock(s, id) || (sy.up[id] ?? 0) >= SYNTH_UP[id].max) continue;
+    // v0.78.0 (Punkt 302): über Stufe 100 erst, wenn der Rest durch ist, dann das billigste zuerst
+    for (const id of byCap(s, prio)) {
+      if (upLock(s, id) || (sy.up[id] ?? 0) > upMax(s, id) - 1) continue;
       if (upCofs(id).some((c) => saved.has(c))) continue;
       if (canBuyUp(s, id)) { u = id; break; }
       for (const c of upCofs(id)) saved.add(c);
@@ -189,7 +194,7 @@ function synthBot(s: GameState) {
     if (!u || !buySynthUp(s, u)) break;
   }
   // gesuchter Cofaktor: der des ersten noch nicht bezahlbaren Upgrades in der Reihenfolge
-  const want = SYNTH_PRIO.find((id) => !upLock(s, id) && (sy.up[id] ?? 0) < SYNTH_UP[id].max);
+  const want = byCap(s, SYNTH_PRIO).find((id) => !upLock(s, id) && (sy.up[id] ?? 0) < upMax(s, id));
   const order = RECIPES.filter((r) => recipeOpen(s, r.id)).map((r) => r.id).sort((a, b) => sy.cof[a] - sy.cof[b]);
   const pref: CofactorId[] = want ? [SYNTH_UP[want].cof, ...order.filter((x) => x !== SYNTH_UP[want].cof)] : order;
   // Auto-Wiederholung: was als Nächstes läuft, nach dem aktuellen Bedarf umstellen (wie ein Spieler)

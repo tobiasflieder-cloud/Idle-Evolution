@@ -57,20 +57,30 @@ Das Spiel soll deutlich länger tragen. Zeiten sind **Kalendertage** (echte Zeit
 
 ## Aktueller Balancing-Stand
 
-- **Balancing-Stand v0.77.0 (alte Stammbäume, Punkte 294 und 295; Profile `ziel`, `dna`, `viel`, je mit und ohne alte Kampf-Gene):** Sechs Läufe vom Schritt zum Eukaryoten bis nach *D. caveatum* (22 bzw. 25 Generationen). Stufe 1 und 2 sind unverändert.
-  - **Befund:** Schaden- und LP-Gene multiplizieren sich, und die alten sind später billig. Mit voller Wirkung fiel das Wimpertierchen im Ziel-Profil mit ihnen nach 5, ohne sie nach 10 Tagen. *D. caveatum* fiel mit ihnen nach 21 Tagen im Verbund, ohne sie in 21 Generationen gar nicht.
-  - **Lösung:** Ab Stufe 3 zählen die Schaden- und LP-Gene früherer Stammbäume im Kampf halb (`OLD_COMBAT`, Exponent 0,5: zwei Stufen wirken wie eine). Das gilt für *bacteriocin*, *mur*, *rpoH* (nur LP), Aktin, Tubulin und im Verbund auch Myosin II und Spektrin. Dafür ist der steile Abschnitt der Stufe 3 flacher (`STAGE3_WAVE.steep` 3 → 2,4) und der Verbund leichter (`STAGE4_WAVE.offset` 97 → 76). Die Wellenkurve allein reicht nicht: Sie verschiebt beide Spielweisen gleich, der Abstand bleibt.
+- **Balancing-Stand v0.78.0 (Labor langsamer, bis Stufe 200, Punkt 302; Profile `ziel`, `dna`, `viel`, je mit und ohne alte Kampf-Gene):** Sechs Läufe vom Schritt zum Eukaryoten an (22 bzw. 25 Generationen), dazu Stufe 1 und 2 neu gerechnet.
+  - **Stufe 2 unverändert schnell:** Mit 3 statt 2 NAD⁺, FAD und Coenzym A je Auftrag sind die Cofaktoren je Stunde am Anfang wie vorher, zum Ende der Stufe niedriger. Der Eukaryot kommt am selben Tag (± 1).
+
+    | Cofaktoren je Stunde (Ziel-Profil, grob) | v0.77.0 | v0.78.0 |
+    |---|---|---|
+    | Tag 15 / 16 / 17 | 6 / 13 / 29 | 10 / 11 / 25 |
+    | Tag 18 / 19 | 80 / 180 | 62 / 118 |
+    | Eukaryot, Tag 5–6 | 940 | 320 |
+    | Eukaryot, Tag 15 | 8.000 | 1.100 |
+    | Eukaryot, Tag 22–23 | 12.600 | 750 |
+
+  - **Labor-Stufe 100:** die ersten Ausbauten nach 12–15 Tagen im Eukaryoten (vorher 6–7), alle Haupt-Ausbauten nach 25–28 Tagen, also schon im Zellverbund (vorher 7–10). Danach geht es mit dem Gen *Enzym-Kondensate* weiter: Am Ende der Läufe stehen die Ausbauten bei 106–131. **Von 100 bis 150** dauert es etwa zwei Monate (hochgerechnet, so lang laufen die Simulationen nicht).
+  - **Ausgleich:** Weil die Labor-Boni später kommen, dauerte der Eukaryot zunächst 25 statt 16 Tage und das Wimpertierchen fiel erst nach 9–16 Tagen. Dagegen: `STAGE3_WAVE.steep` 2,4 → 2, *csaA* 1,5 Mio. → 1,1 Mio. × G3.
   - **Tagesziele (Kalendertag ab Spielstart; 1 = mit alten Kampf-Genen, 0 = ohne):**
 
     | | Eukaryot | Wimpertierchen | Mimivirus besiegt | Zellverbund | *D. caveatum* besiegt | Dauer Eukaryot | Dauer Verbund |
     |---|---|---|---|---|---|---|---|
-    | **Ziel-Profil, 1** | 22,0 | 27,3 | 37,2 | 38,0 | 60,0 | 16,0 | **22,0** ✔ |
-    | **Ziel-Profil, 0** | 22,0 | 30,2 | 40,0 | 41,0 | 66,6 | 19,0 | **25,6** ✔ |
-    | **DNA zuerst, 1** | 23,0 | 27,3 | 37,3 | 38,5 | 58,5 | 15,5 | 20,0 |
-    | **DNA zuerst, 0** | 22,0 | 27,6 | 39,0 | 40,0 | 64,5 | 18,0 | 24,5 |
-    | **Vielspieler, 1** | 18,5 | 23,6 | 32,8 | 34,5 | 52,5 | 16,0 | 18,0 |
-    | **Vielspieler, 0** | 17,4 | 25,6 | 33,9 | 34,4 | 59,9 | 17,0 | 25,5 |
+    | **Ziel-Profil, 1** | 22,0 | 28,5 | 42,6 | 44,0 | 65,6 | 22,0 | **21,6** ✔ |
+    | **Ziel-Profil, 0** | 22,0 | 30,2 | 43,6 | 44,0 | 73,1 | 22,0 | 29,1 |
+    | **DNA zuerst, 1** | 23,0 | 30,0 | 43,2 | 44,1 | 67,6 | 21,1 | 23,5 |
+    | **DNA zuerst, 0** | 21,0 | 29,6 | 43,6 | 45,0 | 70,6 | 24,0 | 25,6 |
+    | **Vielspieler, 1** | 18,5 | 24,8 | 37,5 | 39,5 | 56,9 | 21,0 | 17,4 |
+    | **Vielspieler, 0** | 18,1 | 26,6 | 38,5 | 40,1 | nach 25 Tagen Welle 39 von 40 | 22,0 | über 25 |
 
-    Das Wimpertierchen fällt 4–8 Tage nach dem Schritt zum Eukaryoten, das Mimivirus einen halben bis knapp zwei Tage vor *csaA*. Ohne die alten Kampf-Gene dauert der Eukaryot 1–3 Tage und der Verbund 4–8 Tage länger, bleibt aber schaffbar.
-  - **ATP-Auslastung (Median, Reihenfolge ziel / dna / viel):** Eukaryot mit 39 / 40 / 41 %, ohne 41 / 40 / 42 %. Verbund mit 50 / 53 / 52 %, ohne 34 / 29 / 45 %.
-  - **Zeit mit Aminosäure-Mangel:** Eukaryot mit 17 / 17 / 9 %, ohne 19 / 15 / 25 %. Verbund mit 23 / 36 / 64 %, ohne 26 / 28 / 69 %. Beim Vielspieler im Verbund weiter hoch, beobachten.
+    Das Wimpertierchen fällt 6–9 Tage nach dem Schritt zum Eukaryoten, das Mimivirus einen halben bis zwei Tage vor *csaA*. **Der Eukaryot dauert damit 4–6 Tage länger als in v0.77.0**, eine Folge des langsameren Labors.
+  - **ATP-Auslastung (Median, ziel / dna / viel):** Eukaryot überall 42–43 %. Verbund mit alten Kampf-Genen 76 / 69 / 86 %, ohne 59 / 57 / 68 %, zeitweise über 100 % (wie gewünscht).
+  - **Zeit mit Aminosäure-Mangel:** Eukaryot mit 13 / 22 / 14 %, ohne 14 / 18 / 16 %. Verbund mit 26 / 32 / 58 %, ohne 40 / 37 / 60 %. Beim Vielspieler im Verbund weiter hoch, beobachten.

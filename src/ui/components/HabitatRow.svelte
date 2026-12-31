@@ -43,7 +43,7 @@
   ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
   li { border-left: 2px solid var(--r-reichweite); padding-left: 9px; line-height: 1.35; }
   li.off { border-color: var(--line-soft); opacity: 0.6; }
-  li.cur .l b { color: var(--r-reichweite); }
+  li.cur .l b { text-decoration: underline; text-decoration-color: var(--r-reichweite); text-underline-offset: 3px; }
   .l { display: flex; justify-content: space-between; gap: 8px; }
   li:not(.off) .bonus { color: var(--sage); font-weight: 600; }
   p { margin: 8px 0 0; line-height: 1.4; }

@@ -341,7 +341,7 @@
   .timeline li.cur { color: var(--ochre); font-weight: 700; }
   .tl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .dnarow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 4px 0 6px; }
-  .bigdna { font-family: var(--serif); font-size: 1.9rem; color: var(--r-dna); white-space: nowrap; }
+  .bigdna { font-family: var(--serif); font-size: 1.9rem; color: var(--ink); white-space: nowrap; }
   .hour { margin: 6px 0 10px; color: var(--ink-2); }
   .cyc { margin: 0 0 12px; padding: 8px 0 0; border-top: 1px dashed var(--line-soft); }
   .cyhead { min-width: 0; }
@@ -361,7 +361,7 @@
   .gitem.below { grid-template-columns: minmax(0, 1fr); }
   .gname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gwhy { color: var(--ink-3); min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
-  .gval { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--r-dna); font-weight: 600; }
+  .gval { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--ink); font-weight: 600; }
   .gval.faint { color: var(--ink-3); font-weight: 500; }
   .gval.ok::after { content: ' ✓'; color: var(--good); }
   .goal { margin-top: 10px; }
@@ -377,8 +377,8 @@
     padding: 8px 12px;
     box-shadow: 0 0 12px color-mix(in srgb, var(--c) 25%, transparent);
   }
-  .klabel { display: flex; align-items: center; gap: 4px; color: var(--c); font-weight: 600; }
-  .kval { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; color: var(--c); line-height: 1.15; }
+  .klabel { display: flex; align-items: center; gap: 4px; color: var(--ink-2); font-weight: 600; }
+  .kval { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; color: var(--ink); line-height: 1.15; }
   .krate { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .krate.pos { color: var(--good); font-weight: 600; }
   .h { margin: 16px 2px 10px; }

@@ -41,7 +41,7 @@
 <style>
   .sy { margin-bottom: 12px; }
   .n { width: 32px; text-align: center; font-weight: 700; color: var(--ink-2); }
-  .dna { color: var(--r-dna); font-size: 0.88rem; white-space: nowrap; padding-right: 6px; }
+  .dna { color: var(--ink); font-weight: 600; font-size: 0.88rem; white-space: nowrap; padding-right: 6px; }
   .gain { color: var(--good); }
   .st { flex: none; padding-right: 6px; white-space: nowrap; }
   .take { flex: none; min-height: 40px; padding: 2px 10px; font-size: 0.82rem; }

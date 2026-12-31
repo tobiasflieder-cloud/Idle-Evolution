@@ -104,7 +104,7 @@
   .dot { display: inline-block; width: 8px; height: 8px; margin-left: 5px; border-radius: 50%; background: var(--r-dna); vertical-align: middle; box-shadow: 0 0 6px var(--r-dna); }
   /* eine feste Zeile (Feedback 167) */
   .pins { display: flex; gap: 14px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
-  .pin { display: inline-flex; align-items: center; gap: 4px; color: var(--c); flex: none; }
+  .pin { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); flex: none; }
   .pin b { font-size: 1.05rem; }
   @media (max-width: 390px) { .pins { gap: 9px; font-size: 0.74rem; letter-spacing: -0.02em; } .pin b { font-size: 0.92rem; } }
   .intro { margin: 0 2px 10px; }
@@ -114,7 +114,7 @@
   .stats { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 2px 6px; margin-top: 4px; }
   .stats > span:first-child { grid-column: 1 / -1; }
   .stats > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dna { color: var(--r-dna); }
+  .dna { color: var(--ink); }
   .rec { color: var(--ochre); font-weight: 700; font-size: 0.75rem; }
   .ev { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); line-height: 1.5; }
 </style>

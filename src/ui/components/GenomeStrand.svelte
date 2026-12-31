@@ -3,13 +3,14 @@
   // Windung. Erreichte Abschnitte sind farbig, der nächste füllt sich von links (Punkt 284, v0.73.0), alles danach ist grau.
   // Meilensteine tragen eine Fahne.
   import { wechselWort } from '../wechsel';
-  import { GENOME_MILES, type GenomeMilestone } from '../../core/data';
-  import { genomeDnaMult, genomePreview, strandPos, nextGenomeMilestone, sectionOf, sectionProgress, sectionStart } from '../../core/genome';
+  import { GENOME, GENOME_MILES, type GenomeMilestone } from '../../core/data';
+  import { genomePreview, strandPos, nextGenomeMilestone, sectionOf, sectionProgress, sectionStart } from '../../core/genome';
   import { genomeMult, genomeMultAt } from '../../core/tick';
   import { fmt, fmtFactor } from '../../core/num';
   import { store } from '../game.svelte';
   import Bar from './Bar.svelte';
   import Membrane from './Membrane.svelte';
+  import Vesicle from './Vesicle.svelte';
 
   /** Punkt 281 (v0.72.0): DNA, die der nächste Wechsel bringen würde */
   let { gain = 0 }: { gain?: number } = $props();
@@ -24,7 +25,7 @@
   const mileAt = (k: number): GenomeMilestone | undefined => GENOME_MILES.find((m) => m.at === k);
 
   // Zeichnung: ein Abschnitt = eine halbe Drehung, die Stränge kreuzen sich an den Grenzen
-  const W = 58, CY = 52, A = 17;
+  const W = 74, H = 122,  CY = 52, A = 17;
   const BASES = ['var(--r-dna)', 'var(--sage)', 'var(--ochre)', 'var(--r-nukleotid)'];
   /** Halbe Sinuswelle als Bézier-Kurve; up: Bogen nach oben */
   const arc = (k: number, up: boolean) => {
@@ -58,6 +59,9 @@
 
   const nextWord = $derived(wechselWort(s.prestige.stage).replace('beim ', 'Beim nächsten '));
 
+  /** Punkt 299: was ein Abschnitt allein bringt (Faktor auf alles); auf Hundertstel gerundet ändert er sich kaum */
+  const stepOf = (k: number) => genomeMultAt(s, sectionStart(k)) / genomeMultAt(s, k > 1 ? sectionStart(k - 1) : 0);
+  const DNA_STEP = `+${GENOME.dna * 100} %`;
   /** angetippter Abschnitt; ohne: keiner */
   let sel = $state<number | null>(null);
   const selMile = $derived(sel === null ? undefined : mileAt(sel));
@@ -65,13 +69,31 @@
   let list = $state(false);
 </script>
 
+{#if sel !== null}
+  <Vesicle onclose={() => (sel = null)}>
+    <h2>Abschnitt {sel}{sel <= n ? ' ✓' : ''}</h2>
+    <div class="rows small">
+      <span>Ab Genomgröße</span><b class="num">{fmt(sectionStart(sel))} kbp</b>
+      <span>Dieser Abschnitt</span><b class="num">{fmtFactor(stepOf(sel))} auf alles</b>
+      <span></span><b class="num">{DNA_STEP} DNA</b>
+      <span>Zusammen bis hier</span><b class="num">{fmtFactor(genomeMultAt(s, sectionStart(sel)))} auf alles</b>
+      <span></span><b class="num">+{sel} % DNA</b>
+    </div>
+    {#if sel > n}<p class="small muted">Noch {fmt(sectionStart(sel) - kbp)} kbp.</p>{/if}
+    {#if selMile}<div class="mbox small">{@render mile(selMile)}</div>{/if}
+    <button class="btn" onclick={() => (sel = null)}>Schließen</button>
+  </Vesicle>
+{/if}
+
 <Membrane tint="violet">
   <div class="head" data-focus="genome">
     <h2>Genom-Strang</h2>
     <button class="qm" aria-label="Erklärung Genom-Strang" aria-expanded={info} onclick={() => (info = !info)}>?</button>
   </div>
+  <!-- Punkt 299: was jeder neue Abschnitt bringt -->
+  <div class="small nw per">Je Abschnitt: <b class="gain num">{fmtFactor(stepOf(n + 1))}</b> auf alles · <b class="dna num">{DNA_STEP}</b> DNA</div>
   <div class="small nw"><b class="num">{fmt(s.prestige.genome)} kbp</b> · {n > 0 ? `Abschnitt ${n}` : 'noch kein Abschnitt'}</div>
-  <div class="small nw">Jetzt <b class="gain num">{fmtFactor(genomeMult(s))}</b> auf alles, <b class="dna num">+{n} %</b> DNA {wechselWort(s.prestige.stage)}</div>
+  <div class="small nw">Jetzt <b class="gain num">{fmtFactor(genomeMult(s))}</b> auf alles · <b class="dna num">+{n} %</b> DNA</div>
   {#if info}
     <p class="small muted">Das Genom wächst mit jeder gewonnenen DNA und schrumpft nie, auch wenn du DNA ausgibst. Bei jeder Verdopplung erreichst du einen neuen Abschnitt.</p>
     <p class="small muted">In der Natur wachsen Genome durch Genverdopplung, Transposons, horizontalen Gentransfer, Introns und Polyploidie. Ein größeres Genom heißt auch: Bei jeder Teilung wird mehr DNA kopiert.</p>
@@ -79,7 +101,7 @@
 
   <div class="strand" bind:this={box} role="group" aria-label="Abschnitte des Genoms, waagerecht wischbar">
    <div class="inner" style:width="{total * W}px">
-    <svg width={total * W} height="92" viewBox="0 0 {total * W} 92">
+    <svg width={total * W} height={H} viewBox="0 0 {total * W} {H}">
       {#each { length: total } as _, i (i)}
         {@const k = i + 1}
         {@const on = k <= n}
@@ -87,7 +109,7 @@
         <g class="sec" class:on class:next={k === n + 1} class:new={flash && on && k > from} class:sel={sel === k} role="button" tabindex="0"
           aria-label="Abschnitt {k}{on ? ', erreicht' : ''}{m ? `, ${m.name}` : ''}" onclick={() => (sel = sel === k ? null : k)}
           onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sel = sel === k ? null : k; } }}>
-          <rect class="hit" x={i * W} y="0" width={W} height="92" rx="8" />
+          <rect class="hit" x={i * W} y="0" width={W} height={H} rx="8" />
           {#each RUNGS as r, j (j)}
             {@const h = Math.sin(r * Math.PI) * (A - 1)}
             <line x1={(i + r) * W} x2={(i + r) * W} y1={CY - h} y2={CY} stroke={on ? BASES[(i + j) % 4] : 'var(--ink-3)'} />
@@ -99,7 +121,9 @@
             <line class="pole" x1={(i + 0.5) * W} x2={(i + 0.5) * W} y1="17" y2={CY - A} />
             {#if m.unlock}<path class="flag" d="M{(i + 0.5) * W},4 l7,7 l-7,7 l-7,-7 z" />{:else}<circle class="flag small" cx={(i + 0.5) * W} cy="13" r="4" />{/if}
           {/if}
-          <text x={(i + 0.5) * W} y="88" text-anchor="middle">{k}</text>
+          <text class="k" x={(i + 0.5) * W} y="87" text-anchor="middle">{k}</text>
+          <text class="bon" x={(i + 0.5) * W} y="101" text-anchor="middle">{fmtFactor(stepOf(k))} · {DNA_STEP}</text>
+          {#if m}<text class="mn" class:un={!!m.unlock} x={(i + 0.5) * W} y="115" text-anchor="middle">{m.short}</text>{/if}
         </g>
       {/each}
     </svg>
@@ -119,14 +143,6 @@
       {#each pre.miles as m (m.id)}
         <div><b class="un">{m.name}</b>{m.unlock ? `: ${m.unlock}` : ' (Wegmarke)'}</div>
       {/each}
-    </div>
-  {/if}
-
-  {#if sel !== null}
-    <div class="card small">
-      <div class="nw"><b>Abschnitt {sel}</b> · ab <span class="num">{fmt(sectionStart(sel))} kbp</span>{sel <= n ? ' ✓' : ''}</div>
-      <div class="nw"><span class="num">{fmtFactor(genomeMultAt(s, sectionStart(sel)))}</span> auf alles, <span class="num">{fmtFactor(genomeDnaMult(sel))}</span> DNA</div>
-      {#if selMile}{@render mile(selMile)}{/if}
     </div>
   {/if}
 
@@ -154,7 +170,7 @@
 </Membrane>
 
 {#snippet colored(a: number, b: number, cls: string)}
-  <svg class="lay {cls}" style:left="{a}px" width={b - a} height="92" viewBox="{a} 0 {b - a} 92" aria-hidden="true">
+  <svg class="lay {cls}" style:left="{a}px" width={b - a} height={H} viewBox="{a} 0 {b - a} {H}" aria-hidden="true">
     {#if cls === 'pre'}<rect class="band" x={a} y="22" width={b - a} height="54" rx="6" />{/if}
     {#each { length: Math.ceil(b / W) - Math.floor(a / W) } as _, j (Math.floor(a / W) + j)}
       {@const i = Math.floor(a / W) + j}
@@ -181,7 +197,7 @@
   p { margin: 6px 0; line-height: 1.45; }
   .nw { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gain { color: var(--sage); }
-  .dna { color: var(--r-dna); }
+  .dna { color: var(--ink); }
   .qm { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.3px solid var(--line-soft); background: none; color: var(--ink-2); font-weight: 700; }
   .strand { overflow-x: auto; overscroll-behavior-x: contain; margin: 8px -6px; scrollbar-width: none; touch-action: pan-x pan-y; }
   .strand::-webkit-scrollbar { display: none; }
@@ -207,13 +223,20 @@
   .sec.on path.b { stroke: color-mix(in srgb, var(--r-dna) 55%, var(--ink)); }
   .sec line { stroke-width: 2.4; }
   .sec text { font-size: 11px; fill: var(--ink-2); font-family: var(--sans); }
+  .sec text.k { font-weight: 700; fill: var(--ink); }
+  .sec text.bon { font-size: 10px; letter-spacing: -0.02em; }
+  .sec text.mn { font-size: 10px; letter-spacing: -0.02em; }
+  .sec text.mn.un { fill: var(--ochre); font-weight: 600; }
+  .per { margin-bottom: 2px; }
+  .rows { display: grid; grid-template-columns: auto auto; gap: 4px 14px; margin: 10px 0; }
+  .rows b { text-align: right; white-space: nowrap; }
+  .mbox { display: grid; gap: 3px; margin: 8px 0 12px; padding-top: 8px; border-top: 1px solid var(--line-soft); line-height: 1.4; }
   .sec line.pole { stroke: var(--ink-3); stroke-width: 1.2; }
   .flag { fill: var(--ink-3); }
   .on .flag { fill: var(--ochre); }
   .new { animation: glow 1s ease-in-out 4; }
   @keyframes glow { 50% { filter: drop-shadow(0 0 7px var(--r-dna)) brightness(1.5); } }
   @media (prefers-reduced-motion: reduce) { .new { animation: none; } .pre, .premile { animation: none; opacity: 0.8; } }
-  .card { border: 1px solid var(--line-soft); border-radius: 10px; padding: 7px 10px; margin-bottom: 8px; display: grid; gap: 3px; line-height: 1.4; }
   .todo { margin-top: 6px; line-height: 1.4; }
   .goalbox { margin: 8px 0; padding-top: 7px; border-top: 1px solid var(--line-soft); line-height: 1.4; }
   .all { margin-top: 8px; }

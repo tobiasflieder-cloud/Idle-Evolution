@@ -828,15 +828,15 @@
   .node {
     position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; min-height: 56px;
     text-align: left; padding: 5px 9px; border-radius: 14px;
-    border: 1.3px solid color-mix(in srgb, var(--c) 45%, var(--line-soft));
-    background: color-mix(in srgb, var(--c) 8%, var(--paper-2)); color: var(--ink);
+    border: 1.3px solid color-mix(in srgb, var(--c) 60%, var(--line-soft));
+    background: color-mix(in srgb, var(--c) 13%, var(--paper-2)); color: var(--ink);
   }
   .node.on { border-color: var(--c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 35%, transparent); }
   .node.lim { border-color: var(--warn); }
   .node.bad { border: 2px solid var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--paper-2)); }
   .node.bad .nl { color: var(--bad); }
   .nl { font-size: 0.72rem; font-weight: 700; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .nv { font-size: 0.95rem; font-weight: 700; color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .nv { font-size: 0.95rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .ns { font-size: 0.68rem; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .dot2 { display: inline-block; margin-left: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--r-atp); vertical-align: middle; }
   .btext { margin: 6px 2px 0; font-weight: 600; color: var(--good); min-height: 2.6em; }
@@ -909,7 +909,7 @@
   .chip.top { white-space: nowrap; margin-left: 6px; color: var(--r-atp); font-family: var(--sans); }
   .ecob { background: none; border: none; padding: 2px 0; color: var(--good); font-weight: 600; text-align: left; justify-self: start; }
   /* Inhaltszeile (Feedback 181): darf in zwei Zeilen umbrechen; ändert sich nur mit neuen Upgrades, nicht mit Werten */
-  .nc { font-size: 0.66rem; font-weight: 600; line-height: 1.2; color: color-mix(in srgb, var(--c) 70%, var(--ink-2)); max-width: 100%; margin-top: 2px;
+  .nc { font-size: 0.66rem; font-weight: 600; line-height: 1.2; color: var(--ink-2); max-width: 100%; margin-top: 2px;
     display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .statl { margin: -4px 2px 10px; color: var(--ink-2); }
   .statl.warn b, .statl.warn { color: var(--bad); }

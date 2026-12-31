@@ -8,7 +8,7 @@
   import {
     RECIPES, RECIPE, SYNTH_UPS, slotMax, slotCount, recipeOpen, recipeCost, recipeDur, recipeYield, startOrder, cancelOrder,
     upCost, upLock, labStocks, canBuyUp, buySynthUp, expProgress, expPer, labGeneMult, upCofs, upKnown,
-    recipeRank, affordUps, buyAllUps, upRank, upDone, sortByRank, recipeMissing,
+    recipeRank, affordUps, buyAllUps, upRank, upDone, upMax, isLong, labCapOpen, sortByRank, recipeMissing,
     type CofactorId, type SynthRes, type SynthUp, type SynthUpId,
   } from '../../core/synth';
   import { onMount } from 'svelte';
@@ -21,7 +21,7 @@
   import ListTop from '../components/ListTop.svelte';
   import { labGoal } from '../goals';
   import BuyBtn from '../components/BuyBtn.svelte';
-  import { labFx, labMilestone, labName } from '../labInfo';
+  import { labCap, labFx, labMilestone, labName } from '../labInfo';
   import CofIcon from '../components/CofIcon.svelte';
   import { COF_STYLE } from '../cofactors';
   import { sfx } from '../sound';
@@ -62,6 +62,7 @@
     [...list].sort((a, b) => (order.indexOf(a.id) + 1 || 999) - (order.indexOf(b.id) + 1 || 999));
   const sortedRecipes = $derived(byOrder(shown, recOrder));
   const ups = (g: SynthUp['group']) => byOrder(SYNTH_UPS.filter((u) => u.group === g && upKnown(s, u.id) && (showDone || !upDone(s, u.id))), upOrder);
+  const cappedCount = $derived(labCapOpen(s) ? 0 : SYNTH_UPS.filter((u) => isLong(u.id) && upKnown(s, u.id) && upDone(s, u.id)).length);
   const doneCount = $derived(SYNTH_UPS.filter((u) => upKnown(s, u.id) && upDone(s, u.id)).length);
   /** Punkt 229: Anteil des Aminosäure-Bedarfs, den die Aufträge gerade bekommen (1 = volles Tempo) */
   const aaFrac = $derived(Math.max(0, Math.min(1, s.live.synthAaFrac ?? 1)));
@@ -207,21 +208,23 @@
     {#each list as u (u.id)}
       {@const lvl = sy.up[u.id] ?? 0}
       {@const lock = upLock(s, u.id)}
-      {@const fx = labFx(u.id, lvl, `${fighterName(stageOf(s))}n`)}
+      {@const max = upMax(s, u.id)}
+      {@const fx = labFx(u.id, lvl, `${fighterName(stageOf(s))}n`, max)}
       {@const cost = upCost(s, u.id)}
-      <QuietRow title={labName(u.id)} goal={u.max > 1 && lvl > 0 ? labGoal(u.id, lvl) : undefined} dim={!!lock} focus="lab-{u.id}">
+      <QuietRow title={labName(u.id)} goal={max > 1 && lvl > 0 ? labGoal(u.id, lvl, max) : undefined} dim={!!lock} focus="lab-{u.id}">
         {#snippet icon()}<CofIcon id={u.cof} size={26} dim={!!lock} />{/snippet}
         {#snippet sub()}{fx.label}{#if fx.total}{' '}<b class="gain">{fx.total}</b>{/if}{#if fx.step}{' · '}{fx.step}{/if}{/snippet}
         {#snippet buy()}
-          {#if lvl >= u.max}<span class="done">✓</span>
+          {#if lvl >= max}<span class="done">✓</span>
           {:else if lock}<span class="tiny faint lock">{lock}</span>
           {:else}<BuyBtn ok={canBuyUp(s, u.id)} label="{u.name} kaufen: {upCofs(u.id).map((k) => `${cost} ${cofName(k)}`).join(' und ')}" onbuy={() => buyUp(u)}>
-            <span class="cost">{cost}{#each upCofs(u.id) as k (k)}<CofIcon id={k} size={17} dim={sy.cof[k] < cost} />{/each}</span></BuyBtn>{/if}
+            <span class="cost">{fmt(cost)}{#each upCofs(u.id) as k (k)}<CofIcon id={k} size={17} dim={sy.cof[k] < cost} />{/each}</span></BuyBtn>{/if}
         {/snippet}
         {#snippet info()}
           {#if labName(u.id) !== u.name}<div><b>{u.name}</b></div>{/if}
           <div>{wechselText(s.prestige.stage, u.info)}</div>
-          {#if labMilestone(u.id, lvl)}<div>{labMilestone(u.id, lvl)}</div>{/if}
+          {#if labMilestone(u.id, lvl, max)}<div>{labMilestone(u.id, lvl, max)}</div>{/if}
+          {#if lvl > 0 && labCap(u.id, max)}<div>{labCap(u.id, max)}</div>{/if}
         {/snippet}
       </QuietRow>
     {/each}
@@ -229,13 +232,15 @@
   </Membrane>
   {/if}
 {/each}
+<!-- Punkt 302: an der Grenze sagen, wie es weitergeht -->
+{#if cappedCount > 0}<p class="hint small">{cappedCount} {cappedCount === 1 ? 'Ausbau ist' : 'Ausbauten sind'} auf Stufe 100. Das Gen <b>Enzym-Kondensate</b> (Stammbaum 3) schaltet 100 weitere Stufen frei.</p>{/if}
 {#if doneCount > 0}
   <button class="btn ghost small donebtn" aria-pressed={showDone} onclick={() => (showDone = !showDone)}>{showDone ? 'Erledigte ausblenden' : `Erledigte anzeigen (${doneCount})`}</button>
 {/if}
 
 <!-- Punkt 227: gerichtete Evolution der Synthesewege; seit v0.77.0 ganz unten (Punkt 297) -->
 <h3 class="h">Erfahrung der Synthesewege <button class="ib" class:on={open.exp} aria-expanded={!!open.exp} aria-label="Erklärung Erfahrung" onclick={() => toggle('exp')}>i</button></h3>
-{#if open.exp}<p class="tiny muted ri">Gerichtete Evolution: Jede fertige Synthese verbessert ihren Weg ein kleines Stück, dauerhaft. Pro Auftrag +{(expPer('nad') * 100).toFixed(1).replace('.', ',')} % Ertrag bei NAD⁺ (30 min); längere Aufträge zählen entsprechend mehr.{#if labGeneMult(s) > 1} Gene im Stammbaum: Ertrag aller Aufträge ×{f2(labGeneMult(s))}.{/if}</p>{/if}
+{#if open.exp}<p class="tiny muted ri">Gerichtete Evolution: Jede fertige Synthese verbessert ihren Weg ein kleines Stück, dauerhaft. Pro Auftrag +{(expPer('nad') * 100).toFixed(1).replace('.', ',')} % Ertrag bei NAD⁺ (45 min); längere Aufträge zählen entsprechend mehr.{#if labGeneMult(s) > 1} Gene im Stammbaum: Ertrag aller Aufträge ×{f2(labGeneMult(s))}.{/if}</p>{/if}
 <Membrane tint="paper">
   <div class="exps">
     {#each shown.filter((r) => recipeOpen(s, r.id)) as r (r.id)}
