@@ -9,6 +9,7 @@ import { battleForecast, creatureStats, effectiveWave, genomeMultAt, globinDetox
 import { buySynthUp, expPer, isLong, labMult, nextMilestone, RECIPE, recipeDur, recipeYield, SYNTH_UPS, upCost, upDone, upKnown, upLock, upMax, upMultAt } from '../synth';
 import { goalMark, labGoal } from '../../ui/goals';
 import { labFx } from '../../ui/labInfo';
+import barSrc from '../../ui/components/ResourceBar.svelte?raw';
 import { effectOf, FX, mainEffect } from '../../ui/structInfo';
 
 function euk(stage: 2 | 3 | 4 = 3): GameState {
@@ -196,5 +197,13 @@ describe('301: Kacheln zeigen alle Wirkungen', () => {
       expect(lines.length, d.id).toBeLessThanOrEqual(2);
       for (const g of effectOf(s, d).segs) if (typeof g !== 'string' && !(input[d.id] ?? []).includes(g.res)) expect(on, `${d.id}: ${g.res}`).toContain(g.res);
     }
+  });
+});
+
+describe('303: Kopfleiste', () => {
+  it('Piktogramm vorn und voll sichtbar, Einheit so groß wie die Zahl', () => {
+    expect(barSrc).not.toMatch(/\.line1 \.ic\s*\{/);
+    expect(barSrc).not.toMatch(/\.(val|rate) small/);
+    expect(barSrc.indexOf('class="line1"><span class="ic">')).toBeGreaterThan(0);
   });
 });

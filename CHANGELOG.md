@@ -79,6 +79,10 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.77.0 | `a3da37b` |
 | v0.78.0 | `8ebff30` |
 
+## v0.78.1 – Kopfleiste und Stoffwechsel-Kästchen repariert (Punkt 303)
+- **Kopfleiste:** Piktogramm wieder vorn links in Ressourcenfarbe, kein Wasserzeichen. Einheit so groß wie die Zahl. Alle Werte bleiben gleich groß und weiß, dafür insgesamt etwas kleiner; Abstände und Zahnrad schmaler.
+- **Stoffwechsel:** Kästchen mit 24 % Fläche und 85 % Rahmen, Überschrift in Ressourcenfarbe. Auswahl, Engpass und nächste Grenze deutlicher.
+
 ## v0.78.0 – Labor bis Stufe 200, zwei Kampf-Ausbauten, ruhigere Farben (Punkte 299–302)
 - **Labor (302):** Ausbauten mit vielen Stufen enden weiter bei 100. Das neue Gen **Enzym-Kondensate** (Stammbaum 3) hebt die Grenze auf 200, mit voller Wirkung, denselben Sprüngen und Preisen (`LAB_CAP`, `upMax`). Tempo und Ertrag wirken halb so stark (+1 % je Stufe, ×1,1 alle 25), Aufträge dauern ×1,5, NAD⁺, FAD und Coenzym A geben 3 statt 2.
 - **Kampf-Ausbauten:** NADPH-Oxidase (Schaden) und Myeloperoxidase (gegen zähe Gegner, `WaveDef.tough`), ab dem Eukaryoten mit der V-ATPase.

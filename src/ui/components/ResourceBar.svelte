@@ -213,7 +213,7 @@
   const cols = $derived(COLS.map((id) => chips.find((c) => c.id === id && c.show) ?? null));
   /** Punkt 298.7: überall dieselbe Schreibweise, mit Einheit und Leerzeichen („5,10e19 U“, „+113 g/s“) */
   const withU = (id: ResId, x: string) => { const [a, b] = splitRate(x); return RES_UNIT[id] ? `${a} ${RES_UNIT[id]}${b}` : x; };
-  /** Punkt 300: Zahl und Einheit („2,48e20“ + „U“, „93,2“ + „kg“): Die Einheit steht kleiner, damit alle Zahlen gleich groß sein können */
+  /** Punkt 300: Zahl und Einheit („2,48e20“ + „U“, „93,2“ + „kg“): so groß wie die Zahl, nur mit schmalerem Abstand (Punkt 303) */
   const split = (id: ResId, x: string): [string, string] => {
     const m = (id === 'biomasse' || RES_UNIT[id] ? /^(.*\d(?: [kMGT](?= U))?) ?((?:[pnµmkMG]?g|G?t|U)?(?:\/s)?)$/ : /^(.*?)(\/s)?$/).exec(x);
     return m ? [m[1], m[2] ?? ''] : [x, ''];
@@ -242,12 +242,12 @@
           {@const d = RES[c.id]}
           <button class="item" class:bio={c.id === 'biomasse'} class:flash={flash.includes(c.id)} style:--c={d.color} data-res={c.id} class:on={open === c.id} aria-label="{d.name}: {c.amount}{c.warn ? ', Aminosäuren fehlen' : ''}" onclick={() => toggle(c.id)}>
             {#if c.empty}
-              <span class="line1"><span class="ic"><Icon id={d.icon} size={24} /></span><span class="val neg">leer</span></span>
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={14} /></span><span class="val neg">leer</span></span>
               <span class="rate num neg">−{fmt(c.empty.missing)}/s</span>
             {:else}
               {@const v = split(c.id, withU(c.id, c.short))}
-              <span class="line1"><span class="ic"><Icon id={d.icon} size={24} /></span><span class="val num">{v[0]}{#if v[1]}<small>{v[1]}</small>{/if}</span></span>
-              {#if c.rate}{@const rt = split(c.id, withU(c.id, c.rate))}<span class="rate num" class:neg={c.bad}>{rt[0]}{#if rt[1]}<small class:hide={!!c.warn}>{rt[1]}</small>{/if}{#if c.warn}<b class="wtag" title="Aminosäuren fehlen">{c.warn}</b>{/if}</span>{/if}
+              <span class="line1"><span class="ic"><Icon id={d.icon} size={14} /></span><span class="val num">{v[0]}{#if v[1]}<span class="un" class:gap={!v[1].startsWith('/')}>{v[1]}</span>{/if}</span></span>
+              {#if c.rate}{@const rt = split(c.id, withU(c.id, c.rate))}<span class="rate num" class:neg={c.bad}>{rt[0]}{#if rt[1]}<span class="un" class:gap={!rt[1].startsWith('/')} class:hide={!!c.warn}>{rt[1]}</span>{/if}{#if c.warn}<b class="wtag" title="Aminosäuren fehlen">{c.warn}</b>{/if}</span>{/if}
             {/if}
           </button>
         {:else}
@@ -317,16 +317,17 @@
     border: 1.5px solid var(--bar-line);
     border-radius: 22px 26px 22px 27px / 26px 22px 27px 22px;
     /* genug Abstand, damit nichts über die Rundung ragt (Feedback 82) */
-    padding: 2px 10px 5px 10px;
+    padding: 2px 8px 5px 8px;
     box-shadow: inset 0 0 0 3px var(--bar-bg), inset 0 0 0 4px var(--line-soft);
   }
   /* Stil A (Feedback 178): vier gleich breite Kacheln in Ressourcenfarbe, rechts das Zahnrad */
-  .toprow { display: flex; align-items: center; gap: 6px; padding: 4px 0 3px; }
+  .toprow { display: flex; align-items: center; gap: 4px; padding: 4px 0 3px; }
   .cols { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; align-items: stretch; }
   .gear {
-    flex: none; width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
     background: none; border: 1.3px solid var(--line-soft); color: var(--ink-2); padding: 0;
   }
+  .gear::before { content: ''; position: absolute; inset: -4px -3px; } /* größere Tippfläche */
   .gear.on { color: var(--ochre); border-color: var(--ochre); }
   .flash { animation: flash 1.2s ease-out 2; }
   @keyframes flash {
@@ -346,7 +347,7 @@
     background: color-mix(in srgb, var(--c) 15%, transparent);
     border: 1.2px solid color-mix(in srgb, var(--c) 65%, transparent);
     border-radius: 10px;
-    padding: 2px 3px;
+    padding: 2px;
     min-height: 44px;
     text-align: left;
     color: var(--ink);
@@ -355,17 +356,16 @@
   .item.on, .atprow.on { background: color-mix(in srgb, var(--c) 28%, transparent); }
   .ic { flex: none; display: inline-flex; color: var(--c); }
   .line1 { display: flex; align-items: center; gap: 2px; min-width: 0; line-height: 1.15; }
-  /* Punkt 300: weiße Zahlen in einer festen Größe, die auch für „2,48e20 U“ reicht; die Farbe tragen Fläche, Rahmen und
-     das blasse Piktogramm hinter der Zahl */
-  .line1 .ic { position: absolute; right: 1px; bottom: 1px; opacity: 0.32; }
-  .val, .rate { position: relative; white-space: nowrap; }
-  .val { font-weight: 700; font-size: 0.95rem; color: var(--ink); letter-spacing: -0.01em; }
-  .val small { font-size: 0.72em; font-weight: 600; margin-left: 0.16em; }
+  /* Punkte 300 und 303: Piktogramm vorn in Ressourcenfarbe, weiße Zahlen in einer festen Größe je Kästchenbreite, die auch
+     für „2,36e22 U“ reicht; die Einheit ist so groß wie die Zahl */
+  .val, .rate { white-space: nowrap; }
+  .val { font-weight: 700; font-size: 0.95rem; color: var(--ink); letter-spacing: -0.03em; }
+  .un.gap { margin-left: 0.16em; }
   .rate { font-size: 0.7rem; color: var(--ink-2); font-weight: 600; }
-  .rate small { font-size: 0.85em; margin-left: 0.1em; }
-  @container (max-width: 71px) { .val { font-size: 0.85rem; } .rate { font-size: 0.64rem; } .hide { display: none; } }
-  @container (max-width: 63px) { .val { font-size: 0.8rem; letter-spacing: -0.02em; } .rate { font-size: 0.6rem; letter-spacing: -0.02em; } }
-  @media (max-width: 380px) { .gear { width: 36px; } .toprow { gap: 4px; } .cols { gap: 3px; } .bar { padding-left: 7px; padding-right: 7px; } }
+  @container (max-width: 88px) { .val { font-size: 0.78rem; } .rate { font-size: 0.7rem; letter-spacing: -0.02em; } }
+  @container (max-width: 74px) { .val { font-size: 0.74rem; } .rate { font-size: 0.66rem; } .hide { display: none; } }
+  @container (max-width: 67px) { .val { font-size: 0.67rem; } .rate { font-size: 0.62rem; } }
+  @media (max-width: 380px) { .gear { width: 34px; height: 34px; } .gear::before { inset: -6px -3px; } .toprow { gap: 3px; } .cols { gap: 3px; } .bar { padding-left: 6px; padding-right: 6px; } }
   .rate.neg, .val.neg { color: var(--bad); }
   .wtag { color: var(--bad); font-size: 0.85em; margin-left: 2px; }
   .u { font-size: 0.88em; font-weight: 600; margin-left: 0.25em; opacity: 0.8; }

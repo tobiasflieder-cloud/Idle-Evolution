@@ -5,6 +5,10 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.78.1': [
+    'Kopfleiste: Das Piktogramm steht wieder vorn neben der Zahl, in der Farbe der Ressource. Einheiten sind so groß wie die Zahl.',
+    'Stoffwechsel: Die Kästchen haben kräftigere Farben und farbige Überschriften.',
+  ],
   '0.78.0': [
     'Labor: Das neue Gen „Enzym-Kondensate“ im Stammbaum 3 schaltet für alle Ausbauten, die bei Stufe 100 enden, 100 weitere Stufen frei, mit voller Wirkung.',
     'Das Labor läuft langsamer als bisher: „Mehr Synthese-Enzyme“ und „Weniger Nebenprodukte“ wirken schwächer (bei Stufe 100 je ×2,9 statt ×6,2), und Aufträge dauern anderthalbmal so lang. NAD⁺, FAD und Coenzym A bringen dafür 3 statt 2 je Auftrag. Deine Stufen bleiben erhalten.',
