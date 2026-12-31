@@ -79,6 +79,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.77.0 | `a3da37b` |
 | v0.78.0 | `8ebff30` |
 | v0.78.1 | `71316bb` |
+| v0.78.2 | `1efef39` |
 
 ## v0.78.2 – Größere Zahlen, ruhigere Farben, kurze DNA-Rechnung (Punkt 304)
 - **Kopfleiste:** Zahnrad in der Zeile mit dem Energiebalken, dadurch breitere Kästchen und größere Zahlen.
