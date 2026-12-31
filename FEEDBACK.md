@@ -45,6 +45,7 @@
    5. **Kopfleiste je Reiter:** CIFI zeigt links oben immer die Währung, die auf diesem Bildschirm zählt (Zellen beim Schiff, AP bei Gear). Bei uns: Kopfleiste schlanker, die Währung des Reiters groß (Kampf: Fremdgene, Labor: Cofaktoren, Evolution: DNA), die anderen klein.
    6. **„Alles +1“ und „nach Kosten sortieren“ oben** in langen Listen, mit einem Satz Erklärung.
    7. **Einheitliches Zahlenformat:** immer drei gültige Stellen, gleiche Kürzel überall (bei uns gemischt: „780T“, „2,7e16“, „5,82e15U“ mit angeklebter Einheit); Einheit/Piktogramm getrennt vom Wert.
+   - **Tobi (31.12.): 1, 2, 3, 4 und 6 übernehmen; 5 (Kopfleiste je Reiter) nicht. 7 ja, aber nur bis T mit Kürzeln (k · M · G · T), danach weiter e-Schreibweise** (über T weiß keiner, was größer ist): immer drei gültige Stellen, Leerzeichen vor Einheit, gleiche Schreibweise überall (z. B. „2,70e16“, „5,10e19 U“).
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
