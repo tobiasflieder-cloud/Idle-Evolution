@@ -5,6 +5,11 @@ export const COMMIT = typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ : '
 export const BUILD_DATE = typeof __APP_DATE__ !== 'undefined' ? __APP_DATE__ : '';
 
 export const WHATS_NEW: Record<string, string[]> = {
+  '0.78.2': [
+    'Kopfleiste: Die Zahlen sind größer. Dafür steht das Zahnrad für die Optionen jetzt unten neben „Auto“.',
+    'Stoffwechsel: Die Kästchen sind weniger kräftig gefärbt, die farbigen Überschriften lassen sich besser lesen.',
+    'Woraus sich die DNA ergibt: Du siehst nur noch die Biomasse und den gesamten Multiplikator. Tippe auf „Alle Boni“ für die einzelnen Faktoren.',
+  ],
   '0.78.1': [
     'Kopfleiste: Das Piktogramm steht wieder vorn neben der Zahl, in der Farbe der Ressource. Einheiten sind so groß wie die Zahl.',
     'Stoffwechsel: Die Kästchen haben kräftigere Farben und farbige Überschriften.',

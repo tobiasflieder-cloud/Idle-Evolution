@@ -829,16 +829,16 @@
     position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; min-height: 56px;
     text-align: left; padding: 5px 9px; border-radius: 14px;
     border: 1.3px solid color-mix(in srgb, var(--c) 85%, var(--paper-2));
-    background: color-mix(in srgb, var(--c) 24%, var(--paper-2)); color: var(--ink);
+    background: color-mix(in srgb, var(--c) 16%, var(--paper-2)); color: var(--ink);
   }
-  .node.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 34%, var(--paper-2)); box-shadow: 0 0 0 2px var(--c); }
+  .node.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 24%, var(--paper-2)); box-shadow: 0 0 0 2px var(--c); }
   .node.lim { border: 2px solid var(--warn); }
-  .node.bad { border: 2px solid var(--bad); background: color-mix(in srgb, var(--bad) 24%, var(--paper-2)); }
+  .node.bad { border: 2px solid var(--bad); background: color-mix(in srgb, var(--bad) 17%, var(--paper-2)); }
   .node.bad.on { box-shadow: 0 0 0 2px var(--bad); }
   .node.bad .nl { color: var(--bad); }
-  .nl { font-size: 0.72rem; font-weight: 700; color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .nl { font-size: 0.72rem; font-weight: 700; color: color-mix(in srgb, var(--c) 78%, var(--ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   /* helles Design: helle Töne (Gelb, Orange) etwas dunkler, sonst schlecht lesbar */
-  :global(:root[data-theme='light']) .node:not(.bad) .nl { color: color-mix(in srgb, var(--c) 72%, var(--ink)); }
+  :global(:root[data-theme='light']) .node:not(.bad) .nl { color: color-mix(in srgb, var(--c) 68%, var(--ink)); }
   .nv { font-size: 0.95rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .ns { font-size: 0.68rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .dot2 { display: inline-block; margin-left: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--r-atp); vertical-align: middle; }

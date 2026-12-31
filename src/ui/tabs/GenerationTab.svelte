@@ -75,6 +75,7 @@
     else store.endosymbiosis = true;
     return true;
   }
+  let showFactors = $state(false);
   let confirm = $state(false);
 
   // ---------- Feedback 180: Zeitleiste, Hochrechnung, nächste Ziele ----------
@@ -265,12 +266,21 @@
     Möglich, sobald du <Amt res="biomasse" value={fmtMass(minBio)} /> Biomasse <b>besitzt</b>. Die DNA richtet sich nach dem Höchststand dieser Generation und den abgeschlossenen Replikationszyklen. Dauer: <b>{fmtTime(s.run.time)}</b>.
   </p>
   <div class="small factors">
-    {#each breakdown.factors as f, i}
-      <div class="frow" class:dim={i > 0 && Math.abs(f.value - 1) < 0.0001}>
-        <span class="fl">{i === 0 ? '' : '× '}{f.label}<span class="faint">&nbsp;· {f.detail}</span></span>
-        <Amt res="dna" value={i === 0 ? fmt(f.value) : `${fmtFactor(f.value)}`} icon={i === 0} />
+    <!-- Punkt 304: nur Biomasse und gesamter Multiplikator, die einzelnen Faktoren klappen auf -->
+    {#snippet row(f: (typeof breakdown.factors)[number], first: boolean)}
+      <div class="frow" class:dim={!first && Math.abs(f.value - 1) < 0.0001}>
+        <span class="fl">{first ? '' : '× '}{f.label}<span class="faint">&nbsp;· {f.detail}</span></span>
+        <Amt res="dna" value={first ? fmt(f.value) : `${fmtFactor(f.value)}`} icon={first} />
       </div>
-    {/each}
+    {/snippet}
+    {@render row(breakdown.factors[0], true)}
+    <button class="frow all" aria-expanded={showFactors} onclick={() => (showFactors = !showFactors)}>
+      <span class="fl">× <b>Alle Boni</b><span class="faint">&nbsp;· {breakdown.factors.length - 1} Faktoren {showFactors ? '▴' : '▾'}</span></span>
+      <Amt res="dna" value={fmtFactor(breakdown.mult)} icon={false} strong />
+    </button>
+    {#if showFactors}
+      <div class="sub">{#each breakdown.factors.slice(1) as f (f.id)}{@render row(f, false)}{/each}</div>
+    {/if}
     {#if below}
       <div class="frow total"><span class="fl">Bei {fmtMass(minBio)} wären es ca.</span><Amt res="dna" value={fmt(preview)} strong /></div>
     {:else}
@@ -387,6 +397,8 @@
   .gen { min-height: 70px; }
   .factors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 8px 0 12px; }
   .frow { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .frow.all { width: 100%; min-height: 40px; padding: 0; background: none; border: none; color: var(--ink); font: inherit; text-align: left; }
+  .sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-left: 9px; border-left: 2px solid var(--line-soft); }
   .frow.dim { opacity: 0.55; }
   /* eine feste Zeile je Faktor (Feedback 167): Erläuterung wird notfalls gekürzt statt umzubrechen */
   .fl { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

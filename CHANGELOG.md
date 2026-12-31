@@ -80,6 +80,11 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.78.0 | `8ebff30` |
 | v0.78.1 | `71316bb` |
 
+## v0.78.2 – Größere Zahlen, ruhigere Farben, kurze DNA-Rechnung (Punkt 304)
+- **Kopfleiste:** Zahnrad in der Zeile mit dem Energiebalken, dadurch breitere Kästchen und größere Zahlen.
+- **Stoffwechsel:** Fläche der Kästchen 24 % → 16 %, Überschriften etwas aufgehellt.
+- **DNA-Rechnung:** nur Biomasse, gesamter Multiplikator (`dnaBreakdown().mult`) und Summe; die Faktoren klappen auf.
+
 ## v0.78.1 – Kopfleiste und Stoffwechsel-Kästchen repariert (Punkt 303)
 - **Kopfleiste:** Piktogramm wieder vorn links in Ressourcenfarbe, kein Wasserzeichen. Einheit so groß wie die Zahl. Alle Werte bleiben gleich groß und weiß, dafür insgesamt etwas kleiner; Abstände und Zahnrad schmaler.
 - **Stoffwechsel:** Kästchen mit 24 % Fläche und 85 % Rahmen, Überschrift in Ressourcenfarbe. Auswahl, Engpass und nächste Grenze deutlicher.

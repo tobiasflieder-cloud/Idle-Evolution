@@ -37,11 +37,6 @@
    - **Simulation v0.77.0:** Mit voller Wirkung lagen zwischen „alle alten Kampf-Gene“ und „keine“ etwa 5 Tage bis zum Wimpertierchen, und *D. caveatum* fiel ohne sie nicht. Umgesetzt ist deshalb (c): Schaden- und LP-Gene früherer Stammbäume zählen ab Stufe 3 im Kampf halb, die Wellen in Stufe 3 und 4 sind dafür leichter. Danach fällt das Wimpertierchen im Ziel-Profil nach 5 (mit) bzw. 8 Tagen (ohne), das Mimivirus nach 15 bzw. 18 Tagen, kurz vor *csaA*.
    - **Offen:** Tobis Protokoll aus dem Kampf-Test auswerten und mit diesen Zahlen vergleichen.
 
-304. **Nach v0.78.1: Zahlen zu klein, Stoffwechsel zu kräftig, DNA-Rechnung kürzer (Tobi, 31.12.):**
-   1. **Kopfleiste:** Die Zahlen sind etwas zu klein. Ursache: Piktogramm, Zahl und gleich große Einheit teilen sich bei 360 px nur 64 px, deshalb 0,67–0,74 rem (`ResourceBar.svelte`, `@container`-Regeln). **Vorschlag Claude:** Zahnrad (`.gear`) aus der oberen Zeile in die Zeile mit dem Energiebalken, rechts neben „Auto“. Jedes Kästchen gewinnt etwa 9 px, die Zahlen werden etwa 12,5 px (360) bzw. 14 px (412) groß statt 10,7 und 11,8.
-   2. **Stoffwechsel-Kästchen:** Der Hintergrund ist etwas zu intensiv, die farbige Schrift teils schwer zu lesen (`MetabolismTab.svelte`, `.node` 24 %). **Vorschlag Claude:** Fläche etwa 16 %, Rahmen bleibt 85 %, Überschriften etwas aufgehellt; Auswahl und Engpass entsprechend schwächer (etwa 24 %).
-   3. **Wie sich die DNA ergibt** (`GenerationTab.svelte`, Liste aus `dnaBreakdown`): nur den Wert der Biomasse und den gesamten Multiplikator zeigen, die einzelnen Faktoren zum Ausklappen. **Vorschlag Claude:** drei Zeilen „Maximale Biomasse · Basis aus 415 t“, „× Alle Boni“ (Produkt aller übrigen Faktoren) und die Summe; Tippen auf „Alle Boni“ klappt die Faktoren auf, zugeklappt beim Öffnen.
-
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
 - Balancing und Zahlenkurven (Stand siehe `docs/design/balancing.md`; Rückmeldung von Tobi zur Länge der ersten Generation)

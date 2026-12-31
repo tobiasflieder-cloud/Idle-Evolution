@@ -36,7 +36,7 @@ export function waveDnaMult(s: GameState): number {
 }
 
 /** Aufschlüsselung der DNA-Ausbeute: Basis aus der Biomasse × Faktoren. */
-export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: number; factors: DnaFactor[]; below: boolean; preview: number; previewRaw: number } {
+export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: number; /** alle Faktoren außer der Biomasse */ mult: number; factors: DnaFactor[]; below: boolean; preview: number; previewRaw: number } {
   const r = s.run;
   const mb = maxBio ?? r.maxBiomass;
   // Basis aus der Biomasse, flacht nach oben ab (Punkt 214). Länger spielen lohnt sich, immer etwas weniger.
@@ -50,7 +50,7 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
     if (lv.some((n) => n > 0)) factors.push({ id, label, value: geneMult(s, id), detail: lv.join(' + ') });
   };
   const factors: DnaFactor[] = [
-    { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: below ? `zählt erst ab ${fmtMassShort(D(minBiomassOf(s)))}` : `Basis aus ${fmtMassShort(mb)}` },
+    { id: 'biomasse', label: 'Maximale Biomasse', value: base, detail: below ? `zählt erst ab ${fmtMassShort(D(minBiomassOf(s)))}` : fmtMassShort(mb) },
     // Punkt 194 (v0.42.0): Replikationszyklen statt „Besiegte Wellen“
     { id: 'zyklen', label: 'Replikationszyklen', value: cycleDnaMult(r.cycles ?? 0), detail: cycleDetail(r.cycles ?? 0) },
     // Punkt 266 (v0.63.1): jede Welle zählt, ohne Vergleich mit früheren Läufen
@@ -82,12 +82,13 @@ export function dnaBreakdown(s: GameState, maxBio?: Num): { total: number; raw: 
   // Punkt 248: zählende Gene auf die DNA, zusammen ein Faktor (1 + Summe)
   const cnt = countParts(s, 'dna');
   if (cnt.length) factors.push({ id: 'zaehl', label: 'Gene, die mitzählen', value: countBonus(s, 'dna'), detail: cnt.map((c) => `${GENE[c.id].name.replace(/\u00AD/g, '')} ${fmtShare(c.share)}`).join(' · ') });
-  const raw = factors.reduce((a, f) => a * f.value, 1);
+  const mult = factors.slice(1).reduce((a, f) => a * f.value, 1);
+  const raw = base * mult;
   // Punkt 214 (v0.51.0): keine Rekord-Dämpfung mehr; die Basis flacht von selbst ab (dnaBaseOf).
   // Vorschau unter der Schwelle (Feedback 177): so viel DNA gäbe es mit genau der Schwellen-Biomasse
-  const pRaw = below ? factors.slice(1).reduce((a, f) => a * f.value, baseFor(D(minBiomassOf(s)))) : raw;
+  const pRaw = below ? baseFor(D(minBiomassOf(s))) * mult : raw;
   const preview = Math.floor(pRaw);
-  return { total: Math.floor(raw), raw, factors, below, preview, previewRaw: pRaw };
+  return { total: Math.floor(raw), raw, mult, factors, below, preview, previewRaw: pRaw };
 }
 
 /**

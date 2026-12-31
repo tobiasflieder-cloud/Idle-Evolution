@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { GENE, GENOME, GENOME_MILES, HABITATS, STRUCTURES, wave } from '../data';
 import { genomeDnaMult, sectionStart } from '../genome';
-import { buyGene } from '../actions';
+import { buyGene, dnaBreakdown } from '../actions';
 import { D } from '../num';
 import { newGame, type GameState } from '../state';
 import { battleForecast, creatureStats, effectiveWave, genomeMultAt, globinDetox, golgiBonus, tick } from '../tick';
@@ -205,5 +205,19 @@ describe('303: Kopfleiste', () => {
     expect(barSrc).not.toMatch(/\.line1 \.ic\s*\{/);
     expect(barSrc).not.toMatch(/\.(val|rate) small/);
     expect(barSrc.indexOf('class="line1"><span class="ic">')).toBeGreaterThan(0);
+  });
+});
+
+describe('304: DNA-Rechnung', () => {
+  it('Biomasse × alle Boni ergibt die Summe, der Multiplikator ist das Produkt der übrigen Faktoren', () => {
+    const s = euk();
+    s.run.maxBiomass = D(1e30);
+    s.run.cycles = 5;
+    s.run.highestWave = 12;
+    const b = dnaBreakdown(s);
+    expect(b.factors[0].id).toBe('biomasse');
+    expect(b.mult).toBeGreaterThan(1);
+    expect(b.factors.slice(1).reduce((a, f) => a * f.value, 1) / b.mult).toBeCloseTo(1);
+    expect((b.factors[0].value * b.mult) / b.raw).toBeCloseTo(1);
   });
 });

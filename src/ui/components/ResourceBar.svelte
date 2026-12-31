@@ -256,12 +256,9 @@
         {/if}
       {/each}
     </div>
-    <!-- Feedback 180: Optionen als Zahnrad oben rechts -->
-    <button class="gear" class:on={store.tab === 'optionen'} aria-label="Optionen" aria-pressed={store.tab === 'optionen'} onclick={openOptions}><Icon id="optionen" size={22} /></button>
     </div>
-    <!-- Darunter ATP als Energiebalken über die volle Breite, mit Zahl (Feedback 90, 92). Ab lac-Operon endet er vor
-         der Zahnrad-Spalte; darunter sitzt der Auto-Knopf (Punkt 215). -->
-    {#if atp || autoOpen}
+    <!-- Darunter ATP als Energiebalken über die volle Breite, mit Zahl (Feedback 90, 92). Rechts daneben der
+         Auto-Knopf (ab lac-Operon, Punkt 215) und das Zahnrad. -->
     <div class="botrow">
     {#if atp}
       <button class="atprow" class:flash={flash.includes('atp')} class:low={atp.low} style:--c={atp.low ? 'var(--bad)' : RES.atp.color} data-res="atp" class:on={open === 'atp'} aria-label="ATP: {atp.amount}" onclick={() => toggle('atp')}>
@@ -274,8 +271,9 @@
     {#if autoOpen}
       <button class="autobtn num" class:on={store.tab === 'auto'} class:active={autoN > 0} aria-label="Automatisierung: {autoN} aktiv" aria-pressed={store.tab === 'auto'} onclick={openAuto}>Auto {autoN}</button>
     {/if}
+    <!-- Punkt 304: Optionen als Zahnrad hier unten, damit die vier Kästchen oben breiter sind -->
+    <button class="gear" class:on={store.tab === 'optionen'} aria-label="Optionen" aria-pressed={store.tab === 'optionen'} onclick={openOptions}><Icon id="optionen" size={17} /></button>
     </div>
-    {/if}
   </div>
 
   {#if panel}
@@ -320,14 +318,14 @@
     padding: 2px 8px 5px 8px;
     box-shadow: inset 0 0 0 3px var(--bar-bg), inset 0 0 0 4px var(--line-soft);
   }
-  /* Stil A (Feedback 178): vier gleich breite Kacheln in Ressourcenfarbe, rechts das Zahnrad */
+  /* Stil A (Feedback 178): vier gleich breite Kacheln in Ressourcenfarbe */
   .toprow { display: flex; align-items: center; gap: 4px; padding: 4px 0 3px; }
   .cols { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; align-items: stretch; }
   .gear {
-    position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-    background: none; border: 1.3px solid var(--line-soft); color: var(--ink-2); padding: 0;
+    position: relative; flex: none; width: 32px; height: 26px; margin-top: 2px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+    background: none; border: 1.2px solid var(--line-soft); color: var(--ink-2); padding: 0;
   }
-  .gear::before { content: ''; position: absolute; inset: -4px -3px; } /* größere Tippfläche */
+  .gear::before { content: ''; position: absolute; inset: -9px -6px -9px -3px; } /* größere Tippfläche */
   .gear.on { color: var(--ochre); border-color: var(--ochre); }
   .flash { animation: flash 1.2s ease-out 2; }
   @keyframes flash {
@@ -362,10 +360,9 @@
   .val { font-weight: 700; font-size: 0.95rem; color: var(--ink); letter-spacing: -0.03em; }
   .un.gap { margin-left: 0.16em; }
   .rate { font-size: 0.7rem; color: var(--ink-2); font-weight: 600; }
-  @container (max-width: 88px) { .val { font-size: 0.78rem; } .rate { font-size: 0.7rem; letter-spacing: -0.02em; } }
-  @container (max-width: 74px) { .val { font-size: 0.74rem; } .rate { font-size: 0.66rem; } .hide { display: none; } }
-  @container (max-width: 67px) { .val { font-size: 0.67rem; } .rate { font-size: 0.62rem; } }
-  @media (max-width: 380px) { .gear { width: 34px; height: 34px; } .gear::before { inset: -6px -3px; } .toprow { gap: 3px; } .cols { gap: 3px; } .bar { padding-left: 6px; padding-right: 6px; } }
+  @container (max-width: 100px) { .val { font-size: 0.88rem; } .rate { font-size: 0.72rem; letter-spacing: -0.02em; } }
+  @container (max-width: 80px) { .val { font-size: 0.78rem; } .rate { font-size: 0.68rem; } .hide { display: none; } }
+  @media (max-width: 380px) { .cols { gap: 3px; } .bar { padding-left: 6px; padding-right: 6px; } }
   .rate.neg, .val.neg { color: var(--bad); }
   .wtag { color: var(--bad); font-size: 0.85em; margin-left: 2px; }
   .u { font-size: 0.88em; font-weight: 600; margin-left: 0.25em; opacity: 0.8; }
