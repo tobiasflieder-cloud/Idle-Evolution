@@ -76,6 +76,7 @@ Die Versionsnummer steht in `package.json` und wird bei jedem Bauauftrag hochgez
 | v0.75.0 | `d7d019e` |
 | v0.75.1 | `bfce9c5` |
 | v0.76.0 | `e4f87cd` |
+| v0.77.0 | `a3da37b` |
 
 ## v0.77.0 – Spieldauer-Übersicht, ruhigere Anzeige, alte Stammbäume im Bot (Punkte 294–298)
 - **Chronik:** Zeitleiste mit Dauer und Generationen je Stufe und der Gesamtspielzeit. Neues Feld `prestige.steps`, alte Spielstände werden aus der Chronik zurückgerechnet.
