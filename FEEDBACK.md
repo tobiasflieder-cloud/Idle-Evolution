@@ -1,6 +1,6 @@
 # Feedback
 
-**Nächste freie Nummer: 298.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
+**Nächste freie Nummer: 299.** Neue Punkte hier eintragen, Erledigtes mit ✅ nach `docs/archiv/erledigt.md` verschieben.
 
 ## Feedback-Liste (offen)
 
@@ -37,6 +37,14 @@
 295. **Grundsatz Balancing: frühere Stammbäume realistisch mitrechnen (Tobi, 31.12.):** In allen Sim-Profilen sollen die Gene der vorherigen Stammbäume in einem **realistischen Maß** mitgekauft werden, wie echte Spieler es tun. Tobis Spielweise bisher: frühere Bäume **komplett ausgebaut, außer den Kampf-Genen**. Umsetzen: (1) Bot-Kaufregeln in `sim.test.ts` vereinheitlichen und dokumentieren (welcher Anteil der DNA geht in alte Bäume, in welcher Reihenfolge, Kampf-Gene getrennt); (2) ein Profil oder Schalter „Kampf-Gene alter Bäume nicht kaufen“ (Tobis bisherige Spielweise) und eins „alles kaufen“, beide müssen die Tagesziele halten (Kampf darf mit allen Kampf-Genen nicht durchrauschen, ohne sie nicht unschaffbar sein); (3) als Regel in `docs/design/balancing.md` festhalten. Zusammen mit 294 prüfen.
 296. **Übersicht über die gesamte Spieldauer (Tobi, 31.12.):** Eine Übersicht mit den Zeiten in den einzelnen Evolutionsstufen, als kleine Bilder der Zellen (Bakterium, Proto-Eukaryot, Eukaryot, Zellverbund) jeweils mit Zeit. Vorschlag Claude: oben im Evolution-Unterreiter **Chronik** eine waagerechte Zeitleiste: je Stufe ein kleines Zellbild (aus der Zellzeichnung), darunter Dauer (Tage, Stunden) und Zahl der Generationen, die laufende Stufe hervorgehoben mit „seit …“, ganz rechts noch nicht erreichte Stufen grau; darüber Gesamtspielzeit seit Spielbeginn. Zeitpunkte der Stufenwechsel speichern (neues Feld im Spielstand; für alte Spielstände aus Chronik bzw. Protokoll ableiten, sonst „unbekannt“).
 297. **Labor: Reihenfolge tauschen (Tobi, 31.12.):** Synthese-Baum (Ausbau und Wirkung) nach oben, „Erfahrung der Synthesewege“ nach unten. Syntheseplätze bleiben oben.
+298. **Design-Vergleich mit CIFI (Tobi, 31.12., 4 Screenshots: Meilensteine, Schiff, Gear Sets, Borge):** Was CIFI bei vielen Zahlen gut macht, Vorschläge Claude (offen, Auswahl durch Tobi):
+   1. **Eine große Zahl je Karte:** Beschriftung klein und grau (Großbuchstaben), der wichtigste Wert groß (meist der Preis im Kauffeld, z. B. „2,39e243“, „49,91t“), alles andere klein. Bei uns sind Name, Wirkung und Preis oft gleich groß.
+   2. **Ein Kauf-Knopf je Gruppe:** CIFI bündelt mehrere Boni in einem Rahmen mit Überschrift und einem großen „Level up“-Feld rechts. Für uns z. B. Merkmale, Kampf-Enzyme oder Labor-Ausbauten eines Cofaktors als Gruppe mit gemeinsamem „+1“.
+   3. **Feste Spalten:** Werte rechtsbündig in einer Spalte, Piktogramm der Ressource direkt am Wert, Farbe des Werts = Farbe der Ressource (grün Biomasse, lila Proteine …). Zahlen springen dann nicht.
+   4. **Stufe als „86 / 220“-Marke** am Rand bzw. unter dem Piktogramm, statt im Fließtext; bei uns mit Knick z. B. „54 · Knick 40“.
+   5. **Kopfleiste je Reiter:** CIFI zeigt links oben immer die Währung, die auf diesem Bildschirm zählt (Zellen beim Schiff, AP bei Gear). Bei uns: Kopfleiste schlanker, die Währung des Reiters groß (Kampf: Fremdgene, Labor: Cofaktoren, Evolution: DNA), die anderen klein.
+   6. **„Alles +1“ und „nach Kosten sortieren“ oben** in langen Listen, mit einem Satz Erklärung.
+   7. **Einheitliches Zahlenformat:** immer drei gültige Stellen, gleiche Kürzel überall (bei uns gemischt: „780T“, „2,7e16“, „5,82e15U“ mit angeklebter Einheit); Einheit/Piktogramm getrennt vom Wert.
 
 ## Offene Punkte
 - Welche Werte genau an der DNA hängen (Gen-Liste)
