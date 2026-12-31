@@ -1,0 +1,91 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;background:#0b161c;font-family:Roboto,'Segoe UI',sans-serif;color:#e8f1f2}
+.ex{width:800px;padding:10px;background:#0b161c}
+.h{font-weight:800;color:#ffcf3f;font-size:16px;margin:0 4px 8px}
+.pair{display:flex;gap:10px}.col{flex:1;background:linear-gradient(#0f2128,#0d1b22);border-radius:14px;padding:10px;position:relative}
+.lab{font-size:11px;font-weight:800;letter-spacing:.1em;color:#9fb8bb;margin-bottom:6px}
+.lab.n{color:#6be39a}.lab.v{color:#ff8a8a}
+.card{border:2px solid #2f5f63;border-radius:14px;background:#13262d;padding:8px 10px;margin-bottom:7px}
+.ic{width:26px;height:26px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none;font-weight:900}
+.btn{border:2px solid #3fa66b;border-radius:10px;padding:5px 8px;text-align:center;font-weight:800;color:#6be39a}
+.cap{font-size:10.5px;letter-spacing:.08em;color:#8aa3a6;text-transform:uppercase;font-weight:700}
+.big{font-family:Georgia,serif;font-weight:800;font-size:26px}
+.row{display:flex;align-items:center;gap:8px}
+.r{display:grid;grid-template-columns:26px 1fr 92px;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #22414a;font-size:13px}
+.r:last-child{border-bottom:none}
+.val{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;border:2px solid #4d7276;border-radius:8px;padding:1px 6px;font-size:11px;font-weight:800;color:#cfe}
+.top{border:2px solid #2f5f63;border-radius:16px;padding:6px;background:#12272e}
+.res{display:flex;gap:5px}.res div{flex:1;border:2px solid;border-radius:10px;padding:3px 5px;font-weight:700;font-size:12.5px}
+.res small{display:block;font-size:10px}
+</style></head><body>
+
+<div class="ex" id="e1"><div class="h">1 · Eine große Zahl je Karte</div><div class="pair">
+<div class="col"><div class="lab v">HEUTE</div>
+<div class="card"><div class="row"><span class="ic" style="background:#2f7d34">⚷</span><b>Transaminasen</b> <span style="color:#9fb8bb">Stufe 94</span> <span class="badge">i</span></div>
+<div style="font-size:14px;margin:4px 0">Aminosäure-Bildung +0,7 %: 4,53 T/s → 4,56 T/s</div><div class="btn" style="width:110px;margin-left:auto">579 ⚷</div></div></div>
+<div class="col"><div class="lab n">VORSCHLAG</div>
+<div class="card"><div class="row"><span class="ic" style="background:#2f7d34">⚷</span><div style="flex:1"><div class="cap">Transaminasen · Stufe 94</div><div style="font-size:13px;color:#b9cfd1">Aminosäuren <b style="color:#6be39a">×1,66</b> · +0,7 % je Stufe</div></div>
+<div style="text-align:right"><div class="cap">Kosten</div><div class="big" style="color:#6be39a">579 <span style="font-size:16px">⚷</span></div></div></div></div>
+<div style="font-size:11.5px;color:#9fb8bb">Name und Stufe klein, Wirkung mittel, nur der Preis groß.</div></div></div></div>
+
+<div class="ex" id="e3"><div class="h">3 · Feste Spalten, Farbe = Ressource</div><div class="pair">
+<div class="col"><div class="lab v">HEUTE</div>
+<div class="card" style="font-size:13px;line-height:1.7">Zytoplasma 412 · Biomasse +1,2 g/s<br>Ribosomen 297 · Proteine +88 T/s<br>Membran 380 · Zucker +4,1 G/s<br>Fettsäure-Transp. 125 · Lipide +31,7 G/s</div></div>
+<div class="col"><div class="lab n">VORSCHLAG</div>
+<div class="card">
+<div class="r"><span class="ic" style="background:#1f5a3a">●</span><span>Zytoplasma <span style="color:#9fb8bb">412</span></span><span class="val" style="color:#6be39a">+1,20 g/s</span></div>
+<div class="r"><span class="ic" style="background:#3a2f5a">◆</span><span>Ribosomen <span style="color:#9fb8bb">297</span></span><span class="val" style="color:#c5a5ff">+88,0 T/s</span></div>
+<div class="r"><span class="ic" style="background:#5a4a1f">●</span><span>Membran <span style="color:#9fb8bb">380</span></span><span class="val" style="color:#ffd24a">+4,10 G/s</span></div>
+<div class="r"><span class="ic" style="background:#4a5a1f">▮</span><span>Fettsäure-Transp. <span style="color:#9fb8bb">125</span></span><span class="val" style="color:#d7f06a">+31,7 G/s</span></div></div>
+<div style="font-size:11.5px;color:#9fb8bb">Werte rechtsbündig untereinander, Ziffern gleich breit, Farbe zeigt die Ressource.</div></div></div></div>
+
+<div class="ex" id="e7"><div class="h">7 · Einheitliches Zahlenformat</div><div class="pair">
+<div class="col"><div class="lab v">HEUTE</div>
+<div class="top"><div class="res"><div style="border-color:#3fa66b">93,2kg<small>+113g/s</small></div><div style="border-color:#7a5fb0">2,7e16<small>+38,9T/s</small></div><div style="border-color:#3d74b8">5,1e19U<small>+3,2e16U/s</small></div><div style="border-color:#9ab33c">105T<small>+31,8G/s</small></div></div></div></div>
+<div class="col"><div class="lab n">VORSCHLAG</div>
+<div class="top"><div class="res"><div style="border-color:#3fa66b">93,2 kg<small>+113 g/s</small></div><div style="border-color:#7a5fb0">27,0 Qa<small>+38,9 T/s</small></div><div style="border-color:#3d74b8">51,0 Qi U<small>+32,0 Qa U/s</small></div><div style="border-color:#9ab33c">105 T<small>+31,8 G/s</small></div></div></div>
+<div style="font-size:11.5px;color:#9fb8bb;margin-top:6px">Immer drei Stellen, Leerzeichen vor der Einheit, gleiche Kürzel überall (k · M · G · T · Qa · Qi …, ab e21 wahlweise e-Schreibweise in den Optionen).</div></div></div></div>
+
+<div class="ex" id="e2"><div class="h">2 · Ein Kauf-Feld je Gruppe</div><div class="pair">
+<div class="col"><div class="lab v">HEUTE</div>
+<div class="card"><div class="row"><b style="flex:1">Geißel · Stufe 50</b><span class="btn">2,4e15</span></div></div>
+<div class="card"><div class="row"><b style="flex:1">Zellkortex · Stufe 50</b><span class="btn">2,1e15</span></div></div>
+<div class="card"><div class="row"><b style="flex:1">Toxin · Stufe 48</b><span class="btn">1,8e15</span></div></div>
+<div class="card"><div class="row"><b style="flex:1">Kapsel · Stufe 47</b><span class="btn">1,6e15</span></div></div>
+<div class="card"><div class="row"><b style="flex:1">Alle Merkmale +1</b><span class="btn">kaufen</span></div></div></div>
+<div class="col"><div class="lab n">VORSCHLAG</div>
+<div class="card" style="padding:0;overflow:hidden"><div style="background:#1b3a40;padding:5px 10px" class="cap">Merkmale · Schwarm</div>
+<div style="display:flex"><div style="flex:1;padding:4px 10px">
+<div class="r"><span class="ic" style="background:#1f4a5a">~</span><span>Geißel · Tempo</span><span class="val" style="color:#6be39a">×4,8 <span class="badge">50</span></span></div>
+<div class="r"><span class="ic" style="background:#5a4a1f">▦</span><span>Zellkortex · LP</span><span class="val" style="color:#6be39a">×4,6 <span class="badge">50</span></span></div>
+<div class="r"><span class="ic" style="background:#5a1f2f">✱</span><span>Toxin · Schaden</span><span class="val" style="color:#6be39a">×4,1 <span class="badge">48</span></span></div>
+<div class="r"><span class="ic" style="background:#2f3f5a">◯</span><span>Kapsel · LP</span><span class="val" style="color:#6be39a">×3,9 <span class="badge">47</span></span></div></div>
+<div style="width:104px;border-left:2px solid #2f5f63;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#173a2a"><div class="cap">alle +1</div><div class="big" style="font-size:20px;color:#6be39a">1,1e16</div><div style="font-size:11px;color:#9fb8bb">Einzeln: antippen</div></div></div></div>
+<div style="font-size:11.5px;color:#9fb8bb">Eine Gruppe, ein großes Kauf-Feld. Einzelkauf über Tippen auf die Zeile.</div></div></div></div>
+
+<div class="ex" id="e4"><div class="h">4 · Stufe als Marke</div><div class="pair">
+<div class="col"><div class="lab v">HEUTE</div>
+<div class="card"><b>NAD⁺-Pool</b> <span style="color:#9fb8bb">Stufe 82</span><div style="font-size:13px">ATP +0,5 % … · Stufe 25: ×1,2 · Knick ab 25</div></div></div>
+<div class="col"><div class="lab n">VORSCHLAG</div>
+<div class="card"><div class="row"><span class="ic" style="background:#2c55c9">⚡</span><div style="flex:1"><b>NAD⁺-Pool</b><div style="font-size:13px;color:#b9cfd1">ATP <b style="color:#6be39a">×2,31</b></div></div><div style="text-align:center"><span class="badge" style="font-size:14px">82 / 100</span><div style="font-size:10.5px;color:#c5a5ff;margin-top:2px">nächster ×1,2 bei 100</div></div></div>
+<div style="height:5px;border-radius:3px;background:#22414a;margin-top:6px"><i style="display:block;width:82%;height:100%;border-radius:3px;background:#5b8cff"></i></div></div>
+<div style="font-size:11.5px;color:#9fb8bb">Stufe und nächstes Ziel als Marke mit kleinem Balken.</div></div></div></div>
+
+<div class="ex" id="e5"><div class="h">5 · Kopfleiste je Reiter (Beispiel Kampf)</div><div class="pair">
+<div class="col"><div class="lab v">HEUTE</div>
+<div class="top"><div class="res"><div style="border-color:#3fa66b">37,9kg<small>+4,7g/s</small></div><div style="border-color:#7a5fb0">1,1e16<small>+3,8T/s</small></div><div style="border-color:#3d74b8">4,0e18U<small>+533T</small></div><div style="border-color:#9ab33c">19,8T<small>+1,7G/s</small></div></div><div style="font-size:12px;color:#ff8a8a;margin-top:4px;font-weight:700">ATP ▬▬▬▬▬▬▬ 249 %</div></div>
+<div style="display:flex;gap:5px;margin-top:6px;font-size:12px"><span class="badge" style="border-color:#c0603a">888 G Fremdg.</span><span class="badge">1,1e16</span><span class="badge">4,0e18</span><span class="badge">512 G</span><span class="badge" style="border-color:#c0485a">66 M</span></div></div>
+<div class="col"><div class="lab n">VORSCHLAG</div>
+<div class="top" style="display:flex;align-items:center;gap:10px"><span class="ic" style="background:#8a3a1f;width:38px;height:38px;font-size:18px">⧗</span><div style="flex:1"><div class="cap">Fremdgene</div><div class="big" style="color:#ff9a6a">888 G</div><div style="font-size:11px;color:#9fb8bb">+12,4 M/s</div></div>
+<div style="font-size:11.5px;line-height:1.5;text-align:right;color:#b9cfd1">Biomasse 37,9 kg<br>Proteine 11,0 Qa<br>ATP <b style="color:#ff8a8a">249 %</b></div></div>
+<div style="font-size:11.5px;color:#9fb8bb;margin-top:6px">Groß die Währung, die auf diesem Reiter zählt; der Rest klein daneben. Im Labor wären es die Cofaktoren, in Evolution die DNA.</div></div></div></div>
+
+<div class="ex" id="e6"><div class="h">6 · „Alle +1“ und Sortierung oben</div><div class="pair">
+<div class="col"><div class="lab v">HEUTE</div>
+<div class="card" style="font-size:13px;color:#9fb8bb">… lange Liste …<br>…<br>…</div>
+<div class="row" style="gap:6px"><span class="btn" style="flex:1">Alle bezahlbaren +1 (12)</span><span class="btn" style="flex:1;border-color:#7a5fb0;color:#c5a5ff">Nur Ertrag +1</span></div><div style="font-size:11px;color:#9fb8bb;margin-top:4px">(ganz unten)</div></div>
+<div class="col"><div class="lab n">VORSCHLAG</div>
+<div class="row" style="gap:6px;margin-bottom:6px"><div class="card" style="flex:1;margin:0;padding:6px 8px"><div class="row"><span style="flex:1"><b>Alle +1</b><div style="font-size:11px;color:#9fb8bb">kauft je eine Stufe, billigste zuerst</div></span><span class="btn">12</span></div></div><div class="card" style="margin:0;padding:6px 8px;text-align:center;font-size:11.5px;width:86px"><div class="cap">Sortieren</div><b>Kosten ▾</b></div></div>
+<div class="card" style="font-size:13px;color:#9fb8bb">… Liste, billigste oben …<br>…</div></div></div></div>
+</body></html>
